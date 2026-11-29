@@ -28,7 +28,7 @@ test('state starts from item.start and is never mutated', () => {
 
 test('actions that do not apply change nothing', () => {
   const box = createItemState(byId('cereal-box'));
-  for (const a of ['pour', 'scrape', 'rinse', 'lid', 'tape', 'separate']) {
+  for (const a of ['pour', 'scrape', 'rinse', 'lid', 'remove-lid', 'tape', 'separate']) {
     assert.equal(canApply(box, a), false, a);
     assert.equal(applyAction(box, a).state, box);
   }
@@ -46,14 +46,41 @@ test('pending steps follow the data, in order, until done', () => {
   assert.equal(isReady(bottle, s), true);
 });
 
-test('lid waits until the container is empty', () => {
-  const bottle = createItemState(byId('water-bottle'));
-  assert.equal(blockedReason(bottle, 'lid'), 'empty-first');
-  assert.equal(applyAction(bottle, 'lid').changed, false);
-  const jar = createItemState(byId('sauce-jar'));
-  assert.equal(blockedReason(jar, 'lid'), 'empty-first');
-  assert.equal(blockedReason(applyAction(jar, 'scrape').state, 'lid'), null);
-  assert.equal(blockedReason(bottle, 'pour'), null);
+test('plastic bottle lid is attached after emptying and glass jar lid is removed before scraping', () => {
+    // Plastic bottle: empty it before putting the lid on.
+    const bottle = createItemState(byId('water-bottle'));
+
+    assert.equal(blockedReason(bottle, 'lid'), 'empty-first');
+
+    const poured = applyAction(bottle, 'pour').state;
+
+    assert.equal(blockedReason(poured, 'lid'), null);
+
+    const closedBottle = applyAction(poured, 'lid').state;
+
+    assert.equal(closedBottle.lid, true);
+
+    // Glass jar: remove the attached lid before scraping.
+    const jarItem = byId('sauce-jar');
+    const jar = createItemState(jarItem);
+
+    assert.equal(jar.lid, true);
+    assert.equal(blockedReason(jar, 'scrape'), 'remove-lid-first');
+
+    // Scraping while the lid is attached must not work.
+    assert.equal(applyAction(jar, 'scrape').changed, false);
+
+    // Remove the lid.
+    const openedJar = applyAction(jar, 'remove-lid').state;
+
+    assert.equal(openedJar.lid, false);
+    assert.equal(blockedReason(openedJar, 'scrape'), null);
+
+    // Scrape the sauce out.
+    const scrapedJar = applyAction(openedJar, 'scrape').state;
+
+    assert.equal(scrapedJar.food, false);
+    assert.equal(isReady(jarItem, scrapedJar), true);
 });
 
 test('every item in the data can be made ready using its own steps', () => {
@@ -150,7 +177,10 @@ test('Prep & Sort reads "can\'t empty" and scraps from the prep node', () => {
   assert.equal(leaf.bin, 'garbage');
   assert.ok(leaf.note.length > 10, 'gave-up feedback comes from the leaf note');
   assert.equal(flow.prepNode.scrapsTo, 'green');
-  assert.equal(nodeById(flow, byId('water-bottle').exitNode).note, 'Keep lids on.');
+  assert.equal(
+    nodeById(flow, byId('water-bottle').exitNode).note,
+    'Keep lids on plastic containers. Remove metal lids from glass jars and bottles.'
+  );
   assert.deepEqual(validateData(real).errors, []);
 });
 
@@ -160,4 +190,15 @@ test('prep copy', () => {
   assert.ok(prepHeading('wrong', 'Green Bin').includes('Green Bin'));
   assert.ok(!/wrong/i.test(prepHeading('wrong', 'Green Bin')));
   assert.equal(nextTimeSentence(['lid']), 'Next time: put the lid on.');  assert.equal(toolLabel('pour'), 'Pour out');
+});
+
+test('scorePrep: glass jar with removed lid and scraped food gets full marks', () => {
+  const jar = byId('sauce-jar');
+
+  const r = scorePrep(jar, doAll(jar), jar.bin);
+
+  assert.equal(r.outcome, 'correct');
+  assert.equal(r.correct, true);
+  assert.equal(r.points, POINTS.correct);
+  assert.deepEqual(r.pending, []);
 });

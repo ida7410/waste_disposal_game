@@ -94,9 +94,47 @@ export function drawPrepItem(item, state, fill = state.liquid ? 1 : 0) {
     parts.push(`<g clip-path="url(#${id})">${blobs.join('')}</g>`);
   }
   parts.push(`<path d="${c.body}" fill="none" ${O}/>`, c.over ?? '');
-  if (c.cap && state.lid !== false) {
-    const [x, y, w, h] = c.cap;
-    parts.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${c.capFill}" ${O}/>`);
+
+  // Draw exactly ONE lid, depending on the current state.
+  if (c.cap) {
+
+      // Lid is still attached to the container.
+      if (state.lid === true) {
+          const [x, y, w, h] = c.cap;
+
+          parts.push(`
+              <rect
+                  class="prep-cap"
+                  x="${x}"
+                  y="${y}"
+                  width="${w}"
+                  height="${h}"
+                  rx="2"
+                  fill="${c.capFill}"
+                  ${O}
+              />
+          `);
+      }
+
+      // Lid has been removed: show it beside the jar.
+      else if (
+          item.steps?.includes('remove-lid') &&
+          state.lid === false
+      ) {
+          parts.push(`
+              <g class="detached-cap" transform="rotate(8 102 27)">
+                  <rect
+                      x="88"
+                      y="22"
+                      width="28"
+                      height="10"
+                      rx="2"
+                      fill="${c.capFill}"
+                      ${O}
+                  />
+              </g>
+          `);
+      }
   }
   if (LABELS[item.id] && state.labelRead) parts.push(LABELS[item.id]);
   const svg = `<svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">${parts.join('')}</svg>`;

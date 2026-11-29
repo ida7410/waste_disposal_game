@@ -12,6 +12,7 @@ const ACTIONS = {
   scrape: { applies: (s) => s.food === true, apply: (s) => ({ ...s, food: false }), done: (s) => s.food !== true },
   rinse: { applies: (s) => s.dirty === true, apply: (s) => ({ ...s, dirty: false }), done: (s) => s.dirty !== true },
   lid: { applies: (s) => s.lid === false, apply: (s) => ({ ...s, lid: true }), done: (s) => s.lid !== false },
+  'remove-lid': { applies: (s) => s.lid === true, apply: (s) => ({ ...s, lid: false }), done: (s) => s.lid !== true },
   tape: { applies: (s) => s.terminals === true, apply: (s) => ({ ...s, terminals: false }), done: (s) => s.terminals !== true },
   separate: { applies: (s) => s.parts === true, apply: (s) => ({ ...s, parts: false }), done: (s) => s.parts !== true },
   flip: { applies: (s) => s.labelRead !== true, apply: (s) => ({ ...s, labelRead: true }), done: (s) => s.labelRead === true },
@@ -23,9 +24,17 @@ export function createItemState(item) {
 
 /** Why an action can't happen yet: 'empty-first' (lid on a full container), or null. */
 export function blockedReason(state, action) {
-  if (action === 'lid' && state.lid === false && needsEmptying(state)) return 'empty-first';
-  return null;
+    if (action === 'lid' && state.lid === false && needsEmptying(state)) {
+        return 'empty-first';
+    }
+
+    if (action === 'scrape' && state.lid === true) {
+        return 'remove-lid-first';
+    }
+
+    return null;
 }
+
 
 export function canApply(state, action) {
   return (ACTIONS[action]?.applies(state) ?? false) && !blockedReason(state, action);

@@ -231,7 +231,7 @@
       "id": "leaf-packaging-blue",
       "type": "leaf",
       "bin": "blue",
-      "note": "Keep lids on."
+      "note": "Keep lids on plastic containers. Remove metal lids from glass jars and bottles."
     },
     {
       "id": "leaf-other-garbage",
@@ -241,13 +241,14 @@
     }
   ],
   "actions": [
-    "pour",
-    "scrape",
-    "rinse",
-    "lid",
-    "separate",
-    "tape",
-    "flip"
+      "pour",
+      "scrape",
+      "rinse",
+      "lid",
+      "remove-lid",
+      "separate",
+      "tape",
+      "flip"
   ],
   "levels": [
     {
@@ -306,14 +307,14 @@
       "level": 1,
       "bin": "blue",
       "exitNode": "leaf-packaging-blue",
-      "reason": "Glass jars and their metal lids are recyclable. Scrape out the sauce and put the lid back on.",
+      "reason": "Glass jars must be empty with their metal lids removed. Recycle the jar and metal lid in the Blue Bin.",
       "start": {
         "food": true,
-        "lid": false
+        "lid": true
       },
       "steps": [
-        "scrape",
-        "lid"
+        "remove-lid",
+        "scrape"
       ],
       "verified": true
     },

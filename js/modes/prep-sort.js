@@ -29,6 +29,16 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
   // The note on the leaf the item ends at, e.g. "Keep lids on." for the Blue Bin.
   const exitNote = (item) => nodeById(flow, item.exitNode)?.note ?? '';
 
+  const levelItems = items.filter((it) => it.level === level);
+
+  const stationTools = [
+      ...new Set([
+          ...tools,
+          ...(levelItems.some((it) => it.steps?.includes('remove-lid'))
+              ? ['remove-lid']
+              : [])
+      ])
+  ];
   let round = createRound(items, { level, practice });
   const states = new Map(); // item id -> state (kept while an item is carried)
   const used = new Map(); // item id -> tool uses, for the straight-in bonus
@@ -57,8 +67,14 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
   }, el('span', { class: 'bin-icon', html: binIconSvg(b.id) }), el('span', { class: 'bin-label' }, b.label)));
 
   const station = createStation({
-    tools, binEls, scrapsBin: scrapsTo, onAction, onBin: (id) => choose(id), onCantEmpty: openCantPanel, say,
-    onNoop: () => used.set(item.id, (used.get(item.id) ?? 0) + 1),
+      tools: stationTools,
+      binEls,
+      scrapsBin: scrapsTo,
+      onAction,
+      onBin: (id) => choose(id),
+      onCantEmpty: openCantPanel,
+      say,
+      onNoop: () => used.set(item.id, (used.get(item.id) ?? 0) + 1),
   });
 
   const carryBtn = el('button', { class: 'btn', type: 'button', onclick: carry }, 'Carry it');

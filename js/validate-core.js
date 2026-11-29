@@ -18,6 +18,7 @@ export const ACTION_NEEDS = {
   scrape: (s) => s.food === true,
   rinse: (s) => s.dirty === true,
   lid: (s) => s.lid === false,
+  'remove-lid': (s) => s.lid === true,
   tape: (s) => s.terminals === true,
 };
 const TOP_LEVEL = ['bins', 'flowNodes', 'actions', 'levels', 'items'];

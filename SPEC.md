@@ -78,23 +78,32 @@ All interactions use **Pointer Events** (one code path for touch + mouse) and ea
 - Pouring anywhere other than the sink: liquid spills, short hint "Pour it into a sink or drain."
 - Keyboard alternative: focus item, press "Pour" button → plays the pour.
 
-### 5.2 Lid — Priority 1
-- A loose cap appears near the bottle.
-- Player drags the cap onto the bottle neck. It snaps on within ~24 px, and that's the lid on (no separate twist step: a placed-but-untwisted cap looked finished and confused players).
+### 5.2 Lid
+- For containers that need their lids attached, a loose cap appears near the container.
+- Player drags the cap onto the container neck.
+- The cap snaps on within ~24 px.
 - State `lid` becomes `true`.
-- Ontario rule shown in feedback: **keep lids on**.
+- Plastic bottles and suitable plastic containers keep their lids on.
 
-### 5.3 Scrape — Priority 2
+### 5.3 Remove Lid
+- For glass jars and bottles, the lid starts attached.
+- Player drags the lid away from the container.
+- The detached lid is shown beside the container.
+- State `lid` becomes `false`.
+- The player must remove the lid before scraping food residue.
+- The metal lid and empty glass container are both recyclable.
+
+### 5.4 Scrape — Priority 2
 - Food residue shown as blobs inside the container.
 - Player rubs/swipes over the residue; each blob clears after enough swipe distance.
 - Scraps must be dragged (or auto-flicked) to the Green Bin.
 - State `food` becomes `false`.
 
-### 5.4 Rinse — Priority 2
+### 5.5 Rinse — Priority 2
 - Press and hold the item under the tap; a progress ring fills over ~1.5 s.
 - State `dirty` becomes `false`.
 
-### 5.5 Fallback actions — Priority 3
+### 5.6 Fallback actions — Priority 3
 - `separate` (e.g. greasy vs clean part, sleeve vs cup), `tape` (tape battery terminals), `flip` (read a label like "compostable" or a hazard symbol).
 - Prototype: one tap + short animation + a sentence explaining the action.
 
@@ -129,7 +138,7 @@ Key fields (see file for full schema):
   - `prep`: `question` ("Is it empty?"), `prepQuestion`, `expectedPrepAnswer`, `liquidTo` (display text only, e.g. "sink" in "Pour it into the sink"; not a bin and not validated), `ifReady` (node id). Optional `cantEmptyTo`: a leaf with `partial: true` where an item ends if the player can't empty it now (Prep & Sort's "Can't empty it now → Garbage"); if it's missing, only "Carry it" is offered. Optional `scrapsTo` (bin id): where scraped-out food goes (the scrape gesture flicks scraps there); if it's missing, scraps just disappear. Prep & Sort reads both from this node.
   - `leaf`: `bin`, optional `note`, optional `partial: true` (player-choice outcome worth +5; no item may end there).
   The tree must be a real tree: every node reachable from `flowStart`, reached from exactly one place, no loops.
-- `actions[]`: allowed action ids.
+- `actions[]`: allowed action ids (remove-lid action has been added).
 - `items[]`: `id`, `name`, `level`, `bin`, `exitNode` (the leaf its correct route ends at), `reason`, `start` (state flags), `steps` (ordered action ids), optional `alsoExitNodes`, `note`, `altBin`, `exception`, `verified`.
 
 State flags used: `liquid`, `food`, `dirty`, `lid` (`false` means lid is off and must be put on), `parts`, `terminals` (battery exposed).

@@ -3,13 +3,14 @@
 // always comes from items.json.
 
 const ACTION_PHRASES = {
-  pour: 'pour it out',
-  scrape: 'scrape out the food',
-  rinse: 'give it a quick rinse',
-  lid: 'put the lid on',
-  separate: 'separate the parts',
-  tape: 'tape the ends',
-  flip: 'check the label',
+    pour: 'pour it out',
+    scrape: 'scrape out the food',
+    rinse: 'give it a quick rinse',
+    lid: 'put the lid on',
+    'remove-lid': 'remove the lid',
+    separate: 'separate the parts',
+    tape: 'tape the ends',
+    flip: 'check the label',
 };
 
 const CHEERS = ['Right bin!', 'Nice sorting!', 'Spot on!', 'You got it!'];

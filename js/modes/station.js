@@ -17,6 +17,7 @@ import * as scrape from '../interactions/scrape.js';
 import * as rinse from '../interactions/rinse.js';
 
 const EMPTY_FIRST = 'Empty it first, then put the lid on.';
+const REMOVE_LID_FIRST = 'Remove the lid before scraping out the food.';
 function stopInteractions() {
   pour.stop();
   lid.stop();
@@ -60,6 +61,19 @@ export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBi
   });
 
   function show(nextItem, nextState) {
+    const needsLidRemoval = nextItem.steps?.includes('remove-lid');
+
+    for (const button of toolBtns) {
+        const action = button.dataset.action;
+
+        if (action === 'remove-lid') {
+            button.hidden = !needsLidRemoval;
+        }
+
+        if (action === 'lid') {
+            button.hidden = needsLidRemoval;
+        }
+    }
     item = nextItem;
     undock();
     render(nextState);
@@ -84,21 +98,39 @@ export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBi
         reducedMotion: rm,
       });
     }
-    if (state.food) {
-      scrape.start(holder, state, () => finished('scrape'), {
-        binEl: binEls.find((b) => b.dataset.bin === scrapsBin) ?? null, reducedMotion: rm,
-      });
+    if (state.food && !blockedReason(state, 'scrape')) {
+        scrape.start(holder, state, () => finished('scrape'), {
+            binEl: binEls.find((b) => b.dataset.bin === scrapsBin) ?? null,
+            reducedMotion: rm,
+        });
     }
     if (state.dirty && sink) {
       rinse.start(holder, state, () => finished('rinse'), {
         sinkEl: sink, isDocked: () => docked, onHint: say, reducedMotion: rm,
       });
     }
-    if (state.lid === false && art.cap) {
-      lid.start(holder, state, () => finished('lid'), {
-        cap: art.cap, capSvg: art.capSvg, reducedMotion: rm,
-        isBlocked: () => blockedReason(state, 'lid'), onBlocked: () => say(EMPTY_FIRST),
-      });
+    const needsLidRemoval = item.steps?.includes('remove-lid');
+
+    // Glass jar: drag the attached lid away.
+    if (needsLidRemoval && state.lid === true && art.cap) {
+        lid.start(holder, state, () => finished('remove-lid'), {
+            mode: 'remove',
+            cap: art.cap,
+            capSvg: art.capSvg,
+            reducedMotion: rm,
+        });
+    }
+
+    // Plastic bottle: drag the loose lid onto the neck.
+    else if (!needsLidRemoval && state.lid === false && art.cap) {
+        lid.start(holder, state, () => finished('lid'), {
+            mode: 'attach',
+            cap: art.cap,
+            capSvg: art.capSvg,
+            reducedMotion: rm,
+            isBlocked: () => blockedReason(state, 'lid'),
+            onBlocked: () => say(EMPTY_FIRST),
+        });
     }
   }
 
@@ -120,9 +152,19 @@ export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBi
   function useTool(action) {
     if (!item || busy) return;
     if (!canApply(state, action)) {
-      onNoop(action);
-      say(blockedReason(state, action) === 'empty-first' ? EMPTY_FIRST : nothingToDoText(action));
-      return;
+        onNoop(action);
+
+        const reason = blockedReason(state, action);
+
+        if (reason === 'empty-first') {
+            say(EMPTY_FIRST);
+        } else if (reason === 'remove-lid-first') {
+            say(REMOVE_LID_FIRST);
+        } else {
+            say(nothingToDoText(action));
+        }
+
+        return;
     }
     busy = true;
     if (!runGesture(action)) {
@@ -141,9 +183,9 @@ export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBi
       scrape.auto();
       return true;
     }
-    if (action === 'lid' && holder.querySelector('.cap')) {
-      lid.auto();
-      return true;
+    if ((action === 'lid' || action === 'remove-lid') && holder.querySelector('.cap')) {
+        lid.auto();
+        return true;
     }
     return false;
   }
