@@ -63,6 +63,20 @@ test('CORS: listed origin gets headers; unknown origin is rejected; no Origin is
   assert.equal(noOrigin.headers['Access-Control-Allow-Origin'], undefined);
 });
 
+test('CORS: the API\'s own website is allowed without being listed; look-alikes are not', async () => {
+  const { deps } = await setup();
+  const site = 'https://wastedisposalgame.vercel.app';
+  const own = await call(createPlayerRoute, ['POST'], req({ method: 'POST', body: {}, headers: { origin: site, host: 'wastedisposalgame.vercel.app' } }), deps);
+  assert.equal(own.status, 201);
+  assert.equal(own.headers['Access-Control-Allow-Origin'], site);
+  const viaProxy = await call(healthRoute, ['GET'], req({ headers: { origin: site, host: 'internal', 'x-forwarded-host': 'wastedisposalgame.vercel.app' } }), deps);
+  assert.equal(viaProxy.status, 200);
+  for (const origin of ['https://wastedisposalgame.vercel.app.evil.test', 'http://wastedisposalgame.vercel.app:8080', 'not a url']) {
+    const res = await call(healthRoute, ['GET'], req({ headers: { origin, host: 'wastedisposalgame.vercel.app' } }), deps);
+    assert.equal(res.status, 403, origin);
+  }
+});
+
 test('preflight: OPTIONS answers 204 with allowed methods and headers', async () => {
   const { deps } = await setup();
   const res = await call(meRoute, ['GET'], req({ method: 'OPTIONS', headers: { origin: ORIGIN } }), deps);
