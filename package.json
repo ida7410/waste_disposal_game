@@ -1,6 +1,12 @@
 {
   "name": "sortright",
   "private": true,
-  "description": "No dependencies and no build step. This file only tells Node that js/*.js are ES modules.",
-  "type": "module"
+  "description": "The game has no dependencies and no build step. The API (/api, Vercel) uses only the official MongoDB driver.",
+  "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
+  "dependencies": {
+    "mongodb": "^6.12.0"
+  }
 }
