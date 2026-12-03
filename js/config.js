@@ -1,6 +1,8 @@
 // Where the SortRight API lives (SPEC.md 14.2). No DOM.
 // '' = offline only: online features are hidden and no requests are made.
-export const API_URL = '';
+// The same address works whether the game is served from Vercel itself or
+// from GitHub Pages (listed in the API's ALLOWED_ORIGINS).
+export const API_URL = 'https://wastedisposalgame.vercel.app';
 
 /**
  * The API base URL to use, without a trailing slash:

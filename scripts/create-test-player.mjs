@@ -2,7 +2,7 @@
 // Needs MONGODB_URI in the environment (never pass it on the command line,
 // never commit it) and `npm install` for the MongoDB driver.
 //
-//   node scripts/create-test-player.mjs "Tester A"      create; prints the access code ONCE
+//   node scripts/create-test-player.mjs "Tester A"      create; prints a sign-in link and code ONCE
 //   node scripts/create-test-player.mjs --list          labels only, never codes
 //   node scripts/create-test-player.mjs --revoke "Tester A"
 //
@@ -13,6 +13,8 @@ import { createTestPlayer, revokeTestPlayer, listTestPlayers } from '../api/_lib
 import { ApiError, redact } from '../api/_lib/http.js';
 
 const [arg1, arg2] = process.argv.slice(2);
+// Where testers play. Override with GAME_URL, e.g. for the GitHub Pages copy.
+const GAME_URL = process.env.GAME_URL || 'https://wastedisposalgame.vercel.app/';
 const USAGE = 'Usage: node scripts/create-test-player.mjs "Tester A" | --list | --revoke "Tester A"';
 
 async function main() {
@@ -45,12 +47,15 @@ async function main() {
   }
 
   const { token } = await createTestPlayer(db, { label: arg1, now: new Date() });
+  const link = `${GAME_URL.replace(/\/+$/, '')}/#signin=${token}`;
   console.log(`Created test account "${arg1.trim()}".`);
   console.log('');
-  console.log(`  Access code: ${token}`);
+  console.log(`  Sign-in link: ${link}`);
+  console.log(`  Access code:  ${token}`);
   console.log('');
-  console.log('This is shown only once. Save it in a password manager; it cannot be recovered.');
-  console.log('In the game: Home > "Use a test account" > paste the code.');
+  console.log('Shown only once: save them privately; they cannot be recovered.');
+  console.log('Send the tester the link (privately). Opening it signs them in.');
+  console.log('Or in the game: Home > "Use a test account" > paste the code.');
   return 0;
 }
 

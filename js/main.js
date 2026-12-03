@@ -15,7 +15,7 @@ import {
   showAccountLine
 } from './screens.js';
 import { renderAccount, playerName } from './account-screen.js';
-import { createOnline } from './online.js';
+import { createOnline, signInCodeFromHash } from './online.js';
 
 // The one online client (SPEC.md 14). With no API configured it never makes a request.
 const online = createOnline();
@@ -72,12 +72,53 @@ function showHome() {
     onTestAccount: online.testAccountsAvailable ? showAccount : null,
   });
 
-  // Signed in with a test account? Say so once the server answers (never awaited).
-  if (online.enabled && online.loadPlayer()) {
+  // Opened from a sign-in link? Use it once. Otherwise, if already signed in
+  // with a test account, say so once the server answers. Never awaited.
+  if (linkCode) {
+    const code = linkCode;
+    linkCode = null;
+    void signInFromLink(code);
+  } else if (online.enabled && online.loadPlayer()) {
     void online.me().then((res) => {
       if (res.ok && res.data?.kind === 'test') showAccountLine(root, `Signed in as ${playerName(res.data)}`);
     });
   }
+}
+
+// ---- Sign-in links (SPEC.md 14.4, way 2): …/#signin=<code> ----
+
+// Take the code out of the address bar the moment the game starts, so it
+// doesn't stay visible, get bookmarked or get shared by accident.
+let linkCode = takeLinkCode();
+
+// A link opened in a tab that already has the game is only a "#" change, not
+// a new page load, so the game wouldn't notice it without this.
+globalThis.addEventListener?.('hashchange', () => {
+  const code = takeLinkCode();
+  if (!code || !data) return;
+  linkCode = code;
+  showHome();
+});
+
+function takeLinkCode() {
+  const code = signInCodeFromHash(globalThis.location?.hash);
+  if (code) history.replaceState(null, '', location.pathname + location.search);
+  return code;
+}
+
+const LINK_FAILED = {
+  invalid: 'That sign-in link didn’t work. Ask for a new one.',
+  offline: 'Couldn’t sign in: can’t reach the server. Open the link again later.',
+  timeout: 'Couldn’t sign in: the server took too long. Open the link again later.',
+};
+
+async function signInFromLink(code) {
+  if (!online.testAccountsAvailable) return;
+  showAccountLine(root, 'Signing in…');
+  const res = await online.signInWithCode(code);
+  showAccountLine(root, res.ok
+    ? `Signed in as ${playerName(res.me)}`
+    : LINK_FAILED[res.reason] ?? 'Couldn’t sign in. Try the link again later.');
 }
 
 function showAccount() {

@@ -37,21 +37,21 @@ Item fields: `id` (lowercase-with-dashes), `name`, `level` (1-4), `bin`, `exitNo
 A host app can serve the same JSON from its own server by setting `window.SortRight = { dataUrl: "https://..." }` before the game loads. If that URL fails, the game uses the bundled file.
 
 ## Online features (API)
-The game works fully offline. Online features (test accounts now; server streak and leaderboards later) need the API in `/api` (Vercel functions + MongoDB Atlas). See SPEC.md section 14.
+The game works fully offline. Online features (test accounts now; server streak and leaderboards later) use the API in `/api`, deployed on Vercel with MongoDB Atlas (SPEC.md section 14). The game itself is served from both GitHub Pages and Vercel; testers use **https://wastedisposalgame.vercel.app**.
 
-**Try it locally without a database:**
+**Giving someone a test account** (needs `npm install` and `MONGODB_URI` in a `.env` file, which git ignores):
 ```
-node scripts/dev-api.mjs --memory     # API on http://localhost:8787, prints a "Tester A" access code
+node --env-file=.env scripts/create-test-player.mjs "Tester A"     # prints a sign-in link + code, once
+node --env-file=.env scripts/create-test-player.mjs --list
+node --env-file=.env scripts/create-test-player.mjs --revoke "Tester A"
+```
+Send the tester the **sign-in link** privately. Opening it signs them in; that's all they need to do. Anyone with the link can play as that tester, so revoke it if it's shared by mistake.
+
+**Vercel settings** (Project → Settings → Environment Variables, then redeploy): `MONGODB_URI`, `ALLOWED_ORIGINS` (`https://ida7410.github.io,http://localhost:8000`), optional `DB_NAME`. Check `https://wastedisposalgame.vercel.app/api/health` returns `{"ok":true,...}`.
+
+**Developing against a local API** (no database needed):
+```
+node scripts/dev-api.mjs --memory     # API on http://localhost:8787, prints a "Tester A" code
 python -m http.server 8000            # the game, in another terminal
 ```
-Then in the browser console on http://localhost:8000: `localStorage.setItem('sortright.apiUrl', 'http://localhost:8787')` and reload. Home shows "Use a test account"; paste the code. (Remove the key to go back to offline.)
-
-**Test accounts on the real database** (needs `npm install` and the Atlas connection string, set only in your shell, never committed):
-```
-MONGODB_URI="..." node scripts/create-test-player.mjs "Tester A"   # prints the access code once
-MONGODB_URI="..." node scripts/create-test-player.mjs --list
-MONGODB_URI="..." node scripts/create-test-player.mjs --revoke "Tester A"
-```
-Keep access codes in a password manager: anyone with a code can play as that tester.
-
-**Deploying the API (Vercel):** import the repo, then set the environment variables `MONGODB_URI`, `DB_NAME` (optional, default `sortright`) and `ALLOWED_ORIGINS` (e.g. `https://ida7410.github.io,http://localhost:8000`). Then set `API_URL` in `js/config.js` to the deployment's address. Check `/api/health` returns `{"ok":true,...}`.
+In the browser console on http://localhost:8000: `localStorage.setItem('sortright.apiUrl', 'http://localhost:8787')`, then reload. Remove the key to use the Vercel API again. `node --env-file=.env scripts/dev-api.mjs` does the same against Atlas.

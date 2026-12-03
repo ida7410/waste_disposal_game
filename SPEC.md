@@ -234,7 +234,7 @@ API: serverless functions in /api (Vercel, Node 22)
 MongoDB Atlas free cluster (database "sortright")
 ```
 - **Client config:** `js/config.js` exports `API_URL` (the deployed API base URL, or `''` for offline-only). A host can override it with `window.SortRight.apiUrl`. For development only, `localStorage` key `sortright.apiUrl` also overrides it (to test against `scripts/dev-api.mjs`). Empty URL = online features hidden, no requests made.
-- **Server env vars:** `MONGODB_URI`, `DB_NAME` (default `sortright`), `ALLOWED_ORIGINS` (comma-separated, e.g. `https://ida7410.github.io,http://localhost:8000`).
+- **Server env vars:** `MONGODB_URI`, `DB_NAME` (default `sortright`), `ALLOWED_ORIGINS` (comma-separated, e.g. `https://ida7410.github.io,http://localhost:8000`). The API's own website never needs listing. The game is deployed both on GitHub Pages and with the API on Vercel (`https://wastedisposalgame.vercel.app`); testers use the Vercel address.
 - **Database client:** create one `MongoClient` per function instance and reuse it across requests (cache it in module scope). The free cluster has a low connection limit.
 - **Atlas setup:** one database user with `readWrite` on `sortright` only. Network access must allow the API host's changing IPs (`0.0.0.0/0`), so the password must be long and random.
 - **Shared code:** `/api` imports from `../js/` and `../data/`. Only DOM-free modules may be imported (state, flow, scoring, round, validate-core, text). Never import screens, modes or interactions.
@@ -257,9 +257,10 @@ The game is meant to run inside the partner's app, whose users already have acco
 **Token and storage (all three ways):** a `token` is 32 random bytes, base64url. The server stores only `sha256(token)`. The client keeps `localStorage` key `sortright.player.v1`: `{ playerId, token }`, and every authenticated request sends `Authorization: Bearer <token>`.
 
 1. **Anonymous player** (stand-alone game, e.g. GitHub Pages). On the first finished level with an API configured, the client calls `POST /api/players`. The server makes a `playerId` (UUID) and a token and returns both once. **Lost storage = new player.** That's accepted for the stand-alone prototype. Say so in the privacy note.
-2. **Test account** (now, for testing the "signed-in" path before the partner integration). A test account is a player created by `scripts/create-test-player.mjs` with `kind: "test"` and a label (e.g. "Tester A"). The script prints the player's token once; that token is the **access code**. The team keeps the codes privately (password manager), never in the repo.
+2. **Test account** (now, for testing the "signed-in" path before the partner integration). A test account is a player created by `scripts/create-test-player.mjs` with `kind: "test"` and a label (e.g. "Tester A"). The script prints the player's token once; that token is the **access code**. It also prints a **sign-in link** with the code: `https://wastedisposalgame.vercel.app/#signin=<code>` (`GAME_URL` changes the address). The team keeps the codes privately (password manager), never in the repo.
    - In the game, a plain **"Use a test account"** screen (reached from Home) has one field for the code. The client stores it as the token and calls `GET /api/players/me`: valid → it saves `{ playerId, token }` and shows "Signed in as Tester A"; invalid → "That code didn't work." and nothing is saved. "Sign out" clears `sortright.player.v1`.
-   - Codes are **never** put in URLs (they'd end up in browser history and server logs).
+   - **Sign-in link:** opening it signs the tester in. The game reads the code only from the `#` part, which browsers never send to servers (so it never reaches server logs), removes it from the address bar at once (`history.replaceState`), then checks it with `GET /api/players/me` and shows "Signed in as Tester A" (or "That sign-in link didn't work.") on Home. The code may remain in that device's browser history; that's accepted for test accounts, which can be revoked any time.
+   - Codes are never put in the query string (`?…`) or any other part of a URL, which servers do see.
    - The same code works on any device, so a tester's streak follows them between phones, which is what the host sign-in will do for real users.
    - Revoke a code by re-running the script with `--revoke <label>` or with `DELETE /api/players/me`.
 3. **Host sign-in** (later, once the partner says how their app identifies users; see section 13). The host app sets `window.SortRight.hostToken` before the game loads: a short-lived token signed by the partner's backend that names their user. The client sends it once to `POST /api/session/host`; the server checks the signature and expiry, finds or creates the player for that partner user (`kind: "host"`, `hostUserId` stored as a hash), and returns `{ playerId, token }` like the other two ways. When `hostToken` is present, the client never creates an anonymous player and hides the test-account screen.
@@ -341,7 +342,7 @@ All responses are JSON. Errors: `{ "error": { "code": "snake_case", "message": "
 | POST | `/api/results` | yes | Submit a run (14.5) |
 | GET | `/api/leaderboard` | optional | 14.7 |
 
-- **CORS:** allow only origins in `ALLOWED_ORIGINS`; handle `OPTIONS` preflight; allow headers `Authorization, Content-Type`.
+- **CORS:** allow only origins in `ALLOWED_ORIGINS`, plus the API's own website (when the game is served from the same host as the API); handle `OPTIONS` preflight; allow headers `Authorization, Content-Type`.
 - **One auth module:** all ways of signing in (14.4) end in the same Bearer token, checked by one server helper (`api/_lib/auth.js`), so adding host sign-in later changes one route, not the rest of the API.
 
 ### 14.10 Online milestones

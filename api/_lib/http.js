@@ -22,6 +22,21 @@ export function json(status, body, headers = {}) {
   return { status, headers, body };
 }
 
+/**
+ * True when the page calling us was served from this same website (e.g. the
+ * game on wastedisposalgame.vercel.app calling its own /api). Browsers still
+ * send Origin on some same-site requests, so this must not need listing.
+ */
+export function isSameSite(origin, headers) {
+  const host = String(headers?.['x-forwarded-host'] ?? headers?.host ?? '').split(',')[0].trim();
+  if (!host) return false;
+  try {
+    return new URL(origin).host === host;
+  } catch {
+    return false;
+  }
+}
+
 function withHeaders(res, headers) {
   return { ...res, headers: { ...headers, ...res.headers } };
 }
@@ -42,8 +57,9 @@ export async function handle(route, req, deps, { methods }) {
   const origin = req.headers?.origin;
   let cors = {};
   if (origin) {
-    // Browsers send Origin on cross-site calls; only listed origins get through.
-    if (!deps.config.allowedOrigins.includes(origin)) {
+    // Browsers send Origin on cross-site calls; only listed origins (and the
+    // API's own website) get through.
+    if (!deps.config.allowedOrigins.includes(origin) && !isSameSite(origin, req.headers)) {
       return json(403, errorBody('cors_forbidden', 'This origin is not allowed.'));
     }
     cors = { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' };
