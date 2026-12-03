@@ -14,7 +14,8 @@ import { createItemState } from '../state.js';
 
 const MODE = 'ask-questions';
 
-export function startAskQuestions(root, { data, items, level, title, practice = false, onExit, onFinish }) {
+export function startAskQuestions(root, { data, items, level, title, practice = false, tutorial = false, onExit, onFinish
+ }) {
   const flow = createFlow(data);
   const binOf = (id) => data.bins.find((b) => b.id === id);
   const scrapsLabel = binOf(flow.prepNode?.scrapsTo)?.label;
@@ -47,8 +48,8 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
 
   mount(root, el('div', { class: 'screen play ask' },
     el('header', { class: 'topbar' },
-      el('button', { class: 'btn btn-ghost', type: 'button', onclick: exit }, '‹ Levels'),
-      el('h1', { class: 'topbar-title', tabindex: '-1', 'data-autofocus': true }, practice ? `${title}: practice` : title),
+      el('button', { class: 'btn btn-ghost', type: 'button', onclick: exit },  tutorial ? '‹ Tutorial' : '‹ Levels'),
+      el('h1', { class: 'topbar-title', tabindex: '-1', 'data-autofocus': true }, tutorial ? `${title}: tutorial` : practice ? `${title}: practice` : title),
       progressEl, scoreEl),
     el('section', { class: 'stage ask-stage', 'aria-label': 'Item' }, el('div', { class: 'ask-item' }, artEl, el('div', { class: 'ask-item-info' }, nameEl, labelBtn)), labelText, trailEl, qCard, feedback)));
 
@@ -155,7 +156,7 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
     feedback.hidden = false;
     qCard.hidden = true;
     scoreEl.textContent = `${score(round)} pts`;
-    nextBtn.textContent = round.index + 1 >= round.items.length ? 'See results' : 'Next';
+    nextBtn.textContent =tutorial ? 'Finish tutorial':  round.index + 1 >= round.items.length ? 'See results' : 'Next';
     announce(`${heading} ${missed} ${item.reason} ${note}`);
     nextBtn.focus({ preventScroll: true });
   }

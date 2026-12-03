@@ -298,3 +298,95 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* =========================================================
+   Tutorial screens
+   ========================================================= */ 
+
+.tutorial-content {
+  width: min(100%, 42rem);
+  margin: 0 auto;
+}
+
+.tutorial-description {
+  max-width: 42rem;
+  margin: 1.25rem auto;
+  text-align: center;
+}
+
+.tutorial-panel {
+  margin-top: 1rem;
+  padding: 1.25rem;
+  border: 1px solid rgba(127, 127, 127, 0.3);
+  border-radius: 1rem;
+  background: rgba(127, 127, 127, 0.06);
+}
+
+.tutorial-kicker {
+  margin: 0 0 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  opacity: 0.7;
+}
+
+.tutorial-panel h2 {
+  margin-top: 0;
+  margin-bottom: 0.75rem;
+}
+
+.tutorial-rule-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tutorial-rule-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  line-height: 1.5;
+}
+
+.tutorial-rule-mark {
+  flex: 0 0 auto;
+  font-weight: 700;
+  color: var(--accent, #2e8b3a);
+}
+
+.tutorial-example {
+  margin-top: 1rem;
+}
+
+.tutorial-example-note {
+  margin-bottom: 0;
+  font-size: 0.9rem;
+  opacity: 0.75;
+}
+
+.tutorial-actions {
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 1.5rem;
+}
+
+.tutorial-level-actions {
+  justify-content: flex-end;
+  margin: 0.5rem 0 1rem;
+}
+
+@media (max-width: 600px) {
+  .tutorial-panel {
+    padding: 1rem;
+  }
+
+  .tutorial-level-actions {
+    justify-content: center;
+  }
+
+  .tutorial-actions .btn {
+    width: 100%;
+  }
+}

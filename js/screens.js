@@ -1,4 +1,4 @@
-// Menu screens: home, level picker, end-of-level summary, load error.
+// Menu screens: home, tutorial, level picker, end-of-level summary, load error.
 import { el, mount } from './dom.js';
 import { percent, summaryHeading } from './text.js';
 
@@ -22,52 +22,276 @@ export function renderHome(root, { onMode }) {
       el('span', { class: 'card-sub' }, m.ready ? m.blurb : `${m.blurb} Coming soon.`)))))));
 }
 
-export function renderLevels(root, { modeName, levels, onPick, onBack }) {
-  mount(root, el('div', { class: 'screen menu' },
+
+// ---- Tutorial introduction ----
+
+export function renderTutorial(root, { tutorial, onStart, onSkip, onBack }) {
+  mount(root, el('div', { class: 'screen menu tutorial-screen' },
+
     el('header', { class: 'topbar' },
-      el('button', { class: 'btn btn-ghost', type: 'button', onclick: onBack }, '‹ Home'),
-      el('h1', { class: 'topbar-title', tabindex: '-1', 'data-autofocus': true }, `${modeName}: choose a level`)),
-    el('ul', { class: 'card-list', role: 'list' }, levels.map((l) => {
-      const open = l.unlocked && l.count > 0;
-      return el('li', {},
+      el('button', {
+        class: 'btn btn-ghost',
+        type: 'button',
+        onclick: onBack
+      }, '‹ Home'),
+
+      el('h1', {
+        class: 'topbar-title',
+        tabindex: '-1',
+        'data-autofocus': true
+      }, `${tutorial.name}: How to play`)
+    ),
+
+    el('div', { class: 'tutorial-content' },
+
+      el('p', { class: 'hero-sub tutorial-description' }, tutorial.description),
+
+      el('section', { class: 'tutorial-panel' },
+        el('p', { class: 'tutorial-kicker' }, 'THE RULES'),
+        el('h2', {}, 'How it works'),
+
+        el('ul', { class: 'tutorial-rule-list', role: 'list' },
+          tutorial.rules.map((rule) =>
+            el('li', {},
+              el('span', {
+                class: 'tutorial-rule-mark',
+                'aria-hidden': true
+              }, '✓'),
+              el('span', {}, rule)
+            )
+          )
+        )
+      ),
+
+      el('section', { class: 'tutorial-panel tutorial-example' },
+        el('p', { class: 'tutorial-kicker' }, 'YOUR FIRST TRY'),
+        el('h2', {}, 'Let’s practise!'),
+        el('p', {}, tutorial.exampleIntro),
+        el('p', { class: 'tutorial-example-note' },
+          'You will complete one example using the actual game controls.'
+        )
+      ),
+
+      el('div', { class: 'actions tutorial-actions' },
+
         el('button', {
-          class: `card${l.unlocked ? '' : ' is-locked'}`, type: 'button', disabled: !open,
-          onclick: open ? () => onPick(l.level) : null,
-        },
-        el('span', { class: 'card-kicker' }, l.unlocked ? `Level ${l.level}` : `🔒 Level ${l.level} · Locked`),
-        el('span', { class: 'card-title' }, l.name),
-        el('span', { class: 'card-sub' }, l.unlocked
-          ? [`${l.count} items`, l.best == null ? '' : ` · Best ${percent(l.best)}`]
-          : l.lockHint)));
-    }))));
+          class: 'btn btn-primary',
+          type: 'button',
+          onclick: onStart
+        }, 'Try the example'),
+
+        el('button', {
+          class: 'btn btn-ghost',
+          type: 'button',
+          onclick: onSkip
+        }, 'Skip tutorial')
+      )
+    )
+  ));
 }
 
-export function renderSummary(root, { summary, title, binLabel, unlockNote, onPractice, onReplay, onLevels }) {
-  const { correct, total, accuracy, score, missed, practice } = summary;
+
+// ---- Tutorial completion ----
+
+export function renderTutorialComplete(root, {
+  tutorial,
+  onContinue,
+  onReplay,
+  onHome
+}) {
+  mount(root, el('div', { class: 'screen menu tutorial-screen' },
+
+    el('header', { class: 'hero' },
+      el('p', { class: 'card-kicker' }, tutorial.name),
+      el('h1', {
+        class: 'hero-title',
+        tabindex: '-1',
+        'data-autofocus': true
+      }, 'Tutorial complete!'),
+
+      el('p', { class: 'hero-sub' },
+        'Great work! You have completed the example and learned the basics.'
+      )
+    ),
+
+    el('div', { class: 'actions tutorial-actions' },
+
+      el('button', {
+        class: 'btn btn-primary',
+        type: 'button',
+        onclick: onContinue
+      }, 'Choose a level'),
+
+      el('button', {
+        class: 'btn',
+        type: 'button',
+        onclick: onReplay
+      }, 'Replay tutorial'),
+
+      el('button', {
+        class: 'btn btn-ghost',
+        type: 'button',
+        onclick: onHome
+      }, 'Home')
+    )
+  ));
+}
+
+
+// ---- Level selection ----
+
+export function renderLevels(root, {
+  modeName,
+  levels,
+  onPick,
+  onBack,
+  onTutorial
+}) {
   mount(root, el('div', { class: 'screen menu' },
+
+    el('header', { class: 'topbar' },
+      el('button', {
+        class: 'btn btn-ghost',
+        type: 'button',
+        onclick: onBack
+      }, '‹ Home'),
+
+      el('h1', {
+        class: 'topbar-title',
+        tabindex: '-1',
+        'data-autofocus': true
+      }, `${modeName}: choose a level`)
+    ),
+
+    el('div', { class: 'actions tutorial-level-actions' },
+      el('button', {
+        class: 'btn btn-ghost',
+        type: 'button',
+        onclick: onTutorial
+      }, 'How to play')
+    ),
+
+    el('ul', { class: 'card-list', role: 'list' }, levels.map((l) => {
+      const open = l.unlocked && l.count > 0;
+
+      return el('li', {},
+        el('button', {
+          class: `card${l.unlocked ? '' : ' is-locked'}`,
+          type: 'button',
+          disabled: !open,
+          onclick: open ? () => onPick(l.level) : null,
+        },
+
+        el('span', { class: 'card-kicker' },
+          l.unlocked ? `Level ${l.level}` : `🔒 Level ${l.level} · Locked`
+        ),
+
+        el('span', { class: 'card-title' }, l.name),
+
+        el('span', { class: 'card-sub' }, l.unlocked
+          ? [`${l.count} items`, l.best == null ? '' : ` · Best ${percent(l.best)}`]
+          : l.lockHint)
+        )
+      );
+    }))
+  ));
+}
+
+
+export function renderSummary(root, {
+  summary,
+  title,
+  binLabel,
+  unlockNote,
+  onPractice,
+  onReplay,
+  onLevels
+}) {
+  const { correct, total, accuracy, score, missed, practice } = summary;
+
+  mount(root, el('div', { class: 'screen menu' },
+
     el('header', { class: 'hero' },
       el('p', { class: 'card-kicker' }, practice ? `${title}: practice` : title),
-      el('h1', { class: 'hero-title', tabindex: '-1', 'data-autofocus': true }, summaryHeading(accuracy)),
-      el('p', { class: 'hero-sub' }, `You sorted ${correct} of ${total} right (${percent(accuracy)}). Score: ${score}.`),
-      unlockNote ? el('p', { class: `unlock-note${unlockNote.unlocked ? ' is-unlocked' : ''}` }, unlockNote.text) : null),
+
+      el('h1', {
+        class: 'hero-title',
+        tabindex: '-1',
+        'data-autofocus': true
+      }, summaryHeading(accuracy)),
+
+      el('p', { class: 'hero-sub' },
+        `You sorted ${correct} of ${total} right (${percent(accuracy)}). Score: ${score}.`
+      ),
+
+      unlockNote
+        ? el('p', {
+            class: `unlock-note${unlockNote.unlocked ? ' is-unlocked' : ''}`
+          }, unlockNote.text)
+        : null
+    ),
+
     missed.length
       ? el('section', { class: 'missed' },
-        el('h2', {}, 'Worth another look'),
-        el('ul', { role: 'list' }, missed.map((it) => el('li', { class: 'missed-item' },
-          el('strong', {}, it.name), el('span', { class: 'missed-bin' }, ` → ${binLabel(it.bin)}`),
-          el('p', {}, it.reason)))))
+          el('h2', {}, 'Worth another look'),
+
+          el('ul', { role: 'list' }, missed.map((it) =>
+            el('li', { class: 'missed-item' },
+              el('strong', {}, it.name),
+              el('span', { class: 'missed-bin' }, ` → ${binLabel(it.bin)}`),
+              el('p', {}, it.reason)
+            )
+          ))
+        )
       : el('p', { class: 'all-right' }, 'Every item in the right bin. Nice!'),
+
     el('div', { class: 'actions' },
-      missed.length ? el('button', { class: 'btn btn-primary', type: 'button', onclick: onPractice }, 'Practice missed items') : null,
-      el('button', { class: missed.length ? 'btn' : 'btn btn-primary', type: 'button', onclick: onReplay }, 'Play level again'),
-      el('button', { class: 'btn btn-ghost', type: 'button', onclick: onLevels }, 'Choose another level'))));
+
+      missed.length
+        ? el('button', {
+            class: 'btn btn-primary',
+            type: 'button',
+            onclick: onPractice
+          }, 'Practice missed items')
+        : null,
+
+      el('button', {
+        class: missed.length ? 'btn' : 'btn btn-primary',
+        type: 'button',
+        onclick: onReplay
+      }, 'Play level again'),
+
+      el('button', {
+        class: 'btn btn-ghost',
+        type: 'button',
+        onclick: onLevels
+      }, 'Choose another level')
+    )
+  ));
 }
+
 
 export function renderError(root, { onRetry }) {
   mount(root, el('div', { class: 'screen menu' },
+
     el('header', { class: 'hero' },
-      el('h1', { class: 'hero-title', tabindex: '-1', 'data-autofocus': true }, 'Couldn’t load the items'),
-      el('p', { class: 'hero-sub' }, 'Check your connection and try again.')),
+      el('h1', {
+        class: 'hero-title',
+        tabindex: '-1',
+        'data-autofocus': true
+      }, 'Couldn’t load the items'),
+
+      el('p', { class: 'hero-sub' },
+        'Check your connection and try again.'
+      )
+    ),
+
     el('div', { class: 'actions' },
-      el('button', { class: 'btn btn-primary', type: 'button', onclick: onRetry }, 'Try again'))));
+      el('button', {
+        class: 'btn btn-primary',
+        type: 'button',
+        onclick: onRetry
+      }, 'Try again')
+    )
+  ));
 }

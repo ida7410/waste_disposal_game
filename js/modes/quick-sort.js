@@ -10,7 +10,7 @@ import { drawWithLabelShowing } from '../art/prep-art.js';
 const MODE = 'quick-sort';
 const HINT = 'Which bin does it go in? Tap a bin.';
 
-export function startQuickSort(root, { bins, items, level, title, practice = false, onExit, onFinish }) {
+export function startQuickSort(root, {bins,items,level,title,practice = false,tutorial = false,onExit,onFinish}) {
   let round = createRound(items, { level, practice });
   let shownAt = 0;
   let answered = false;
@@ -34,9 +34,8 @@ export function startQuickSort(root, { bins, items, level, title, practice = fal
 
   mount(root, el('div', { class: 'screen play' },
     el('header', { class: 'topbar' },
-      el('button', { class: 'btn btn-ghost', type: 'button', onclick: exit }, '‹ Levels'),
-      el('h1', { class: 'topbar-title', tabindex: '-1', 'data-autofocus': true }, practice ? `${title}: practice` : title),
-      progressEl, scoreEl),
+      el('button', { class: 'btn btn-ghost', type: 'button', onclick: exit}, tutorial ? '‹ Tutorial' : '‹ Levels'),
+      el('h1', { class: 'topbar-title',tabindex: '-1','data-autofocus': true}, tutorial ? `${title}: tutorial` : practice ? `${title}: practice` : title),progressEl, scoreEl),
     el('section', { class: 'stage', 'aria-label': 'Item to sort' }, itemEl, nameEl, hintEl, feedback),
     el('nav', { class: 'bins', 'aria-label': 'Bins', style: { '--bin-count': String(bins.length) } }, binEls)));
 
@@ -91,7 +90,7 @@ export function startQuickSort(root, { bins, items, level, title, practice = fal
     hintEl.hidden = true;
     root.querySelector('.stage').classList.add('has-feedback');
     scoreEl.textContent = `${score(round)} pts`;
-    nextBtn.textContent = round.index + 1 >= round.items.length ? 'See results' : 'Next';
+    nextBtn.textContent = tutorial ? 'Finish tutorial': round.index + 1 >= round.items.length ? 'See results': 'Next';
     announce(`${heading} ${r.reason} ${prep}`);
     nextBtn.focus({ preventScroll: true });
   }

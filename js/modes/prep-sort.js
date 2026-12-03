@@ -18,7 +18,7 @@ import { createFlow, nodeById } from '../flow.js';
 const MODE = 'prep-sort';
 const HINT = 'Get it ready, then drag it into a bin (or tap a bin).';
 
-export function startPrepSort(root, { data, items, level, title, tools, practice = false, onExit, onFinish }) {
+export function startPrepSort(root, { data, items, level, title, tools, practice = false, tutorial = false, onExit, onFinish}) {
   const bins = data.bins;
   // Both read from the prep node in flowNodes (SPEC.md 8). cantEmptyTo is a partial leaf.
   const flow = createFlow(data);
@@ -86,8 +86,8 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
 
   mount(root, el('div', { class: 'screen play prep' },
     el('header', { class: 'topbar' },
-      el('button', { class: 'btn btn-ghost', type: 'button', onclick: exit }, '‹ Levels'),
-      el('h1', { class: 'topbar-title', tabindex: '-1', 'data-autofocus': true }, practice ? `${title}: practice` : title),
+      el('button', { class: 'btn btn-ghost', type: 'button', onclick: exit }, tutorial ? '‹ Tutorial' : '‹ Levels'),
+      el('h1', { class: 'topbar-title', tabindex: '-1', 'data-autofocus': true }, tutorial ? `${title}: tutorial` : practice ? `${title}: practice` : title),
       progressEl, scoreEl),
     el('section', { class: 'stage', 'aria-label': 'Workstation' }, nameEl, station.rootEl, resultArt, sayEl, carryEl, feedback),
     station.toolsEl, cantPanel,
@@ -135,7 +135,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     state = applyAction(state, action).state;
     states.set(item.id, state);
     used.set(item.id, (used.get(item.id) ?? 0) + 1);
-    const note = action === 'lid' ? exitNote(item) : '';
+    const note = ['lid', 'remove-lid'].includes(action) ? exitNote(item): '';
     const done = actionDoneText(action, { scrapsLabel: scrapsTo ? binLabel(scrapsTo) : null });
     say(note ? `${done} ${note}` : done);
     station.render(state);
@@ -210,7 +210,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     sayEl.hidden = true;
     feedback.hidden = false;
     scoreEl.textContent = `${score(round)} pts`;
-    nextBtn.textContent = round.index + 1 >= round.items.length ? 'See results' : 'Next';
+    nextBtn.textContent = tutorial ? 'Finish tutorial': round.index + 1 >= round.items.length ? 'See results' : 'Next';
     announce(`${heading} ${r.reason} ${extra} ${prep}`);
     nextBtn.focus({ preventScroll: true });
   }
