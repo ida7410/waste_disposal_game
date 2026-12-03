@@ -11,8 +11,14 @@ import {
   renderTutorialComplete,
   renderLevels,
   renderSummary,
-  renderError
+  renderError,
+  showAccountLine
 } from './screens.js';
+import { renderAccount, playerName } from './account-screen.js';
+import { createOnline } from './online.js';
+
+// The one online client (SPEC.md 14). With no API configured it never makes a request.
+const online = createOnline();
 
 import { TUTORIALS } from './tutorials/tutorial-data.js';
 
@@ -60,7 +66,23 @@ function showHome() {
   // Selecting a game now opens its tutorial first.
   // The local daily streak (SPEC.md 14.3), shown as plain text.
   const streak = streakForDisplay(loadStreak(), torontoDay());
-  renderHome(root, { onMode: showTutorial, streak });
+  renderHome(root, {
+    onMode: showTutorial,
+    streak,
+    onTestAccount: online.testAccountsAvailable ? showAccount : null,
+  });
+
+  // Signed in with a test account? Say so once the server answers (never awaited).
+  if (online.enabled && online.loadPlayer()) {
+    void online.me().then((res) => {
+      if (res.ok && res.data?.kind === 'test') showAccountLine(root, `Signed in as ${playerName(res.data)}`);
+    });
+  }
+}
+
+function showAccount() {
+  leaveMode();
+  renderAccount(root, { online, onBack: showHome });
 }
 
 
@@ -308,6 +330,9 @@ function play(mode, level, items = itemsForLevel(data.items, level), practice = 
         // A full, non-practice level in any mode counts for the daily streak,
         // whatever the accuracy. Tutorials and practice rounds don't get here.
         recordFinishedLevel();
+        // With an API configured, make sure this browser has a player
+        // (SPEC.md 14.4, way 1). Never awaited: the summary shows right away.
+        void online.ensurePlayer();
       }
 
       renderSummary(root, {

@@ -392,3 +392,14 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
     width: 100%;
   }
 }
+/* ---- Test account (online features: plain until design comes later) ---- */
+.account-line { font-weight: 600; color: var(--color-text); }
+.account-box { display: flex; flex-direction: column; gap: 10px; }
+.account-label { font-weight: 600; }
+.account-input {
+  min-height: 44px; padding: 10px 12px; font: inherit; color: var(--color-text);
+  background: var(--color-surface); border: 2px solid var(--color-border); border-radius: var(--radius-small);
+}
+.account-input:focus-visible { border-color: var(--color-focus); }
+.account-status { min-height: 1.4em; font-weight: 600; }
+.account-name { font-size: 1.15rem; font-weight: 700; }
