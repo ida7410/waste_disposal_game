@@ -94,6 +94,14 @@ export function askHeading(outcome, destinationLabel) {
   return `Good try. It goes to: ${destinationLabel}.`;
 }
 
+/** Home screen streak line, from streakForDisplay(): { current, best, played }. */
+export function streakLine({ current, best, played }) {
+  if (!played) return 'Finish a level today to start a daily streak.';
+  const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
+  if (current === 0) return `Daily streak: 0 days (best ${days(best)}). Finish a level today to start again.`;
+  return `Daily streak: ${days(current)} (best ${days(best)})`;
+}
+
 /** "The tricky one was “What is it mostly?” For this item: Packaging." */
 export function missedQuestionText(question, expectedLabels) {
   return `The tricky one was “${question}” For this item: ${expectedLabels.join(' or ')}.`;
