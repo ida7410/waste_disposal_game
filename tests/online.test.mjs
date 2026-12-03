@@ -38,16 +38,17 @@ function fakeFetch(routes) {
 
 const me = (over = {}) => ({ playerId: 'p-1', kind: 'test', label: 'Tester A', nickname: null, streak: { current: 0, best: 0, lastDay: null }, bests: [], ...over });
 
-test('config: offline by default; host and developer overrides; trailing slash trimmed', () => {
-  assert.equal(API_URL, '', 'the shipped game makes no requests until an API is configured');
-  assert.equal(apiUrl({}, null), '');
+test('config: shipped API address; host and developer overrides; trailing slash trimmed', () => {
+  assert.ok(API_URL === '' || /^https:\/\/[^/]+$/.test(API_URL), 'empty (offline) or an https origin with no path');
+  assert.equal(apiUrl({}, null), API_URL);
+  assert.equal(apiUrl({ SortRight: { apiUrl: '' } }, null), '', 'a host can switch online features off');
   assert.equal(apiUrl({ SortRight: { apiUrl: `${BASE}/` } }, null), BASE);
   const store = memoryStore();
   store.setItem('sortright.apiUrl', 'http://localhost:8787');
   assert.equal(apiUrl({}, store), 'http://localhost:8787');
   assert.equal(apiUrl({ SortRight: { apiUrl: BASE } }, store), BASE, 'host wins');
   const blocked = { getItem() { throw new Error('blocked'); } };
-  assert.equal(apiUrl({}, blocked), '');
+  assert.equal(apiUrl({}, blocked), API_URL);
 });
 
 test('with no API configured nothing is requested', async () => {
