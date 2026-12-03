@@ -33,6 +33,19 @@ export function daysBetween(a, b) {
   return Math.round((toUtcMs(b) - toUtcMs(a)) / DAY_MS);
 }
 
+/**
+ * ISO week of a day key, e.g. '2026-W49'. Weeks run Monday to Sunday, so with
+ * a Toronto day key this is the Toronto week used by weekly leaderboards.
+ */
+export function isoWeek(day) {
+  const ms = toUtcMs(day);
+  const weekday = (new Date(ms).getUTCDay() + 6) % 7; // Monday = 0
+  const thursday = new Date(ms + (3 - weekday) * DAY_MS); // the week's Thursday decides its year
+  const year = thursday.getUTCFullYear();
+  const week = 1 + Math.floor((thursday.getTime() - Date.UTC(year, 0, 1)) / (7 * DAY_MS));
+  return `${year}-W${String(week).padStart(2, '0')}`;
+}
+
 export function emptyStreak() {
   return { current: 0, best: 0, lastDay: null };
 }
