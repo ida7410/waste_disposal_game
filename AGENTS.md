@@ -48,6 +48,7 @@ js/events.js           # emits window.SortRight.onEvent hook
 js/config.js           # API_URL ('' = offline only); window.SortRight.apiUrl overrides
 js/streak.js           # daily streak rules, Toronto day keys - no DOM
 js/online.js           # the ONLY module that calls the API: player, outbox, results, leaderboard
+js/account-screen.js   # plain "Use a test account" screen
 js/modes/quick-sort.js
 js/modes/prep-sort.js
 js/modes/ask-questions.js
@@ -60,8 +61,11 @@ js/art/                 # SVG drawing functions for items, bins, sink
 data/items.json
 api/                    # Vercel functions: one file per route, HTTP wiring only
 api/_lib/               # API logic: pure functions taking a db argument (testable without a database)
+api/_lib/memory-db.js   # in-memory stand-in for MongoDB, used by tests and dev-api --memory
+vercel.json             # ships data/items.json and js/ with the API functions
 scripts/validate.mjs    # data validator (Node, no deps) - also run by CI
 scripts/create-test-player.mjs  # create/revoke test accounts; prints the access code once (needs MONGODB_URI)
+scripts/dev-api.mjs     # the API on localhost:8787; --memory needs no database
 .github/workflows/validate.yml
 .github/pull_request_template.md
 tests/
