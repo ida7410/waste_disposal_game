@@ -3,6 +3,11 @@
 **Checked:** 2026-11-26, City of Toronto Waste Wizard (toronto.ca/WasteWizard)
 **Result:** 40/40 items match Waste Wizard after the fixes below.
 
+## Lids (checked 2026-12-03, Toronto Waste Wizard)
+| Rule | Before | Waste Wizard says | Change |
+|---|---|---|---|
+| Blue Bin note on lids (`leaf-packaging-blue`) | "Keep lids on." for every Blue Bin item (later: "...Remove metal lids from glass jars and bottles.") | Glass jars: "Lids off". Plastic tub and jar lids: "Lids on" | Note is now "Keep lids on plastic containers. Take metal lids off glass jars." Matches the glass sauce jar's `remove-lid` step |
+
 ## Changes made after the check
 | Item / rule | Before | Waste Wizard says | Change |
 |---|---|---|---|

@@ -179,7 +179,7 @@ test('Prep & Sort reads "can\'t empty" and scraps from the prep node', () => {
   assert.equal(flow.prepNode.scrapsTo, 'green');
   assert.equal(
     nodeById(flow, byId('water-bottle').exitNode).note,
-    'Keep lids on plastic containers. Remove metal lids from glass jars and bottles.'
+    'Keep lids on plastic containers. Take metal lids off glass jars.'
   );
   assert.deepEqual(validateData(real).errors, []);
 });

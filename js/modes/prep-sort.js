@@ -26,7 +26,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
   const cantEmptyTo = cantEmptyLeaf?.bin ?? null;
   const scrapsTo = flow.prepNode?.scrapsTo ?? null;
   const binLabel = (id) => bins.find((b) => b.id === id)?.label ?? id;
-  // The note on the leaf the item ends at, e.g. "Keep lids on." for the Blue Bin.
+  // The note on the leaf the item ends at, e.g. the Blue Bin's note about lids.
   const exitNote = (item) => nodeById(flow, item.exitNode)?.note ?? '';
 
   const levelItems = items.filter((it) => it.level === level);
