@@ -7,7 +7,7 @@ import {
 } from '../js/state.js';
 import { scorePrep, POINTS, STRAIGHT_IN_BONUS } from '../js/scoring.js';
 import { createRound, currentItem, defer, answer, next, remaining } from '../js/round.js';
-import { stateChips, prepHeading, nextTimeSentence, toolLabel } from '../js/text.js';
+import { stateChips, prepHeading, nextTimeSentence, toolLabel, actionDoneText, nothingToDoText } from '../js/text.js';
 import { validateData } from '../js/validate-core.js';
 import { createFlow, nodeById } from '../js/flow.js';
 
@@ -179,9 +179,19 @@ test('Prep & Sort reads "can\'t empty" and scraps from the prep node', () => {
   assert.equal(flow.prepNode.scrapsTo, 'green');
   assert.equal(
     nodeById(flow, byId('water-bottle').exitNode).note,
-    'Keep lids on plastic containers. Remove metal lids from glass jars and bottles.'
+    'Keep lids on plastic containers. Take metal lids off glass jars.'
   );
   assert.deepEqual(validateData(real).errors, []);
+});
+
+test('every action in items.json has a tool label, a done line and a nothing-to-do line', () => {
+  for (const a of real.actions) {
+    assert.notEqual(toolLabel(a), a, `${a}: tool button would show the raw id`);
+    assert.notEqual(actionDoneText(a), 'Done.', `${a}: no done text`);
+    assert.notEqual(nothingToDoText(a), 'Nothing to do.', `${a}: no nothing-to-do text`);
+  }
+  assert.equal(toolLabel('remove-lid'), 'Lid off');
+  assert.equal(actionDoneText('remove-lid'), 'Lid off. Metal lids go in the Blue Bin separately.');
 });
 
 test('prep copy', () => {

@@ -6,9 +6,11 @@ Instructions for AI coding agents working on this repository. Read `SPEC.md` fir
 SortRight is a static web game that teaches Toronto waste sorting by having players act out real disposal steps (pour, scrape, rinse, lid on) before choosing a bin. It is a prototype that will later be embedded in a partner mobile app's WebView.
 
 ## Stack and hard constraints
-- Plain HTML, CSS, JavaScript (ES modules). **No frameworks, no bundler, no build step, no runtime npm packages.**
+- **The game (browser code):** plain HTML, CSS, JavaScript (ES modules). **No frameworks, no bundler, no build step, no runtime npm packages.**
 - Hosted on GitHub Pages: use **relative paths only** (the site may live under a sub-path like `/repo-name/`).
-- No backend, no database, no external network calls, no analytics SDKs, no ML/camera features.
+- **The API (`/api`)** is the only backend: serverless functions on Vercel (Node 22) with MongoDB Atlas (SPEC.md section 14). Its one allowed dependency is the official `mongodb` driver. No other backend, database, framework or service.
+- The browser makes no network calls except loading the site's own files and, when `API_URL` is set, calling the SortRight API through `js/online.js`. No analytics SDKs, no ML/camera features.
+- **Secrets never go in the repo or the browser.** `MONGODB_URI` lives only in the API host's environment variables. The repo is public.
 - No partner names, logos or brand colors in the UI. Theme only via `css/theme.css` variables.
 
 ## Run locally
@@ -43,6 +45,9 @@ js/state.js            # item state model (liquid, food, dirty, lid, ...) - no D
 js/scoring.js          # scoring rules - no DOM
 js/flow.js             # walks flowNodes tree; routeTo(leafId), next(nodeId, answer) - no DOM
 js/events.js           # emits window.SortRight.onEvent hook
+js/config.js           # API_URL ('' = offline only); window.SortRight.apiUrl overrides
+js/streak.js           # daily streak rules, Toronto day keys - no DOM
+js/online.js           # the ONLY module that calls the API: player, outbox, results, leaderboard
 js/modes/quick-sort.js
 js/modes/prep-sort.js
 js/modes/ask-questions.js
@@ -53,6 +58,8 @@ js/interactions/rinse.js
 js/interactions/fallback.js   # separate, tape, flip
 js/art/                 # SVG drawing functions for items, bins, sink
 data/items.json
+api/                    # Vercel functions: one file per route, HTTP wiring only
+api/_lib/               # API logic: pure functions taking a db argument (testable without a database)
 scripts/validate.mjs    # data validator (Node, no deps) - also run by CI
 .github/workflows/validate.yml
 .github/pull_request_template.md
@@ -84,8 +91,19 @@ tests/
 - Do not build a write API or admin backend. New items are added by pull request (SPEC.md 8.1).
 - If you change the `items.json` schema, update `scripts/validate.mjs`, SPEC.md section 8 and the PR template in the same change. The schema is the contract with the partner app.
 
+## API conventions (SPEC.md section 14)
+- **Offline first:** with no `API_URL`, a failed request or blocked storage, the game must still play every mode normally. Never await the API before showing a result.
+- **The server re-scores everything** by importing `../js/scoring.js`, `../js/state.js`, `../js/flow.js` and `../data/items.json`. Never trust a score, accuracy or streak sent by the client. Only import DOM-free modules into `/api`.
+- **Reuse one `MongoClient`** per function instance (module-scope cache). Never open a client per request.
+- **Tokens:** store only `sha256(token)`. Never log tokens, `Authorization` headers or connection strings.
+- **Player-written text** (nicknames) is rendered with `textContent` only. Never with `innerHTML` or `dom.js`'s `html` option.
+- **CORS:** only origins listed in `ALLOWED_ORIGINS`.
+- **Tests run with no network and no database:** API logic lives in `api/_lib/` and takes a `db` argument; tests pass an in-memory fake.
+- **Dates:** streak days and leaderboard weeks use `America/Toronto`, computed on the server for anything stored.
+- **Design comes later:** online screens are plain and functional (text, numbers, simple lists) using existing CSS variables. Don't spend time on visuals unless asked.
+
 ## Workflow
-- Work milestone by milestone (SPEC.md section 12). Stop at the end of each milestone and summarize what was built, what is left, and anything you were unsure about.
+- Work milestone by milestone (SPEC.md section 12, then section 14.10 for online features). Stop at the end of each milestone and summarize what was built, what is left, and anything you were unsure about.
 - Prefer small, reviewable commits with clear messages (e.g. `feat(pour): tilt-to-pour over sink`).
 - If a requirement in SPEC.md is unclear or conflicts with this file, ask rather than guess. This file wins on how; SPEC.md wins on what.
 
