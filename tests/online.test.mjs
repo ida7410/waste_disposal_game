@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { API_URL, apiUrl } from '../js/config.js';
-import { createOnline } from '../js/online.js';
+import { createOnline, signInCodeFromHash } from '../js/online.js';
 
 const BASE = 'https://api.example.test';
 const CODE = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ'; // 43 chars, like a real token
@@ -114,6 +114,16 @@ test('anonymous player: created once after a level; skipped when the host signs 
   assert.equal(hosted.testAccountsAvailable, false);
   assert.equal((await hosted.ensurePlayer()).ok, false);
   assert.equal(created, 1);
+});
+
+test('sign-in links: the code is read only from #signin=…', () => {
+  assert.equal(signInCodeFromHash(`#signin=${CODE}`), CODE);
+  assert.equal(signInCodeFromHash(''), null);
+  assert.equal(signInCodeFromHash(undefined), null);
+  assert.equal(signInCodeFromHash('#signin=short'), null);
+  assert.equal(signInCodeFromHash(`#signin=${CODE}&x=1`), null);
+  assert.equal(signInCodeFromHash(`#other=${CODE}`), null);
+  assert.equal(signInCodeFromHash(`?signin=${CODE}`), null, 'never from the query string, which servers see');
 });
 
 test('blocked or corrupt storage never breaks anything', async () => {

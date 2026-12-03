@@ -16,6 +16,15 @@ function defaultStore() {
 }
 
 /**
+ * The access code from a sign-in link (`…/#signin=<code>`, SPEC.md 14.4), or null.
+ * Codes only ever travel in the `#` part, which browsers never send to servers.
+ */
+export function signInCodeFromHash(hash) {
+  const m = /^#signin=([A-Za-z0-9_-]{20,200})$/.exec(String(hash ?? ''));
+  return m ? m[1] : null;
+}
+
+/**
  * opts (all optional, for tests): { baseUrl, fetchFn, store, host, timeoutMs }.
  * With no base URL, `enabled` is false and nothing is ever requested.
  */

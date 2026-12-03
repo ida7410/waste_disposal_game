@@ -98,7 +98,7 @@ tests/
 
 ## API conventions (SPEC.md section 14)
 - **No passwords or emails.** SortRight never has its own email/password login. Players are anonymous, test accounts (access codes from `scripts/create-test-player.mjs`), or, later, signed in by the host app (`window.SortRight.hostToken`). All three end in the same Bearer token (SPEC.md 14.4).
-- **Access codes are tokens.** Never commit them, put them in URLs, or log them. Test accounts stay off leaderboards and out of item statistics.
+- **Access codes are tokens.** Never commit them or log them. The only place one may appear in a URL is the `#signin=` part of a sign-in link, which the game removes from the address bar at once; never in a query string. Test accounts stay off leaderboards and out of item statistics.
 - **Offline first:** with no `API_URL`, a failed request or blocked storage, the game must still play every mode normally. Never await the API before showing a result.
 - **The server re-scores everything** by importing `../js/scoring.js`, `../js/state.js`, `../js/flow.js` and `../data/items.json`. Never trust a score, accuracy or streak sent by the client. Only import DOM-free modules into `/api`.
 - **Reuse one `MongoClient`** per function instance (module-scope cache). Never open a client per request.
