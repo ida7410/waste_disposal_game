@@ -209,6 +209,7 @@ Assumed deadline: about Dec 7, 2026 (three weeks from Nov 16). Adjust as needed.
 ## 13. Open questions
 - Exact deadline and pilot location.
 - Does the partner app need a specific WebView API or event format?
+- Host sign-in (14.4, way 3): how will the partner's app identify its user to the game? Proposed: a short-lived token signed by the partner's backend, passed as `window.SortRight.hostToken`. Need the format (e.g. JWT with HS256 or RS256), which claim holds the user ID, its lifetime, and how we get the key.
 - Should rules be re-checked against Toronto's Waste Wizard before the pilot? (Recommended: yes, check every item.)
 - Online features: which host for the API once the partner app uses it? (Vercel Hobby is non-commercial only.)
 
@@ -250,10 +251,20 @@ MongoDB Atlas free cluster (database "sortright")
 - **Storage:** `localStorage` key `sortright.streak.v1`: `{ current, best, lastDay }`.
 - **When online** (14.6), the server's streak is shown instead, and the local one is only a fallback when offline. The local streak is not uploaded: it can't be verified.
 
-### 14.4 Player profile
-- **Create:** on the first finished level with an API configured, the client calls `POST /api/players`. The server makes a `playerId` (UUID) and a `token` (32 random bytes, base64url), stores only `sha256(token)`, and returns both once.
-- **Client storage:** `localStorage` key `sortright.player.v1`: `{ playerId, token }`. Every authenticated request sends `Authorization: Bearer <token>`.
-- **Lost storage = new player.** That's accepted for the prototype. Say so in the privacy note.
+### 14.4 Players and sign-in
+The game is meant to run inside the partner's app, whose users already have accounts. So the game never has its own email/password login: it either borrows the host app's identity or uses an anonymous player. Every way in ends with the same thing, a SortRight `token`.
+
+**Token and storage (all three ways):** a `token` is 32 random bytes, base64url. The server stores only `sha256(token)`. The client keeps `localStorage` key `sortright.player.v1`: `{ playerId, token }`, and every authenticated request sends `Authorization: Bearer <token>`.
+
+1. **Anonymous player** (stand-alone game, e.g. GitHub Pages). On the first finished level with an API configured, the client calls `POST /api/players`. The server makes a `playerId` (UUID) and a token and returns both once. **Lost storage = new player.** That's accepted for the stand-alone prototype. Say so in the privacy note.
+2. **Test account** (now, for testing the "signed-in" path before the partner integration). A test account is a player created by `scripts/create-test-player.mjs` with `kind: "test"` and a label (e.g. "Tester A"). The script prints the player's token once; that token is the **access code**. The team keeps the codes privately (password manager), never in the repo.
+   - In the game, a plain **"Use a test account"** screen (reached from Home) has one field for the code. The client stores it as the token and calls `GET /api/players/me`: valid → it saves `{ playerId, token }` and shows "Signed in as Tester A"; invalid → "That code didn't work." and nothing is saved. "Sign out" clears `sortright.player.v1`.
+   - Codes are **never** put in URLs (they'd end up in browser history and server logs).
+   - The same code works on any device, so a tester's streak follows them between phones, which is what the host sign-in will do for real users.
+   - Revoke a code by re-running the script with `--revoke <label>` or with `DELETE /api/players/me`.
+3. **Host sign-in** (later, once the partner says how their app identifies users; see section 13). The host app sets `window.SortRight.hostToken` before the game loads: a short-lived token signed by the partner's backend that names their user. The client sends it once to `POST /api/session/host`; the server checks the signature and expiry, finds or creates the player for that partner user (`kind: "host"`, `hostUserId` stored as a hash), and returns `{ playerId, token }` like the other two ways. When `hostToken` is present, the client never creates an anonymous player and hides the test-account screen.
+
+No passwords or email addresses are stored by SortRight in any of these.
 - **Nickname** (optional): 3–16 characters, letters, digits, space, `_` and `-`, trimmed, no leading/trailing spaces, blocked-words check on the server (case- and spacing-insensitive). Not unique. Players without a nickname are not shown on leaderboards.
 - **Default label** in the player's own view: "Player" plus the last 4 hex digits of the ID.
 
@@ -297,14 +308,14 @@ The level summary screen shows the local result immediately, as now, and adds th
 `GET /api/leaderboard?mode=prep-sort&level=1&period=week|all&limit=20` (auth optional)
 - **Ranks** each player by their **best score** on that mode and level. Ties: higher accuracy first, then whoever reached it first.
 - **period=all** reads `bests`. **period=week** uses runs from Monday 00:00 to Sunday 23:59 Toronto time, best score per player (aggregation on `results`).
-- **Only** players with a nickname, and only full, non-practice runs.
+- **Only** players with a nickname, and only full, non-practice runs. Test accounts (`kind: "test"`) never appear on leaderboards, and their results are left out of the "which items do people get wrong" numbers, so testing doesn't skew the pilot.
 - Returns `{ entries: [{ rank, nickname, score, accuracy }], me: { rank, score } | null }`. `me` is filled when a valid token is sent, even without a nickname.
 - `limit` max 50. Cache responses for 30 s.
 - **Client:** render nicknames with `textContent` only. Never through `dom.js`'s `html` option or `innerHTML`.
 
 ### 14.8 Data model and privacy
 **Collections**
-- `players`: `{ _id: playerId, tokenHash, nickname: string|null, createdAt, lastSeenAt, streak: { current, best, lastDay } }`. Unique index on `tokenHash`.
+- `players`: `{ _id: playerId, tokenHash, kind: "anonymous"|"test"|"host", label: string|null, hostUserIdHash: string|null, nickname: string|null, createdAt, lastSeenAt, streak: { current, best, lastDay } }`. Unique index on `tokenHash`; unique sparse index on `hostUserIdHash`. `label` is set only for test accounts.
 - `results`: `{ _id, playerId, runId, mode, level, dataVersion, score, accuracy, correct, total, items: [{ itemId, outcome, correct, points, ms }], day, week, createdAt }`. Unique index `{ playerId, runId }`; index `{ mode, level, week, score: -1 }`.
 - `bests`: `{ _id: "<playerId>:<mode>:<level>", playerId, nickname, mode, level, score, accuracy, achievedAt }`. Index `{ mode, level, score: -1, accuracy: -1, achievedAt: 1 }`. When a nickname changes, update it here too.
 - `limits`: rate-limit counters, `{ _id: "<key>:<hour>", count, expiresAt }` with a TTL index on `expiresAt`.
@@ -322,24 +333,26 @@ All responses are JSON. Errors: `{ "error": { "code": "snake_case", "message": "
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
 | GET | `/api/health` | – | `{ ok: true, dataVersion }`; checks the DB connection |
-| POST | `/api/players` | – | Create player → `{ playerId, token }` |
-| GET | `/api/players/me` | yes | `{ playerId, nickname, streak, bests }` |
+| POST | `/api/players` | – | Create an anonymous player → `{ playerId, token }` |
+| POST | `/api/session/host` | – | **Later (O6).** `{ hostToken }` → `{ playerId, token }` (14.4, way 3) |
+| GET | `/api/players/me` | yes | `{ playerId, kind, label, nickname, streak, bests }`. Also how a test access code is checked (14.4, way 2) |
 | PATCH | `/api/players/me` | yes | `{ nickname }` (or `null` to clear) |
 | DELETE | `/api/players/me` | yes | Delete everything about this player |
 | POST | `/api/results` | yes | Submit a run (14.5) |
 | GET | `/api/leaderboard` | optional | 14.7 |
 
 - **CORS:** allow only origins in `ALLOWED_ORIGINS`; handle `OPTIONS` preflight; allow headers `Authorization, Content-Type`.
-- **Partner app later:** the host may supply its own identity instead of our token (e.g. `window.SortRight.player`). Out of scope now; keep auth in one module so it can be swapped.
+- **One auth module:** all ways of signing in (14.4) end in the same Bearer token, checked by one server helper (`api/_lib/auth.js`), so adding host sign-in later changes one route, not the rest of the API.
 
 ### 14.10 Online milestones
 | # | Deliverable |
 |---|---|
 | O1 | `js/streak.js` (pure) + local streak recorded at level end and shown as text on Home. No API. |
-| O2 | `/api` skeleton: config, DB client reuse, CORS, error format, `/api/health`, `POST /api/players`, auth helper. `js/config.js`, `js/online.js` with timeouts. |
+| O2 | `/api` skeleton: config, DB client reuse, CORS, error format, `/api/health`, `POST /api/players`, auth helper, `GET /api/players/me` (enough to check a code). `scripts/create-test-player.mjs` (create/revoke test accounts). `js/config.js`, `js/online.js` with timeouts. Plain "Use a test account" screen (sign in with a code, sign out). |
 | O3 | `POST /api/results` with server re-scoring, plausibility, rate limits, idempotency; client outbox; summary shows server rank/streak. |
 | O4 | Server streak (14.6), `GET/PATCH/DELETE /api/players/me`, nickname rules, privacy note. |
 | O5 | `GET /api/leaderboard` (week and all) + a plain leaderboard screen per mode and level. |
+| O6 | **When the partner defines it:** host sign-in, `window.SortRight.hostToken` → `POST /api/session/host` (14.4, way 3). Needs the partner's token format and signing key. |
 
 Each milestone: tests pass with no network and no database (14.11), then stop for review.
 

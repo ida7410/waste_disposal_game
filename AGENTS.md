@@ -61,6 +61,7 @@ data/items.json
 api/                    # Vercel functions: one file per route, HTTP wiring only
 api/_lib/               # API logic: pure functions taking a db argument (testable without a database)
 scripts/validate.mjs    # data validator (Node, no deps) - also run by CI
+scripts/create-test-player.mjs  # create/revoke test accounts; prints the access code once (needs MONGODB_URI)
 .github/workflows/validate.yml
 .github/pull_request_template.md
 tests/
@@ -92,6 +93,8 @@ tests/
 - If you change the `items.json` schema, update `scripts/validate.mjs`, SPEC.md section 8 and the PR template in the same change. The schema is the contract with the partner app.
 
 ## API conventions (SPEC.md section 14)
+- **No passwords or emails.** SortRight never has its own email/password login. Players are anonymous, test accounts (access codes from `scripts/create-test-player.mjs`), or, later, signed in by the host app (`window.SortRight.hostToken`). All three end in the same Bearer token (SPEC.md 14.4).
+- **Access codes are tokens.** Never commit them, put them in URLs, or log them. Test accounts stay off leaderboards and out of item statistics.
 - **Offline first:** with no `API_URL`, a failed request or blocked storage, the game must still play every mode normally. Never await the API before showing a result.
 - **The server re-scores everything** by importing `../js/scoring.js`, `../js/state.js`, `../js/flow.js` and `../data/items.json`. Never trust a score, accuracy or streak sent by the client. Only import DOM-free modules into `/api`.
 - **Reuse one `MongoClient`** per function instance (module-scope cache). Never open a client per request.
