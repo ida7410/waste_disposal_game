@@ -1,6 +1,6 @@
 // Menu screens: home, tutorial, level picker, end-of-level summary, load error.
 import { el, mount } from './dom.js';
-import { percent, summaryHeading } from './text.js';
+import { percent, summaryHeading, streakLine } from './text.js';
 
 export const MODES = [
   { id: 'quick-sort', name: 'Quick Sort', blurb: 'Pick the right bin for each item.', ready: true },
@@ -8,11 +8,13 @@ export const MODES = [
   { id: 'ask-questions', name: 'Ask the Questions', blurb: 'Learn the questions that sort anything.', ready: true },
 ];
 
-export function renderHome(root, { onMode }) {
+export function renderHome(root, { onMode, streak = null }) {
   mount(root, el('div', { class: 'screen menu' },
     el('header', { class: 'hero' },
       el('h1', { class: 'hero-title', tabindex: '-1', 'data-autofocus': true }, 'SortRight'),
-      el('p', { class: 'hero-sub' }, 'Practise sorting household waste the Toronto way.')),
+      el('p', { class: 'hero-sub' }, 'Practise sorting household waste the Toronto way.'),
+      // Plain text for now (SPEC.md 14: design comes later).
+      streak ? el('p', { class: 'streak-line' }, streakLine(streak)) : null),
     el('ul', { class: 'card-list', role: 'list' }, MODES.map((m) => el('li', {},
       el('button', {
         class: 'card', type: 'button', disabled: !m.ready,

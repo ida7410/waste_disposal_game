@@ -5,6 +5,7 @@ import {
   torontoDay, addDays, daysBetween, emptyStreak, recordPlayDay, isAlive, streakForDisplay,
   loadStreak, saveStreak, recordFinishedLevel,
 } from '../js/streak.js';
+import { streakLine } from '../js/text.js';
 
 const at = (iso) => new Date(iso);
 function memoryStore() {
@@ -111,6 +112,14 @@ test('storage: round trip, missing, corrupt, wrong shape, blocked', () => {
   assert.deepEqual(loadStreak(blocked), emptyStreak());
   assert.equal(saveStreak(s, blocked), false);
   assert.deepEqual(loadStreak(null), emptyStreak());
+});
+
+test('Home streak line', () => {
+  assert.equal(streakLine({ current: 0, best: 0, played: false }), 'Finish a level today to start a daily streak.');
+  assert.equal(streakLine({ current: 1, best: 1, played: true }), 'Daily streak: 1 day (best 1 day)');
+  assert.equal(streakLine({ current: 3, best: 5, played: true }), 'Daily streak: 3 days (best 5 days)');
+  assert.equal(streakLine({ current: 0, best: 5, played: true }),
+    'Daily streak: 0 days (best 5 days). Finish a level today to start again.');
 });
 
 test('recordFinishedLevel records and saves, and works without storage', () => {

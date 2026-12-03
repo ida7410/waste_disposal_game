@@ -2,6 +2,7 @@
 import { loadGameData, resolveDataUrl } from './data.js';
 import { itemsForLevel } from './round.js';
 import { bestAccuracy, recordLevel, isUnlocked, UNLOCK_ACCURACY } from './progress.js';
+import { loadStreak, recordFinishedLevel, streakForDisplay, torontoDay } from './streak.js';
 
 import {
   MODES,
@@ -57,7 +58,9 @@ function showHome() {
   leaveMode();
 
   // Selecting a game now opens its tutorial first.
-  renderHome(root, { onMode: showTutorial });
+  // The local daily streak (SPEC.md 14.3), shown as plain text.
+  const streak = streakForDisplay(loadStreak(), torontoDay());
+  renderHome(root, { onMode: showTutorial, streak });
 }
 
 
@@ -302,6 +305,9 @@ function play(mode, level, items = itemsForLevel(data.items, level), practice = 
 
       if (!practice) {
         recordLevel(mode, level, summary.accuracy);
+        // A full, non-practice level in any mode counts for the daily streak,
+        // whatever the accuracy. Tutorials and practice rounds don't get here.
+        recordFinishedLevel();
       }
 
       renderSummary(root, {
