@@ -31,7 +31,27 @@ All answers live in `data/items.json`. Rules were checked on 2026-11-26 against 
 
 Merging to `main` updates the live site.
 
-Item fields: `id` (lowercase-with-dashes), `name`, `level` (1-4), `bin`, `exitStep` (which flow question sends it to its bin), `reason` (one sentence), `start` (e.g. `{"liquid": true}`), `steps` (e.g. `["pour", "lid"]`). See SPEC.md section 8.
+Item fields: `id` (lowercase-with-dashes), `name`, `level` (1-4), `bin`, `exitNode` (the leaf of the question tree it ends at), `reason` (one sentence), `start` (e.g. `{"liquid": true}`), `steps` (e.g. `["pour", "lid"]`). See SPEC.md section 8.
 
 ## Using a different data source
 A host app can serve the same JSON from its own server by setting `window.SortRight = { dataUrl: "https://..." }` before the game loads. If that URL fails, the game uses the bundled file.
+
+## Online features (API)
+The game works fully offline. Online features (test accounts now; server streak and leaderboards later) need the API in `/api` (Vercel functions + MongoDB Atlas). See SPEC.md section 14.
+
+**Try it locally without a database:**
+```
+node scripts/dev-api.mjs --memory     # API on http://localhost:8787, prints a "Tester A" access code
+python -m http.server 8000            # the game, in another terminal
+```
+Then in the browser console on http://localhost:8000: `localStorage.setItem('sortright.apiUrl', 'http://localhost:8787')` and reload. Home shows "Use a test account"; paste the code. (Remove the key to go back to offline.)
+
+**Test accounts on the real database** (needs `npm install` and the Atlas connection string, set only in your shell, never committed):
+```
+MONGODB_URI="..." node scripts/create-test-player.mjs "Tester A"   # prints the access code once
+MONGODB_URI="..." node scripts/create-test-player.mjs --list
+MONGODB_URI="..." node scripts/create-test-player.mjs --revoke "Tester A"
+```
+Keep access codes in a password manager: anyone with a code can play as that tester.
+
+**Deploying the API (Vercel):** import the repo, then set the environment variables `MONGODB_URI`, `DB_NAME` (optional, default `sortright`) and `ALLOWED_ORIGINS` (e.g. `https://ida7410.github.io,http://localhost:8000`). Then set `API_URL` in `js/config.js` to the deployment's address. Check `/api/health` returns `{"ok":true,...}`.

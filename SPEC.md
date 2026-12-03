@@ -233,7 +233,7 @@ API: serverless functions in /api (Vercel, Node 22)
    ▼
 MongoDB Atlas free cluster (database "sortright")
 ```
-- **Client config:** `js/config.js` exports `API_URL` (the deployed API base URL, or `''` for offline-only). A host can override it with `window.SortRight.apiUrl`. Empty URL = online features hidden, no requests made.
+- **Client config:** `js/config.js` exports `API_URL` (the deployed API base URL, or `''` for offline-only). A host can override it with `window.SortRight.apiUrl`. For development only, `localStorage` key `sortright.apiUrl` also overrides it (to test against `scripts/dev-api.mjs`). Empty URL = online features hidden, no requests made.
 - **Server env vars:** `MONGODB_URI`, `DB_NAME` (default `sortright`), `ALLOWED_ORIGINS` (comma-separated, e.g. `https://ida7410.github.io,http://localhost:8000`).
 - **Database client:** create one `MongoClient` per function instance and reuse it across requests (cache it in module scope). The free cluster has a low connection limit.
 - **Atlas setup:** one database user with `readWrite` on `sortright` only. Network access must allow the API host's changing IPs (`0.0.0.0/0`), so the password must be long and random.
