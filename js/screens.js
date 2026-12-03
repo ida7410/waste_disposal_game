@@ -34,6 +34,14 @@ export function renderHome(root, { onMode, streak = null, onTestAccount = null }
       : null));
 }
 
+/** Fill in the server's result on the level summary, if it is still showing. */
+export function showServerResult(root, text) {
+  const line = root.querySelector('.server-result');
+  if (!line) return;
+  line.textContent = text;
+  line.hidden = !text;
+}
+
 /** Fill in "Signed in as …" on Home if it is still showing. */
 export function showAccountLine(root, text) {
   const line = root.querySelector('.account-line');
@@ -248,7 +256,10 @@ export function renderSummary(root, {
         ? el('p', {
             class: `unlock-note${unlockNote.unlocked ? ' is-unlocked' : ''}`
           }, unlockNote.text)
-        : null
+        : null,
+
+      // The server's result (SPEC.md 14.5), filled in when it answers.
+      el('p', { class: 'server-result', role: 'status', hidden: true })
     ),
 
     missed.length

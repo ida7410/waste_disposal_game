@@ -283,6 +283,7 @@ After a full, non-practice level, the client sends the **answers**, not the scor
     { "itemId": "water-bottle", "ms": 4200,
       "bin": "blue",                                  // quick-sort, prep-sort
       "actions": ["pour", "lid"], "gaveUp": false,    // prep-sort, in the order done
+      "noops": 0,                                     // prep-sort: tool presses that did nothing (they cost the straight-in bonus)
       "walk": [ { "node": "q-hazard", "answer": "no" } ]  // ask-questions, every answer in order
     }
   ]

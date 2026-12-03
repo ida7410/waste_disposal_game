@@ -130,7 +130,12 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
     prompt = null;
     const item = walk.item;
     const ms = Math.round(performance.now() - shownAt);
-    const r = { ...scoreQuestions(walk), ms };
+    const r = {
+      ...scoreQuestions(walk),
+      ms,
+      // Replayed by the server node by node (SPEC.md 14.5).
+      answer: { itemId: item.id, ms, walk: walk.answers.map((a) => ({ node: a.node, answer: a.answer })) },
+    };
     round = record(round, r).round;
     const destId = destinationOf(walk);
     emit('item_result', { mode: MODE, level, itemId: item.id, correct: r.correct, bin: walk.outcome === 'missed' ? null : destId, ms, outcome: r.outcome, missedNode: r.missedNode });

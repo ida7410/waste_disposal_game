@@ -94,6 +94,26 @@ export function askHeading(outcome, destinationLabel) {
   return `Good try. It goes to: ${destinationLabel}.`;
 }
 
+/**
+ * The level summary's online line (SPEC.md 14.5), from online.submitRun():
+ * { pending } | { ok, data } | { queued } | { dropped, code } | { reason: 'disabled' }.
+ */
+export function serverResultText(res) {
+  if (res.pending) return 'Saving your result online…';
+  if (res.ok) {
+    const d = res.data ?? {};
+    const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
+    const streak = `Online streak: ${days(d.streak?.current ?? 0)}.`;
+    const best = d.best?.isNew ? ' New best!' : '';
+    if (d.rank?.all == null) return `Saved online (test account: not ranked). ${streak}${best}`;
+    return `Saved online. Your rank: #${d.rank.week} this week, #${d.rank.all} all time. ${streak}${best}`;
+  }
+  if (res.queued) return 'Saved on this device. It will be sent when you’re back online.';
+  if (res.code === 'stale_data') return 'Not saved online: the game has been updated. Reload to get the new version.';
+  if (res.dropped) return 'This result couldn’t be saved online.';
+  return '';
+}
+
 /** Home screen streak line, from streakForDisplay(): { current, best, played }. */
 export function streakLine({ current, best, played }) {
   if (!played) return 'Finish a level today to start a daily streak.';
