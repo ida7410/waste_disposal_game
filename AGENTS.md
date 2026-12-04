@@ -53,7 +53,10 @@ js/events.js           # emits window.SortRight.onEvent hook
 js/config.js           # API_URL ('' = this website); window.SortRight.apiUrl overrides (null = off)
 js/streak.js           # daily streak rules, Toronto day keys - no DOM, used by the server
 js/group.js            # clean the optional ?group= tag from QR links - no DOM, used by game and API
-js/online.js           # the ONLY module that calls the API: player, results (with retries)
+js/online.js           # the ONLY module that calls the API: player, results (with retries), nickname, delete
+js/privacy.js          # privacy note text, the OK, clearing sortright.* keys - no DOM
+js/nickname.js         # nickname format, shared by the profile screen and the API - no DOM
+js/profile.js          # profile screen: nickname, streak, delete my data
 js/modes/quick-sort.js
 js/modes/prep-sort.js
 js/modes/ask-questions.js
@@ -101,7 +104,7 @@ tests/
 - If you change the `items.json` schema, update `scripts/validate.mjs`, SPEC.md section 8 and the PR template in the same change. The schema is the contract with the partner app.
 
 ## API conventions (SPEC.md section 14)
-- **Players:** one anonymous player per device, made when the game first opens (e.g. from a venue QR code), optionally tagged with `?group=` from the link. Later the host app may sign players in (`window.SortRight.hostToken`, O6). No passwords, emails or test accounts. Every player ends in the same Bearer token (SPEC.md 14.4).
+- **Players:** one anonymous player per device, made once the player taps OK on the privacy note (e.g. after scanning a venue QR code), optionally tagged with `?group=` from the link. Later the host app may sign players in (`window.SortRight.hostToken`, O6). No passwords, emails or test accounts. Every player ends in the same Bearer token (SPEC.md 14.4).
 - **Group tags are not secrets** and may be in the query string; tokens are secrets: never commit, log or put them in URLs.
 - **Keep it simple** (owner's decision): no offline queue for results (retry twice in memory, then "Couldn't save online"), no local streak (the streak lives on the server), no time limits on play.
 - **Offline first:** with the API down, no connection or blocked storage, the game must still play every mode normally. Never await the API before showing a result.
