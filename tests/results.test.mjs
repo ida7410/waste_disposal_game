@@ -279,7 +279,8 @@ test('best score is kept; a worse run later doesn\'t replace it', async () => {
   const worse = itemsOf(1).map((it) => quickAnswer(it, 'special'));
   const r1 = await submitRun(db, player, body('quick-sort', 1, perfect), NOW);
   assert.deepEqual(r1.best, { score: r1.score, isNew: true });
-  assert.equal('rank' in r1, false, 'ranks come with leaderboards (O5)');
+  // Ranks on the summary (SPEC 14.7): this player is first, this week and all time.
+  assert.deepEqual([r1.rank.week.rank, r1.rank.all.rank], [1, 1]);
   const r2 = await submitRun(db, player, body('quick-sort', 1, worse), new Date(NOW.getTime() + 1000));
   assert.deepEqual(r2.best, { score: r1.score, isNew: false });
 });

@@ -4,13 +4,15 @@
 import { readFileSync } from 'node:fs';
 import { validateData } from '../../js/validate-core.js';
 import { createFlow, nodeById } from '../../js/flow.js';
-import { levelsFor } from '../../js/levels.js';
+import { levelsFor, layoutOf } from '../../js/levels.js';
 
 const raw = JSON.parse(readFileSync(new URL('../../data/items.json', import.meta.url), 'utf8'));
 const { validItems } = validateData(raw);
 
 export const DATA_VERSION = raw.version;
 export const MODES = ['quick-sort', 'prep-sort', 'ask-questions'];
+/** Runs and bests count for leaderboards only within this layout (SPEC.md 14.7). */
+export const LAYOUT = layoutOf(DATA_VERSION);
 
 const data = { ...raw, items: validItems };
 

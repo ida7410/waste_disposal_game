@@ -3,6 +3,8 @@
 import { randomUUID } from 'node:crypto';
 import { ApiError } from './http.js';
 import { gameData, levelItems, levelNumbers, MODES, DATA_VERSION } from './game-data.js';
+import { layoutOf } from '../../js/levels.js';
+import { rankFor } from './leaderboard.js';
 import { createItemState, applyAction, needsEmptying } from '../../js/state.js';
 import { scoreSort, scorePrep, scoreQuestions, accuracy, totalScore } from '../../js/scoring.js';
 import { startWalk, answerWalk, currentPrompt } from '../../js/flow.js';
@@ -140,12 +142,13 @@ export async function submitRun(db, player, body, now) {
     streak: { current: streak.current, best: streak.best, lastDay: streak.lastDay },
     best,
   };
+  const doc = {
+    _id: randomUUID(), playerId: player._id, runId: body.runId, mode: body.mode, level: body.level,
+    dataVersion: body.dataVersion, score: run.score, accuracy: run.accuracy, correct: run.correct,
+    total: run.total, items: run.items, group: player.group ?? null, day, week, createdAt: now, response,
+  };
   try {
-    await results.insertOne({
-      _id: randomUUID(), playerId: player._id, runId: body.runId, mode: body.mode, level: body.level,
-      dataVersion: body.dataVersion, score: run.score, accuracy: run.accuracy, correct: run.correct,
-      total: run.total, items: run.items, group: player.group ?? null, day, week, createdAt: now, response,
-    });
+    await results.insertOne(doc);
   } catch (e) {
     // Two copies of the same run at once: the first one stored wins.
     if (e?.code === 11000) return (await results.findOne({ playerId: player._id, runId: body.runId })).response;
@@ -156,11 +159,15 @@ export async function submitRun(db, player, body, now) {
     { $inc: { count: 1 }, $setOnInsert: { expiresAt: new Date(now.getTime() + 2 * 60 * 60 * 1000) } },
     { upsert: true },
   );
-  return response;
+  // Ranks (SPEC.md 14.7) are worked out after the run is stored, so it counts; kept with the response.
+  const rank = {
+    week: await rankFor(db, { mode: body.mode, level: body.level, period: 'week' }, player._id, now),
+    all: await rankFor(db, { mode: body.mode, level: body.level, period: 'all' }, player._id, now),
+  };
+  const full = { ...response, rank };
+  await results.updateOne({ _id: doc._id }, { $set: { response: full } });
+  return full;
 }
-
-// The data layout is "major.minor" (SPEC.md 8): a best from another layout doesn't count.
-const layoutOf = (version) => String(version ?? '').split('.').slice(0, 2).join('.');
 
 async function updateBest(db, player, body, run, now) {
   const bests = db.collection('bests');

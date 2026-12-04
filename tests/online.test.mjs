@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { API_URL, apiUrl } from '../js/config.js';
 import { createOnline, newRunId, RETRY_DELAYS_MS } from '../js/online.js';
-import { serverResultText } from '../js/text.js';
+import { serverResultText, rankText } from '../js/text.js';
 
 const TOKEN = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ';
 
@@ -151,4 +151,37 @@ test('summary line for the server result', () => {
   assert.equal(serverResultText({ ok: true, data: { streak: { current: 1 }, best: { isNew: false } } }), 'Saved online. Daily streak: 1 day.');
   assert.equal(serverResultText({ ok: false, code: 'offline' }), 'Couldn’t save online.');
   assert.equal(serverResultText({ ok: false, reason: 'disabled' }), '');
+});
+
+// ---- Leaderboard and ranks (SPEC.md 14.7) ----
+
+test('leaderboard: asks for the mode, level and period; makes no player; a stored token only adds "me"', async () => {
+  const url = 'GET /api/leaderboard?mode=quick-sort&level=1&period=week&limit=20';
+  const body = { entries: [], me: null };
+  const fetchFn = fakeFetch({ [url]: { status: 200, body } });
+  const o = createOnline({ baseUrl: '', fetchFn, store: memoryStore(), host: {} });
+  assert.deepEqual(await o.leaderboard({ mode: 'quick-sort', level: 1 }), { ok: true, status: 200, data: body });
+  assert.equal(fetchFn.calls.length, 1, 'no POST /api/players');
+  assert.equal(fetchFn.calls[0].init.headers.Authorization, undefined);
+
+  const fetchWithToken = fakeFetch({ [url]: { status: 200, body } });
+  const withToken = createOnline({ baseUrl: '', fetchFn: fetchWithToken, store: withPlayer(), host: {} });
+  await withToken.leaderboard({ mode: 'quick-sort', level: 1 });
+  assert.equal(fetchWithToken.calls[0].init.headers.Authorization, `Bearer ${TOKEN}`);
+});
+
+test('leaderboard: switched off means no request at all', async () => {
+  const { fetchFn, o } = online({}, { baseUrl: null });
+  assert.deepEqual(await o.leaderboard({ mode: 'quick-sort', level: 1 }), { ok: false, reason: 'disabled' });
+  assert.equal(fetchFn.calls.length, 0);
+});
+
+test('the summary line adds the player\'s ranks this week and all time', () => {
+  const rank = { week: { rank: 2, score: 90 }, all: { rank: 4, score: 120 } };
+  assert.equal(
+    serverResultText({ ok: true, data: { streak: { current: 1 }, best: { isNew: false }, rank } }),
+    'Saved online. Daily streak: 1 day. You’re #2 this week and #4 all time on this level.',
+  );
+  assert.equal(rankText(undefined), '');
+  assert.equal(rankText({ week: null, all: { rank: 1 } }), ' You’re #1 all time on this level.');
 });

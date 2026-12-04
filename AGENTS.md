@@ -60,6 +60,7 @@ js/online.js           # the ONLY module that calls the API: player, results (wi
 js/privacy.js          # privacy note text, the OK, clearing sortright.* keys - no DOM
 js/nickname.js         # nickname format, shared by the profile screen and the API - no DOM
 js/profile.js          # profile screen: nickname, streak, delete my data
+js/leaderboard-screen.js # leaderboard screen for one step and level (plain; textContent only)
 js/dialogs.js          # pop-ups (<dialog>): privacy note, first nickname
 js/modes/quick-sort.js
 js/modes/prep-sort.js

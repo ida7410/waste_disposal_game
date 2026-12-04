@@ -30,7 +30,8 @@ export function nodeHandler(route, { methods }, makeDeps = defaultDeps) {
 async function toRequest(req) {
   const headers = Object.fromEntries(Object.entries(req.headers ?? {}).map(([k, v]) => [k.toLowerCase(), v]));
   const forwarded = String(headers['x-forwarded-for'] ?? '').split(',')[0].trim();
-  const base = { method: req.method, headers, ip: forwarded || req.socket?.remoteAddress || null };
+  const query = Object.fromEntries(new URL(req.url ?? '/', 'http://localhost').searchParams);
+  const base = { method: req.method, headers, query, ip: forwarded || req.socket?.remoteAddress || null };
   if (req.method === 'GET' || req.method === 'OPTIONS' || req.method === 'HEAD') return { ...base, body: null };
 
   // Vercel parses JSON bodies itself (a getter that throws on bad JSON);

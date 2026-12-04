@@ -175,7 +175,8 @@ export function renderLevels(root, {
   levels,
   onPick,
   onBack,
-  onTutorial
+  onTutorial,
+  onLeaderboard = null
 }) {
   mount(root, el('div', { class: 'screen menu' },
 
@@ -198,7 +199,12 @@ export function renderLevels(root, {
         class: 'btn btn-ghost',
         type: 'button',
         onclick: onTutorial
-      }, 'How to play')
+      }, 'How to play'),
+      onLeaderboard ? el('button', {
+        class: 'btn btn-ghost',
+        type: 'button',
+        onclick: onLeaderboard
+      }, 'Leaderboard') : null
     ),
 
     el('ul', { class: 'card-list', role: 'list' }, levels.map((l) => {

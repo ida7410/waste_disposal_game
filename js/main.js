@@ -18,6 +18,7 @@ import { createOnline, newRunId } from './online.js';
 import { groupFromSearch } from './group.js';
 import { createConsent, clearLocalData } from './privacy.js';
 import { showProfile } from './profile.js';
+import { renderLeaderboard } from './leaderboard-screen.js';
 import { showPrivacyDialog, showNicknameDialog } from './dialogs.js';
 
 // The one online client (SPEC.md 14). With no API configured it never makes a request.
@@ -74,7 +75,11 @@ function connect() {
   void online.ensurePlayer({ group }).then((p) => { if (p.created) showStreak(); });
 }
 
+// Counts leaderboard requests: an answer for a screen already left is dropped.
+let leaderboardRun = 0;
+
 function leaveMode() {
+  leaderboardRun += 1;
   active?.stop();
   active = null;
 }
@@ -335,8 +340,37 @@ function showLevels(mode) {
     onBack: showHome,
 
     // Allow the player to replay the tutorial at any time.
-    onTutorial: () => showTutorial(mode)
+    onTutorial: () => showTutorial(mode),
+
+    // Online only (SPEC.md 14.7): viewing needs no player and no consent.
+    onLeaderboard: online.enabled ? () => showLeaderboard(mode) : null
   });
+}
+
+/** The leaderboard for one step and level. Opens on this week's board. */
+async function showLeaderboard(mode, level = levelsFor(data, mode)[0]?.level, period = 'week') {
+  leaveMode();
+  const run = leaderboardRun;
+  const modeName = MODES.find((m) => m.id === mode)?.name ?? '';
+  const levels = levelsFor(data, mode).map((l) => ({ level: l.level, name: l.name }));
+  const draw = (state) => renderLeaderboard(root, {
+    modeName,
+    unit: unitName(mode),
+    levels,
+    level,
+    period,
+    state,
+    onLevel: (l) => showLeaderboard(mode, l, period),
+    onPeriod: (p) => showLeaderboard(mode, level, p),
+    onBack: () => showLevels(mode),
+  });
+
+  draw({ status: 'loading' });
+  const res = await online.leaderboard({ mode, level, period });
+  if (run !== leaderboardRun) return;
+  draw(res.ok
+    ? { status: 'ready', entries: res.data.entries, me: res.data.me }
+    : { status: res.reason === 'disabled' ? 'disabled' : 'error' });
 }
 
 

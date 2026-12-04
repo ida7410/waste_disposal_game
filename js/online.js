@@ -179,6 +179,16 @@ export function createOnline(opts = {}) {
     },
 
     /**
+     * GET /api/leaderboard (SPEC.md 14.7). Makes no player: a stored token only adds "me".
+     * { ok: true, data: { entries, me } } | { ok: false, reason }.
+     */
+    leaderboard({ mode, level, period = 'week', limit = 20 }) {
+      if (!enabled) return Promise.resolve({ ok: false, reason: 'disabled' });
+      const query = new URLSearchParams({ mode, level: String(level), period, limit: String(limit) });
+      return request(`/api/leaderboard?${query}`, { token: loadPlayer()?.token });
+    },
+
+    /**
      * Send a finished level (SPEC.md 14.5). Never throws and is never awaited
      * by the game. Retries a couple of times in memory, then gives up:
      * { ok: true, data } | { ok: false, code? } | { ok: false, reason: 'disabled' }.

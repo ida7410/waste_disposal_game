@@ -106,7 +106,15 @@ export function serverResultText(res) {
   if (!res.ok) return 'Couldn’t save online.';
   const n = res.data?.streak?.current ?? 0;
   const best = res.data?.best?.isNew ? ' New best!' : '';
-  return `Saved online. Daily streak: ${n} ${n === 1 ? 'day' : 'days'}.${best}`;
+  return `Saved online. Daily streak: ${n} ${n === 1 ? 'day' : 'days'}.${best}${rankText(res.data?.rank)}`;
+}
+
+/** "You’re #2 this week and #4 all time on this level." From the server's ranks (SPEC.md 14.7). */
+export function rankText(rank) {
+  const parts = [];
+  if (rank?.week?.rank) parts.push(`#${rank.week.rank} this week`);
+  if (rank?.all?.rank) parts.push(`#${rank.all.rank} all time`);
+  return parts.length ? ` You’re ${parts.join(' and ')} on this level.` : '';
 }
 
 /** Home screen streak line, from the server's streak: { current, best, lastDay }. */

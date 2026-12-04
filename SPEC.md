@@ -328,7 +328,7 @@ The server:
 3. Re-scores each answer: Quick Sort with `scoreSort`; Prep & Sort by replaying `actions` with `applyAction` from `createItemState`, then `scorePrep` (an action that can't be applied in order makes the run invalid); Ask the Questions by replaying `walk` with `startWalk`/`answerWalk`, then `scoreQuestions`.
 4. **No time limit** (owner's decision, 2026-12-03): runs are never rejected for being fast. Each item's `ms` is stored with the result, only to see where people hesitate.
 5. **Rate limit:** at most 30 accepted runs per player per hour; otherwise `429`.
-6. Stores the run (with the player's `group`, the Toronto `day` and `week`), updates `bests` and the streak (14.3), and returns `{ score, accuracy, correct, total, streak, best: { score, isNew } }`. Ranks come with leaderboards (O5).
+6. Stores the run (with the player's `group`, the Toronto `day` and `week`), updates `bests` and the streak (14.3), and returns `{ score, accuracy, correct, total, streak, best: { score, isNew } }`. Also returns `rank: { week, all }` (each `{ rank, score }` or `null`), this player's place on this level this Toronto week and all time (14.7).
 7. Same `runId` again: returns the stored response, doesn't count twice.
 
 **Client:** sends the run without waiting (the summary shows the local result straight away). If the request fails with no connection, a timeout (8 s), a server error or `429`, it retries **in memory** up to twice (after about 1.5 s and 4 s). Then it gives up and the summary says "Couldn't save online." Other `4xx` answers aren't retried. Nothing is stored on the device for later. On success the summary adds "Saved online. Daily streak: N days." (plus "New best!").
@@ -342,7 +342,8 @@ See 14.3: the streak lives only on the server.
 - **period=all** reads `bests`. **period=week** uses runs from Monday 00:00 to Sunday 23:59 Toronto time (`results.week`, already stored), best score per player.
 - **Only** players with a nickname, and only full, non-practice runs.
 - Returns `{ entries: [{ rank, nickname, score, accuracy }], me: { rank, score } | null }`. `me` is filled when a valid token is sent, even without a nickname. Ranks on the level summary come back with this milestone.
-- `limit` max 50. Cache responses for 30 s.
+- `limit` max 50. Responses are cached for 30 s per server instance (`api/_lib/leaderboard.js`); the summary's own ranks are not cached.
+- Records count by their stored `dataVersion`'s major.minor, so no extra field is needed (a deploy can't hide earlier records).
 - **Client:** render nicknames with `textContent` only. Never through `dom.js`'s `html` option or `innerHTML`.
 
 ### 14.8 Data model and privacy
@@ -371,7 +372,7 @@ All responses are JSON. Errors: `{ "error": { "code": "snake_case", "message": "
 | PATCH | `/api/players/me` | yes | **O4.** `{ nickname }` (or `null` to clear) |
 | DELETE | `/api/players/me` | yes | **O4.** Delete everything about this player |
 | POST | `/api/results` | yes | Submit a run (14.5) |
-| GET | `/api/leaderboard` | optional | **O5.** 14.7 |
+| GET | `/api/leaderboard` | optional | **O5.** `?mode&level&period=week|all&limit`; 14.7 |
 
 - **CORS:** the API's own website is always allowed; other origins only if listed in `ALLOWED_ORIGINS`; handle `OPTIONS` preflight; allow headers `Authorization, Content-Type`.
 - **One auth module:** every player ends in the same Bearer token, checked by one server helper (`api/_lib/auth.js`), so adding host sign-in later changes one route, not the rest of the API.
@@ -384,7 +385,7 @@ All responses are JSON. Errors: `{ "error": { "code": "snake_case", "message": "
 | O3 | done | `POST /api/results` with server re-scoring, rate limits, idempotency, server streak and bests; client retries in memory; summary and Home show the server streak. |
 | O4 | done | `PATCH/DELETE /api/players/me`, nickname rules (format shared in `js/nickname.js`, blocked words on the server), privacy note pop-up (nothing sent until OK), then a nickname pop-up with Skip/Continue, plain profile screen: nickname, streak, delete my data with an on-screen confirmation. |
 | L1 | done | **Levels redesign (v0.3.0), before O5:** new mode names and Home order (section 4), mixed-difficulty levels (7.1), Learn the Rules chapters with `chapters[]` and its validator rules (7.2, 8), progress reset on `major.minor` change (7.3), API chapter handling (14.5), tests updated for 45 items. |
-| O5 | | `GET /api/leaderboard` (week and all), ranks on the summary, a plain leaderboard screen per mode and level. |
+| O5 | done | `GET /api/leaderboard` (week and all time, `me` with a token), ranks on the summary, a plain leaderboard screen per mode and level (`js/leaderboard-screen.js`, opened from the level list). |
 | O6 | | **When the partner defines it:** host sign-in, `window.SortRight.hostToken` → `POST /api/session/host`. Needs the partner's token format and signing key. |
 
 Each milestone: tests pass with no network and no database (14.11), then stop for review.

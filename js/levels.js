@@ -27,6 +27,11 @@ export function levelItemsFor(data, mode, level) {
   return levelsFor(data, mode).find((l) => l.level === level)?.items ?? [];
 }
 
+/** The data layout a version belongs to: "major.minor" (SPEC.md 7.3, 14.7). */
+export function layoutOf(version) {
+  return String(version ?? '').split('.').slice(0, 2).join('.');
+}
+
 /** The chapter (Learn the Rules) an item is played in, or 0. */
 export function chapterOfItem(data, item) {
   return itemChapter(item, buildRoutes(data), nodeChapters(data.chapters));
