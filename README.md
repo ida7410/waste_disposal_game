@@ -7,10 +7,11 @@ A web game that teaches Toronto waste sorting by acting out the real steps: pour
 - `data/items.json`: all items, bins, sorting questions and answers
 
 ## Run locally
+The game and its API together, like the live site (no database needed):
 ```
-python3 -m http.server 8000   # on Windows: python -m http.server 8000
+node scripts/dev-api.mjs --memory
 ```
-Then open http://localhost:8000. (Opening `index.html` directly won't load the JSON.)
+Then open http://localhost:8787 (add `?group=test` to tag the player). For the game alone, `python -m http.server 8000` and open http://localhost:8000; saving online then just says "Couldn't save online". (Opening `index.html` directly won't load the JSON.)
 
 ## Tests (Node 22+)
 ```
@@ -19,7 +20,7 @@ node scripts/validate.mjs
 ```
 
 ## Deploy
-Push to GitHub, then Settings → Pages → deploy from the `main` branch, root folder.
+The live site is **https://wastedisposalgame.vercel.app**: Vercel serves the game and the API together and redeploys from `main` on every push. GitHub Pages is not used.
 
 ## Adding or editing items
 All answers live in `data/items.json`. Rules were checked on 2026-11-26 against City of Toronto and Circular Materials guidance.
@@ -37,21 +38,10 @@ Item fields: `id` (lowercase-with-dashes), `name`, `level` (1-4), `bin`, `exitNo
 A host app can serve the same JSON from its own server by setting `window.SortRight = { dataUrl: "https://..." }` before the game loads. If that URL fails, the game uses the bundled file.
 
 ## Online features (API)
-The game works fully offline. Online features (test accounts now; server streak and leaderboards later) use the API in `/api`, deployed on Vercel with MongoDB Atlas (SPEC.md section 14). The game itself is served from both GitHub Pages and Vercel; testers use **https://wastedisposalgame.vercel.app**.
+The game works fully without a connection. Online, every device gets an anonymous player, finished levels are re-scored and saved by the server, and the daily streak is kept there (SPEC.md section 14). The API lives in `/api` on the same Vercel site, with MongoDB Atlas.
 
-**Giving someone a test account** (needs `npm install` and `MONGODB_URI` in a `.env` file, which git ignores):
-```
-node --env-file=.env scripts/create-test-player.mjs "Tester A"     # prints a sign-in link + code, once
-node --env-file=.env scripts/create-test-player.mjs --list
-node --env-file=.env scripts/create-test-player.mjs --revoke "Tester A"
-```
-Send the tester the **sign-in link** privately. Opening it signs them in; that's all they need to do. Anyone with the link can play as that tester, so revoke it if it's shared by mistake.
+**QR codes for venues:** link to `https://wastedisposalgame.vercel.app/?group=venue-a` (lower case letters, digits and `-`, up to 32). Each phone that scans it becomes a player tagged `venue-a`, so results can be compared by venue. The tag isn't a secret.
 
-**Vercel settings** (Project → Settings → Environment Variables, then redeploy): `MONGODB_URI`, `ALLOWED_ORIGINS` (`https://ida7410.github.io,http://localhost:8000`), optional `DB_NAME`. Check `https://wastedisposalgame.vercel.app/api/health` returns `{"ok":true,...}`.
+**Vercel settings** (Project → Settings → Environment Variables, then redeploy): `MONGODB_URI` (secret), optional `DB_NAME` (default `sortright`), optional `ALLOWED_ORIGINS` (only for a game served from another website, e.g. the partner app later). Check `https://wastedisposalgame.vercel.app/api/health` returns `{"ok":true,...}`.
 
-**Developing against a local API** (no database needed):
-```
-node scripts/dev-api.mjs --memory     # API on http://localhost:8787, prints a "Tester A" code
-python -m http.server 8000            # the game, in another terminal
-```
-In the browser console on http://localhost:8000: `localStorage.setItem('sortright.apiUrl', 'http://localhost:8787')`, then reload. Remove the key to use the Vercel API again. `node --env-file=.env scripts/dev-api.mjs` does the same against Atlas.
+**Against the real database locally:** put `MONGODB_URI` in a `.env` file (git ignores it), run `npm install`, then `node --env-file=.env scripts/dev-api.mjs`.

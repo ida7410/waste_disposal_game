@@ -37,7 +37,6 @@ export async function ensureIndexes(db) {
     { hostUserIdHash: 1 },
     { unique: true, partialFilterExpression: { hostUserIdHash: { $type: 'string' } } },
   );
-  await players.createIndex({ kind: 1, label: 1 });
   await db.collection('limits').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
   const results = db.collection('results');
   await results.createIndex({ playerId: 1, runId: 1 }, { unique: true });

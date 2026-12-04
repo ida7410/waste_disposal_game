@@ -1,18 +1,12 @@
-// js/streak.js: SPEC.md 14.3 rules, Toronto day keys, the "alive" rule, storage.
+// js/streak.js: SPEC.md 14.3 rules, Toronto day keys, the "alive" rule (used by the server).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   torontoDay, addDays, daysBetween, emptyStreak, recordPlayDay, isAlive, streakForDisplay,
-  loadStreak, saveStreak, recordFinishedLevel,
 } from '../js/streak.js';
 import { streakLine } from '../js/text.js';
 
 const at = (iso) => new Date(iso);
-function memoryStore() {
-  const map = new Map();
-  return { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => map.set(k, String(v)), map };
-}
-
 test('first play starts a streak of 1', () => {
   assert.deepEqual(recordPlayDay(emptyStreak(), '2026-12-03'), { current: 1, best: 1, lastDay: '2026-12-03' });
   assert.deepEqual(recordPlayDay(undefined, '2026-12-03'), { current: 1, best: 1, lastDay: '2026-12-03' });
@@ -95,38 +89,12 @@ test('alive rule: today or yesterday; otherwise shown as 0 straight away', () =>
   assert.equal(isAlive(emptyStreak(), '2026-12-04'), false);
 });
 
-test('storage: round trip, missing, corrupt, wrong shape, blocked', () => {
-  const store = memoryStore();
-  assert.deepEqual(loadStreak(store), emptyStreak());
-  const s = { current: 2, best: 4, lastDay: '2026-12-03' };
-  assert.equal(saveStreak(s, store), true);
-  assert.deepEqual(loadStreak(store), s);
-  assert.equal(store.map.has('sortright.streak.v1'), true);
-
-  store.setItem('sortright.streak.v1', '{oops');
-  assert.deepEqual(loadStreak(store), emptyStreak());
-  store.setItem('sortright.streak.v1', JSON.stringify({ current: -1, best: 'x', lastDay: 'today' }));
-  assert.deepEqual(loadStreak(store), emptyStreak());
-
-  const blocked = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } };
-  assert.deepEqual(loadStreak(blocked), emptyStreak());
-  assert.equal(saveStreak(s, blocked), false);
-  assert.deepEqual(loadStreak(null), emptyStreak());
-});
-
-test('Home streak line', () => {
-  assert.equal(streakLine({ current: 0, best: 0, played: false }), 'Finish a level today to start a daily streak.');
+test('Home streak line, from the streak the server sends', () => {
+  assert.equal(streakLine({ current: 0, best: 0, lastDay: null }), 'Finish a level today to start a daily streak.');
+  assert.equal(streakLine({ current: 2, best: 4, lastDay: '2026-12-03' }), 'Daily streak: 2 days (best 4 days)');
   assert.equal(streakLine({ current: 1, best: 1, played: true }), 'Daily streak: 1 day (best 1 day)');
   assert.equal(streakLine({ current: 3, best: 5, played: true }), 'Daily streak: 3 days (best 5 days)');
   assert.equal(streakLine({ current: 0, best: 5, played: true }),
     'Daily streak: 0 days (best 5 days). Finish a level today to start again.');
 });
 
-test('recordFinishedLevel records and saves, and works without storage', () => {
-  const store = memoryStore();
-  recordFinishedLevel(store, at('2026-12-02T15:00:00Z'));
-  const s = recordFinishedLevel(store, at('2026-12-03T15:00:00Z'));
-  assert.deepEqual(s, { current: 2, best: 2, lastDay: '2026-12-03' });
-  assert.deepEqual(loadStreak(store), s);
-  assert.equal(recordFinishedLevel(null, at('2026-12-03T15:00:00Z')).current, 1);
-});

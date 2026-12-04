@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createMemoryDb } from '../api/_lib/memory-db.js';
 import { ensureIndexes } from '../api/_lib/db.js';
-import { createTestPlayer, createAnonymousPlayer } from '../api/_lib/players.js';
+import { createAnonymousPlayer } from '../api/_lib/players.js';
 import { submitRun, RUNS_PER_PLAYER_PER_HOUR } from '../api/_lib/results.js';
 import { handle } from '../api/_lib/http.js';
 import { readConfig } from '../api/_lib/config.js';
@@ -30,10 +30,8 @@ async function setup() {
   return db;
 }
 
-async function newPlayer(db, kind = 'anonymous', label = 'Tester A') {
-  const { playerId, token } = kind === 'test'
-    ? await createTestPlayer(db, { label, now: NOW })
-    : await createAnonymousPlayer(db, { now: NOW, ipHash: randomUUID() });
+async function newPlayer(db, group = null) {
+  const { playerId, token } = await createAnonymousPlayer(db, { now: NOW, ipHash: randomUUID(), group });
   return { player: await db.collection('players').findOne({ _id: playerId }), token };
 }
 
@@ -260,65 +258,35 @@ test('server streak: next day +1, a gap resets, Toronto midnight is the boundary
   assert.deepEqual(gap.streak, { current: 1, best: 2, lastDay: '2026-12-06' });
 });
 
-// ---- Bests and ranks ----
+// ---- Bests, groups, weeks ----
 
-test('best score is kept; ranks by score, then accuracy, then who got there first', async () => {
+test('best score is kept; a worse run later doesn\'t replace it', async () => {
   const db = await setup();
-  const a = await newPlayer(db);
-  const b = await newPlayer(db);
-  const c = await newPlayer(db);
-  const level1 = itemsOf(1);
-  const perfect = level1.map((it) => quickAnswer(it));
-  const oneWrong = level1.map((it, i) => quickAnswer(it, i === 0 ? 'special' : it.bin));
-
-  const ra = await submitRun(db, a.player, body('quick-sort', 1, oneWrong), NOW);
-  assert.deepEqual([ra.best.isNew, ra.rank], [true, { week: 1, all: 1 }]);
-  const rb = await submitRun(db, b.player, body('quick-sort', 1, perfect), new Date(NOW.getTime() + 1000));
-  assert.deepEqual(rb.rank, { week: 1, all: 1 });
-  const rc = await submitRun(db, c.player, body('quick-sort', 1, perfect), new Date(NOW.getTime() + 2000));
-  assert.deepEqual(rc.rank, { week: 2, all: 2 }, 'tie: whoever got there first ranks higher');
-
-  // A worse run later doesn't replace a's best or rank.
-  const worse = level1.map((it) => quickAnswer(it, 'special'));
-  const ra2 = await submitRun(db, a.player, body('quick-sort', 1, worse), new Date(NOW.getTime() + 3000));
-  assert.equal(ra2.best.isNew, false);
-  assert.equal(ra2.best.score, ra.score);
-  assert.deepEqual(ra2.rank, { week: 3, all: 3 });
-});
-
-test('test accounts are not ranked and never push real players down', async () => {
-  const db = await setup();
-  const real = await newPlayer(db);
-  const tester = await newPlayer(db, 'test');
+  const { player } = await newPlayer(db);
   const perfect = itemsOf(1).map((it) => quickAnswer(it));
-  const rt = await submitRun(db, tester.player, body('quick-sort', 1, perfect), NOW);
-  assert.deepEqual(rt.rank, { week: null, all: null });
-  const oneWrong = itemsOf(1).map((it, i) => quickAnswer(it, i === 0 ? 'special' : it.bin));
-  const rr = await submitRun(db, real.player, body('quick-sort', 1, oneWrong), new Date(NOW.getTime() + 1000));
-  assert.deepEqual(rr.rank, { week: 1, all: 1 });
-  assert.equal(db.collection('results')._all().find((r) => r.playerId === tester.player._id).test, true);
+  const worse = itemsOf(1).map((it) => quickAnswer(it, 'special'));
+  const r1 = await submitRun(db, player, body('quick-sort', 1, perfect), NOW);
+  assert.deepEqual(r1.best, { score: r1.score, isNew: true });
+  assert.equal('rank' in r1, false, 'ranks come with leaderboards (O5)');
+  const r2 = await submitRun(db, player, body('quick-sort', 1, worse), new Date(NOW.getTime() + 1000));
+  assert.deepEqual(r2.best, { score: r1.score, isNew: false });
 });
 
-test('weekly rank only counts runs from this Toronto week (Monday to Sunday)', async () => {
+test('results carry the player\'s group and the Toronto week (for later stats and leaderboards)', async () => {
   assert.equal(isoWeek('2026-12-03'), '2026-W49');
   assert.equal(isoWeek('2026-11-30'), '2026-W49'); // Monday
   assert.equal(isoWeek('2026-11-29'), '2026-W48'); // Sunday before
   assert.equal(isoWeek('2027-01-01'), '2026-W53');
   const db = await setup();
-  const old = await newPlayer(db);
-  const now = await newPlayer(db);
-  const perfect = itemsOf(1).map((it) => quickAnswer(it));
-  const oneWrong = itemsOf(1).map((it, i) => quickAnswer(it, i === 0 ? 'special' : it.bin));
-  await submitRun(db, old.player, body('quick-sort', 1, perfect), new Date('2026-11-26T17:00:00Z')); // last week
-  const r = await submitRun(db, now.player, body('quick-sort', 1, oneWrong), NOW);
-  assert.deepEqual(r.rank, { week: 1, all: 2 });
+  const { player } = await newPlayer(db, 'venue-a');
+  await submitRun(db, player, body('quick-sort', 1, itemsOf(1).map((it) => quickAnswer(it))), NOW);
+  const [stored] = db.collection('results')._all();
+  assert.deepEqual([stored.group, stored.week, stored.day], ['venue-a', '2026-W49', '2026-12-03']);
 });
-
-// ---- Through HTTP ----
 
 test('POST /api/results needs a valid token', async () => {
   const db = await setup();
-  const { player, token } = await newPlayer(db, 'test');
+  const { player, token } = await newPlayer(db);
   const deps = { config: readConfig({}), getDb: async () => db, now: () => NOW, log: () => {} };
   const b = body('quick-sort', 1, itemsOf(1).map((it) => quickAnswer(it)));
   const noAuth = await handle(resultsRoute, { method: 'POST', headers: {}, body: b }, deps, { methods: ['POST'] });

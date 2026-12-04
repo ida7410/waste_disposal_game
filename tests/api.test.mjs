@@ -7,9 +7,8 @@ import { readConfig } from '../api/_lib/config.js';
 import { newToken, hashToken, hashIp, bearerToken, requirePlayer } from '../api/_lib/auth.js';
 import { createMemoryDb } from '../api/_lib/memory-db.js';
 import { ensureIndexes } from '../api/_lib/db.js';
-import {
-  createAnonymousPlayer, createTestPlayer, revokeTestPlayer, listTestPlayers, NEW_PLAYERS_PER_IP_PER_HOUR,
-} from '../api/_lib/players.js';
+import { createAnonymousPlayer, NEW_PLAYERS_PER_IP_PER_HOUR } from '../api/_lib/players.js';
+import { cleanGroup, groupFromSearch } from '../js/group.js';
 import { healthRoute, createPlayerRoute, meRoute, DATA_VERSION } from '../api/_lib/routes.js';
 import { readFileSync } from 'node:fs';
 
@@ -172,8 +171,9 @@ test('POST /api/players: returns the token once; stores only its hash', async ()
   assert.deepEqual(doc.streak, { current: 0, best: 0, lastDay: null });
 });
 
-test('new players: at most 5 per IP per hour, counted by IP hash', async () => {
+test('new players: a whole venue on one Wi-Fi fits; only bulk creation is stopped', async () => {
   const { db } = await setup();
+  assert.ok(NEW_PLAYERS_PER_IP_PER_HOUR >= 500, 'a busy venue shares one IP');
   const ipHash = hashIp('198.51.100.1');
   for (let i = 0; i < NEW_PLAYERS_PER_IP_PER_HOUR; i++) await createAnonymousPlayer(db, { now: NOW, ipHash });
   await assert.rejects(createAnonymousPlayer(db, { now: NOW, ipHash }), (e) => e.status === 429 && e.code === 'rate_limited');
@@ -184,27 +184,6 @@ test('new players: at most 5 per IP per hour, counted by IP hash', async () => {
   assert.ok(limitDocs.every((d) => d.expiresAt instanceof Date), 'limit counters expire (TTL index)');
 });
 
-test('test accounts: create, unique labels, list without codes, revoke', async () => {
-  const { db } = await setup();
-  const a = await createTestPlayer(db, { label: '  Tester A ', now: NOW });
-  const doc = await db.collection('players').findOne({ _id: a.playerId });
-  assert.deepEqual([doc.kind, doc.label], ['test', 'Tester A']);
-  await assert.rejects(createTestPlayer(db, { label: 'Tester A', now: NOW }), (e) => e.code === 'label_taken');
-  await assert.rejects(createTestPlayer(db, { label: 'x', now: NOW }), (e) => e.code === 'invalid_label');
-  await assert.rejects(createTestPlayer(db, { label: '<script>', now: NOW }), (e) => e.code === 'invalid_label');
-  await createTestPlayer(db, { label: 'Tester B', now: NOW });
-
-  const list = await listTestPlayers(db);
-  assert.deepEqual(list.map((p) => p.label), ['Tester A', 'Tester B']);
-  assert.ok(!JSON.stringify(list).includes(a.token));
-
-  await db.collection('results').insertOne({ _id: 'r1', playerId: a.playerId });
-  assert.equal(await revokeTestPlayer(db, 'Tester A'), true);
-  assert.equal(await db.collection('players').findOne({ _id: a.playerId }), null);
-  assert.equal(await db.collection('results').findOne({ playerId: a.playerId }), null);
-  assert.equal(await revokeTestPlayer(db, 'Tester A'), false);
-});
-
 test('duplicate token hashes are refused by the unique index', async () => {
   const { db } = await setup();
   await db.collection('players').insertOne({ _id: 'p1', tokenHash: 'h' });
@@ -212,19 +191,6 @@ test('duplicate token hashes are refused by the unique index', async () => {
 });
 
 // ---- GET /api/players/me ----
-
-test('GET /me: a test access code signs in and shows the label', async () => {
-  const { db, deps } = await setup();
-  const { playerId, token } = await createTestPlayer(db, { label: 'Tester A', now: new Date('2026-12-01T00:00:00Z') });
-  const res = await call(meRoute, ['GET'], req({ headers: { authorization: `Bearer ${token}`, origin: ORIGIN } }), deps);
-  assert.equal(res.status, 200);
-  assert.deepEqual(res.body, {
-    playerId, kind: 'test', label: 'Tester A', nickname: null,
-    streak: { current: 0, best: 0, lastDay: null }, bests: [],
-  });
-  const doc = await db.collection('players').findOne({ _id: playerId });
-  assert.equal(doc.lastSeenAt.getTime(), NOW.getTime(), 'lastSeenAt updated');
-});
 
 test('GET /me: missing, malformed or unknown tokens are 401', async () => {
   const { deps } = await setup();
@@ -235,9 +201,36 @@ test('GET /me: missing, malformed or unknown tokens are 401', async () => {
   }
 });
 
+test('POST /api/players keeps a clean group tag from the QR link; GET /me returns it', async () => {
+  const { db, deps } = await setup();
+  const created = await call(createPlayerRoute, ['POST'], req({ method: 'POST', body: { group: '  Venue-A ' } }), deps);
+  const res = await call(meRoute, ['GET'], req({ headers: { authorization: `Bearer ${created.body.token}` } }), deps);
+  assert.deepEqual(res.body, {
+    playerId: created.body.playerId, kind: 'anonymous', group: 'venue-a', nickname: null,
+    streak: { current: 0, best: 0, lastDay: null }, bests: [],
+  });
+  for (const group of ['', 'has space', '<script>', 'x'.repeat(40), 42, null]) {
+    const r = await call(createPlayerRoute, ['POST'], req({ method: 'POST', body: { group } }), deps);
+    const doc = await db.collection('players').findOne({ _id: r.body.playerId });
+    assert.equal(doc.group, null, String(group));
+  }
+  const noBody = await call(createPlayerRoute, ['POST'], req({ method: 'POST', body: null }), deps);
+  assert.equal(noBody.status, 201);
+});
+
+test('group tags: lower case, 1-32 of a-z, 0-9, -; read from ?group=', () => {
+  assert.equal(cleanGroup('Venue-A'), 'venue-a');
+  assert.equal(cleanGroup('-start'), null);
+  assert.equal(cleanGroup('a'.repeat(32)), 'a'.repeat(32));
+  assert.equal(cleanGroup('a'.repeat(33)), null);
+  assert.equal(groupFromSearch('?group=School-7&x=1'), 'school-7');
+  assert.equal(groupFromSearch('?x=1'), null);
+  assert.equal(groupFromSearch(''), null);
+});
+
 test('GET /me: the streak uses the server\'s Toronto day and the "alive" rule', async () => {
   const { db, deps } = await setup();
-  const { playerId, token } = await createTestPlayer(db, { label: 'Tester A', now: NOW });
+  const { playerId, token } = await createAnonymousPlayer(db, { now: NOW, ipHash: 'x' });
   const auth = { authorization: `Bearer ${token}` };
   await db.collection('players').updateOne({ _id: playerId }, { $set: { streak: { current: 4, best: 6, lastDay: '2026-12-02' } } });
   let res = await call(meRoute, ['GET'], req({ headers: auth }), deps);
@@ -249,7 +242,7 @@ test('GET /me: the streak uses the server\'s Toronto day and the "alive" rule', 
 
 test('requirePlayer is the one auth check', async () => {
   const { db } = await setup();
-  const { playerId, token } = await createTestPlayer(db, { label: 'Tester A', now: NOW });
+  const { playerId, token } = await createAnonymousPlayer(db, { now: NOW, ipHash: 'x' });
   assert.equal((await requirePlayer(db, { authorization: `Bearer ${token}` }, NOW))._id, playerId);
   await assert.rejects(requirePlayer(db, {}, NOW), (e) => e.status === 401);
 });

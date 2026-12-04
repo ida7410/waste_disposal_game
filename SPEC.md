@@ -24,14 +24,15 @@ People learn sorting rules in quizzes but still sort incorrectly at the real bin
 - Three game modes (section 4), 40 items in 4 levels (`data/items.json`).
 - Two fully built interactions: **pour** and **lid**. Then **scrape** and **rinse** if time allows. Remaining actions (`separate`, `tape`, `flip`) can fall back to a single tap with a short animation.
 - Toronto rules only.
-- Runs as a static site on GitHub Pages. Works offline after first load.
-- Online features (section 14): daily streak, anonymous player profile with optional nickname, server-scored results and leaderboards, through a small API and MongoDB Atlas. The game stays fully playable without them.
+- Hosted on Vercel: the static game and its small API on one website (section 14.2). Every mode plays fully without a connection.
+- Online features (section 14): an anonymous player per device (with an optional group tag from the venue's QR link), server-scored results, a daily streak kept on the server, and later leaderboards, through the API and MongoDB Atlas. The game stays fully playable without them.
 
 ### Out of scope
 - Any ML, camera or image recognition.
 - Accounts with login (email, password, social sign-in). Later, identity can come from the partner app (section 14.9).
 - Any partner branding, logos or names in the UI until approved. Use a neutral theme.
-- Collecting personal data. Online features store only a random player ID, an optional nickname and game answers (section 14.8).
+- Collecting personal data. Online features store only a random player ID, an optional group tag, an optional nickname and game answers (section 14.8).
+- Test accounts, offline result queues and a local (device-only) streak: removed to keep the prototype simple.
 
 ## 3. Users and context
 - Toronto residents, likely on a phone, often for under a minute at a time.
@@ -151,14 +152,14 @@ Optional item fields:
 
 Routes are not stored on items. Code works them out from the tree (`js/flow.js` exports `routeTo(leafId)` returning the node/answer steps from `flowStart`).
 
-### 8.1 Adding items (no API in the prototype)
-There is deliberately no write API. GitHub Pages can't host one, and every new item must be checked against Toronto's rules before players see it.
+### 8.1 Adding items (no write API)
+There is deliberately no API for adding or editing items: every new item must be checked against Toronto's rules before players see it, so items only change through a reviewed pull request.
 
 Process:
 1. Edit `data/items.json` (GitHub web editor is fine) on a branch.
 2. Run `node scripts/validate.mjs`.
 3. Open a pull request. The template asks for Waste Wizard results for each new item.
-4. A GitHub Action runs the validator on every PR. A teammate reviews and merges. GitHub Pages redeploys automatically.
+4. A GitHub Action runs the validator on every PR. A teammate reviews and merges. Vercel redeploys the game and the API from `main` automatically, so the server always scores against the same `items.json` the players see.
 
 `scripts/validate.mjs` (rules in `js/validate-core.js`) fails on: unknown bins/actions/levels/state flags; duplicate or badly formatted ids; missing or empty `reason`; a flow that isn't a tree (unknown targets, unreachable nodes, a node reached from two places, loops); questions without exactly Yes/No; a `cantEmptyTo` that isn't a partial leaf, or a `scrapsTo` that isn't a bin; an `exitNode` that isn't a leaf, is a partial leaf, or leads to a different bin (unless `exception: true`); `exception: true` on an item the flow already gets right; `alsoExitNodes` ending in a different bin; steps that don't match the start state (e.g. liquid but no `pour`); and the old `flow`/`exitStep` fields. It warns on `verified: false`, levels with fewer than 10 items, and items with food or liquid whose route skips the "empty it" node.
 
@@ -175,14 +176,16 @@ This makes `items.json`'s schema the contract with the partner: later, their bac
 - Plain HTML, CSS and JavaScript (ES modules). **No framework, no build step, no npm dependencies at runtime.**
 - Load data with `fetch('data/items.json')`.
 - Graphics: simple inline SVG drawn in code. No copyrighted images, characters or logos.
-- Local storage for progress, streak, player token and the results outbox (wrap in try/catch; game must work if storage is unavailable).
-- No network calls besides loading the site's own files and, when configured, the SortRight API (section 14). No analytics SDKs.
+- Local storage only for level progress and the player token (wrap in try/catch; game must work if storage is unavailable).
+- No network calls besides loading the site's own files and its own `/api` (or an address the host sets, section 14.2). No analytics SDKs.
+- Hosting: Vercel, game and API on one website, redeployed from `main`. Relative paths for game files, so a host can still serve the game under a sub-path.
 - Respect `prefers-reduced-motion` (replace animations with instant state changes).
 
 ## 10. Partner-app readiness
 The prototype should drop into a mobile app WebView later with minimal changes:
 - Fully self-contained static files, relative paths only.
 - Item data can come from the partner's own endpoint via `window.SortRight.dataUrl` (section 8.2).
+- The API address can be set by the host via `window.SortRight.apiUrl` (or `null` to switch online features off), and the partner's website added to `ALLOWED_ORIGINS` (section 14.2).
 - Theme through CSS custom properties in one place (`css/theme.css`) so the partner can reskin it.
 - Safe-area insets respected (`env(safe-area-inset-*)`).
 - An optional event hook so the host app can listen to game events without changing game code:
@@ -204,7 +207,7 @@ Assumed deadline: about Dec 7, 2026 (three weeks from Nov 16). Adjust as needed.
 | 1 | Nov 29 | Project skeleton, `loadGameData` with URL override + fallback + in-browser validation, Quick Sort mode working for all 40 items |
 | 2 | Dec 2 | Prep & Sort with **pour** and **lid**, contamination splash, scoring |
 | 3 | Dec 4 | Ask the Questions mode, scrape + rinse (or fallbacks), level unlocks |
-| 4 | Dec 6 | Polish, accessibility pass, mobile testing, deploy to GitHub Pages, pilot |
+| 4 | Dec 6 | Polish, accessibility pass, mobile testing, deploy (Vercel), pilot |
 
 ## 13. Open questions
 - Exact deadline and pilot location.
@@ -213,60 +216,52 @@ Assumed deadline: about Dec 7, 2026 (three weeks from Nov 16). Adjust as needed.
 - Should rules be re-checked against Toronto's Waste Wizard before the pilot? (Recommended: yes, check every item.)
 - Online features: which host for the API once the partner app uses it? (Vercel Hobby is non-commercial only.)
 
-## 14. Online features: streak, players, leaderboard
+## 14. Online features: streak, players, results
 
 Build these **logic first**. Screens get plain, functional UI now (text, numbers, a simple list); visual design comes later.
 
 ### 14.1 Principles
-- **Offline first.** Every mode plays exactly as today with no API configured, the API down, or storage blocked. Online features add to the game; they never block it.
+- **Offline first.** Every mode plays exactly the same with the API down, no connection, or storage blocked. Online features add to the game; they never block it.
 - **The server decides scores.** The client sends what the player did; the server re-scores it with the same modules the game uses (`js/scoring.js`, `js/state.js`, `js/flow.js`, `data/items.json`). A score sent by the client is never trusted.
-- **Minimal data.** A random player ID, an optional nickname, game answers. No email, real name, location or device fingerprint.
+- **Minimal data.** A random player ID, an optional group tag from the link, an optional nickname, game answers. No email, real name, location or device fingerprint.
 - **One way in.** All network calls go through `js/online.js`, the same way all data loading goes through `js/data.js`.
+- **Keep it simple.** One website, one kind of player, one streak. No test accounts, no offline queue.
 
 ### 14.2 Architecture
 ```
-GitHub Pages (game, unchanged hosting)
-   │  HTTPS + JSON, CORS-allowed origin
-   ▼
-API: serverless functions in /api (Vercel, Node 22)
-   │  holds MONGODB_URI, never sent to the browser
-   ▼
+Vercel: one website (https://wastedisposalgame.vercel.app)
+   ├─ the game (static files)
+   └─ the API (/api, serverless functions, Node 22): holds MONGODB_URI, never sent to the browser
+        ▼
 MongoDB Atlas free cluster (database "sortright")
 ```
-- **Client config:** `js/config.js` exports `API_URL` (the deployed API base URL, or `''` for offline-only). A host can override it with `window.SortRight.apiUrl`. For development only, `localStorage` key `sortright.apiUrl` also overrides it (to test against `scripts/dev-api.mjs`). Empty URL = online features hidden, no requests made.
-- **Server env vars:** `MONGODB_URI`, `DB_NAME` (default `sortright`), `ALLOWED_ORIGINS` (comma-separated, e.g. `https://ida7410.github.io,http://localhost:8000`). The API's own website never needs listing. The game is deployed both on GitHub Pages and with the API on Vercel (`https://wastedisposalgame.vercel.app`); testers use the Vercel address.
+- **Hosting:** Vercel serves both the game and the API, so they're the same website and the game needs no API address. It redeploys from `main` on every push. GitHub Pages is not used.
+- **Client config:** `js/config.js` exports `API_URL = ''`, meaning "this website". A host page or app can set `window.SortRight.apiUrl` to another address (e.g. a partner WebView), or to `null` to switch online features off.
+- **Server env vars:** `MONGODB_URI`, `DB_NAME` (default `sortright`), and optional `ALLOWED_ORIGINS`: only needed for a game served from a different website (e.g. the partner app later). The API's own website never needs listing.
+- **Local development:** `node scripts/dev-api.mjs --memory` serves the game and the API together on `http://localhost:8787`, like Vercel, with an in-memory database. `node --env-file=.env scripts/dev-api.mjs` uses the real database.
 - **Database client:** create one `MongoClient` per function instance and reuse it across requests (cache it in module scope). The free cluster has a low connection limit.
 - **Atlas setup:** one database user with `readWrite` on `sortright` only. Network access must allow the API host's changing IPs (`0.0.0.0/0`), so the password must be long and random.
-- **Shared code:** `/api` imports from `../js/` and `../data/`. Only DOM-free modules may be imported (state, flow, scoring, round, validate-core, text). Never import screens, modes or interactions.
+- **Shared code:** `/api` imports from `../js/` and `../data/`. Only DOM-free modules may be imported (state, flow, scoring, round, validate-core, text, streak, group). Never import screens, modes or interactions.
 
-### 14.3 Daily streak (works with no API)
-- **Day:** the calendar date in `America/Toronto`, as `YYYY-MM-DD`, via `Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' })`.
-- **Counts as playing:** finishing a full, non-practice, non-tutorial level in any mode. Accuracy doesn't matter.
-- **Rules** (`recordPlayDay(streak, day)` in `js/streak.js`, pure):
+### 14.3 Daily streak (on the server)
+- **Day:** the calendar date in `America/Toronto`, as `YYYY-MM-DD`, via `Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' })`, from the **server's** clock. Changing the phone's date does nothing.
+- **Counts as playing:** the server accepting a full, non-practice, non-tutorial level in any mode. Accuracy doesn't matter.
+- **Rules** (`recordPlayDay(streak, day)` in `js/streak.js`, pure; the server calls it):
   - same day as `lastDay`: no change
   - the day after `lastDay`: `current + 1`
   - any later day, or no `lastDay`: `current = 1`
   - `best = max(best, current)`
 - **Display:** a streak is "alive" if `lastDay` is today or yesterday; otherwise show 0 (don't wait for the next play to reset it).
-- **Storage:** `localStorage` key `sortright.streak.v1`: `{ current, best, lastDay }`.
-- **When online** (14.6), the server's streak is shown instead, and the local one is only a fallback when offline. The local streak is not uploaded: it can't be verified.
+- **Server only.** Stored on the player document. Home shows it once `GET /api/players/me` answers; the level summary shows the streak returned with the result. There is no local streak: with no connection, no streak is shown.
 
-### 14.4 Players and sign-in
-The game is meant to run inside the partner's app, whose users already have accounts. So the game never has its own email/password login: it either borrows the host app's identity or uses an anonymous player. Every way in ends with the same thing, a SortRight `token`.
-
-**Token and storage (all three ways):** a `token` is 32 random bytes, base64url. The server stores only `sha256(token)`. The client keeps `localStorage` key `sortright.player.v1`: `{ playerId, token }`, and every authenticated request sends `Authorization: Bearer <token>`.
-
-1. **Anonymous player** (stand-alone game, e.g. GitHub Pages). On the first finished level with an API configured, the client calls `POST /api/players`. The server makes a `playerId` (UUID) and a token and returns both once. **Lost storage = new player.** That's accepted for the stand-alone prototype. Say so in the privacy note.
-2. **Test account** (now, for testing the "signed-in" path before the partner integration). A test account is a player created by `scripts/create-test-player.mjs` with `kind: "test"` and a label (e.g. "Tester A"). The script prints the player's token once; that token is the **access code**. It also prints a **sign-in link** with the code: `https://wastedisposalgame.vercel.app/#signin=<code>` (`GAME_URL` changes the address). The team keeps the codes privately (password manager), never in the repo.
-   - In the game, a plain **"Use a test account"** screen (reached from Home) has one field for the code. The client stores it as the token and calls `GET /api/players/me`: valid → it saves `{ playerId, token }` and shows "Signed in as Tester A"; invalid → "That code didn't work." and nothing is saved. "Sign out" clears `sortright.player.v1`.
-   - **Sign-in link:** opening it signs the tester in. The game reads the code only from the `#` part, which browsers never send to servers (so it never reaches server logs), removes it from the address bar at once (`history.replaceState`), then checks it with `GET /api/players/me` and shows "Signed in as Tester A" (or "That sign-in link didn't work.") on Home. The code may remain in that device's browser history; that's accepted for test accounts, which can be revoked any time.
-   - Codes are never put in the query string (`?…`) or any other part of a URL, which servers do see.
-   - The same code works on any device, so a tester's streak follows them between phones, which is what the host sign-in will do for real users.
-   - Revoke a code by re-running the script with `--revoke <label>` or with `DELETE /api/players/me`.
-3. **Host sign-in** (later, once the partner says how their app identifies users; see section 13). The host app sets `window.SortRight.hostToken` before the game loads: a short-lived token signed by the partner's backend that names their user. The client sends it once to `POST /api/session/host`; the server checks the signature and expiry, finds or creates the player for that partner user (`kind: "host"`, `hostUserId` stored as a hash), and returns `{ playerId, token }` like the other two ways. When `hostToken` is present, the client never creates an anonymous player and hides the test-account screen.
-
-No passwords or email addresses are stored by SortRight in any of these.
-- **Nickname** (optional): 3–16 characters, letters, digits, space, `_` and `-`, trimmed, no leading/trailing spaces, blocked-words check on the server (case- and spacing-insensitive). Not unique. Players without a nickname are not shown on leaderboards.
+### 14.4 Players
+- **One anonymous player per device.** The first time the game opens (typically by scanning a venue's QR code), the client calls `POST /api/players`. The server makes a `playerId` (UUID) and a `token` (32 random bytes, base64url), stores only `sha256(token)`, and returns both once. The client keeps `localStorage` key `sortright.player.v1`: `{ playerId, token }`, and authenticated requests send `Authorization: Bearer <token>`. A device that already has a player keeps it.
+- **Lost storage = new player.** Accepted for the prototype. Say so in the privacy note.
+- **Group tag** (optional): the QR link can carry `?group=venue-a`. Lower case, 1–32 characters `a-z`, `0-9`, `-` (`js/group.js`, shared by game and API); anything else is ignored. It's not a secret: it only says where players came from (a venue, a class). It's sent once, when the player is created, stored on the player and copied onto each of their results. A device keeps its first group.
+- **New players per IP:** at most 1000 per hour, so a whole venue sharing one Wi-Fi is never blocked; it only stops bulk creation by a script. Counted by a hash of the IP, never the IP itself.
+- **Host sign-in** (later, O6, once the partner says how their app identifies users; see section 13): the host app sets `window.SortRight.hostToken`; the client sends it once to `POST /api/session/host`; the server checks it, finds or creates the player for that partner user (`kind: "host"`, `hostUserIdHash`), and returns `{ playerId, token }`. When `hostToken` is present, the client never creates an anonymous player.
+- **No passwords, emails or test accounts.**
+- **Nickname** (optional, O4): 3–16 characters, letters, digits, space, `_` and `-`, trimmed, no leading/trailing spaces, blocked-words check on the server (case- and spacing-insensitive). Not unique. Players without a nickname are not shown on leaderboards.
 - **Default label** in the player's own view: "Player" plus the last 4 hex digits of the ID.
 
 ### 14.5 Submitting results
@@ -290,42 +285,39 @@ After a full, non-practice level, the client sends the **answers**, not the scor
 }
 ```
 The server:
-1. Checks the body (max 32 KB), mode, level, `dataVersion` equal to the server's `items.json` version (otherwise `409 stale_data`; the client drops the run).
+1. Checks the body (max 32 KB), mode, level, `dataVersion` equal to the server's `items.json` version (otherwise `409 stale_data`).
 2. Checks the answers cover **every item of that level exactly once** (carried items still appear once).
 3. Re-scores each answer: Quick Sort with `scoreSort`; Prep & Sort by replaying `actions` with `applyAction` from `createItemState`, then `scorePrep` (an action that can't be applied in order makes the run invalid); Ask the Questions by replaying `walk` with `startWalk`/`answerWalk`, then `scoreQuestions`.
 4. **No time limit** (owner's decision, 2026-12-03): runs are never rejected for being fast. Each item's `ms` is stored with the result, only to see where people hesitate.
-5. **Rate limit:** at most 30 accepted runs per player per hour, and 5 new players per IP per hour; otherwise `429`.
-6. Stores the run, updates `bests` (14.7) and the streak (14.6), and returns `{ score, accuracy, correct, total, streak, best: { score, isNew }, rank: { week, all } }`.
+5. **Rate limit:** at most 30 accepted runs per player per hour; otherwise `429`.
+6. Stores the run (with the player's `group`, the Toronto `day` and `week`), updates `bests` and the streak (14.3), and returns `{ score, accuracy, correct, total, streak, best: { score, isNew } }`. Ranks come with leaderboards (O5).
 7. Same `runId` again: returns the stored response, doesn't count twice.
 
-**Outbox:** if the request fails (offline, 5xx, timeout after 8 s), the client keeps the body in `localStorage` key `sortright.outbox.v1` (max 20 runs, oldest dropped) and retries on the next boot and after the next level. `4xx` responses (other than 429) are dropped from the outbox, not retried.
-
-The level summary screen shows the local result immediately, as now, and adds the server's rank and streak when the response arrives.
+**Client:** sends the run without waiting (the summary shows the local result straight away). If the request fails with no connection, a timeout (8 s), a server error or `429`, it retries **in memory** up to twice (after about 1.5 s and 4 s). Then it gives up and the summary says "Couldn't save online." Other `4xx` answers aren't retried. Nothing is stored on the device for later. On success the summary adds "Saved online. Daily streak: N days." (plus "New best!").
 
 ### 14.6 Streak on the server
-- Same rules as 14.3, but `day` comes from the **server's** clock in `America/Toronto` when the run is accepted. Changing the phone's date does nothing.
-- Stored on the player document. `GET /api/players/me` returns it with the "alive" rule applied.
+See 14.3: the streak lives only on the server.
 
-### 14.7 Leaderboards
+### 14.7 Leaderboards (O5, later)
 `GET /api/leaderboard?mode=prep-sort&level=1&period=week|all&limit=20` (auth optional)
 - **Ranks** each player by their **best score** on that mode and level. Ties: higher accuracy first, then whoever reached it first.
-- **period=all** reads `bests`. **period=week** uses runs from Monday 00:00 to Sunday 23:59 Toronto time, best score per player (aggregation on `results`).
-- **Only** players with a nickname, and only full, non-practice runs. Test accounts (`kind: "test"`) never appear on leaderboards, and their results are left out of the "which items do people get wrong" numbers, so testing doesn't skew the pilot.
-- Returns `{ entries: [{ rank, nickname, score, accuracy }], me: { rank, score } | null }`. `me` is filled when a valid token is sent, even without a nickname.
+- **period=all** reads `bests`. **period=week** uses runs from Monday 00:00 to Sunday 23:59 Toronto time (`results.week`, already stored), best score per player.
+- **Only** players with a nickname, and only full, non-practice runs.
+- Returns `{ entries: [{ rank, nickname, score, accuracy }], me: { rank, score } | null }`. `me` is filled when a valid token is sent, even without a nickname. Ranks on the level summary come back with this milestone.
 - `limit` max 50. Cache responses for 30 s.
 - **Client:** render nicknames with `textContent` only. Never through `dom.js`'s `html` option or `innerHTML`.
 
 ### 14.8 Data model and privacy
 **Collections**
-- `players`: `{ _id: playerId, tokenHash, kind: "anonymous"|"test"|"host", label: string|null, hostUserIdHash: string|null, nickname: string|null, createdAt, lastSeenAt, streak: { current, best, lastDay } }`. Unique index on `tokenHash`; unique sparse index on `hostUserIdHash`. `label` is set only for test accounts.
-- `results`: `{ _id, playerId, runId, mode, level, dataVersion, score, accuracy, correct, total, items: [{ itemId, outcome, correct, points, ms }], day, week, createdAt }`. Unique index `{ playerId, runId }`; index `{ mode, level, week, score: -1 }`.
+- `players`: `{ _id: playerId, tokenHash, kind: "anonymous"|"host", group: string|null, hostUserIdHash (host players only), nickname: string|null, createdAt, lastSeenAt, streak: { current, best, lastDay } }`. Unique index on `tokenHash`; unique partial index on `hostUserIdHash`.
+- `results`: `{ _id, playerId, runId, mode, level, dataVersion, score, accuracy, correct, total, items: [{ itemId, outcome, correct, points, ms }], group, day, week, createdAt, response }`. Unique index `{ playerId, runId }`; index `{ mode, level, week, score: -1 }`.
 - `bests`: `{ _id: "<playerId>:<mode>:<level>", playerId, nickname, mode, level, score, accuracy, achievedAt }`. Index `{ mode, level, score: -1, accuracy: -1, achievedAt: 1 }`. When a nickname changes, update it here too.
 - `limits`: rate-limit counters, `{ _id: "<key>:<hour>", count, expiresAt }` with a TTL index on `expiresAt`.
 
-**Per-item results** (`results.items`) are what tell us which items people get wrong. That's the project's success measure (section 1), so keep them.
+**Per-item results** (`results.items`) are what tell us which items people get wrong, and `group` lets us compare venues. That's the project's success measure (section 1), so keep them.
 
 **Privacy**
-- In-game note before the first upload: "We save a random player ID, the nickname you choose (optional), and your answers. No email or real name. Don't use your real name as a nickname."
+- In-game note before the first upload: "We save a random player ID, where you scanned the code (if the link says), the nickname you choose (optional), and your answers. No email or real name. Don't use your real name as a nickname."
 - `DELETE /api/players/me` deletes the player, their results and bests, and clears local storage on the client.
 - Never log tokens, `Authorization` headers or `MONGODB_URI`.
 
@@ -335,30 +327,30 @@ All responses are JSON. Errors: `{ "error": { "code": "snake_case", "message": "
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
 | GET | `/api/health` | – | `{ ok: true, dataVersion }`; checks the DB connection |
-| POST | `/api/players` | – | Create an anonymous player → `{ playerId, token }` |
-| POST | `/api/session/host` | – | **Later (O6).** `{ hostToken }` → `{ playerId, token }` (14.4, way 3) |
-| GET | `/api/players/me` | yes | `{ playerId, kind, label, nickname, streak, bests }`. Also how a test access code is checked (14.4, way 2) |
-| PATCH | `/api/players/me` | yes | `{ nickname }` (or `null` to clear) |
-| DELETE | `/api/players/me` | yes | Delete everything about this player |
+| POST | `/api/players` | – | `{ group? }` → create an anonymous player → `{ playerId, token }` |
+| POST | `/api/session/host` | – | **Later (O6).** `{ hostToken }` → `{ playerId, token }` (14.4) |
+| GET | `/api/players/me` | yes | `{ playerId, kind, group, nickname, streak, bests }` |
+| PATCH | `/api/players/me` | yes | **O4.** `{ nickname }` (or `null` to clear) |
+| DELETE | `/api/players/me` | yes | **O4.** Delete everything about this player |
 | POST | `/api/results` | yes | Submit a run (14.5) |
-| GET | `/api/leaderboard` | optional | 14.7 |
+| GET | `/api/leaderboard` | optional | **O5.** 14.7 |
 
-- **CORS:** allow only origins in `ALLOWED_ORIGINS`, plus the API's own website (when the game is served from the same host as the API); handle `OPTIONS` preflight; allow headers `Authorization, Content-Type`.
-- **One auth module:** all ways of signing in (14.4) end in the same Bearer token, checked by one server helper (`api/_lib/auth.js`), so adding host sign-in later changes one route, not the rest of the API.
+- **CORS:** the API's own website is always allowed; other origins only if listed in `ALLOWED_ORIGINS`; handle `OPTIONS` preflight; allow headers `Authorization, Content-Type`.
+- **One auth module:** every player ends in the same Bearer token, checked by one server helper (`api/_lib/auth.js`), so adding host sign-in later changes one route, not the rest of the API.
 
 ### 14.10 Online milestones
-| # | Deliverable |
-|---|---|
-| O1 | `js/streak.js` (pure) + local streak recorded at level end and shown as text on Home. No API. |
-| O2 | `/api` skeleton: config, DB client reuse, CORS, error format, `/api/health`, `POST /api/players`, auth helper, `GET /api/players/me` (enough to check a code). `scripts/create-test-player.mjs` (create/revoke test accounts). `js/config.js`, `js/online.js` with timeouts. Plain "Use a test account" screen (sign in with a code, sign out). |
-| O3 | `POST /api/results` with server re-scoring, plausibility, rate limits, idempotency; client outbox; summary shows server rank/streak. |
-| O4 | Server streak (14.6), `GET/PATCH/DELETE /api/players/me`, nickname rules, privacy note. |
-| O5 | `GET /api/leaderboard` (week and all) + a plain leaderboard screen per mode and level. |
-| O6 | **When the partner defines it:** host sign-in, `window.SortRight.hostToken` → `POST /api/session/host` (14.4, way 3). Needs the partner's token format and signing key. |
+| # | Status | Deliverable |
+|---|---|---|
+| O1 | done | Streak rules in `js/streak.js` (pure). (The local streak on Home was later replaced by the server streak.) |
+| O2 | done | `/api` skeleton: config, DB client reuse, CORS, error format, `/api/health`, `POST /api/players` (with group tag), auth helper, `GET /api/players/me`. `js/config.js`, `js/online.js` with timeouts. `scripts/dev-api.mjs`. |
+| O3 | done | `POST /api/results` with server re-scoring, rate limits, idempotency, server streak and bests; client retries in memory; summary and Home show the server streak. |
+| O4 | | `PATCH/DELETE /api/players/me`, nickname rules, privacy note. |
+| O5 | | `GET /api/leaderboard` (week and all), ranks on the summary, a plain leaderboard screen per mode and level. |
+| O6 | | **When the partner defines it:** host sign-in, `window.SortRight.hostToken` → `POST /api/session/host`. Needs the partner's token format and signing key. |
 
 Each milestone: tests pass with no network and no database (14.11), then stop for review.
 
 ### 14.11 Testing the API
 - Put request handling in pure functions under `api/_lib/` that take a `db` argument; the files in `api/` only wire HTTP to them.
 - Tests use an **in-memory fake** of the few collection methods used (`findOne`, `insertOne`, `updateOne`, `find().sort().limit()`, `aggregate` where needed), so `node --test "tests/*.test.mjs"` needs no database or network.
-- Must-have tests: re-scoring matches the client for all three modes on every item; a tampered score is ignored; missing/duplicate items rejected; fast runs accepted (no time limit); same `runId` counted once; streak rules across days, gaps and the Toronto midnight boundary; leaderboard ties and hidden players without nicknames; nickname validation; CORS rejects unknown origins.
+- Must-have tests: re-scoring matches the client for all three modes on every item; a tampered score is ignored; missing/duplicate items rejected; fast runs accepted (no time limit); same `runId` counted once; streak rules across days, gaps and the Toronto midnight boundary; group tags cleaned; retries stop after two; leaderboard ties and hidden players without nicknames (O5); nickname validation (O4); CORS rejects unknown origins.

@@ -1,33 +1,28 @@
-// Run the API locally with the same handlers Vercel uses.
+// Run the game AND the API locally, like Vercel does: one address, so the
+// game talks to its own /api with no settings to change.
 //
-//   node scripts/dev-api.mjs --memory     in-memory database (nothing saved), no install needed;
-//                                          creates "Tester A" and prints its access code
-//   node scripts/dev-api.mjs               real database: needs MONGODB_URI and `npm install`
+//   node scripts/dev-api.mjs --memory          in-memory database (nothing saved), no install needed
+//   node --env-file=.env scripts/dev-api.mjs   your real database (needs `npm install`)
 //
-// Listens on http://localhost:8787. Point the game at it from the browser console:
-//   localStorage.setItem('sortright.apiUrl', 'http://localhost:8787')   (then reload)
-// or have the host page set window.SortRight = { apiUrl: 'http://localhost:8787' }.
+// Then open http://localhost:8787 (add ?group=test to tag the player).
 import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { nodeHandler, defaultDeps } from '../api/_lib/vercel.js';
 import { healthRoute, createPlayerRoute, meRoute, resultsRoute } from '../api/_lib/routes.js';
 import { createMemoryDb } from '../api/_lib/memory-db.js';
 import { ensureIndexes } from '../api/_lib/db.js';
-import { createTestPlayer } from '../api/_lib/players.js';
 
 const PORT = Number(process.env.PORT ?? 8787);
+const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const memory = process.argv.includes('--memory');
-const DEV_ORIGINS = 'http://localhost:8000,http://127.0.0.1:8000,http://localhost:8765';
 
-const env = { ...process.env, ALLOWED_ORIGINS: process.env.ALLOWED_ORIGINS ?? DEV_ORIGINS };
-let makeDeps = () => defaultDeps(env);
-
+let makeDeps = () => defaultDeps();
 if (memory) {
   const db = createMemoryDb();
   await ensureIndexes(db);
-  const { token } = await createTestPlayer(db, { label: 'Tester A', now: new Date() });
-  makeDeps = () => ({ ...defaultDeps(env), getDb: async () => db });
-  console.log('In-memory database (nothing is saved when this stops).');
-  console.log(`Test account "Tester A", access code: ${token}`);
+  makeDeps = () => ({ ...defaultDeps(), getDb: async () => db });
 }
 
 const routes = {
@@ -37,13 +32,46 @@ const routes = {
   '/api/results': nodeHandler(resultsRoute, { methods: ['POST'] }, makeDeps),
 };
 
-createServer((req, res) => {
-  const path = new URL(req.url, 'http://localhost').pathname.replace(/\/+$/, '');
-  const route = routes[path];
-  if (route) return route(req, res);
+const TYPES = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml',
+  '.png': 'image/png', '.ico': 'image/x-icon',
+};
+
+// Game files only: never dotfiles (.env), node_modules, or anything outside the project.
+async function serveFile(path, res) {
+  let rel;
+  try {
+    rel = decodeURIComponent(path === '/' ? '/index.html' : path);
+  } catch {
+    rel = '';
+  }
+  const file = resolve(ROOT, `.${rel}`);
+  const blocked = !rel || !file.startsWith(ROOT + sep) || rel.split('/').some((p) => p.startsWith('.') || p === 'node_modules');
+  if (!blocked && TYPES[extname(file)]) {
+    try {
+      const body = await readFile(file);
+      res.setHeader('Content-Type', TYPES[extname(file)]);
+      res.setHeader('Cache-Control', 'no-store');
+      return res.end(body);
+    } catch {
+      // fall through to 404
+    }
+  }
   res.statusCode = 404;
-  res.setHeader('Content-Type', 'application/json');
-  res.end(JSON.stringify({ error: { code: 'not_found', message: 'No such route.' } }));
+  return res.end('Not found');
+}
+
+createServer((req, res) => {
+  const path = new URL(req.url, 'http://localhost').pathname;
+  if (path.startsWith('/api/')) {
+    const route = routes[path.replace(/\/+$/, '')];
+    if (route) return route(req, res);
+    res.statusCode = 404;
+    res.setHeader('Content-Type', 'application/json');
+    return res.end(JSON.stringify({ error: { code: 'not_found', message: 'No such route.' } }));
+  }
+  return serveFile(path, res);
 }).listen(PORT, () => {
-  console.log(`SortRight API on http://localhost:${PORT} (allowed origins: ${env.ALLOWED_ORIGINS})`);
+  console.log(`SortRight (game + API) on http://localhost:${PORT}${memory ? ' with an in-memory database (nothing is saved)' : ''}`);
 });
