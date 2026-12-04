@@ -107,9 +107,11 @@ export function createOnline(opts = {}) {
   // A player being made right now: callers at the same moment share it, so only one is made.
   let creating = null;
   let made = null; // Kept for this visit too, in case storage is blocked.
+  let lastGroup = null; // The QR link's tag, reused if the player has to be made again.
 
-  async function ensurePlayer({ group = null } = {}) {
+  async function ensurePlayer({ group = lastGroup } = {}) {
     if (!enabled) return { ok: false, reason: 'disabled' };
+    lastGroup = group;
     const existing = loadPlayer() ?? made;
     if (existing) return { ok: true, player: existing, created: false };
     creating ??= (async () => {
@@ -126,19 +128,25 @@ export function createOnline(opts = {}) {
   const retryable = (res) => res.reason === 'offline' || res.reason === 'timeout'
     || (res.reason === 'http' && (res.status >= 500 || res.status === 429));
 
-  /** POST /api/results once; a token the server doesn't know gets one fresh player. */
-  async function sendOnce(body) {
+  /**
+   * A request as this device's player. If the server no longer knows the
+   * token (the player was deleted, or the database was reset), forget it,
+   * make one fresh player and try once more.
+   */
+  async function asPlayer(path, init = {}) {
     let p = await ensurePlayer();
     if (!p.ok) return { ok: false, reason: p.reason ?? 'offline' };
-    let res = await request('/api/results', { method: 'POST', body, token: p.player.token });
+    let res = await request(path, { ...init, token: p.player.token });
     if (res.reason === 'http' && res.status === 401) {
       clearPlayer();
       p = await ensurePlayer();
       if (!p.ok) return { ok: false, reason: p.reason ?? 'offline' };
-      res = await request('/api/results', { method: 'POST', body, token: p.player.token });
+      res = await request(path, { ...init, token: p.player.token });
     }
     return res;
   }
+
+  const sendOnce = (body) => asPlayer('/api/results', { method: 'POST', body });
 
   return {
     enabled,
@@ -147,19 +155,11 @@ export function createOnline(opts = {}) {
     request,
     health: () => request('/api/health'),
 
-    /** GET /api/players/me with this device's player. */
-    async me() {
-      const p = loadPlayer() ?? made;
-      if (!p) return { ok: false, reason: 'no_player' };
-      return request('/api/players/me', { token: p.token });
-    },
+    /** GET /api/players/me with this device's player (made if needed). */
+    me: () => asPlayer('/api/players/me'),
 
     /** PATCH /api/players/me: set the nickname, or clear it with null (SPEC.md 14.4). */
-    async setNickname(nickname) {
-      const p = loadPlayer() ?? made;
-      if (!p) return { ok: false, reason: 'no_player' };
-      return request('/api/players/me', { method: 'PATCH', body: { nickname }, token: p.token });
-    },
+    setNickname: (nickname) => asPlayer('/api/players/me', { method: 'PATCH', body: { nickname } }),
 
     /**
      * DELETE /api/players/me (SPEC.md 14.8). Forgets the player here only once

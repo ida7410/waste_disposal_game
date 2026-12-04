@@ -74,7 +74,7 @@ test('setNickname sends PATCH /api/players/me with the token', async () => {
   assert.deepEqual(JSON.parse(fetchFn.calls[0].init.body), { nickname: 'Bin Boss' });
   assert.equal(fetchFn.calls[0].init.headers.Authorization, `Bearer ${TOKEN}`);
   const none = createOnline({ baseUrl: '', fetchFn, store: memoryStore(), host: {} });
-  assert.deepEqual(await none.setNickname('x'), { ok: false, reason: 'no_player' });
+  assert.deepEqual(await none.setNickname('x'), { ok: false, reason: 'offline' }, 'no player and no connection');
 });
 
 test('deleteMe forgets the player only once the server has deleted it', async () => {
@@ -117,4 +117,27 @@ test('two callers at once (boot and the nickname pop-up) make only one player', 
   const before = made;
   assert.equal((await blockedO.ensurePlayer()).created, false);
   assert.equal(made, before);
+});
+
+test('a token the server no longer knows (database reset): profile calls make a fresh player and retry once', async () => {
+  const NEW = 'NEWNEWNEWNEWNEWNEWNEWNEWNEWNEWNEWNEWNEWNEWN';
+  const posts = [];
+  const fetchFn = async (url, init) => {
+    const auth = init.headers.Authorization;
+    if (init.method === 'POST' && url === '/api/players') {
+      posts.push(JSON.parse(init.body));
+      return { ok: true, status: 201, json: async () => ({ playerId: 'p-2', token: NEW }) };
+    }
+    const known = auth === `Bearer ${NEW}`;
+    return { ok: known, status: known ? 200 : 401, json: async () => (known ? { playerId: 'p-2', nickname: 'Bin Boss' } : {}) };
+  };
+  const store = withPlayer(); // holds the old, now unknown token
+  const o = createOnline({ baseUrl: '', fetchFn, store, host: {} });
+  await o.ensurePlayer({ group: 'venue-a' }); // boot: the stored player is used as is
+  const res = await o.setNickname('Bin Boss');
+  assert.equal(res.ok, true);
+  assert.equal(o.loadPlayer().token, NEW);
+  assert.deepEqual(posts, [{ group: 'venue-a' }], 'one new player, keeping the QR group');
+  assert.equal((await o.me()).ok, true);
+  assert.equal(posts.length, 1, 'no more players made');
 });
