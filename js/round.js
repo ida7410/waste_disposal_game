@@ -52,7 +52,8 @@ export function record(round, result) {
 export function answer(round, binId, ms = 0) {
   const item = currentItem(round);
   if (!item) throw new Error('No current item to answer.');
-  return record(round, { ...scoreSort(item, binId), ms });
+  // answer: what the player did, sent to the API for re-scoring (SPEC.md 14.5).
+  return record(round, { ...scoreSort(item, binId), ms, answer: { itemId: item.id, ms, bin: binId } });
 }
 
 /** How many items come after the current one. */
@@ -91,5 +92,7 @@ export function summarize(round) {
     accuracy: accuracy(round.results),
     score: totalScore(round.results),
     missed: round.items.filter((it) => missedIds.has(it.id)),
+    // What the player did on each item, for POST /api/results (SPEC.md 14.5).
+    answers: round.results.map((r) => r.answer).filter(Boolean),
   };
 }

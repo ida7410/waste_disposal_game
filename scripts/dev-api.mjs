@@ -9,7 +9,7 @@
 // or have the host page set window.SortRight = { apiUrl: 'http://localhost:8787' }.
 import { createServer } from 'node:http';
 import { nodeHandler, defaultDeps } from '../api/_lib/vercel.js';
-import { healthRoute, createPlayerRoute, meRoute } from '../api/_lib/routes.js';
+import { healthRoute, createPlayerRoute, meRoute, resultsRoute } from '../api/_lib/routes.js';
 import { createMemoryDb } from '../api/_lib/memory-db.js';
 import { ensureIndexes } from '../api/_lib/db.js';
 import { createTestPlayer } from '../api/_lib/players.js';
@@ -34,6 +34,7 @@ const routes = {
   '/api/health': nodeHandler(healthRoute, { methods: ['GET'] }, makeDeps),
   '/api/players': nodeHandler(createPlayerRoute, { methods: ['POST'] }, makeDeps),
   '/api/players/me': nodeHandler(meRoute, { methods: ['GET'] }, makeDeps),
+  '/api/results': nodeHandler(resultsRoute, { methods: ['POST'] }, makeDeps),
 };
 
 createServer((req, res) => {

@@ -39,4 +39,8 @@ export async function ensureIndexes(db) {
   );
   await players.createIndex({ kind: 1, label: 1 });
   await db.collection('limits').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+  const results = db.collection('results');
+  await results.createIndex({ playerId: 1, runId: 1 }, { unique: true });
+  await results.createIndex({ mode: 1, level: 1, week: 1, score: -1 });
+  await db.collection('bests').createIndex({ mode: 1, level: 1, score: -1, accuracy: -1, achievedAt: 1 });
 }

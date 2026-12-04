@@ -1,13 +1,13 @@
 // Route handlers (SPEC.md 14.9). Each is `async (req, deps) => response`;
 // the files in /api only wire HTTP to these (see vercel.js).
-import { readFileSync } from 'node:fs';
 import { ApiError, json } from './http.js';
 import { hashIp, requirePlayer } from './auth.js';
 import { createAnonymousPlayer } from './players.js';
 import { streakForDisplay, torontoDay } from '../../js/streak.js';
+import { DATA_VERSION } from './game-data.js';
+import { submitRun } from './results.js';
 
-// The data version the server scores against (vercel.json includes data/**).
-export const DATA_VERSION = JSON.parse(readFileSync(new URL('../../data/items.json', import.meta.url), 'utf8')).version;
+export { DATA_VERSION };
 
 /** GET /api/health: { ok, dataVersion }, after checking the database answers. */
 export async function healthRoute(req, deps) {
@@ -49,4 +49,12 @@ export async function meRoute(req, deps) {
     streak: { current: shown.current, best: shown.best, lastDay: player.streak?.lastDay ?? null },
     bests: bests.map((b) => ({ mode: b.mode, level: b.level, score: b.score, accuracy: b.accuracy })),
   });
+}
+
+/** POST /api/results: re-score a finished level and store it (SPEC.md 14.5). */
+export async function resultsRoute(req, deps) {
+  const db = await deps.getDb();
+  const now = deps.now();
+  const player = await requirePlayer(db, req.headers, now);
+  return json(200, await submitRun(db, player, req.body, now));
 }

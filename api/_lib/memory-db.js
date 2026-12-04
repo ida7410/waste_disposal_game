@@ -19,12 +19,11 @@ function makeCollection() {
   const unique = [];
 
   function checkUnique(doc, ignoreId) {
-    for (const { field, partialType } of unique) {
-      const value = doc[field];
-      if (value === undefined) continue;
-      if (partialType && typeof value !== partialType) continue;
+    for (const { fields, partialType } of unique) {
+      if (fields.some((f) => doc[f] === undefined)) continue;
+      if (partialType && typeof doc[fields[0]] !== partialType) continue;
       for (const other of docs.values()) {
-        if (other._id !== ignoreId && other[field] === value) throw new DuplicateKeyError(field);
+        if (other._id !== ignoreId && fields.every((f) => other[f] === doc[f])) throw new DuplicateKeyError(fields.join(','));
       }
     }
   }
@@ -40,9 +39,9 @@ function makeCollection() {
   return {
     async createIndex(keys, options = {}) {
       if (options.unique) {
-        const field = Object.keys(keys)[0];
-        const partialType = options.partialFilterExpression?.[field]?.$type ?? null;
-        unique.push({ field, partialType });
+        const fields = Object.keys(keys);
+        const partialType = options.partialFilterExpression?.[fields[0]]?.$type ?? null;
+        unique.push({ fields, partialType });
       }
       return Object.keys(keys).join('_');
     },

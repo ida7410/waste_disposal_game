@@ -403,3 +403,4 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .account-input:focus-visible { border-color: var(--color-focus); }
 .account-status { min-height: 1.4em; font-weight: 600; }
 .account-name { font-size: 1.15rem; font-weight: 700; }
+.server-result { font-weight: 600; color: var(--color-text); }

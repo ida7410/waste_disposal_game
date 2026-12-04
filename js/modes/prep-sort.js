@@ -42,6 +42,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
   let round = createRound(items, { level, practice });
   const states = new Map(); // item id -> state (kept while an item is carried)
   const used = new Map(); // item id -> tool uses, for the straight-in bonus
+  const actionLog = new Map(); // item id -> actions that changed the item, in order (sent to the API)
   const carried = new Set();
   let item = null;
   let state = null;
@@ -132,7 +133,9 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
 
   function onAction(action) {
     if (answered) return;
-    state = applyAction(state, action).state;
+    const out = applyAction(state, action);
+    state = out.state;
+    if (out.changed) actionLog.set(item.id, [...(actionLog.get(item.id) ?? []), action]);
     states.set(item.id, state);
     used.set(item.id, (used.get(item.id) ?? 0) + 1);
     const note = ['lid', 'remove-lid'].includes(action) ? exitNote(item): '';
@@ -170,7 +173,14 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     answered = true;
     station.freeze();
     const ms = Math.round(performance.now() - shownAt);
-    const r = { ...scorePrep(item, state, binId, { gaveUp, actionsUsed: used.get(item.id) ?? 0 }), ms };
+    const actionsUsed = used.get(item.id) ?? 0;
+    const actions = actionLog.get(item.id) ?? [];
+    const r = {
+      ...scorePrep(item, state, binId, { gaveUp, actionsUsed }),
+      ms,
+      // Replayed by the server in this order; noops are tool presses that did nothing.
+      answer: { itemId: item.id, ms, bin: binId, actions, noops: Math.max(0, actionsUsed - actions.length), gaveUp },
+    };
     round = record(round, r).round;
     emit('item_result', { mode: MODE, level, itemId: r.itemId, correct: r.correct, bin: binId, ms, outcome: r.outcome });
     markBins(r, binId);

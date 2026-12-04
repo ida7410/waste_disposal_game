@@ -12,17 +12,18 @@ import {
   renderLevels,
   renderSummary,
   renderError,
-  showAccountLine
+  showAccountLine,
+  showServerResult
 } from './screens.js';
 import { renderAccount, playerName } from './account-screen.js';
-import { createOnline, signInCodeFromHash } from './online.js';
+import { createOnline, signInCodeFromHash, newRunId } from './online.js';
 
 // The one online client (SPEC.md 14). With no API configured it never makes a request.
 const online = createOnline();
 
 import { TUTORIALS } from './tutorials/tutorial-data.js';
 
-import { percent } from './text.js';
+import { percent, serverResultText } from './text.js';
 
 import { startQuickSort } from './modes/quick-sort.js';
 import { startPrepSort } from './modes/prep-sort.js';
@@ -43,6 +44,7 @@ async function boot() {
   try {
     data = await loadGameData(resolveDataUrl());
     showHome();
+    void online.flushOutbox(); // runs saved while offline (SPEC.md 14.5)
   } catch (e) {
     console.error('SortRight: could not load game data.', e);
     renderError(root, { onRetry: boot });
@@ -83,6 +85,18 @@ function showHome() {
       if (res.ok && res.data?.kind === 'test') showAccountLine(root, `Signed in as ${playerName(res.data)}`);
     });
   }
+}
+
+// ---- Results (SPEC.md 14.5) ----
+
+function sendRun(mode, level, summary) {
+  if (!online.enabled) return;
+  const body = { runId: newRunId(), mode, level, dataVersion: data.version, answers: summary.answers };
+  showServerResult(root, serverResultText({ pending: true }));
+  void online.submitRun(body).then((res) => {
+    showServerResult(root, serverResultText(res));
+    void online.flushOutbox(); // and anything still waiting from before
+  });
 }
 
 // ---- Sign-in links (SPEC.md 14.4, way 2): …/#signin=<code> ----
@@ -371,9 +385,6 @@ function play(mode, level, items = itemsForLevel(data.items, level), practice = 
         // A full, non-practice level in any mode counts for the daily streak,
         // whatever the accuracy. Tutorials and practice rounds don't get here.
         recordFinishedLevel();
-        // With an API configured, make sure this browser has a player
-        // (SPEC.md 14.4, way 1). Never awaited: the summary shows right away.
-        void online.ensurePlayer();
       }
 
       renderSummary(root, {
@@ -391,6 +402,10 @@ function play(mode, level, items = itemsForLevel(data.items, level), practice = 
 
         onLevels: () => showLevels(mode)
       });
+
+      // Full, non-practice levels go to the server for re-scoring (SPEC.md 14.5).
+      // The summary above is already showing; this only adds a line to it.
+      if (!practice) sendRun(mode, level, summary);
     }
   };
 
