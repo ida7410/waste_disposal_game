@@ -336,15 +336,16 @@ The server:
 ### 14.6 Streak on the server
 See 14.3: the streak lives only on the server.
 
-### 14.7 Leaderboards (O5, later)
-`GET /api/leaderboard?mode=prep-sort&level=1&period=week|all&limit=20` (auth optional)
-- **Ranks** each player by their **best score** on that mode and level (chapter, for `ask-questions`). Only runs and bests whose `dataVersion` has the current `major.minor` count, so a level redesign starts fresh boards while a wording fix doesn't. Ties: higher accuracy first, then whoever reached it first.
-- **period=all** reads `bests`. **period=week** uses runs from Monday 00:00 to Sunday 23:59 Toronto time (`results.week`, already stored), best score per player.
-- **Only** players with a nickname, and only full, non-practice runs.
-- Returns `{ entries: [{ rank, nickname, score, accuracy }], me: { rank, score } | null }`. `me` is filled when a valid token is sent, even without a nickname. Ranks on the level summary come back with this milestone.
-- `limit` max 50. Responses are cached for 30 s per server instance (`api/_lib/leaderboard.js`); the summary's own ranks are not cached.
-- Records count by their stored `dataVersion`'s major.minor, so no extra field is needed (a deploy can't hide earlier records).
-- **Client:** render nicknames with `textContent` only. Never through `dom.js`'s `html` option or `innerHTML`.
+### 14.7 Leaderboards (O5)
+Two general boards for the whole game, not one per level. Both list only players with a nickname.
+`GET /api/leaderboard?board=points|streaks&period=week|all&limit=20` (auth optional)
+- **Points:** a player's points are the sum of their **best score on each level** (each Which Bin?, Bin Day and Learn the Rules level or chapter counts once), so replaying a level never adds points. `period=week` uses each level's best run from Monday 00:00 to Sunday 23:59 Toronto time (`results.week`); `period=all` uses `bests`. Ties: whoever's last best was set first. A player with 0 points has no place.
+- **Streaks:** the daily streak as it shows today (a streak not kept alive shows 0; 14.3). Ordered by current streak, then best streak, then name. Unnamed players come after named ones on a tie. A streak of 0 has no place. There is no period for streaks.
+- Only the current data layout counts: a record counts when its stored `dataVersion` has the current major.minor (so a level redesign starts the points board fresh; a wording fix doesn't).
+- Returns `{ board, period, entries, me }`. Points entries: `{ rank, nickname, points }`; streak entries: `{ rank, nickname, current, best }`. `me` is `{ rank, points }` or `{ rank, current, best }`, filled when a valid token is sent, even without a nickname. A missing or unknown token is ignored, not an error.
+- `limit` max 50. Responses are cached for 30 s per server instance (`api/_lib/leaderboard.js`); the summary's own places are not cached.
+- **Summary:** each saved run returns `rank: { points: { week, all }, streak }`: this player's place on each board, or `null`. The level summary shows them (14.5).
+- **Client:** one **Leaderboards** entry on Home (online only), with Points (This week / All time) and Streaks. Nicknames are rendered with `textContent` only.
 
 ### 14.8 Data model and privacy
 **Collections**
@@ -372,7 +373,7 @@ All responses are JSON. Errors: `{ "error": { "code": "snake_case", "message": "
 | PATCH | `/api/players/me` | yes | **O4.** `{ nickname }` (or `null` to clear) |
 | DELETE | `/api/players/me` | yes | **O4.** Delete everything about this player |
 | POST | `/api/results` | yes | Submit a run (14.5) |
-| GET | `/api/leaderboard` | optional | **O5.** `?mode&level&period=week|all&limit`; 14.7 |
+| GET | `/api/leaderboard` | optional | **O5.** `?board=points|streaks&period=week|all&limit`; 14.7 |
 
 - **CORS:** the API's own website is always allowed; other origins only if listed in `ALLOWED_ORIGINS`; handle `OPTIONS` preflight; allow headers `Authorization, Content-Type`.
 - **One auth module:** every player ends in the same Bearer token, checked by one server helper (`api/_lib/auth.js`), so adding host sign-in later changes one route, not the rest of the API.
@@ -385,7 +386,7 @@ All responses are JSON. Errors: `{ "error": { "code": "snake_case", "message": "
 | O3 | done | `POST /api/results` with server re-scoring, rate limits, idempotency, server streak and bests; client retries in memory; summary and Home show the server streak. |
 | O4 | done | `PATCH/DELETE /api/players/me`, nickname rules (format shared in `js/nickname.js`, blocked words on the server), privacy note pop-up (nothing sent until OK), then a nickname pop-up with Skip/Continue, plain profile screen: nickname, streak, delete my data with an on-screen confirmation. |
 | L1 | done | **Levels redesign (v0.3.0), before O5:** new mode names and Home order (section 4), mixed-difficulty levels (7.1), Learn the Rules chapters with `chapters[]` and its validator rules (7.2, 8), progress reset on `major.minor` change (7.3), API chapter handling (14.5), tests updated for 45 items. |
-| O5 | done | `GET /api/leaderboard` (week and all time, `me` with a token), ranks on the summary, a plain leaderboard screen per mode and level (`js/leaderboard-screen.js`, opened from the level list). |
+| O5 | done | `GET /api/leaderboard`: two general boards, points (week and all time) and streaks, `me` with a token; places on the summary; a plain Leaderboards screen from Home (`js/leaderboard-screen.js`). |
 | O6 | | **When the partner defines it:** host sign-in, `window.SortRight.hostToken` → `POST /api/session/host`. Needs the partner's token format and signing key. |
 
 Each milestone: tests pass with no network and no database (14.11), then stop for review.

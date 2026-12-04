@@ -109,12 +109,13 @@ export function serverResultText(res) {
   return `Saved online. Daily streak: ${n} ${n === 1 ? 'day' : 'days'}.${best}${rankText(res.data?.rank)}`;
 }
 
-/** "You’re #2 this week and #4 all time on this level." From the server's ranks (SPEC.md 14.7). */
+/** "You’re #2 this week for points and #3 on the streak board." From the server's ranks (SPEC.md 14.7). */
 export function rankText(rank) {
   const parts = [];
-  if (rank?.week?.rank) parts.push(`#${rank.week.rank} this week`);
-  if (rank?.all?.rank) parts.push(`#${rank.all.rank} all time`);
-  return parts.length ? ` You’re ${parts.join(' and ')} on this level.` : '';
+  if (rank?.points?.week?.rank) parts.push(`#${rank.points.week.rank} this week for points`);
+  if (rank?.points?.all?.rank) parts.push(`#${rank.points.all.rank} all time for points`);
+  if (rank?.streak?.rank) parts.push(`#${rank.streak.rank} on the streak board`);
+  return parts.length ? ` You’re ${parts.join(', ')}.` : '';
 }
 
 /** Home screen streak line, from the server's streak: { current, best, lastDay }. */

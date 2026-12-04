@@ -94,6 +94,7 @@ function showHome() {
   renderHome(root, {
     onMode: showTutorial,
     onProfile: onlineOn() ? openProfile : null,
+    onLeaderboard: online.enabled ? () => showLeaderboard() : null,
     startHere: !hasProgress(),
   });
   if (onlineOn() && online.loadPlayer()) showStreak();
@@ -342,31 +343,24 @@ function showLevels(mode) {
     // Allow the player to replay the tutorial at any time.
     onTutorial: () => showTutorial(mode),
 
-    // Online only (SPEC.md 14.7): viewing needs no player and no consent.
-    onLeaderboard: online.enabled ? () => showLeaderboard(mode) : null
   });
 }
 
-/** The leaderboard for one step and level. Opens on this week's board. */
-async function showLeaderboard(mode, level = levelsFor(data, mode)[0]?.level, period = 'week') {
+/** The general leaderboards (SPEC.md 14.7): points (week or all time) or streaks. Opens on this week's points. */
+async function showLeaderboard(board = 'points', period = 'week') {
   leaveMode();
   const run = leaderboardRun;
-  const modeName = MODES.find((m) => m.id === mode)?.name ?? '';
-  const levels = levelsFor(data, mode).map((l) => ({ level: l.level, name: l.name }));
   const draw = (state) => renderLeaderboard(root, {
-    modeName,
-    unit: unitName(mode),
-    levels,
-    level,
+    board,
     period,
     state,
-    onLevel: (l) => showLeaderboard(mode, l, period),
-    onPeriod: (p) => showLeaderboard(mode, level, p),
-    onBack: () => showLevels(mode),
+    onBoard: (b) => showLeaderboard(b, period),
+    onPeriod: (p) => showLeaderboard(board, p),
+    onBack: showHome,
   });
 
   draw({ status: 'loading' });
-  const res = await online.leaderboard({ mode, level, period });
+  const res = await online.leaderboard({ board, period });
   if (run !== leaderboardRun) return;
   draw(res.ok
     ? { status: 'ready', entries: res.data.entries, me: res.data.me }

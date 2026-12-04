@@ -161,8 +161,11 @@ export async function submitRun(db, player, body, now) {
   );
   // Ranks (SPEC.md 14.7) are worked out after the run is stored, so it counts; kept with the response.
   const rank = {
-    week: await rankFor(db, { mode: body.mode, level: body.level, period: 'week' }, player._id, now),
-    all: await rankFor(db, { mode: body.mode, level: body.level, period: 'all' }, player._id, now),
+    points: {
+      week: await rankFor(db, { board: 'points', period: 'week' }, player._id, now),
+      all: await rankFor(db, { board: 'points', period: 'all' }, player._id, now),
+    },
+    streak: await rankFor(db, { board: 'streaks', period: 'now' }, player._id, now),
   };
   const full = { ...response, rank };
   await results.updateOne({ _id: doc._id }, { $set: { response: full } });
