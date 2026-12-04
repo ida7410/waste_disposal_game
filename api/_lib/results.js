@@ -2,7 +2,7 @@
 // server re-scores it with the game's own modules and never trusts a score.
 import { randomUUID } from 'node:crypto';
 import { ApiError } from './http.js';
-import { gameData, levelItems, MODES, DATA_VERSION } from './game-data.js';
+import { gameData, levelItems, levelNumbers, MODES, DATA_VERSION } from './game-data.js';
 import { createItemState, applyAction, needsEmptying } from '../../js/state.js';
 import { scoreSort, scorePrep, scoreQuestions, accuracy, totalScore } from '../../js/scoring.js';
 import { startWalk, answerWalk, currentPrompt } from '../../js/flow.js';
@@ -21,7 +21,7 @@ export function checkBody(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw bad('Body must be a JSON object.');
   if (typeof body.runId !== 'string' || !UUID.test(body.runId)) throw bad('runId must be a UUID.');
   if (!MODES.includes(body.mode)) throw bad(`mode must be one of ${MODES.join(', ')}.`);
-  if (!Number.isInteger(body.level) || !gameData.levels.includes(body.level)) throw bad('Unknown level.');
+  if (!Number.isInteger(body.level) || !levelNumbers(body.mode).includes(body.level)) throw bad('Unknown level.');
   if (body.dataVersion !== DATA_VERSION) {
     throw new ApiError(409, 'stale_data', `This server scores data version ${DATA_VERSION}.`);
   }
@@ -33,8 +33,8 @@ export function checkBody(body) {
 }
 
 /** Every item of the level exactly once (carried items still appear once). */
-export function checkCoverage(level, answers) {
-  const expected = new Set(levelItems(level).map((it) => it.id));
+export function checkCoverage(mode, level, answers) {
+  const expected = new Set(levelItems(mode, level).map((it) => it.id));
   const seen = new Set();
   for (const a of answers) {
     if (!expected.has(a.itemId)) throw invalid(`"${a.itemId}" is not in level ${level}.`);
@@ -69,11 +69,14 @@ function scorePrepAnswer(item, a) {
   return scorePrep(item, state, a.bin ?? null, { gaveUp, actionsUsed: actions.length + noops });
 }
 
-/** Replay every answer in order; each must answer the node the game was showing. */
-function scoreAskAnswer(item, a) {
+/**
+ * Replay every answer in order; each must answer the node the game was showing.
+ * `chapter` is the level: a walk may stop, as correct, at a later chapter's question (SPEC.md 7.2).
+ */
+function scoreAskAnswer(item, a, chapter) {
   const steps = a.walk;
   if (!Array.isArray(steps) || !steps.length || steps.length > MAX_WALK) throw invalid(`"${item.id}": walk is missing.`);
-  let walk = startWalk(gameData.flow, item);
+  let walk = startWalk(gameData.flow, item, chapter);
   for (const step of steps) {
     const prompt = currentPrompt(gameData.flow, walk);
     if (!prompt || step?.node !== prompt.node.id) throw invalid(`"${item.id}": walk doesn't follow the questions.`);
@@ -88,11 +91,11 @@ const SCORERS = { 'quick-sort': scoreQuick, 'prep-sort': scorePrepAnswer, 'ask-q
 
 /** Re-score a run. Pure apart from reading the bundled game data. Throws 422 on anything off. */
 export function rescoreRun(body) {
-  checkCoverage(body.level, body.answers);
+  checkCoverage(body.mode, body.level, body.answers);
   // No time limit (owner's decision): ms is only stored, to see where people hesitate.
   const results = body.answers.map((a) => {
     const item = gameData.itemById.get(a.itemId);
-    const r = SCORERS[body.mode](item, a);
+    const r = SCORERS[body.mode](item, a, body.level);
     return { itemId: item.id, outcome: r.outcome ?? (r.correct ? 'correct' : 'wrong'), correct: r.correct, points: r.points, ms: Math.round(a.ms) };
   });
   return {
@@ -156,16 +159,21 @@ export async function submitRun(db, player, body, now) {
   return response;
 }
 
+// The data layout is "major.minor" (SPEC.md 8): a best from another layout doesn't count.
+const layoutOf = (version) => String(version ?? '').split('.').slice(0, 2).join('.');
+
 async function updateBest(db, player, body, run, now) {
   const bests = db.collection('bests');
   const id = `${player._id}:${body.mode}:${body.level}`;
   const prev = await bests.findOne({ _id: id });
-  const isNew = !prev || better({ ...run, at: now }, { score: prev.score, accuracy: prev.accuracy, at: prev.achievedAt });
+  const sameLayout = prev && layoutOf(prev.dataVersion) === layoutOf(body.dataVersion);
+  const isNew = !prev || !sameLayout
+    || better({ ...run, at: now }, { score: prev.score, accuracy: prev.accuracy, at: prev.achievedAt });
   if (isNew) {
     await bests.updateOne({ _id: id }, {
       $set: {
         playerId: player._id, nickname: player.nickname ?? null, mode: body.mode, level: body.level,
-        score: run.score, accuracy: run.accuracy, achievedAt: now,
+        dataVersion: body.dataVersion, score: run.score, accuracy: run.accuracy, achievedAt: now,
       },
     }, { upsert: true });
   }

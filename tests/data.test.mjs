@@ -36,7 +36,7 @@ test('loads the default file', async () => {
   const fetchFn = fakeFetch({ [DEFAULT_DATA_URL]: real });
   const logger = quietLogger();
   const data = await loadGameData(DEFAULT_DATA_URL, { fetchFn, logger });
-  assert.equal(data.items.length, 40);
+  assert.equal(data.items.length, real.items.length);
   assert.equal(data.source, DEFAULT_DATA_URL);
   assert.deepEqual(logger.log.error, []);
 });
@@ -46,7 +46,7 @@ test('uses a working custom URL without touching the default', async () => {
   custom.items = custom.items.filter((it) => it.level === 1);
   const fetchFn = fakeFetch({ 'https://x.test/a.json': custom, [DEFAULT_DATA_URL]: real });
   const data = await loadGameData('https://x.test/a.json', { fetchFn, logger: quietLogger() });
-  assert.equal(data.items.length, 10);
+  assert.equal(data.items.length, custom.items.length);
   assert.deepEqual(fetchFn.calls, ['https://x.test/a.json']);
 });
 
@@ -61,7 +61,7 @@ for (const [label, failure] of [
     const logger = quietLogger();
     const data = await loadGameData('https://x.test/a.json', { fetchFn, logger });
     assert.equal(data.source, DEFAULT_DATA_URL);
-    assert.equal(data.items.length, 40);
+    assert.equal(data.items.length, real.items.length);
     assert.ok(logger.log.warn.some((m) => m.includes('Falling back')));
   });
 }
@@ -73,7 +73,7 @@ test('invalid items are logged and skipped, valid ones kept', async () => {
   const fetchFn = fakeFetch({ [DEFAULT_DATA_URL]: broken });
   const logger = quietLogger();
   const data = await loadGameData(DEFAULT_DATA_URL, { fetchFn, logger });
-  assert.equal(data.items.length, 38);
+  assert.equal(data.items.length, real.items.length - 2);
   // bin "moon" also breaks the exitNode match, so 3 errors for 2 items.
   assert.equal(logger.log.error.length, 3);
   assert.ok(!data.items.some((it) => it.id === real.items[0].id));

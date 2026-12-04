@@ -37,15 +37,15 @@ export function scorePrep(item, state, binId, { gaveUp = false, actionsUsed = 0 
   return { ...base, outcome: 'correct', correct: true, points: POINTS.correct + bonus, bonus };
 }
 
-const WALK_POINTS = { correct: POINTS.correct, exception: POINTS.correct, 'gave-up': POINTS.partial, missed: POINTS.contamination };
+const WALK_POINTS = { correct: POINTS.correct, exception: POINTS.correct, 'later-chapter': POINTS.correct, 'gave-up': POINTS.partial, missed: POINTS.contamination };
 
 /**
  * Score a finished Ask the Questions walk (js/flow.js): right leaf (or an
- * exception reached by good reasoning) +10, "can't empty it now" +5, a miss -5.
+ * exception reached by good reasoning, or a walk that stopped at a later chapter) +10, "can't empty it now" +5, a miss -5.
  */
 export function scoreQuestions(walk) {
   const { item } = walk;
-  const correct = walk.outcome === 'correct' || walk.outcome === 'exception';
+  const correct = walk.outcome === 'correct' || walk.outcome === 'exception' || walk.outcome === 'later-chapter';
   return {
     itemId: item.id,
     correctBin: item.bin,

@@ -68,7 +68,7 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
 
   function showItem() {
     const item = currentItem(round);
-    walk = startWalk(flow, item);
+    walk = startWalk(flow, item, level);
     artEl.innerHTML = drawPrepItem(item, createItemState(item)).svg;
     nameEl.textContent = item.name;
     labelBtn.disabled = false;
@@ -141,7 +141,8 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
     emit('item_result', { mode: MODE, level, itemId: item.id, correct: r.correct, bin: walk.outcome === 'missed' ? null : destId, ms, outcome: r.outcome, missedNode: r.missedNode });
 
     const bin = binOf(destId);
-    const heading = askHeading(walk.outcome, bin?.label ?? destId);
+    const later = walk.laterChapter == null ? null : { chapter: walk.laterChapter, name: data.chapters?.find((c) => c.chapter === walk.laterChapter)?.name };
+    const heading = askHeading(walk.outcome, bin?.label ?? destId, later);
     const missed = walk.missed ? missedText(walk.missed, lastPrompt) : '';
     // The reached leaf's note, except for exceptions (that note is about the usual rule);
     // after a miss, the note on the leaf the item should have reached.

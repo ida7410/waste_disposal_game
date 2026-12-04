@@ -87,8 +87,10 @@ export function actionDoneText(action, { scrapsLabel } = {}) {
 // ---- Ask the Questions ----
 
 /** outcome: 'correct' | 'exception' | 'gave-up' | 'missed' (js/flow.js). */
-export function askHeading(outcome, destinationLabel) {
+// later: { chapter, name } when a Learn the Rules walk stopped at a later chapter (SPEC.md 7.2).
+export function askHeading(outcome, destinationLabel, later = null) {
   if (outcome === 'correct') return `Right! It goes to: ${destinationLabel}.`;
+  if (outcome === 'later-chapter') return `Right so far. The next question is in Chapter ${later?.chapter} (${later?.name}). It goes to: ${destinationLabel}.`;
   if (outcome === 'exception') return `Good reasoning, but this one is an exception. It goes to: ${destinationLabel}.`;
   if (outcome === 'gave-up') return 'Garbage is OK when you can’t empty it.';
   return `Good try. It goes to: ${destinationLabel}.`;
