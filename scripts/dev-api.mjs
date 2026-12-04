@@ -28,7 +28,7 @@ if (memory) {
 const routes = {
   '/api/health': nodeHandler(healthRoute, { methods: ['GET'] }, makeDeps),
   '/api/players': nodeHandler(createPlayerRoute, { methods: ['POST'] }, makeDeps),
-  '/api/players/me': nodeHandler(meRoute, { methods: ['GET'] }, makeDeps),
+  '/api/players/me': nodeHandler(meRoute, { methods: ['GET', 'PATCH', 'DELETE'] }, makeDeps),
   '/api/results': nodeHandler(resultsRoute, { methods: ['POST'] }, makeDeps),
 };
 
