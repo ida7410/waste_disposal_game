@@ -10,7 +10,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { nodeHandler, defaultDeps } from '../api/_lib/vercel.js';
-import { healthRoute, createPlayerRoute, meRoute, resultsRoute } from '../api/_lib/routes.js';
+import { healthRoute, createPlayerRoute, meRoute, resultsRoute, leaderboardRoute } from '../api/_lib/routes.js';
 import { createMemoryDb } from '../api/_lib/memory-db.js';
 import { ensureIndexes } from '../api/_lib/db.js';
 
@@ -30,6 +30,7 @@ const routes = {
   '/api/players': nodeHandler(createPlayerRoute, { methods: ['POST'] }, makeDeps),
   '/api/players/me': nodeHandler(meRoute, { methods: ['GET', 'PATCH', 'DELETE'] }, makeDeps),
   '/api/results': nodeHandler(resultsRoute, { methods: ['POST'] }, makeDeps),
+  '/api/leaderboard': nodeHandler(leaderboardRoute, { methods: ['GET'] }, makeDeps),
 };
 
 const TYPES = {

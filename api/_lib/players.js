@@ -1,6 +1,6 @@
 // Players (SPEC.md 14.4, 14.8). Pure functions taking a db.
 // Every device gets an anonymous player (e.g. on scanning a venue's QR code),
-// optionally tagged with the QR link's group. kind 'host' comes later (O6).
+// optionally tagged with the QR link's group.
 import { randomUUID } from 'node:crypto';
 import { ApiError } from './http.js';
 import { newToken, hashToken } from './auth.js';
@@ -12,7 +12,7 @@ import { cleanGroup } from '../../js/group.js';
 export const NEW_PLAYERS_PER_IP_PER_HOUR = 1000;
 
 /** Count an event per key per hour; throws 429 once `max` is passed. */
-export async function checkRate(db, key, max, now) {
+async function checkRate(db, key, max, now) {
   const hour = now.toISOString().slice(0, 13);
   const id = `${key}:${hour}`;
   const limits = db.collection('limits');
@@ -27,8 +27,7 @@ export async function checkRate(db, key, max, now) {
 
 /**
  * POST /api/players: a new anonymous player, returned with its token once.
- * Only sha256(token) is stored. Non-host players leave hostUserIdHash out (not
- * null), so its unique index ignores them.
+ * Only sha256(token) is stored.
  */
 export async function createAnonymousPlayer(db, { now, ipHash, group = null }) {
   await checkRate(db, `new-player:${ipHash}`, NEW_PLAYERS_PER_IP_PER_HOUR, now);

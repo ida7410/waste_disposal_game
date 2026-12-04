@@ -3,7 +3,7 @@
 // Interactions never touch state: they call back, and the mode calls applyAction().
 
 // Leftovers that contaminate recycling (SPEC.md 6: "full/dirty item").
-export const CONTAMINANT_FLAGS = ['liquid', 'food', 'dirty'];
+const CONTAMINANT_FLAGS = ['liquid', 'food', 'dirty'];
 
 // What each action needs, what it changes, and how to tell it's done.
 // `flip` (read the label) has no start flag, so it sets an internal `labelRead`.

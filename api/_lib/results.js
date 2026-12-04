@@ -3,6 +3,8 @@
 import { randomUUID } from 'node:crypto';
 import { ApiError } from './http.js';
 import { gameData, levelItems, levelNumbers, MODES, DATA_VERSION } from './game-data.js';
+import { layoutOf } from '../../js/levels.js';
+import { rankFor } from './leaderboard.js';
 import { createItemState, applyAction, needsEmptying } from '../../js/state.js';
 import { scoreSort, scorePrep, scoreQuestions, accuracy, totalScore } from '../../js/scoring.js';
 import { startWalk, answerWalk, currentPrompt } from '../../js/flow.js';
@@ -16,7 +18,7 @@ const MAX_WALK = 30;
 const invalid = (message) => new ApiError(422, 'invalid_run', message);
 
 /** Shape checks: 400 for a malformed body, 409 if the game data has changed. */
-export function checkBody(body) {
+function checkBody(body) {
   const bad = (message) => new ApiError(400, 'invalid_body', message);
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw bad('Body must be a JSON object.');
   if (typeof body.runId !== 'string' || !UUID.test(body.runId)) throw bad('runId must be a UUID.');
@@ -33,7 +35,7 @@ export function checkBody(body) {
 }
 
 /** Every item of the level exactly once (carried items still appear once). */
-export function checkCoverage(mode, level, answers) {
+function checkCoverage(mode, level, answers) {
   const expected = new Set(levelItems(mode, level).map((it) => it.id));
   const seen = new Set();
   for (const a of answers) {
@@ -90,7 +92,7 @@ function scoreAskAnswer(item, a, chapter) {
 const SCORERS = { 'quick-sort': scoreQuick, 'prep-sort': scorePrepAnswer, 'ask-questions': scoreAskAnswer };
 
 /** Re-score a run. Pure apart from reading the bundled game data. Throws 422 on anything off. */
-export function rescoreRun(body) {
+function rescoreRun(body) {
   checkCoverage(body.mode, body.level, body.answers);
   // No time limit (owner's decision): ms is only stored, to see where people hesitate.
   const results = body.answers.map((a) => {
@@ -140,12 +142,13 @@ export async function submitRun(db, player, body, now) {
     streak: { current: streak.current, best: streak.best, lastDay: streak.lastDay },
     best,
   };
+  const doc = {
+    _id: randomUUID(), playerId: player._id, runId: body.runId, mode: body.mode, level: body.level,
+    dataVersion: body.dataVersion, score: run.score, accuracy: run.accuracy, correct: run.correct,
+    total: run.total, items: run.items, group: player.group ?? null, day, week, createdAt: now, response,
+  };
   try {
-    await results.insertOne({
-      _id: randomUUID(), playerId: player._id, runId: body.runId, mode: body.mode, level: body.level,
-      dataVersion: body.dataVersion, score: run.score, accuracy: run.accuracy, correct: run.correct,
-      total: run.total, items: run.items, group: player.group ?? null, day, week, createdAt: now, response,
-    });
+    await results.insertOne(doc);
   } catch (e) {
     // Two copies of the same run at once: the first one stored wins.
     if (e?.code === 11000) return (await results.findOne({ playerId: player._id, runId: body.runId })).response;
@@ -156,11 +159,18 @@ export async function submitRun(db, player, body, now) {
     { $inc: { count: 1 }, $setOnInsert: { expiresAt: new Date(now.getTime() + 2 * 60 * 60 * 1000) } },
     { upsert: true },
   );
-  return response;
+  // Ranks (SPEC.md 14.7) are worked out after the run is stored, so it counts; kept with the response.
+  const rank = {
+    points: {
+      week: await rankFor(db, { board: 'points', period: 'week' }, player._id, now),
+      all: await rankFor(db, { board: 'points', period: 'all' }, player._id, now),
+    },
+    streak: await rankFor(db, { board: 'streaks', period: 'now' }, player._id, now),
+  };
+  const full = { ...response, rank };
+  await results.updateOne({ _id: doc._id }, { $set: { response: full } });
+  return full;
 }
-
-// The data layout is "major.minor" (SPEC.md 8): a best from another layout doesn't count.
-const layoutOf = (version) => String(version ?? '').split('.').slice(0, 2).join('.');
 
 async function updateBest(db, player, body, run, now) {
   const bests = db.collection('bests');

@@ -32,11 +32,6 @@ async function connect(config) {
 export async function ensureIndexes(db) {
   const players = db.collection('players');
   await players.createIndex({ tokenHash: 1 }, { unique: true });
-  // Only host players have hostUserIdHash; a partial index keeps the rest out.
-  await players.createIndex(
-    { hostUserIdHash: 1 },
-    { unique: true, partialFilterExpression: { hostUserIdHash: { $type: 'string' } } },
-  );
   await db.collection('limits').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
   const results = db.collection('results');
   await results.createIndex({ playerId: 1, runId: 1 }, { unique: true });

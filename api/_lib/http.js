@@ -14,7 +14,7 @@ export class ApiError extends Error {
   }
 }
 
-export function errorBody(code, message) {
+function errorBody(code, message) {
   return { error: { code, message } };
 }
 
@@ -27,7 +27,7 @@ export function json(status, body, headers = {}) {
  * game on wastedisposalgame.vercel.app calling its own /api). Browsers still
  * send Origin on some same-site requests, so this must not need listing.
  */
-export function isSameSite(origin, headers) {
+function isSameSite(origin, headers) {
   const host = String(headers?.['x-forwarded-host'] ?? headers?.host ?? '').split(',')[0].trim();
   if (!host) return false;
   try {

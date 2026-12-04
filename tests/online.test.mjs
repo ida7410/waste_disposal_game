@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { API_URL, apiUrl } from '../js/config.js';
 import { createOnline, newRunId, RETRY_DELAYS_MS } from '../js/online.js';
-import { serverResultText } from '../js/text.js';
+import { serverResultText, rankText } from '../js/text.js';
 
 const TOKEN = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ';
 
@@ -55,22 +55,21 @@ test('config: the same website by default; a host can point elsewhere or switch 
 });
 
 test('requests go to the /api of this website, time out instead of hanging, and never throw', async () => {
-  const { fetchFn, o } = online({ 'GET /api/health': { status: 200, body: { ok: true } } });
-  assert.equal((await o.health()).ok, true);
-  assert.equal(fetchFn.calls[0].url, '/api/health');
-  const slow = online({ 'GET /api/health': 'hang' }, { timeoutMs: 20 }).o;
-  assert.deepEqual(await slow.health(), { ok: false, reason: 'timeout' });
-  assert.deepEqual(await online({}).o.health(), { ok: false, reason: 'offline' });
+  const url = 'GET /api/leaderboard?board=points&period=week&limit=20';
+  const { fetchFn, o } = online({ [url]: { status: 200, body: { entries: [], me: null } } });
+  assert.equal((await o.leaderboard({})).ok, true);
+  assert.equal(fetchFn.calls[0].url, '/api/leaderboard?board=points&period=week&limit=20');
+  const slow = online({ [url]: 'hang' }, { timeoutMs: 20 }).o;
+  assert.deepEqual(await slow.leaderboard({}), { ok: false, reason: 'timeout' });
+  assert.deepEqual(await online({}).o.leaderboard({}), { ok: false, reason: 'offline' });
 });
 
-test('switched off (or the host signs players in): nothing is requested', async () => {
-  for (const over of [{ baseUrl: null }, { host: { SortRight: { hostToken: 'x' } } }]) {
-    const { fetchFn, o } = online({}, over);
-    assert.equal(o.enabled, false);
-    assert.equal((await o.ensurePlayer({ group: 'venue-a' })).ok, false);
-    assert.deepEqual(await o.submitRun(RUN), { ok: false, reason: 'disabled' });
-    assert.equal(fetchFn.calls.length, 0);
-  }
+test('switched off: nothing is requested', async () => {
+  const { fetchFn, o } = online({}, { baseUrl: null });
+  assert.equal(o.enabled, false);
+  assert.equal((await o.ensurePlayer({ group: 'venue-a' })).ok, false);
+  assert.deepEqual(await o.submitRun(RUN), { ok: false, reason: 'disabled' });
+  assert.equal(fetchFn.calls.length, 0);
 });
 
 test('anonymous player: made once per device, with the group from the QR link', async () => {
@@ -151,4 +150,37 @@ test('summary line for the server result', () => {
   assert.equal(serverResultText({ ok: true, data: { streak: { current: 1 }, best: { isNew: false } } }), 'Saved online. Daily streak: 1 day.');
   assert.equal(serverResultText({ ok: false, code: 'offline' }), 'Couldn’t save online.');
   assert.equal(serverResultText({ ok: false, reason: 'disabled' }), '');
+});
+
+// ---- General leaderboards and ranks (SPEC.md 14.7) ----
+
+test('leaderboard: asks for a board and period; makes no player; a stored token only adds "me"', async () => {
+  const url = 'GET /api/leaderboard?board=points&period=week&limit=20';
+  const body = { board: 'points', period: 'week', entries: [], me: null };
+  const fetchFn = fakeFetch({ [url]: { status: 200, body } });
+  const o = createOnline({ baseUrl: '', fetchFn, store: memoryStore(), host: {} });
+  assert.deepEqual(await o.leaderboard({ board: 'points', period: 'week' }), { ok: true, status: 200, data: body });
+  assert.equal(fetchFn.calls.length, 1, 'no POST /api/players');
+  assert.equal(fetchFn.calls[0].init.headers.Authorization, undefined);
+
+  const fetchWithToken = fakeFetch({ [url]: { status: 200, body } });
+  const withToken = createOnline({ baseUrl: '', fetchFn: fetchWithToken, store: withPlayer(), host: {} });
+  await withToken.leaderboard({ board: 'points', period: 'week' });
+  assert.equal(fetchWithToken.calls[0].init.headers.Authorization, `Bearer ${TOKEN}`);
+});
+
+test('leaderboard: switched off means no request at all', async () => {
+  const { fetchFn, o } = online({}, { baseUrl: null });
+  assert.deepEqual(await o.leaderboard({ board: 'streaks' }), { ok: false, reason: 'disabled' });
+  assert.equal(fetchFn.calls.length, 0);
+});
+
+test('the summary line adds the places of this player: points this week and all time, and the streak board', () => {
+  const rank = { points: { week: { rank: 2, points: 90 }, all: { rank: 4, points: 120 } }, streak: { rank: 3, current: 1, best: 1 } };
+  assert.equal(
+    serverResultText({ ok: true, data: { streak: { current: 1 }, best: { isNew: false }, rank } }),
+    'Saved online. Daily streak: 1 day. You’re #2 this week for points, #4 all time for points, #3 on the streak board.',
+  );
+  assert.equal(rankText(undefined), '');
+  assert.equal(rankText({ points: { week: null, all: { rank: 1 } }, streak: null }), ' You’re #1 all time for points.');
 });

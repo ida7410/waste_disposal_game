@@ -18,6 +18,7 @@ import { createOnline, newRunId } from './online.js';
 import { groupFromSearch } from './group.js';
 import { createConsent, clearLocalData } from './privacy.js';
 import { showProfile } from './profile.js';
+import { renderLeaderboard } from './leaderboard-screen.js';
 import { showPrivacyDialog, showNicknameDialog } from './dialogs.js';
 
 // The one online client (SPEC.md 14). With no API configured it never makes a request.
@@ -74,7 +75,11 @@ function connect() {
   void online.ensurePlayer({ group }).then((p) => { if (p.created) showStreak(); });
 }
 
+// Counts leaderboard requests: an answer for a screen already left is dropped.
+let leaderboardRun = 0;
+
 function leaveMode() {
+  leaderboardRun += 1;
   active?.stop();
   active = null;
 }
@@ -89,6 +94,7 @@ function showHome() {
   renderHome(root, {
     onMode: showTutorial,
     onProfile: onlineOn() ? openProfile : null,
+    onLeaderboard: online.enabled ? () => showLeaderboard() : null,
     startHere: !hasProgress(),
   });
   if (onlineOn() && online.loadPlayer()) showStreak();
@@ -335,8 +341,30 @@ function showLevels(mode) {
     onBack: showHome,
 
     // Allow the player to replay the tutorial at any time.
-    onTutorial: () => showTutorial(mode)
+    onTutorial: () => showTutorial(mode),
+
   });
+}
+
+/** The general leaderboards (SPEC.md 14.7): points (week or all time) or streaks. Opens on this week's points. */
+async function showLeaderboard(board = 'points', period = 'week') {
+  leaveMode();
+  const run = leaderboardRun;
+  const draw = (state) => renderLeaderboard(root, {
+    board,
+    period,
+    state,
+    onBoard: (b) => showLeaderboard(b, period),
+    onPeriod: (p) => showLeaderboard(board, p),
+    onBack: showHome,
+  });
+
+  draw({ status: 'loading' });
+  const res = await online.leaderboard({ board, period });
+  if (run !== leaderboardRun) return;
+  draw(res.ok
+    ? { status: 'ready', entries: res.data.entries, me: res.data.me }
+    : { status: res.reason === 'disabled' ? 'disabled' : 'error' });
 }
 
 

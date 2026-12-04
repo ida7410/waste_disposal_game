@@ -424,3 +424,16 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .dialog:not([open]) { display: none; }
 .dialog h2 { font-size: 1.2rem; }
 .dialog::backdrop { background: var(--color-backdrop); }
+
+/* Leaderboard (SPEC.md 14.7): plain for now. */
+.toggle-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.toggle-row .btn { min-height: 44px; }
+.toggle-row .btn[aria-pressed="true"] { background: var(--color-accent); color: var(--color-accent-text); }
+.leaderboard-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.leaderboard-list li {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 10px 12px;
+  background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-small);
+}
+.leaderboard-name { font-weight: 600; overflow-wrap: anywhere; }
+.leaderboard-score { color: var(--color-muted); }
+.leaderboard-me { font-weight: 600; }

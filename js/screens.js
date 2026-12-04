@@ -13,9 +13,10 @@ export const MODES = [
 /**
  * Home. The streak line is filled in once the server answers (showStreakLine), so Home never waits.
  * onProfile: show a Profile button (once the player has said OK to saving online).
+ * onLeaderboard: show the general leaderboards (online only).
  * startHere: label Step 1 "Start here" (no progress yet). Nothing is locked.
  */
-export function renderHome(root, { onMode, onProfile = null, startHere = false }) {
+export function renderHome(root, { onMode, onProfile = null, onLeaderboard = null, startHere = false }) {
   mount(root, el('div', { class: 'screen menu' },
     el('header', { class: 'hero' },
       el('h1', { class: 'hero-title', tabindex: '-1', 'data-autofocus': true }, 'SortRight'),
@@ -30,8 +31,9 @@ export function renderHome(root, { onMode, onProfile = null, startHere = false }
       m.id === 'ask-questions' && startHere ? el('span', { class: 'card-kicker' }, 'Start here') : null,
       el('span', { class: 'card-title' }, m.name),
       el('span', { class: 'card-sub' }, m.ready ? m.blurb : `${m.blurb} Coming soon.`))))),
-    onProfile ? el('div', { class: 'actions' },
-      el('button', { class: 'btn btn-ghost', type: 'button', onclick: onProfile }, 'Your profile')) : null));
+    el('div', { class: 'actions' },
+      onLeaderboard ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: onLeaderboard }, 'Leaderboards') : null,
+      onProfile ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: onProfile }, 'Your profile') : null)));
 }
 
 /** Fill in the daily streak on Home, if it is still showing. */

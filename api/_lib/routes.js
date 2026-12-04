@@ -7,6 +7,8 @@ import { checkNickname } from './nickname.js';
 import { streakForDisplay, torontoDay } from '../../js/streak.js';
 import { DATA_VERSION } from './game-data.js';
 import { submitRun } from './results.js';
+import { parseQuery, leaderboardBody } from './leaderboard.js';
+import { bearerToken, hashToken } from './auth.js';
 
 export { DATA_VERSION };
 
@@ -75,4 +77,16 @@ export async function resultsRoute(req, deps) {
   const now = deps.now();
   const player = await requirePlayer(db, req.headers, now);
   return json(200, await submitRun(db, player, req.body, now));
+}
+
+/**
+ * GET /api/leaderboard?mode&level&period=week|all&limit (SPEC.md 14.7). Auth is optional:
+ * a valid token adds "me"; a missing or unknown token is ignored.
+ */
+export async function leaderboardRoute(req, deps) {
+  const q = parseQuery(req.query);
+  const db = await deps.getDb();
+  const bearer = bearerToken(req.headers);
+  const player = bearer ? await db.collection('players').findOne({ tokenHash: hashToken(bearer) }) : null;
+  return json(200, await leaderboardBody(db, q, { playerId: player?._id ?? null, now: deps.now() }));
 }

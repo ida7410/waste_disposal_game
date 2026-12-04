@@ -167,7 +167,6 @@ test('POST /api/players: returns the token once; stores only its hash', async ()
   assert.equal(doc.tokenHash, hashToken(token));
   assert.equal(doc.kind, 'anonymous');
   assert.ok(!JSON.stringify(doc).includes(token), 'token itself is not stored');
-  assert.equal('hostUserIdHash' in doc, false, 'left out, so the unique index ignores it');
   assert.deepEqual(doc.streak, { current: 0, best: 0, lastDay: null });
 });
 
