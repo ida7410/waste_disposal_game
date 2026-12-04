@@ -1,6 +1,7 @@
 // Menu screens: home, tutorial, level picker, end-of-level summary, load error.
 import { el, mount } from './dom.js';
-import { percent, summaryHeading, streakLine } from './text.js';
+import { percent, summaryHeading } from './text.js';
+import { PRIVACY_NOTE } from './privacy.js';
 
 export const MODES = [
   { id: 'quick-sort', name: 'Quick Sort', blurb: 'Pick the right bin for each item.', ready: true },
@@ -8,21 +9,31 @@ export const MODES = [
   { id: 'ask-questions', name: 'Ask the Questions', blurb: 'Learn the questions that sort anything.', ready: true },
 ];
 
-/** Home. The streak line is filled in once the server answers (showStreakLine), so Home never waits. */
-export function renderHome(root, { onMode }) {
+/**
+ * Home. The streak line is filled in once the server answers (showStreakLine), so Home never waits.
+ * onPrivacyOk: show the privacy note (SPEC.md 14.8) until it's tapped. onProfile: show a Profile button.
+ */
+export function renderHome(root, { onMode, onPrivacyOk = null, onProfile = null }) {
   mount(root, el('div', { class: 'screen menu' },
     el('header', { class: 'hero' },
       el('h1', { class: 'hero-title', tabindex: '-1', 'data-autofocus': true }, 'SortRight'),
       el('p', { class: 'hero-sub' }, 'Practise sorting household waste the Toronto way.'),
       // Plain text for now (SPEC.md 14: design comes later).
       el('p', { class: 'streak-line', hidden: true })),
+    onPrivacyOk ? el('section', { class: 'privacy-note', 'aria-labelledby': 'privacy-title' },
+      el('h2', { id: 'privacy-title' }, 'Saving your results online'),
+      el('p', {}, PRIVACY_NOTE),
+      el('p', {}, 'Nothing is sent until you tap OK. You can play either way.'),
+      el('button', { class: 'btn btn-primary', type: 'button', onclick: onPrivacyOk }, 'OK')) : null,
     el('ul', { class: 'card-list', role: 'list' }, MODES.map((m) => el('li', {},
       el('button', {
         class: 'card', type: 'button', disabled: !m.ready,
         onclick: m.ready ? () => onMode(m.id) : null,
       },
       el('span', { class: 'card-title' }, m.name),
-      el('span', { class: 'card-sub' }, m.ready ? m.blurb : `${m.blurb} Coming soon.`)))))));
+      el('span', { class: 'card-sub' }, m.ready ? m.blurb : `${m.blurb} Coming soon.`))))),
+    onProfile ? el('div', { class: 'actions' },
+      el('button', { class: 'btn btn-ghost', type: 'button', onclick: onProfile }, 'Your profile')) : null));
 }
 
 /** Fill in the daily streak on Home, if it is still showing. */

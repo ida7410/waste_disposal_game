@@ -145,6 +145,30 @@ export function createOnline(opts = {}) {
       return request('/api/players/me', { token: p.token });
     },
 
+    /** PATCH /api/players/me: set the nickname, or clear it with null (SPEC.md 14.4). */
+    async setNickname(nickname) {
+      const p = loadPlayer();
+      if (!p) return { ok: false, reason: 'no_player' };
+      return request('/api/players/me', { method: 'PATCH', body: { nickname }, token: p.token });
+    },
+
+    /**
+     * DELETE /api/players/me (SPEC.md 14.8). Forgets the player here only once
+     * the server has deleted it (or no longer knows the token), so a failed
+     * try can be repeated. Clearing the rest of this device is the caller's job.
+     */
+    async deleteMe() {
+      if (!enabled) return { ok: false, reason: 'disabled' };
+      const p = loadPlayer();
+      if (!p) return { ok: true };
+      const res = await request('/api/players/me', { method: 'DELETE', token: p.token });
+      if (res.ok || res.status === 401) {
+        clearPlayer();
+        return { ok: true };
+      }
+      return res;
+    },
+
     /**
      * Send a finished level (SPEC.md 14.5). Never throws and is never awaited
      * by the game. Retries a couple of times in memory, then gives up:

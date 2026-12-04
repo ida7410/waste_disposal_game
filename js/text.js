@@ -115,6 +115,11 @@ export function streakLine({ current = 0, best = 0, lastDay = null, played = las
   return `Daily streak: ${days(current)} (best ${days(best)})`;
 }
 
+/** Profile: the player's nickname, or why they might want one. */
+export function nicknameLine(nickname) {
+  return nickname ? `Nickname: ${nickname}` : 'No nickname yet. Players without one won’t be shown on leaderboards.';
+}
+
 /** "The tricky one was “What is it mostly?” For this item: Packaging." */
 export function missedQuestionText(question, expectedLabels) {
   return `The tricky one was “${question}” For this item: ${expectedLabels.join(' or ')}.`;

@@ -3,8 +3,7 @@
 // Blocked words are matched ignoring case, spaces, _ and -, and common
 // number-for-letter swaps, so "F u_c-k" and "sh1t" are caught too.
 import { ApiError } from './http.js';
-
-const ALLOWED = /^[A-Za-z0-9 _-]{3,16}$/;
+import { trimNickname, nicknameFormatOk, NICKNAME_FORMAT_MESSAGE } from '../../js/nickname.js';
 
 // A starting list for the prototype; the team should review and extend it.
 // Kept to words that are offensive in any context, so real names still work
@@ -34,11 +33,9 @@ export function hasBlockedWord(text) {
 export function checkNickname(raw) {
   if (raw === null || raw === undefined) return null;
   if (typeof raw !== 'string') throw new ApiError(400, 'invalid_nickname', 'Nickname must be text.');
-  const name = raw.trim();
-  if (name === '') return null;
-  if (!ALLOWED.test(name)) {
-    throw new ApiError(400, 'invalid_nickname', 'Use 3 to 16 letters, numbers, spaces, _ or -.');
-  }
+  const name = trimNickname(raw);
+  if (name === null) return null;
+  if (!nicknameFormatOk(name)) throw new ApiError(400, 'invalid_nickname', NICKNAME_FORMAT_MESSAGE);
   if (hasBlockedWord(name)) throw new ApiError(400, 'invalid_nickname', 'Please choose a different nickname.');
   return name;
 }
