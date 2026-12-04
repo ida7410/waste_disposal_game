@@ -7,18 +7,23 @@ SortRight is a static web game that teaches Toronto waste sorting by having play
 
 ## Stack and hard constraints
 - **The game (browser code):** plain HTML, CSS, JavaScript (ES modules). **No frameworks, no bundler, no build step, no runtime npm packages.**
-- Hosted on GitHub Pages: use **relative paths only** (the site may live under a sub-path like `/repo-name/`).
+- **Hosted on Vercel:** the game (static files) and the API (`/api`) are one website, redeployed from `main`. Use **relative paths only** for game files: a host (e.g. the partner app) may serve the game under a sub-path.
 - **The API (`/api`)** is the only backend: serverless functions on Vercel (Node 22) with MongoDB Atlas (SPEC.md section 14). Its one allowed dependency is the official `mongodb` driver. No other backend, database, framework or service.
-- The browser makes no network calls except loading the site's own files and, when `API_URL` is set, calling the SortRight API through `js/online.js`. No analytics SDKs, no ML/camera features.
+- The browser makes no network calls except loading the site's own files and calling its own `/api` (or an address a host sets in `window.SortRight.apiUrl`) through `js/online.js`. No analytics SDKs, no ML/camera features.
 - **Secrets never go in the repo or the browser.** `MONGODB_URI` lives only in the API host's environment variables. The repo is public.
 - No partner names, logos or brand colors in the UI. Theme only via `css/theme.css` variables.
 
 ## Run locally
-`fetch()` does not work from `file://`, so serve the folder:
+`fetch()` does not work from `file://`, so serve the folder. To run the game and the API together, like Vercel (no database needed):
+
+```
+node scripts/dev-api.mjs --memory   # open http://localhost:8787 (add ?group=test to tag the player)
+```
+
+For the game alone (online features then just say "Couldn't save online"):
 
 ```
 python3 -m http.server 8000   # on Windows: python -m http.server 8000
-# open http://localhost:8000
 ```
 
 ## Tests
@@ -45,10 +50,10 @@ js/state.js            # item state model (liquid, food, dirty, lid, ...) - no D
 js/scoring.js          # scoring rules - no DOM
 js/flow.js             # walks flowNodes tree; routeTo(leafId), next(nodeId, answer) - no DOM
 js/events.js           # emits window.SortRight.onEvent hook
-js/config.js           # API_URL ('' = offline only); window.SortRight.apiUrl overrides
-js/streak.js           # daily streak rules, Toronto day keys - no DOM
-js/online.js           # the ONLY module that calls the API: player, outbox, results, leaderboard
-js/account-screen.js   # plain "Use a test account" screen
+js/config.js           # API_URL ('' = this website); window.SortRight.apiUrl overrides (null = off)
+js/streak.js           # daily streak rules, Toronto day keys - no DOM, used by the server
+js/group.js            # clean the optional ?group= tag from QR links - no DOM, used by game and API
+js/online.js           # the ONLY module that calls the API: player, results (with retries)
 js/modes/quick-sort.js
 js/modes/prep-sort.js
 js/modes/ask-questions.js
@@ -64,8 +69,7 @@ api/_lib/               # API logic: pure functions taking a db argument (testab
 api/_lib/memory-db.js   # in-memory stand-in for MongoDB, used by tests and dev-api --memory
 vercel.json             # ships data/items.json and js/ with the API functions
 scripts/validate.mjs    # data validator (Node, no deps) - also run by CI
-scripts/create-test-player.mjs  # create/revoke test accounts; prints the access code once (needs MONGODB_URI)
-scripts/dev-api.mjs     # the API on localhost:8787; --memory needs no database
+scripts/dev-api.mjs     # game + API on localhost:8787, like Vercel; --memory needs no database
 .github/workflows/validate.yml
 .github/pull_request_template.md
 tests/
@@ -97,21 +101,22 @@ tests/
 - If you change the `items.json` schema, update `scripts/validate.mjs`, SPEC.md section 8 and the PR template in the same change. The schema is the contract with the partner app.
 
 ## API conventions (SPEC.md section 14)
-- **No passwords or emails.** SortRight never has its own email/password login. Players are anonymous, test accounts (access codes from `scripts/create-test-player.mjs`), or, later, signed in by the host app (`window.SortRight.hostToken`). All three end in the same Bearer token (SPEC.md 14.4).
-- **Access codes are tokens.** Never commit them or log them. The only place one may appear in a URL is the `#signin=` part of a sign-in link, which the game removes from the address bar at once; never in a query string. Test accounts stay off leaderboards and out of item statistics.
-- **Offline first:** with no `API_URL`, a failed request or blocked storage, the game must still play every mode normally. Never await the API before showing a result.
+- **Players:** one anonymous player per device, made when the game first opens (e.g. from a venue QR code), optionally tagged with `?group=` from the link. Later the host app may sign players in (`window.SortRight.hostToken`, O6). No passwords, emails or test accounts. Every player ends in the same Bearer token (SPEC.md 14.4).
+- **Group tags are not secrets** and may be in the query string; tokens are secrets: never commit, log or put them in URLs.
+- **Keep it simple** (owner's decision): no offline queue for results (retry twice in memory, then "Couldn't save online"), no local streak (the streak lives on the server), no time limits on play.
+- **Offline first:** with the API down, no connection or blocked storage, the game must still play every mode normally. Never await the API before showing a result.
 - **The server re-scores everything** by importing `../js/scoring.js`, `../js/state.js`, `../js/flow.js` and `../data/items.json`. Never trust a score, accuracy or streak sent by the client. Only import DOM-free modules into `/api`.
 - **Reuse one `MongoClient`** per function instance (module-scope cache). Never open a client per request.
 - **Tokens:** store only `sha256(token)`. Never log tokens, `Authorization` headers or connection strings.
 - **Player-written text** (nicknames) is rendered with `textContent` only. Never with `innerHTML` or `dom.js`'s `html` option.
-- **CORS:** only origins listed in `ALLOWED_ORIGINS`.
+- **CORS:** the API's own website is always allowed; other origins only if listed in `ALLOWED_ORIGINS` (e.g. the partner app later).
 - **Tests run with no network and no database:** API logic lives in `api/_lib/` and takes a `db` argument; tests pass an in-memory fake.
 - **Dates:** streak days and leaderboard weeks use `America/Toronto`, computed on the server for anything stored.
 - **Design comes later:** online screens are plain and functional (text, numbers, simple lists) using existing CSS variables. Don't spend time on visuals unless asked.
 
 ## Workflow
 - Work milestone by milestone (SPEC.md section 12, then section 14.10 for online features). Stop at the end of each milestone and summarize what was built, what is left, and anything you were unsure about.
-- Prefer small, reviewable commits with clear messages (e.g. `feat(pour): tilt-to-pour over sink`).
+- **One branch per milestone** off `main` (e.g. `online-o4`), with small, reviewable commits (e.g. `feat(pour): tilt-to-pour over sink`). No stacked branches. Merge into `main` with `--no-ff` only when the owner says so; pushing `main` deploys to Vercel.
 - If a requirement in SPEC.md is unclear or conflicts with this file, ask rather than guess. This file wins on how; SPEC.md wins on what.
 
 ## Definition of done (per feature)
