@@ -44,6 +44,11 @@ const ART = {
   'fluorescent-bulb': ['bulb', '#f1f4f6'],
   'spray-paint': ['spray', '#c0392b'],
   'wine-bottle': ['wine', '#3f7d4a'],
+  'paper-napkin': ['tissue', '#f7f1e3'],
+  'paper-plate-soiled': ['tray', '#f3e2c2'],
+  'paper-plate-clean': ['tray', '#fbfbf6'],
+  'paper-towel-roll': ['tube', '#c9a27a'],
+  'tissue-box': ['box', '#9fd3e6'],
 };
 
 /** [shapeName, mainColour] for an item id. */

@@ -41,14 +41,26 @@ People learn sorting rules in quizzes but still sort incorrectly at the real bin
 
 ## 4. Game modes
 
-### 4.1 Quick Sort (tap a bin)
+The three modes are steps on one learning path. Home lists them in this order, numbered:
+
+| Step | Name shown | Mode id (code, API, stored results) | Its job |
+|---|---|---|---|
+| 1 | **Step 1: Learn the Rules** | `ask-questions` | Learn the questions that sort anything, one part of the tree at a time |
+| 2 | **Step 2: Which Bin?** | `quick-sort` | Test yourself: apply the rules fast |
+| 3 | **Step 3: Bin Day** | `prep-sort` | Do it for real: get the item ready, then bin it |
+
+- **Only the names change. Mode ids stay the same** (`ask-questions`, `quick-sort`, `prep-sort`), because they are stored in results, bests, progress and the API.
+- Names live in one place in code (the `MODES` list) so they can be changed again without touching logic.
+- **All three steps are open from the start.** The order is a suggestion: a player with no progress sees a "Start here" label on Step 1. Nothing is locked between steps; levels inside a step still unlock as in section 7.
+
+### 4.1 Step 2: Which Bin? (`quick-sort`, tap a bin)
 - One item at a time. Player taps (or clicks, or uses the keyboard on) one of the bins in `bins`. No dragging in this mode; drag gestures belong to Prep & Sort.
 - Quick Sort is about choosing the bin only. It does not check or change item state.
 - For items with `steps`, the feedback lists the prep in plain words, e.g. "Before binning: pour it out, put the lid on." Checking state is Prep & Sort's job.
 - Correct: short positive feedback + the item's `reason`.
 - Wrong: show the correct bin and the `reason`. No harsh "Wrong!" copy.
 
-### 4.2 Prep & Sort (the main mode)
+### 4.2 Step 3: Bin Day (`prep-sort`, the main mode)
 - The item appears in its `start` state (e.g. bottle with liquid, lid off).
 - A small "workstation" shows the tools needed for this level: sink/tap, Green Bin for scraps, and the bins.
 - The player must perform the item's `steps` (in any reasonable order unless the item says otherwise), then put it in the correct bin.
@@ -56,7 +68,7 @@ People learn sorting rules in quizzes but still sort incorrectly at the real bin
 - **Not every item needs prep.** A clean, empty can should go straight in. Doing unnecessary steps costs a little time but is not "wrong".
 - **"Can't empty it now" button** for items with liquid or food: choices are "Carry it" (item moves to an inventory slot and comes back 2 items later) or "Garbage" (partial points). Blue Bin while full = no points for that item (and a splash).
 
-### 4.3 Ask the Questions (decision flow)
+### 4.3 Step 1: Learn the Rules (`ask-questions`, decision flow)
 - The player gets an item and walks the flow tree from `flowStart`, one node at a time.
   - `question` nodes: Yes / No buttons.
   - `choice` node ("What is it mostly?"): one button per option (four), each showing its `examples`.
@@ -67,6 +79,7 @@ People learn sorting rules in quizzes but still sort incorrectly at the real bin
 - **Exceptions:** if an item has `exception: true`, the flow's leaf is not its bin. When the player reaches the `exitNode`, show "Good reasoning, but this one is an exception" plus the real bin and `reason`, and count it correct.
 - If the player goes wrong, show the first node where their answer left the item's route, and the `reason`.
 - Purpose: teach a method that works for unknown items.
+- **Played in chapters, not levels** (section 7.2). A chapter only asks the questions taught so far. When an item's route reaches a question from a later chapter, the walk stops there and counts as correct: "Not hazardous and not alcohol, so it goes on to the next question. You'll learn that in Chapter 2." Answering wrongly before that point is a miss as usual.
 
 ## 5. Interactions (acceptance criteria)
 
@@ -119,13 +132,36 @@ All interactions use **Pointer Events** (one code path for touch + mouse) and ea
 - End of level: accuracy, the items missed, and a "Practice missed items" button.
 
 ## 7. Levels
-From `items.json` → `level`:
-1. Easy
-2. Toronto surprises
-3. Garbage traps
-4. Special drop-off
 
-Unlock the next level at ≥70% accuracy. Allow replaying any unlocked level.
+### 7.1 Which Bin? and Bin Day: four levels
+From `items.json` → `level` and `levels[]`. Levels rise in difficulty, and **every level mixes bins**, so no level can be passed by tapping the same bin each time (no bin is more than about half of a level).
+
+| Level | Name | What makes it harder |
+|---|---|---|
+| 1 | Basics | Obvious items, but every kind of bin appears |
+| 2 | Everyday mix-ups | Things most people get wrong anywhere (glass vs. jars, batteries, greasy boxes) |
+| 3 | Toronto surprises | Local rules that differ from elsewhere (coffee cups, chip bags, diapers, any light bulb) |
+| 4 | Details matter | Look-alikes where one detail changes the bin (clean vs. soiled plate, roll vs. used towel) |
+
+Both steps use the same levels. Bin Day gets harder on its own as prep steps appear (glass jar in level 2, taping a lithium battery in level 4).
+
+### 7.2 Learn the Rules: chapters of the tree
+From `items.json` → `chapters[]` (section 8). Each chapter **introduces** some questions of the flow tree:
+
+| Chapter | Name | Introduces | Its items |
+|---|---|---|---|
+| 1 | Danger first | Hazardous? Alcohol? | 10 items whose route ends there, plus 5 ordinary items to rule out |
+| 2 | What is it mostly? | The four-way choice (food/organics, paper, packaging, something else) | 15 food/organics and something-else items, plus 2 paper/packaging items that stop at the next chapter |
+| 3 | Paper | Tissue/napkin? Chemicals? Dirty from food? | 10 |
+| 4 | Packaging | Empty? Compostable? | 10 |
+
+- **An item's chapter is worked out, not listed:** it's the highest chapter that introduced any question on the item's route (from `exitNode`). Adding an item puts it in the right chapter automatically.
+- `alsoPlays` adds items from **later** chapters to an earlier one, so players learn to rule things out (e.g. a water bottle in Chapter 1: not hazardous, not alcohol, move on). Their walk stops at the first question the chapter doesn't teach yet (section 4.3).
+- The items of a chapter = its own items + its `alsoPlays`, each once. This is the fixed item set the API checks (section 14.5).
+
+### 7.3 Unlocking and saved progress
+- In every step, the next level or chapter unlocks at ≥70% accuracy on the one before. Any unlocked one can be replayed.
+- **When the data's level layout changes** (the `major.minor` part of `version` changes, e.g. 0.2.x → 0.3.0), saved progress on the device is cleared once, because old unlocks refer to old levels. A patch bump (0.3.0 → 0.3.1, e.g. a reworded reason) keeps progress.
 
 ## 8. Data
 
@@ -141,6 +177,8 @@ Key fields (see file for full schema):
   - `leaf`: `bin`, optional `note`, optional `partial: true` (player-choice outcome worth +5; no item may end there).
   The tree must be a real tree: every node reachable from `flowStart`, reached from exactly one place, no loops.
 - `actions[]`: allowed action ids (remove-lid action has been added).
+- `chapters[]` (Learn the Rules, section 7.2): `{ chapter, name, introduces: [node ids], alsoPlays: [item ids] }`. Validator rules: every non-leaf node is introduced by exactly one chapter; a node's chapter is never lower than its parent's; chapters are numbered 1, 2, 3… in order; `alsoPlays` items exist and belong to a later chapter; each item appears in at most one `alsoPlays`.
+- `version`: `major.minor.patch`. Bump **minor** when items, levels, chapters, routes or scoring change (resets device progress and leaderboards, sections 7.3 and 14.7). Bump **patch** for wording-only fixes.
 - `items[]`: `id`, `name`, `level`, `bin`, `exitNode` (the leaf its correct route ends at), `reason`, `start` (state flags), `steps` (ordered action ids), optional `alsoExitNodes`, `note`, `altBin`, `exception`, `verified`.
 
 State flags used: `liquid`, `food`, `dirty`, `lid` (`false` means lid is off and must be put on), `parts`, `terminals` (battery exposed).
@@ -285,8 +323,8 @@ After a full, non-practice level, the client sends the **answers**, not the scor
 }
 ```
 The server:
-1. Checks the body (max 32 KB), mode, level, `dataVersion` equal to the server's `items.json` version (otherwise `409 stale_data`).
-2. Checks the answers cover **every item of that level exactly once** (carried items still appear once).
+1. Checks the body (max 32 KB), mode, level, `dataVersion` equal to the server's `items.json` version (otherwise `409 stale_data`). For `ask-questions`, `level` means the chapter number.
+2. Checks the answers cover **every item of that level exactly once** (carried items still appear once). For `ask-questions`, that's the chapter's items (section 7.2), and a walk that correctly reaches a later chapter's question is a complete, correct answer.
 3. Re-scores each answer: Quick Sort with `scoreSort`; Prep & Sort by replaying `actions` with `applyAction` from `createItemState`, then `scorePrep` (an action that can't be applied in order makes the run invalid); Ask the Questions by replaying `walk` with `startWalk`/`answerWalk`, then `scoreQuestions`.
 4. **No time limit** (owner's decision, 2026-12-03): runs are never rejected for being fast. Each item's `ms` is stored with the result, only to see where people hesitate.
 5. **Rate limit:** at most 30 accepted runs per player per hour; otherwise `429`.
@@ -300,7 +338,7 @@ See 14.3: the streak lives only on the server.
 
 ### 14.7 Leaderboards (O5, later)
 `GET /api/leaderboard?mode=prep-sort&level=1&period=week|all&limit=20` (auth optional)
-- **Ranks** each player by their **best score** on that mode and level. Ties: higher accuracy first, then whoever reached it first.
+- **Ranks** each player by their **best score** on that mode and level (chapter, for `ask-questions`). Only runs and bests whose `dataVersion` has the current `major.minor` count, so a level redesign starts fresh boards while a wording fix doesn't. Ties: higher accuracy first, then whoever reached it first.
 - **period=all** reads `bests`. **period=week** uses runs from Monday 00:00 to Sunday 23:59 Toronto time (`results.week`, already stored), best score per player.
 - **Only** players with a nickname, and only full, non-practice runs.
 - Returns `{ entries: [{ rank, nickname, score, accuracy }], me: { rank, score } | null }`. `me` is filled when a valid token is sent, even without a nickname. Ranks on the level summary come back with this milestone.
@@ -311,7 +349,7 @@ See 14.3: the streak lives only on the server.
 **Collections**
 - `players`: `{ _id: playerId, tokenHash, kind: "anonymous"|"host", group: string|null, hostUserIdHash (host players only), nickname: string|null, createdAt, lastSeenAt, streak: { current, best, lastDay } }`. Unique index on `tokenHash`; unique partial index on `hostUserIdHash`.
 - `results`: `{ _id, playerId, runId, mode, level, dataVersion, score, accuracy, correct, total, items: [{ itemId, outcome, correct, points, ms }], group, day, week, createdAt, response }`. Unique index `{ playerId, runId }`; index `{ mode, level, week, score: -1 }`.
-- `bests`: `{ _id: "<playerId>:<mode>:<level>", playerId, nickname, mode, level, score, accuracy, achievedAt }`. Index `{ mode, level, score: -1, accuracy: -1, achievedAt: 1 }`. When a nickname changes, update it here too.
+- `bests`: `{ _id: "<playerId>:<mode>:<level>", playerId, nickname, mode, level, dataVersion, score, accuracy, achievedAt }`. A run on a newer `major.minor` replaces an older best even if its score is lower. Index `{ mode, level, score: -1, accuracy: -1, achievedAt: 1 }`. When a nickname changes, update it here too.
 - `limits`: rate-limit counters, `{ _id: "<key>:<hour>", count, expiresAt }` with a TTL index on `expiresAt`.
 
 **Per-item results** (`results.items`) are what tell us which items people get wrong, and `group` lets us compare venues. That's the project's success measure (section 1), so keep them.
@@ -345,6 +383,7 @@ All responses are JSON. Errors: `{ "error": { "code": "snake_case", "message": "
 | O2 | done | `/api` skeleton: config, DB client reuse, CORS, error format, `/api/health`, `POST /api/players` (with group tag), auth helper, `GET /api/players/me`. `js/config.js`, `js/online.js` with timeouts. `scripts/dev-api.mjs`. |
 | O3 | done | `POST /api/results` with server re-scoring, rate limits, idempotency, server streak and bests; client retries in memory; summary and Home show the server streak. |
 | O4 | done | `PATCH/DELETE /api/players/me`, nickname rules (format shared in `js/nickname.js`, blocked words on the server), privacy note pop-up (nothing sent until OK), then a nickname pop-up with Skip/Continue, plain profile screen: nickname, streak, delete my data with an on-screen confirmation. |
+| L1 | done | **Levels redesign (v0.3.0), before O5:** new mode names and Home order (section 4), mixed-difficulty levels (7.1), Learn the Rules chapters with `chapters[]` and its validator rules (7.2, 8), progress reset on `major.minor` change (7.3), API chapter handling (14.5), tests updated for 45 items. |
 | O5 | | `GET /api/leaderboard` (week and all), ranks on the summary, a plain leaderboard screen per mode and level. |
 | O6 | | **When the partner defines it:** host sign-in, `window.SortRight.hostToken` → `POST /api/session/host`. Needs the partner's token format and signing key. |
 

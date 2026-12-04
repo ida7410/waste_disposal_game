@@ -30,3 +30,15 @@ Not in Waste Wizard search: paper towel soiled with cleaning chemicals. Source: 
 - Coffee pods, any material, including "compostable" pods (empty, lids on)
 - Black plastic coffee lids and black plastic bags
 - Foam packing peanuts (in a tied clear bag)
+## v0.3.0 (2026-12-04): levels redesigned, five paper items added
+Levels now mix bins and rise in difficulty: 1 Basics, 2 Everyday mix-ups, 3 Toronto surprises, 4 Details matter. No existing bin or route changed. The light bulb was renamed "Light bulb (any kind)" and its reason now says all bulb types are household hazardous waste.
+
+Checked in Waste Wizard on 2026-12-04 (each searched on its own, full instruction read):
+| Item | Waste Wizard says | exitNode |
+|---|---|---|
+| Used paper napkin | "paper napkins" → Green Bin. If soiled with chemicals such as cleaning products → Garbage | `leaf-tissue-green` |
+| Paper plate with food on it | "paper plates (food-soiled)" → Green Bin. If lined with wax or plastic (rip slowly to check) → Garbage | `leaf-paper-green` |
+| Clean paper plate | "paper plates (unsoiled)" → Blue Bin. Empty and free from food residue | `leaf-paper-blue` |
+| Empty paper towel roll | "paper towel rolls" → Blue Bin. Flatten. Empty. | `leaf-paper-blue` |
+| Empty tissue box | "tissue boxes" → Blue Bin. Flatten. Empty. | `leaf-paper-blue` |
+| Light bulb (any kind) | "light bulbs, incandescent, halogen, LED (and more)" → Household Hazardous Waste: Drop-Off Depots, Community Environment Days, or a retailer that accepts lighting. Fluorescent bulbs and CFLs → Household Hazardous Waste | `leaf-special` |

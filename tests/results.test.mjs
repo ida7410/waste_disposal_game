@@ -15,12 +15,15 @@ import { hashToken } from '../api/_lib/auth.js';
 import { createItemState, applyAction } from '../js/state.js';
 import { scoreSort, scorePrep, scoreQuestions, totalScore, accuracy } from '../js/scoring.js';
 import { createFlow, nodeById, routeTo, startWalk, answerWalk, expectedEmptyAnswer, currentPrompt } from '../js/flow.js';
+import { levelsFor, levelItemsFor } from '../js/levels.js';
 import { isoWeek } from '../js/streak.js';
 
 const data = JSON.parse(readFileSync(new URL('../data/items.json', import.meta.url), 'utf8'));
 const flow = createFlow(data);
-const LEVELS = data.levels.map((l) => l.level);
-const itemsOf = (level) => data.items.filter((it) => it.level === level);
+// Quick Sort and Prep & Sort share the levels; Learn the Rules plays chapters (SPEC 7).
+const LEVELS_BY_MODE = Object.fromEntries(['quick-sort', 'prep-sort', 'ask-questions']
+  .map((m) => [m, levelsFor(data, m).map((l) => l.level)]));
+const itemsOf = (level, mode = 'quick-sort') => levelItemsFor(data, mode, level);
 const byId = (id) => data.items.find((it) => it.id === id);
 const NOW = new Date('2026-12-03T17:00:00Z'); // noon in Toronto, Thursday of 2026-W49
 
@@ -44,8 +47,9 @@ function prepAnswer(item, { skip = [] } = {}) {
   return { itemId: item.id, ms: 3000, bin: item.bin, actions, noops: 0, gaveUp: false };
 }
 
-function askAnswer(item, leaf = item.exitNode) {
-  let w = startWalk(flow, item);
+// chapter: the Learn the Rules chapter the walk is played in (the server's `level`).
+function askAnswer(item, leaf = item.exitNode, chapter = 1) {
+  let w = startWalk(flow, item, chapter);
   const walk = [];
   for (const step of routeTo(flow, leaf)) {
     if (w.done) break;
@@ -60,33 +64,37 @@ function askAnswer(item, leaf = item.exitNode) {
 }
 
 // The client's own score for the same answers.
-function clientScore(mode, item, a) {
+function clientScore(mode, item, a, level = 1) {
   if (mode === 'quick-sort') return scoreSort(item, a.bin);
   if (mode === 'prep-sort') {
     const state = a.actions.reduce((s, x) => applyAction(s, x).state, createItemState(item));
     return scorePrep(item, state, a.bin, { gaveUp: a.gaveUp, actionsUsed: a.actions.length + (a.noops ?? 0) });
   }
-  let w = startWalk(flow, item);
+  let w = startWalk(flow, item, level);
   for (const s of a.walk) w = answerWalk(flow, w, s.answer);
   return scoreQuestions(w);
 }
 
-const ANSWER = { 'quick-sort': quickAnswer, 'prep-sort': prepAnswer, 'ask-questions': askAnswer };
+const ANSWER = {
+  'quick-sort': (it) => quickAnswer(it),
+  'prep-sort': (it) => prepAnswer(it),
+  'ask-questions': (it, level) => askAnswer(it, undefined, level),
+};
 const body = (mode, level, answers, over = {}) => ({ runId: randomUUID(), mode, level, dataVersion: data.version, answers, ...over });
 
 // ---- Re-scoring matches the game ----
 
 test('server score matches the game for all three modes on every item', async () => {
   for (const mode of Object.keys(ANSWER)) {
-    for (const level of LEVELS) {
+    for (const level of LEVELS_BY_MODE[mode]) {
       const db = await setup();
       const { player } = await newPlayer(db);
-      const answers = itemsOf(level).map((it) => ANSWER[mode](it));
+      const answers = itemsOf(level, mode).map((it) => ANSWER[mode](it, level));
       const res = await submitRun(db, player, body(mode, level, answers), NOW);
-      const client = itemsOf(level).map((it, i) => clientScore(mode, it, answers[i]));
+      const client = itemsOf(level, mode).map((it, i) => clientScore(mode, it, answers[i], level));
       assert.equal(res.score, totalScore(client), `${mode} L${level} score`);
       assert.equal(res.accuracy, accuracy(client), `${mode} L${level} accuracy`);
-      assert.equal(res.total, itemsOf(level).length);
+      assert.equal(res.total, itemsOf(level, mode).length);
       const [stored] = db.collection('results')._all();
       assert.deepEqual(stored.items.map((x) => x.points), client.map((c) => c.points), `${mode} L${level} per item`);
     }
@@ -97,6 +105,7 @@ test('wrong answers are scored the game\'s way too', async () => {
   const db = await setup();
   const { player } = await newPlayer(db);
   const level1 = itemsOf(1);
+  const chapter1 = itemsOf(1, 'ask-questions');
   // Quick Sort: everything in the special bin.
   const quick = level1.map((it) => quickAnswer(it, 'special'));
   const r1 = await submitRun(db, player, body('quick-sort', 1, quick), NOW);
@@ -106,7 +115,7 @@ test('wrong answers are scored the game\'s way too', async () => {
   const r2 = await submitRun(db, player, body('prep-sort', 1, prep), NOW);
   assert.equal(r2.score, totalScore(level1.map((it, i) => clientScore('prep-sort', it, prep[i]))));
   // Ask: a miss on the first question for every item.
-  const ask = level1.map((it) => {
+  const ask = chapter1.map((it) => {
     const first = currentPrompt(flow, startWalk(flow, it));
     const right = askAnswer(it).walk[0].answer;
     return { itemId: it.id, ms: 900, walk: [{ node: first.node.id, answer: right === 'yes' ? 'no' : 'yes' }] };
@@ -129,18 +138,20 @@ test('a score, accuracy or streak sent by the client is ignored', async () => {
 test('the cereal box counts as correct by either fair route', async () => {
   const db = await setup();
   const { player } = await newPlayer(db);
-  const answers = itemsOf(1).map((it) => (it.id === 'cereal-box' ? askAnswer(it, 'leaf-packaging-blue') : askAnswer(it)));
-  const res = await submitRun(db, player, body('ask-questions', 1, answers), NOW);
+  // Chapter 3: the cereal box has a second fair route (packaging), which passes a chapter 4 question.
+  const answers = itemsOf(3, 'ask-questions').map((it) => (it.id === 'cereal-box' ? askAnswer(it, 'leaf-packaging-blue', 3) : askAnswer(it, undefined, 3)));
+  const res = await submitRun(db, player, body('ask-questions', 3, answers), NOW);
   assert.equal(res.correct, res.total);
 });
 
 test('"Can\'t empty it now" is +5, and only allowed while there is something to empty', async () => {
   const db = await setup();
   const { player } = await newPlayer(db);
-  const answers = itemsOf(1).map((it) => (it.id === 'milk-carton'
+  // Level 2 (milk carton and glass jar are there now): give up on the milk carton.
+  const answers = itemsOf(2, 'prep-sort').map((it) => (it.id === 'milk-carton'
     ? { itemId: it.id, ms: 2000, bin: 'garbage', actions: [], gaveUp: true }
     : prepAnswer(it)));
-  const res = await submitRun(db, player, body('prep-sort', 1, answers), NOW);
+  const res = await submitRun(db, player, body('prep-sort', 2, answers), NOW);
   const [stored] = db.collection('results')._all();
   assert.equal(stored.items.find((x) => x.itemId === 'milk-carton').points, 5);
   assert.equal(res.correct, res.total - 1);
@@ -168,7 +179,7 @@ test('no time limit: a very fast run is accepted, and each item time is stored',
   const { player } = await newPlayer(db);
   const answers = itemsOf(1).map((it, i) => ({ ...quickAnswer(it), ms: i === 3 ? 0 : 120 }));
   const res = await submitRun(db, player, body('quick-sort', 1, answers), NOW);
-  assert.equal(res.correct, 10);
+  assert.equal(res.correct, answers.length);
   const [stored] = db.collection('results')._all();
   assert.deepEqual(stored.items.map((x) => x.ms), answers.map((a) => a.ms));
 });
@@ -198,20 +209,21 @@ test('bad bodies are 400; another data version is 409', async () => {
 test('prep actions that can\'t happen in that order make the run invalid', async () => {
   const db = await setup();
   const { player } = await newPlayer(db);
-  const jar = byId('sauce-jar');
-  const make = (jarActions) => itemsOf(1).map((it) => (it.id === 'sauce-jar' ? { ...prepAnswer(it), actions: jarActions } : prepAnswer(it)));
+  const jar = byId('sauce-jar'); // level 2
+  const make = (jarActions) => itemsOf(2, 'prep-sort').map((it) => (it.id === 'sauce-jar' ? { ...prepAnswer(it), actions: jarActions } : prepAnswer(it)));
   const reversed = [...jar.steps].reverse();
-  await assert.rejects(submitRun(db, player, body('prep-sort', 1, make(reversed)), NOW), (e) => e.code === 'invalid_run');
-  await assert.rejects(submitRun(db, player, body('prep-sort', 1, make([...jar.steps, 'pour'])), NOW), (e) => e.code === 'invalid_run');
-  await assert.rejects(submitRun(db, player, body('prep-sort', 1, make(['juggle'])), NOW), (e) => e.code === 'invalid_run');
+  await assert.rejects(submitRun(db, player, body('prep-sort', 2, make(reversed)), NOW), (e) => e.code === 'invalid_run');
+  await assert.rejects(submitRun(db, player, body('prep-sort', 2, make([...jar.steps, 'pour'])), NOW), (e) => e.code === 'invalid_run');
+  await assert.rejects(submitRun(db, player, body('prep-sort', 2, make(['juggle'])), NOW), (e) => e.code === 'invalid_run');
 });
 
 test('an Ask walk must follow the questions and reach the end', async () => {
   const db = await setup();
   const { player } = await newPlayer(db);
-  const make = (fn) => itemsOf(1).map((it, i) => (i === 0 ? fn(askAnswer(it)) : askAnswer(it)));
+  const make = (fn) => itemsOf(1, 'ask-questions').map((it, i) => (i === 0 ? fn(askAnswer(it)) : askAnswer(it)));
   const wrongNode = make((a) => ({ ...a, walk: [{ node: 'q-mostly', answer: 'paper' }, ...a.walk.slice(1)] }));
-  const cutShort = make((a) => ({ ...a, walk: a.walk.slice(0, 2) }));
+  // Dropping the last answer leaves a walk that stops early (a chapter stop needs the walk to reach it).
+  const cutShort = make((a) => ({ ...a, walk: a.walk.slice(0, -1) }));
   const badAnswer = make((a) => ({ ...a, walk: [{ node: a.walk[0].node, answer: 'maybe' }] }));
   for (const answers of [wrongNode, cutShort, badAnswer]) {
     await assert.rejects(submitRun(db, player, body('ask-questions', 1, answers), NOW), (e) => e.code === 'invalid_run');
@@ -293,6 +305,18 @@ test('POST /api/results needs a valid token', async () => {
   assert.equal(noAuth.status, 401);
   const ok = await handle(resultsRoute, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: b }, deps, { methods: ['POST'] });
   assert.equal(ok.status, 200);
-  assert.equal(ok.body.total, 10);
+  assert.equal(ok.body.total, itemsOf(1).length);
   assert.equal(player.tokenHash, hashToken(token));
+});
+
+test('a best saved on another data layout is replaced, even by a lower score (SPEC 14.8)', async () => {
+  const db = await setup();
+  const { player } = await newPlayer(db);
+  await db.collection('bests').updateOne({ _id: `${player._id}:quick-sort:1` }, {
+    $set: { playerId: player._id, mode: 'quick-sort', level: 1, dataVersion: '0.2.0', score: 99999, accuracy: 1, achievedAt: NOW },
+  }, { upsert: true });
+  const res = await submitRun(db, player, body('quick-sort', 1, itemsOf(1).map((it) => quickAnswer(it, 'special'))), NOW);
+  assert.deepEqual(res.best, { score: res.score, isNew: true });
+  const [best] = db.collection('bests')._all();
+  assert.equal(best.dataVersion, data.version);
 });

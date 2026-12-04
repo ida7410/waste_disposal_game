@@ -2,17 +2,20 @@
 import { el, mount } from './dom.js';
 import { percent, summaryHeading } from './text.js';
 
+// The three steps, in the order Home shows them (SPEC.md 4). Only the names are for
+// players; the ids are stored in results and progress.
 export const MODES = [
-  { id: 'quick-sort', name: 'Quick Sort', blurb: 'Pick the right bin for each item.', ready: true },
-  { id: 'prep-sort', name: 'Prep & Sort', blurb: 'Pour it out, put the lid on, then sort.', ready: true },
-  { id: 'ask-questions', name: 'Ask the Questions', blurb: 'Learn the questions that sort anything.', ready: true },
+  { id: 'ask-questions', name: 'Step 1: Learn the Rules', blurb: 'Learn the questions that sort anything.', ready: true },
+  { id: 'quick-sort', name: 'Step 2: Which Bin?', blurb: 'Test yourself: apply the rules fast.', ready: true },
+  { id: 'prep-sort', name: 'Step 3: Bin Day', blurb: 'Do it for real: get the item ready, then bin it.', ready: true },
 ];
 
 /**
  * Home. The streak line is filled in once the server answers (showStreakLine), so Home never waits.
  * onProfile: show a Profile button (once the player has said OK to saving online).
+ * startHere: label Step 1 "Start here" (no progress yet). Nothing is locked.
  */
-export function renderHome(root, { onMode, onProfile = null }) {
+export function renderHome(root, { onMode, onProfile = null, startHere = false }) {
   mount(root, el('div', { class: 'screen menu' },
     el('header', { class: 'hero' },
       el('h1', { class: 'hero-title', tabindex: '-1', 'data-autofocus': true }, 'SortRight'),
@@ -24,6 +27,7 @@ export function renderHome(root, { onMode, onProfile = null }) {
         class: 'card', type: 'button', disabled: !m.ready,
         onclick: m.ready ? () => onMode(m.id) : null,
       },
+      m.id === 'ask-questions' && startHere ? el('span', { class: 'card-kicker' }, 'Start here') : null,
       el('span', { class: 'card-title' }, m.name),
       el('span', { class: 'card-sub' }, m.ready ? m.blurb : `${m.blurb} Coming soon.`))))),
     onProfile ? el('div', { class: 'actions' },
@@ -167,6 +171,7 @@ export function renderTutorialComplete(root, {
 
 export function renderLevels(root, {
   modeName,
+  unit = 'Level',
   levels,
   onPick,
   onBack,
@@ -208,7 +213,7 @@ export function renderLevels(root, {
         },
 
         el('span', { class: 'card-kicker' },
-          l.unlocked ? `Level ${l.level}` : `🔒 Level ${l.level} · Locked`
+          l.unlocked ? `${unit} ${l.level}` : `🔒 ${unit} ${l.level} · Locked`
         ),
 
         el('span', { class: 'card-title' }, l.name),

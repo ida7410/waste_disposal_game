@@ -1,7 +1,7 @@
 // Boot and routing between screens.
 import { loadGameData, resolveDataUrl } from './data.js';
-import { itemsForLevel } from './round.js';
-import { bestAccuracy, recordLevel, isUnlocked, UNLOCK_ACCURACY } from './progress.js';
+import { levelsFor, levelItemsFor, chapterOfItem } from './levels.js';
+import { bestAccuracy, recordLevel, isUnlocked, UNLOCK_ACCURACY, setProgressLayout, hasProgress } from './progress.js';
 
 import {
   MODES,
@@ -52,6 +52,8 @@ async function boot() {
 
   try {
     data = await loadGameData(resolveDataUrl());
+    // Level layout changes clear saved level progress once (SPEC.md 7.3).
+    setProgressLayout(data.version);
     showHome();
     connect();
   } catch (e) {
@@ -87,6 +89,7 @@ function showHome() {
   renderHome(root, {
     onMode: showTutorial,
     onProfile: onlineOn() ? openProfile : null,
+    startHere: !hasProgress(),
   });
   if (onlineOn() && online.loadPlayer()) showStreak();
   if (online.enabled && !consent.given() && !privacyAsked) {
@@ -200,10 +203,11 @@ function startTutorial(mode) {
     return;
   }
 
-  // The tutorial runs one real item through the existing game mode.
+  // The tutorial runs one real item through the existing game mode. Learn the Rules
+  // counts by chapter, so its level is the example's chapter.
   const options = {
     items: [example],
-    level: example.level,
+    level: mode === 'ask-questions' ? chapterOfItem(data, example) : example.level,
     title: tutorial.name,
 
     // Tutorial examples must not count towards level progress.
@@ -250,8 +254,13 @@ function startTutorial(mode) {
 
 // ---- Level selection ----
 
-function levelName(level) {
-  return data.levels.find((l) => l.level === level)?.name ?? `Level ${level}`;
+/** Learn the Rules counts chapters; the other steps count levels (SPEC.md 7). */
+function unitName(mode) {
+  return mode === 'ask-questions' ? 'Chapter' : 'Level';
+}
+
+function levelName(mode, level) {
+  return levelsFor(data, mode).find((l) => l.level === level)?.name ?? `Level ${level}`;
 }
 
 
@@ -262,16 +271,16 @@ function binLabel(id) {
 
 /** Tools for a level: every action any of its items needs, in the data's action order. */
 function toolsForLevel(level) {
-  const levelItems = itemsForLevel(data.items, level);
+  const items = levelItemsFor(data, 'prep-sort', level);
 
   return data.actions.filter((a) =>
-    levelItems.some((it) => it.steps.includes(a))
+    items.some((it) => it.steps.includes(a))
   );
 }
 
 
-function levelOrder() {
-  return data.levels.map((l) => l.level);
+function levelOrder(mode) {
+  return levelsFor(data, mode).map((l) => l.level);
 }
 
 
@@ -301,16 +310,16 @@ const STARTERS = {
 function showLevels(mode) {
   leaveMode();
 
-  const order = levelOrder();
+  const order = levelOrder(mode);
 
-  const levels = data.levels.map((l, i) => ({
+  const levels = levelsFor(data, mode).map((l, i) => ({
     level: l.level,
     name: l.name,
-    count: itemsForLevel(data.items, l.level).length,
+    count: l.items.length,
     best: bestAccuracy(mode, l.level),
     unlocked: isUnlocked(mode, l.level, order),
     lockHint: i > 0
-      ? `Get ${percent(UNLOCK_ACCURACY)} on Level ${order[i - 1]} to unlock.`
+      ? `Get ${percent(UNLOCK_ACCURACY)} on ${unitName(mode)} ${order[i - 1]} to unlock.`
       : '',
   }));
 
@@ -318,6 +327,7 @@ function showLevels(mode) {
 
   renderLevels(root, {
     modeName,
+    unit: unitName(mode),
     levels,
 
     onPick: (level) => play(mode, level),
@@ -334,7 +344,7 @@ function showLevels(mode) {
 
 /** After a level: did it just unlock the next one, or what's still needed? */
 function unlockNoteFor(mode, level, wasUnlocked) {
-  const order = levelOrder();
+  const order = levelOrder(mode);
   const nextLevel = order[order.indexOf(level) + 1];
 
   if (nextLevel === undefined) return null;
@@ -344,23 +354,23 @@ function unlockNoteFor(mode, level, wasUnlocked) {
       ? null
       : {
           unlocked: true,
-          text: `🔓 Level ${nextLevel}: ${levelName(nextLevel)} is unlocked!`
+          text: `🔓 ${unitName(mode)} ${nextLevel}: ${levelName(mode, nextLevel)} is unlocked!`
         };
   }
 
   return {
     unlocked: false,
-    text: `Get ${percent(UNLOCK_ACCURACY)} to unlock Level ${nextLevel}.`
+    text: `Get ${percent(UNLOCK_ACCURACY)} to unlock ${unitName(mode)} ${nextLevel}.`
   };
 }
 
 
-function play(mode, level, items = itemsForLevel(data.items, level), practice = false) {
+function play(mode, level, items = levelItemsFor(data, mode, level), practice = false) {
   leaveMode();
 
-  const title = `Level ${level}: ${levelName(level)}`;
+  const title = `${unitName(mode)} ${level}: ${levelName(mode, level)}`;
 
-  const order = levelOrder();
+  const order = levelOrder(mode);
   const nextLevel = order[order.indexOf(level) + 1];
 
   const options = {

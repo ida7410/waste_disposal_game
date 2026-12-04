@@ -17,11 +17,11 @@ function expectItemError(mutate, fragment) {
   return res;
 }
 
-test('real items.json is valid with all 40 items', () => {
+test('real items.json is valid with every item', () => {
   const res = validateData(real);
   assert.deepEqual(res.errors, []);
   assert.equal(res.fatal, false);
-  assert.equal(res.validItems.length, 40);
+  assert.equal(res.validItems.length, real.items.length);
 });
 
 test('non-object or missing top-level arrays are fatal', () => {
@@ -82,14 +82,16 @@ test('junk entries in items do not crash', () => {
   const data = clone();
   data.items.push(null, 42, 'text');
   const res = validateData(data);
-  assert.equal(res.validItems.length, 40);
+  assert.equal(res.validItems.length, real.items.length);
   assert.equal(res.fatal, false);
 });
 
 test('warnings: unverified items and small levels, without errors', () => {
   const data = clone();
   item(data, 'pop-can').verified = false;
-  data.items = data.items.filter((it) => it.id !== 'wine-bottle');
+  // Two items out of level 4 (11 items) leave 9: a small-level warning.
+  const dropped = real.items.filter((it) => it.level === 4).slice(0, 2).map((it) => it.id);
+  data.items = data.items.filter((it) => !dropped.includes(it.id));
   const res = validateData(data);
   assert.deepEqual(res.errors, []);
   assert.ok(res.warnings.some((w) => w.includes('"pop-can" is not verified')));

@@ -34,10 +34,11 @@ test('accuracy and total score (never below zero)', () => {
   assert.equal(totalScore([{ points: 10 }, { points: -5 }, { points: 10 }]), 15);
 });
 
-test('every level has 10 items and they cover all 40', () => {
+test('every level has at least 10 items, and the levels cover every item once', () => {
   const levels = real.levels.map((l) => l.level);
   const counts = levels.map((l) => itemsForLevel(real.items, l).length);
-  assert.deepEqual(counts, [10, 10, 10, 10]);
+  assert.ok(counts.every((c) => c >= 10), `counts ${counts}`);
+  assert.equal(counts.reduce((a, b) => a + b, 0), real.items.length);
 });
 
 test('shuffled keeps every item once and does not mutate', () => {
@@ -72,12 +73,12 @@ test('a full round: answer, next, summary with missed items', () => {
   assert.throws(() => answer(round, 'blue'));
 
   const sum = summarize(round);
-  assert.equal(sum.total, 10);
-  assert.equal(sum.correct, 8);
-  assert.equal(sum.accuracy, 0.8);
+  assert.equal(sum.total, items.length);
+  assert.equal(sum.correct, items.length - 2);
+  assert.equal(sum.accuracy, (items.length - 2) / items.length);
   assert.deepEqual(sum.missed.map((it) => it.id), [items[0].id, items[1].id]);
   assert.equal(sum.score, score(round));
-  assert.equal(sum.score, 80); // 0, 0 (clamped), then 8 x 10
+  assert.equal(sum.score, (items.length - 2) * POINTS.correct); // 0, 0 (clamped), then the rest at +10
 });
 
 test('practice round from missed items', () => {

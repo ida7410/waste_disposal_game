@@ -15,7 +15,7 @@ test('bundled data passes with no errors or warnings', () => {
   assert.deepEqual(r.errors, []);
   assert.deepEqual(r.warnings, []);
   assert.equal(r.fatal, false);
-  assert.equal(r.validItems.length, 40);
+  assert.equal(r.validItems.length, good.items.length);
 });
 
 test('exitNode leading to the wrong bin is an item error', () => {
@@ -25,7 +25,7 @@ test('exitNode leading to the wrong bin is an item error', () => {
   assert.ok(hasError(r, 'Item "water-bottle": exitNode "leaf-paper-green" leads to "green"'));
   assert.equal(r.fatal, false);
   assert.ok(!r.validItems.some((i) => i.id === 'water-bottle'));
-  assert.equal(r.validItems.length, 39);
+  assert.equal(r.validItems.length, good.items.length - 1);
 });
 
 test('second route ending in a different bin is an item error', () => {

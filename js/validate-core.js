@@ -8,6 +8,7 @@
 //   validItems  items with no errors of their own (the browser plays these)
 //
 // Also exported for js/flow.js: nodeEdges(node), buildRoutes(data).
+import { checkChapters } from './validate-chapters.js';
 
 export const STATE_KEYS = ['liquid', 'food', 'dirty', 'lid', 'parts', 'terminals'];
 export const EXTRA_DESTINATIONS = ['donate'];
@@ -21,7 +22,7 @@ export const ACTION_NEEDS = {
   'remove-lid': (s) => s.lid === true,
   tape: (s) => s.terminals === true,
 };
-const TOP_LEVEL = ['bins', 'flowNodes', 'actions', 'levels', 'items'];
+const TOP_LEVEL = ['bins', 'flowNodes', 'actions', 'levels', 'chapters', 'items'];
 const ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const REQUIRED = ['id', 'name', 'level', 'bin', 'exitNode', 'reason', 'start', 'steps'];
 // Each start state must come with the step that fixes it.
@@ -82,6 +83,12 @@ export function validateData(data) {
   const nodes = checkFlow(data, binIds, errors);
   // Without valid bins and flow the game can't run at all.
   const fatal = errors.length > 0;
+  // Chapter rules (SPEC.md 8): wrong chapters break Learn the Rules, not the whole file.
+  if (!fatal) {
+    const routes = buildRoutes(data);
+    const items = data.items.filter((it) => it && typeof it === 'object' && !Array.isArray(it));
+    checkChapters(data, { nodes, routes, edgesOf: nodeEdges, items }, errors);
+  }
 
   const ctx = {
     binIds,

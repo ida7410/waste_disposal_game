@@ -1,0 +1,33 @@
+// The levels of each step (SPEC.md 7.1, 7.2). No DOM. The game and the API
+// both use it, so they always agree on what a level holds.
+//   Quick Sort and Prep & Sort: the levels in items.json (`levels`, item.level).
+//   Learn the Rules (ask-questions): the chapters in items.json (`chapters`).
+import { buildRoutes } from './validate-core.js';
+import { chapterItems, itemChapter, nodeChapters } from './chapters.js';
+
+/** [{ level, name, items }] for a mode, in play order. */
+export function levelsFor(data, mode) {
+  if (mode === 'ask-questions') {
+    const routes = buildRoutes(data);
+    return (data.chapters ?? []).map((c) => ({
+      level: c.chapter,
+      name: c.name,
+      items: chapterItems(data, c.chapter, routes),
+    }));
+  }
+  return (data.levels ?? []).map((l) => ({
+    level: l.level,
+    name: l.name,
+    items: data.items.filter((it) => it.level === l.level),
+  }));
+}
+
+/** The items of one level of a mode, or [] if there is no such level. */
+export function levelItemsFor(data, mode, level) {
+  return levelsFor(data, mode).find((l) => l.level === level)?.items ?? [];
+}
+
+/** The chapter (Learn the Rules) an item is played in, or 0. */
+export function chapterOfItem(data, item) {
+  return itemChapter(item, buildRoutes(data), nodeChapters(data.chapters));
+}

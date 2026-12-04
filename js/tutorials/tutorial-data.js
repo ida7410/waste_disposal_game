@@ -1,6 +1,6 @@
 export const TUTORIALS = {
   'quick-sort': {
-    name: 'Quick Sort',
+    name: 'Which Bin?',
     description: 'Pick the right bin for each item.',
     rules: [
       'Look at the item carefully.',
@@ -12,7 +12,7 @@ export const TUTORIALS = {
   },
 
   'prep-sort': {
-    name: 'Prep & Sort',
+    name: 'Bin Day',
     description: 'Pour it out, put the lid on, then sort.',
     rules: [
       'Some items need preparation before sorting.',
@@ -24,14 +24,15 @@ export const TUTORIALS = {
   },
 
   'ask-questions': {
-    name: 'Ask the Questions',
+    name: 'Learn the Rules',
     description: 'Learn the questions that sort anything.',
     rules: [
       'Answer the questions about the item.',
       'Follow the path based on your answers.',
-      'Continue until you reach the correct bin.'
+      'Continue until you reach the correct bin.',
+      'If an item isn’t hazardous or alcohol, you’ll move on to the next question. That’s still a correct answer.'
     ],
-    exampleItemId: 'cereal-box',
-    exampleIntro: 'Let’s follow the questions to sort a cereal box.'
+    exampleItemId: 'paint',
+    exampleIntro: 'Let’s follow the questions to sort leftover paint.'
   }
 };
