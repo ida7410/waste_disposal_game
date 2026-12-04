@@ -104,15 +104,10 @@ export function rescoreRun(body) {
   };
 }
 
-// ---- Ranks (SPEC.md 14.7): best score; ties by accuracy, then who got there first ----
-
+// A better result: higher score; ties by accuracy, then whoever got there first.
 const better = (a, b) => a.score > b.score
   || (a.score === b.score && (a.accuracy > b.accuracy
     || (a.accuracy === b.accuracy && a.at < b.at)));
-
-function rankOf(mine, others) {
-  return 1 + others.filter((o) => better(o, mine)).length;
-}
 
 /** Store the run, update streak and best, and return the response (SPEC.md 14.5 step 6). */
 export async function submitRun(db, player, body, now) {
@@ -130,25 +125,23 @@ export async function submitRun(db, player, body, now) {
 
   const run = rescoreRun(body);
   const day = torontoDay(now);
-  const week = isoWeek(day);
-  const test = player.kind === 'test';
+  const week = isoWeek(day); // stored now for weekly leaderboards later (O5)
 
   const streak = recordPlayDay(player.streak, day);
   await db.collection('players').updateOne({ _id: player._id }, { $set: { streak, lastSeenAt: now } });
 
-  const best = await updateBest(db, player, body, run, now, test);
-  const rank = test ? { week: null, all: null } : await ranks(db, player, body, run, week, now);
+  const best = await updateBest(db, player, body, run, now);
 
   const response = {
     score: run.score, accuracy: run.accuracy, correct: run.correct, total: run.total,
     streak: { current: streak.current, best: streak.best, lastDay: streak.lastDay },
-    best, rank,
+    best,
   };
   try {
     await results.insertOne({
       _id: randomUUID(), playerId: player._id, runId: body.runId, mode: body.mode, level: body.level,
       dataVersion: body.dataVersion, score: run.score, accuracy: run.accuracy, correct: run.correct,
-      total: run.total, items: run.items, day, week, test, createdAt: now, response,
+      total: run.total, items: run.items, group: player.group ?? null, day, week, createdAt: now, response,
     });
   } catch (e) {
     // Two copies of the same run at once: the first one stored wins.
@@ -163,7 +156,7 @@ export async function submitRun(db, player, body, now) {
   return response;
 }
 
-async function updateBest(db, player, body, run, now, test) {
+async function updateBest(db, player, body, run, now) {
   const bests = db.collection('bests');
   const id = `${player._id}:${body.mode}:${body.level}`;
   const prev = await bests.findOne({ _id: id });
@@ -172,32 +165,10 @@ async function updateBest(db, player, body, run, now, test) {
     await bests.updateOne({ _id: id }, {
       $set: {
         playerId: player._id, nickname: player.nickname ?? null, mode: body.mode, level: body.level,
-        score: run.score, accuracy: run.accuracy, achievedAt: now, test,
+        score: run.score, accuracy: run.accuracy, achievedAt: now,
       },
     }, { upsert: true });
   }
   return { score: isNew ? run.score : prev.score, isNew };
 }
 
-async function ranks(db, player, body, run, week, now) {
-  // All time: everyone's best on this mode and level (test accounts left out).
-  const allBests = (await db.collection('bests').find({ mode: body.mode, level: body.level }).toArray())
-    .filter((b) => !b.test)
-    .map((b) => ({ playerId: b.playerId, score: b.score, accuracy: b.accuracy, at: b.achievedAt }));
-  const mineAll = allBests.find((b) => b.playerId === player._id);
-  const all = rankOf(mineAll, allBests.filter((b) => b.playerId !== player._id));
-
-  // This week: each player's best run since Monday, including this one.
-  const weekRuns = (await db.collection('results').find({ mode: body.mode, level: body.level, week }).toArray())
-    .filter((r) => !r.test)
-    .map((r) => ({ playerId: r.playerId, score: r.score, accuracy: r.accuracy, at: r.createdAt }));
-  weekRuns.push({ playerId: player._id, score: run.score, accuracy: run.accuracy, at: now });
-  const bestBy = new Map();
-  for (const r of weekRuns) {
-    const cur = bestBy.get(r.playerId);
-    if (!cur || better(r, cur)) bestBy.set(r.playerId, r);
-  }
-  const mineWeek = bestBy.get(player._id);
-  bestBy.delete(player._id);
-  return { week: rankOf(mineWeek, [...bestBy.values()]), all };
-}

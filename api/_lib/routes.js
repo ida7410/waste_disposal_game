@@ -26,14 +26,13 @@ export async function healthRoute(req, deps) {
 /** POST /api/players: create an anonymous player; the token is returned only here. */
 export async function createPlayerRoute(req, deps) {
   const db = await deps.getDb();
-  const out = await createAnonymousPlayer(db, { now: deps.now(), ipHash: hashIp(req.ip) });
+  const out = await createAnonymousPlayer(db, { now: deps.now(), ipHash: hashIp(req.ip), group: req.body?.group });
   return json(201, out);
 }
 
 /**
- * GET /api/players/me: who this token belongs to. Also how a test access code
- * is checked (SPEC.md 14.4, way 2). The streak gets the "alive" rule on the
- * server's Toronto day.
+ * GET /api/players/me: this player, with the streak after the "alive" rule
+ * on the server's Toronto day (SPEC.md 14.6).
  */
 export async function meRoute(req, deps) {
   const db = await deps.getDb();
@@ -44,7 +43,7 @@ export async function meRoute(req, deps) {
   return json(200, {
     playerId: player._id,
     kind: player.kind,
-    label: player.label ?? null,
+    group: player.group ?? null,
     nickname: player.nickname ?? null,
     streak: { current: shown.current, best: shown.best, lastDay: player.streak?.lastDay ?? null },
     bests: bests.map((b) => ({ mode: b.mode, level: b.level, score: b.score, accuracy: b.accuracy })),
