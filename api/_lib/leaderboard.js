@@ -8,9 +8,9 @@ import { isoWeek, torontoDay, streakForDisplay } from '../../js/streak.js';
 import { layoutOf } from '../../js/levels.js';
 
 export const CACHE_MS = 30_000;
-export const DEFAULT_LIMIT = 20;
+const DEFAULT_LIMIT = 20;
 export const MAX_LIMIT = 50;
-export const BOARDS = ['points', 'streaks'];
+const BOARDS = ['points', 'streaks'];
 const PERIODS = ['week', 'all'];
 
 // Counted by the stored dataVersion, so records saved before any other field existed still count.
@@ -31,12 +31,12 @@ const hasPlace = (board, c) => (board === 'points' ? c.points > 0 : c.current > 
 const caches = new WeakMap();
 
 /** Best points first; ties go to whoever's last best was set first. */
-export function comparePoints(a, b) {
+function comparePoints(a, b) {
   return (b.points - a.points) || (ms(a.at) - ms(b.at));
 }
 
 /** Longest current streak first, then the best streak, then by name. */
-export function compareStreaks(a, b) {
+function compareStreaks(a, b) {
   return (b.current - a.current) || (b.best - a.best) || byName(a, b);
 }
 
@@ -103,7 +103,7 @@ async function streaksNow(db, today) {
 }
 
 /** Everyone's place material for this board, named or not. */
-export async function candidates(db, { board, period }, now) {
+async function candidates(db, { board, period }, now) {
   if (board === 'streaks') return streaksNow(db, torontoDay(now));
   return period === 'week'
     ? pointsWeek(db, isoWeek(torontoDay(now)))

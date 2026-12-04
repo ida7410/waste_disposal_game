@@ -109,7 +109,7 @@ tests/
 - If you change the `items.json` schema, update `scripts/validate.mjs`, SPEC.md section 8 and the PR template in the same change. The schema is the contract with the partner app.
 
 ## API conventions (SPEC.md section 14)
-- **Players:** one anonymous player per device, made once the player taps OK on the privacy note (e.g. after scanning a venue QR code), optionally tagged with `?group=` from the link. Later the host app may sign players in (`window.SortRight.hostToken`, O6). No passwords, emails or test accounts. Every player ends in the same Bearer token (SPEC.md 14.4).
+- **Players:** one anonymous player per device, made once the player taps OK on the privacy note (e.g. after scanning a venue QR code), optionally tagged with `?group=` from the link. Host sign-in is not part of this project (SPEC.md 14.4): don't build `hostToken` or `POST /api/session/host`. No passwords, emails or test accounts. Every player ends in the same Bearer token (SPEC.md 14.4).
 - **Group tags are not secrets** and may be in the query string; tokens are secrets: never commit, log or put them in URLs.
 - **Keep it simple** (owner's decision): no offline queue for results (retry twice in memory, then "Couldn't save online"), no local streak (the streak lives on the server), no time limits on play.
 - **Offline first:** with the API down, no connection or blocked storage, the game must still play every mode normally. Never await the API before showing a result.

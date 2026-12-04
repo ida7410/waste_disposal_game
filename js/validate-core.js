@@ -10,11 +10,11 @@
 // Also exported for js/flow.js: nodeEdges(node), buildRoutes(data).
 import { checkChapters } from './validate-chapters.js';
 
-export const STATE_KEYS = ['liquid', 'food', 'dirty', 'lid', 'parts', 'terminals'];
-export const EXTRA_DESTINATIONS = ['donate'];
-export const NODE_TYPES = ['question', 'choice', 'prep', 'leaf'];
+const STATE_KEYS = ['liquid', 'food', 'dirty', 'lid', 'parts', 'terminals'];
+const EXTRA_DESTINATIONS = ['donate'];
+const NODE_TYPES = ['question', 'choice', 'prep', 'leaf'];
 // Each action needs a matching starting state (lid needs lid: false).
-export const ACTION_NEEDS = {
+const ACTION_NEEDS = {
   pour: (s) => s.liquid === true,
   scrape: (s) => s.food === true,
   rinse: (s) => s.dirty === true,

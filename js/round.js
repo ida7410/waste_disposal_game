@@ -34,7 +34,7 @@ export function isDone(round) {
   return round.index >= round.items.length;
 }
 
-export function isAnswered(round) {
+function isAnswered(round) {
   return round.results.length > round.index;
 }
 

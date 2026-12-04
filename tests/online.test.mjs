@@ -55,22 +55,21 @@ test('config: the same website by default; a host can point elsewhere or switch 
 });
 
 test('requests go to the /api of this website, time out instead of hanging, and never throw', async () => {
-  const { fetchFn, o } = online({ 'GET /api/health': { status: 200, body: { ok: true } } });
-  assert.equal((await o.health()).ok, true);
-  assert.equal(fetchFn.calls[0].url, '/api/health');
-  const slow = online({ 'GET /api/health': 'hang' }, { timeoutMs: 20 }).o;
-  assert.deepEqual(await slow.health(), { ok: false, reason: 'timeout' });
-  assert.deepEqual(await online({}).o.health(), { ok: false, reason: 'offline' });
+  const url = 'GET /api/leaderboard?board=points&period=week&limit=20';
+  const { fetchFn, o } = online({ [url]: { status: 200, body: { entries: [], me: null } } });
+  assert.equal((await o.leaderboard({})).ok, true);
+  assert.equal(fetchFn.calls[0].url, '/api/leaderboard?board=points&period=week&limit=20');
+  const slow = online({ [url]: 'hang' }, { timeoutMs: 20 }).o;
+  assert.deepEqual(await slow.leaderboard({}), { ok: false, reason: 'timeout' });
+  assert.deepEqual(await online({}).o.leaderboard({}), { ok: false, reason: 'offline' });
 });
 
-test('switched off (or the host signs players in): nothing is requested', async () => {
-  for (const over of [{ baseUrl: null }, { host: { SortRight: { hostToken: 'x' } } }]) {
-    const { fetchFn, o } = online({}, over);
-    assert.equal(o.enabled, false);
-    assert.equal((await o.ensurePlayer({ group: 'venue-a' })).ok, false);
-    assert.deepEqual(await o.submitRun(RUN), { ok: false, reason: 'disabled' });
-    assert.equal(fetchFn.calls.length, 0);
-  }
+test('switched off: nothing is requested', async () => {
+  const { fetchFn, o } = online({}, { baseUrl: null });
+  assert.equal(o.enabled, false);
+  assert.equal((await o.ensurePlayer({ group: 'venue-a' })).ok, false);
+  assert.deepEqual(await o.submitRun(RUN), { ok: false, reason: 'disabled' });
+  assert.equal(fetchFn.calls.length, 0);
 });
 
 test('anonymous player: made once per device, with the group from the QR link', async () => {

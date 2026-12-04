@@ -5,7 +5,7 @@ import { apiUrl } from './config.js';
 import { cleanGroup } from './group.js';
 
 const PLAYER_KEY = 'sortright.player.v1';
-export const TIMEOUT_MS = 8000;
+const TIMEOUT_MS = 8000;
 // Saving a result: one try, then up to two retries after these waits, in memory only.
 export const RETRY_DELAYS_MS = [1500, 4000];
 
@@ -44,8 +44,7 @@ export function createOnline(opts = {}) {
   const timeoutMs = opts.timeoutMs ?? TIMEOUT_MS;
   const retryDelays = opts.retryDelaysMs ?? RETRY_DELAYS_MS;
   const wait = opts.wait ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
-  // The host app signs players in itself later (SPEC.md 14.4, O6): then we stay out of it.
-  const enabled = baseUrl !== null && Boolean(fetchFn) && !host?.SortRight?.hostToken;
+  const enabled = baseUrl !== null && Boolean(fetchFn);
 
   function loadPlayer() {
     try {
@@ -152,8 +151,6 @@ export function createOnline(opts = {}) {
     enabled,
     loadPlayer,
     ensurePlayer,
-    request,
-    health: () => request('/api/health'),
 
     /** GET /api/players/me with this device's player (made if needed). */
     me: () => asPlayer('/api/players/me'),

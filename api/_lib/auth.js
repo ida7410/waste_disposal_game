@@ -1,5 +1,5 @@
 // The one auth helper (SPEC.md 14.4, 14.9). Every way of signing in
-// (anonymous, test access code, later host sign-in) ends in the same Bearer
+// (anonymous players for now) ends in the same Bearer
 // token. Only sha256(token) is stored; tokens are never logged.
 import { createHash, randomBytes } from 'node:crypto';
 import { ApiError } from './http.js';

@@ -3,7 +3,7 @@
 // function instance. vercel.json ships data/** and js/** with the functions.
 import { readFileSync } from 'node:fs';
 import { validateData } from '../../js/validate-core.js';
-import { createFlow, nodeById } from '../../js/flow.js';
+import { createFlow } from '../../js/flow.js';
 import { levelsFor, layoutOf } from '../../js/levels.js';
 
 const raw = JSON.parse(readFileSync(new URL('../../data/items.json', import.meta.url), 'utf8'));
@@ -36,8 +36,3 @@ export function levelItems(mode, level) {
   return gameData.levelsByMode[mode].find((l) => l.level === level)?.items ?? [];
 }
 
-/** The bin a "Can't empty it now" item goes to (the prep node's partial leaf), or null. */
-export function cantEmptyBin() {
-  const leaf = nodeById(gameData.flow, gameData.flow.prepNode?.cantEmptyTo);
-  return leaf?.bin ?? null;
-}

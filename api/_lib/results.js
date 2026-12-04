@@ -18,7 +18,7 @@ const MAX_WALK = 30;
 const invalid = (message) => new ApiError(422, 'invalid_run', message);
 
 /** Shape checks: 400 for a malformed body, 409 if the game data has changed. */
-export function checkBody(body) {
+function checkBody(body) {
   const bad = (message) => new ApiError(400, 'invalid_body', message);
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw bad('Body must be a JSON object.');
   if (typeof body.runId !== 'string' || !UUID.test(body.runId)) throw bad('runId must be a UUID.');
@@ -35,7 +35,7 @@ export function checkBody(body) {
 }
 
 /** Every item of the level exactly once (carried items still appear once). */
-export function checkCoverage(mode, level, answers) {
+function checkCoverage(mode, level, answers) {
   const expected = new Set(levelItems(mode, level).map((it) => it.id));
   const seen = new Set();
   for (const a of answers) {
@@ -92,7 +92,7 @@ function scoreAskAnswer(item, a, chapter) {
 const SCORERS = { 'quick-sort': scoreQuick, 'prep-sort': scorePrepAnswer, 'ask-questions': scoreAskAnswer };
 
 /** Re-score a run. Pure apart from reading the bundled game data. Throws 422 on anything off. */
-export function rescoreRun(body) {
+function rescoreRun(body) {
   checkCoverage(body.mode, body.level, body.answers);
   // No time limit (owner's decision): ms is only stored, to see where people hesitate.
   const results = body.answers.map((a) => {

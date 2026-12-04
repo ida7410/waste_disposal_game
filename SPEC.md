@@ -29,7 +29,7 @@ People learn sorting rules in quizzes but still sort incorrectly at the real bin
 
 ### Out of scope
 - Any ML, camera or image recognition.
-- Accounts with login (email, password, social sign-in). Later, identity can come from the partner app (section 14.9).
+- Accounts with login (email, password, social sign-in), and signing in through a partner app. Players are anonymous (section 14.4).
 - Any partner branding, logos or names in the UI until approved. Use a neutral theme.
 - Collecting personal data. Online features store only a random player ID, an optional group tag, an optional nickname and game answers (section 14.8).
 - Test accounts, offline result queues and a local (device-only) streak: removed to keep the prototype simple.
@@ -250,7 +250,6 @@ Assumed deadline: about Dec 7, 2026 (three weeks from Nov 16). Adjust as needed.
 ## 13. Open questions
 - Exact deadline and pilot location.
 - Does the partner app need a specific WebView API or event format?
-- Host sign-in (14.4, way 3): how will the partner's app identify its user to the game? Proposed: a short-lived token signed by the partner's backend, passed as `window.SortRight.hostToken`. Need the format (e.g. JWT with HS256 or RS256), which claim holds the user ID, its lifetime, and how we get the key.
 - Should rules be re-checked against Toronto's Waste Wizard before the pilot? (Recommended: yes, check every item.)
 - Online features: which host for the API once the partner app uses it? (Vercel Hobby is non-commercial only.)
 
@@ -297,7 +296,7 @@ MongoDB Atlas free cluster (database "sortright")
 - **Lost storage = new player.** Accepted for the prototype. Say so in the privacy note.
 - **Group tag** (optional): the QR link can carry `?group=venue-a`. Lower case, 1–32 characters `a-z`, `0-9`, `-` (`js/group.js`, shared by game and API); anything else is ignored. It's not a secret: it only says where players came from (a venue, a class). It's sent once, when the player is created, stored on the player and copied onto each of their results. A device keeps its first group.
 - **New players per IP:** at most 1000 per hour, so a whole venue sharing one Wi-Fi is never blocked; it only stops bulk creation by a script. Counted by a hash of the IP, never the IP itself.
-- **Host sign-in** (later, O6, once the partner says how their app identifies users; see section 13): the host app sets `window.SortRight.hostToken`; the client sends it once to `POST /api/session/host`; the server checks it, finds or creates the player for that partner user (`kind: "host"`, `hostUserIdHash`), and returns `{ playerId, token }`. When `hostToken` is present, the client never creates an anonymous player.
+- **Host sign-in is not part of this project.** This is a prototype of an attachable game; we can't modify or connect to any partner app. Players stay anonymous (above). To keep attaching easy for whoever integrates it later, all auth goes through one module (`api/_lib/auth.js`, 14.9), so a host could add its own sign-in by changing one route. Don't build host sign-in, `hostToken` or `POST /api/session/host`.
 - **No passwords, emails or test accounts.**
 - **Nickname** (optional, O4): 3–16 characters, letters, digits, space, `_` and `-`, trimmed, no leading/trailing spaces, blocked-words check on the server (case- and spacing-insensitive). Not unique. Players without a nickname are not shown on leaderboards.
 - **Default label** in the player's own view: "Player" plus the last 4 hex digits of the ID.
@@ -328,7 +327,7 @@ The server:
 3. Re-scores each answer: Quick Sort with `scoreSort`; Prep & Sort by replaying `actions` with `applyAction` from `createItemState`, then `scorePrep` (an action that can't be applied in order makes the run invalid); Ask the Questions by replaying `walk` with `startWalk`/`answerWalk`, then `scoreQuestions`.
 4. **No time limit** (owner's decision, 2026-12-03): runs are never rejected for being fast. Each item's `ms` is stored with the result, only to see where people hesitate.
 5. **Rate limit:** at most 30 accepted runs per player per hour; otherwise `429`.
-6. Stores the run (with the player's `group`, the Toronto `day` and `week`), updates `bests` and the streak (14.3), and returns `{ score, accuracy, correct, total, streak, best: { score, isNew } }`. Also returns `rank: { week, all }` (each `{ rank, score }` or `null`), this player's place on this level this Toronto week and all time (14.7).
+6. Stores the run (with the player's `group`, the Toronto `day` and `week`), updates `bests` and the streak (14.3), and returns `{ score, accuracy, correct, total, streak, best: { score, isNew } }`. Ranks come with leaderboards (O5).
 7. Same `runId` again: returns the stored response, doesn't count twice.
 
 **Client:** sends the run without waiting (the summary shows the local result straight away). If the request fails with no connection, a timeout (8 s), a server error or `429`, it retries **in memory** up to twice (after about 1.5 s and 4 s). Then it gives up and the summary says "Couldn't save online." Other `4xx` answers aren't retried. Nothing is stored on the device for later. On success the summary adds "Saved online. Daily streak: N days." (plus "New best!").
@@ -336,20 +335,18 @@ The server:
 ### 14.6 Streak on the server
 See 14.3: the streak lives only on the server.
 
-### 14.7 Leaderboards (O5)
-Two general boards for the whole game, not one per level. Both list only players with a nickname.
-`GET /api/leaderboard?board=points|streaks&period=week|all&limit=20` (auth optional)
-- **Points:** a player's points are the sum of their **best score on each level** (each Which Bin?, Bin Day and Learn the Rules level or chapter counts once), so replaying a level never adds points. `period=week` uses each level's best run from Monday 00:00 to Sunday 23:59 Toronto time (`results.week`); `period=all` uses `bests`. Ties: whoever's last best was set first. A player with 0 points has no place.
-- **Streaks:** the daily streak as it shows today (a streak not kept alive shows 0; 14.3). Ordered by current streak, then best streak, then name. Unnamed players come after named ones on a tie. A streak of 0 has no place. There is no period for streaks.
-- Only the current data layout counts: a record counts when its stored `dataVersion` has the current major.minor (so a level redesign starts the points board fresh; a wording fix doesn't).
-- Returns `{ board, period, entries, me }`. Points entries: `{ rank, nickname, points }`; streak entries: `{ rank, nickname, current, best }`. `me` is `{ rank, points }` or `{ rank, current, best }`, filled when a valid token is sent, even without a nickname. A missing or unknown token is ignored, not an error.
-- `limit` max 50. Responses are cached for 30 s per server instance (`api/_lib/leaderboard.js`); the summary's own places are not cached.
-- **Summary:** each saved run returns `rank: { points: { week, all }, streak }`: this player's place on each board, or `null`. The level summary shows them (14.5).
-- **Client:** one **Leaderboards** entry on Home (online only), with Points (This week / All time) and Streaks. Nicknames are rendered with `textContent` only.
+### 14.7 Leaderboards (O5, later)
+`GET /api/leaderboard?mode=prep-sort&level=1&period=week|all&limit=20` (auth optional)
+- **Ranks** each player by their **best score** on that mode and level (chapter, for `ask-questions`). Only runs and bests whose `dataVersion` has the current `major.minor` count, so a level redesign starts fresh boards while a wording fix doesn't. Ties: higher accuracy first, then whoever reached it first.
+- **period=all** reads `bests`. **period=week** uses runs from Monday 00:00 to Sunday 23:59 Toronto time (`results.week`, already stored), best score per player.
+- **Only** players with a nickname, and only full, non-practice runs.
+- Returns `{ entries: [{ rank, nickname, score, accuracy }], me: { rank, score } | null }`. `me` is filled when a valid token is sent, even without a nickname. Ranks on the level summary come back with this milestone.
+- `limit` max 50. Cache responses for 30 s.
+- **Client:** render nicknames with `textContent` only. Never through `dom.js`'s `html` option or `innerHTML`.
 
 ### 14.8 Data model and privacy
 **Collections**
-- `players`: `{ _id: playerId, tokenHash, kind: "anonymous"|"host", group: string|null, hostUserIdHash (host players only), nickname: string|null, createdAt, lastSeenAt, streak: { current, best, lastDay } }`. Unique index on `tokenHash`; unique partial index on `hostUserIdHash`.
+- `players`: `{ _id: playerId, tokenHash, kind: "anonymous", group: string|null, nickname: string|null, createdAt, lastSeenAt, streak: { current, best, lastDay } }`. Unique index on `tokenHash`.
 - `results`: `{ _id, playerId, runId, mode, level, dataVersion, score, accuracy, correct, total, items: [{ itemId, outcome, correct, points, ms }], group, day, week, createdAt, response }`. Unique index `{ playerId, runId }`; index `{ mode, level, week, score: -1 }`.
 - `bests`: `{ _id: "<playerId>:<mode>:<level>", playerId, nickname, mode, level, dataVersion, score, accuracy, achievedAt }`. A run on a newer `major.minor` replaces an older best even if its score is lower. Index `{ mode, level, score: -1, accuracy: -1, achievedAt: 1 }`. When a nickname changes, update it here too.
 - `limits`: rate-limit counters, `{ _id: "<key>:<hour>", count, expiresAt }` with a TTL index on `expiresAt`.
@@ -368,15 +365,14 @@ All responses are JSON. Errors: `{ "error": { "code": "snake_case", "message": "
 |---|---|---|---|
 | GET | `/api/health` | – | `{ ok: true, dataVersion }`; checks the DB connection |
 | POST | `/api/players` | – | `{ group? }` → create an anonymous player → `{ playerId, token }` |
-| POST | `/api/session/host` | – | **Later (O6).** `{ hostToken }` → `{ playerId, token }` (14.4) |
 | GET | `/api/players/me` | yes | `{ playerId, kind, group, nickname, streak, bests }` |
 | PATCH | `/api/players/me` | yes | **O4.** `{ nickname }` (or `null` to clear) |
 | DELETE | `/api/players/me` | yes | **O4.** Delete everything about this player |
 | POST | `/api/results` | yes | Submit a run (14.5) |
-| GET | `/api/leaderboard` | optional | **O5.** `?board=points|streaks&period=week|all&limit`; 14.7 |
+| GET | `/api/leaderboard` | optional | **O5.** 14.7 |
 
 - **CORS:** the API's own website is always allowed; other origins only if listed in `ALLOWED_ORIGINS`; handle `OPTIONS` preflight; allow headers `Authorization, Content-Type`.
-- **One auth module:** every player ends in the same Bearer token, checked by one server helper (`api/_lib/auth.js`), so adding host sign-in later changes one route, not the rest of the API.
+- **One auth module:** every player ends in the same Bearer token, checked by one server helper (`api/_lib/auth.js`).
 
 ### 14.10 Online milestones
 | # | Status | Deliverable |
@@ -386,8 +382,7 @@ All responses are JSON. Errors: `{ "error": { "code": "snake_case", "message": "
 | O3 | done | `POST /api/results` with server re-scoring, rate limits, idempotency, server streak and bests; client retries in memory; summary and Home show the server streak. |
 | O4 | done | `PATCH/DELETE /api/players/me`, nickname rules (format shared in `js/nickname.js`, blocked words on the server), privacy note pop-up (nothing sent until OK), then a nickname pop-up with Skip/Continue, plain profile screen: nickname, streak, delete my data with an on-screen confirmation. |
 | L1 | done | **Levels redesign (v0.3.0), before O5:** new mode names and Home order (section 4), mixed-difficulty levels (7.1), Learn the Rules chapters with `chapters[]` and its validator rules (7.2, 8), progress reset on `major.minor` change (7.3), API chapter handling (14.5), tests updated for 45 items. |
-| O5 | done | `GET /api/leaderboard`: two general boards, points (week and all time) and streaks, `me` with a token; places on the summary; a plain Leaderboards screen from Home (`js/leaderboard-screen.js`). |
-| O6 | | **When the partner defines it:** host sign-in, `window.SortRight.hostToken` → `POST /api/session/host`. Needs the partner's token format and signing key. |
+| O5 | | `GET /api/leaderboard` (week and all), ranks on the summary, a plain leaderboard screen per mode and level. |
 
 Each milestone: tests pass with no network and no database (14.11), then stop for review.
 
