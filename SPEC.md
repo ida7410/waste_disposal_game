@@ -293,7 +293,7 @@ The server:
 1. Checks the body (max 32 KB), mode, level, `dataVersion` equal to the server's `items.json` version (otherwise `409 stale_data`; the client drops the run).
 2. Checks the answers cover **every item of that level exactly once** (carried items still appear once).
 3. Re-scores each answer: Quick Sort with `scoreSort`; Prep & Sort by replaying `actions` with `applyAction` from `createItemState`, then `scorePrep` (an action that can't be applied in order makes the run invalid); Ask the Questions by replaying `walk` with `startWalk`/`answerWalk`, then `scoreQuestions`.
-4. **Plausibility:** each `ms` at least 400; otherwise `422 too_fast`, nothing stored.
+4. **No time limit** (owner's decision, 2026-12-03): runs are never rejected for being fast. Each item's `ms` is stored with the result, only to see where people hesitate.
 5. **Rate limit:** at most 30 accepted runs per player per hour, and 5 new players per IP per hour; otherwise `429`.
 6. Stores the run, updates `bests` (14.7) and the streak (14.6), and returns `{ score, accuracy, correct, total, streak, best: { score, isNew }, rank: { week, all } }`.
 7. Same `runId` again: returns the stored response, doesn't count twice.
@@ -361,4 +361,4 @@ Each milestone: tests pass with no network and no database (14.11), then stop fo
 ### 14.11 Testing the API
 - Put request handling in pure functions under `api/_lib/` that take a `db` argument; the files in `api/` only wire HTTP to them.
 - Tests use an **in-memory fake** of the few collection methods used (`findOne`, `insertOne`, `updateOne`, `find().sort().limit()`, `aggregate` where needed), so `node --test "tests/*.test.mjs"` needs no database or network.
-- Must-have tests: re-scoring matches the client for all three modes on every item; a tampered score is ignored; missing/duplicate items rejected; too-fast rejected; same `runId` counted once; streak rules across days, gaps and the Toronto midnight boundary; leaderboard ties and hidden players without nicknames; nickname validation; CORS rejects unknown origins.
+- Must-have tests: re-scoring matches the client for all three modes on every item; a tampered score is ignored; missing/duplicate items rejected; fast runs accepted (no time limit); same `runId` counted once; streak rules across days, gaps and the Toronto midnight boundary; leaderboard ties and hidden players without nicknames; nickname validation; CORS rejects unknown origins.

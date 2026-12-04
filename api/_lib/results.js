@@ -8,7 +8,6 @@ import { scoreSort, scorePrep, scoreQuestions, accuracy, totalScore } from '../.
 import { startWalk, answerWalk, currentPrompt } from '../../js/flow.js';
 import { recordPlayDay, torontoDay, isoWeek } from '../../js/streak.js';
 
-export const MIN_MS = 400;
 export const RUNS_PER_PLAYER_PER_HOUR = 30;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_ACTIONS = 20;
@@ -90,9 +89,7 @@ const SCORERS = { 'quick-sort': scoreQuick, 'prep-sort': scorePrepAnswer, 'ask-q
 /** Re-score a run. Pure apart from reading the bundled game data. Throws 422 on anything off. */
 export function rescoreRun(body) {
   checkCoverage(body.level, body.answers);
-  if (body.answers.some((a) => a.ms < MIN_MS)) {
-    throw new ApiError(422, 'too_fast', `Each item takes at least ${MIN_MS} ms.`);
-  }
+  // No time limit (owner's decision): ms is only stored, to see where people hesitate.
   const results = body.answers.map((a) => {
     const item = gameData.itemById.get(a.itemId);
     const r = SCORERS[body.mode](item, a);

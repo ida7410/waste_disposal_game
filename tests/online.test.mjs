@@ -161,7 +161,7 @@ test('submitRun: sent with the player token; the server result comes back', asyn
 
 test('submitRun: no connection, timeouts, 5xx and 429 go to the outbox; other 4xx are dropped', async () => {
   for (const [route, kept] of [[undefined, true], ['hang', true], [{ status: 503, body: {} }, true], [{ status: 429, body: {} }, true],
-    [{ status: 409, body: { error: { code: 'stale_data' } } }, false], [{ status: 422, body: { error: { code: 'too_fast' } } }, false]]) {
+    [{ status: 409, body: { error: { code: 'stale_data' } } }, false], [{ status: 422, body: { error: { code: 'invalid_run' } } }, false]]) {
     const store = signedIn();
     const online = createOnline({ baseUrl: BASE, fetchFn: fakeFetch({ 'POST /api/results': route }), store, host: {}, timeoutMs: 20 });
     const res = await online.submitRun(RUN());

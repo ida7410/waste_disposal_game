@@ -165,15 +165,24 @@ test('missing, duplicate and unknown items are rejected', async () => {
   assert.equal(db.collection('results')._all().length, 0);
 });
 
-test('too fast (under 400 ms on any item) is rejected and nothing is stored', async () => {
+test('no time limit: a very fast run is accepted, and each item time is stored', async () => {
   const db = await setup();
   const { player } = await newPlayer(db);
-  const answers = itemsOf(1).map((it) => quickAnswer(it));
-  answers[3].ms = 120;
-  await assert.rejects(submitRun(db, player, body('quick-sort', 1, answers), NOW), (e) => e.code === 'too_fast');
+  const answers = itemsOf(1).map((it, i) => ({ ...quickAnswer(it), ms: i === 3 ? 0 : 120 }));
+  const res = await submitRun(db, player, body('quick-sort', 1, answers), NOW);
+  assert.equal(res.correct, 10);
+  const [stored] = db.collection('results')._all();
+  assert.deepEqual(stored.items.map((x) => x.ms), answers.map((a) => a.ms));
+});
+
+test('a rejected run does not count for the streak, and nothing is stored', async () => {
+  const db = await setup();
+  const { player } = await newPlayer(db);
+  const answers = itemsOf(1).map((it) => quickAnswer(it)).slice(1); // one item missing
+  await assert.rejects(submitRun(db, player, body('quick-sort', 1, answers), NOW), (e) => e.code === 'invalid_run');
   assert.equal(db.collection('results')._all().length, 0);
   const p = await db.collection('players').findOne({ _id: player._id });
-  assert.equal(p.streak.current, 0, 'a rejected run does not count for the streak');
+  assert.equal(p.streak.current, 0);
 });
 
 test('bad bodies are 400; another data version is 409', async () => {
