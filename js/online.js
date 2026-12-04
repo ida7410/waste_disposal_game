@@ -1,30 +1,13 @@
-// The ONLY module that calls the SortRight API (SPEC.md 14.1, 14.4). No DOM.
-// Offline first: every call has a timeout and never throws; callers get
-// { ok, status, data } or { ok: false, reason } and the game carries on.
+// The ONLY module that calls the SortRight API (SPEC.md 14.1, 14.4, 14.5). No DOM.
+// Offline first: every call has a timeout and never throws; the game carries on.
 // Player storage: localStorage 'sortright.player.v1' = { playerId, token }.
 import { apiUrl } from './config.js';
+import { cleanGroup } from './group.js';
 
 const PLAYER_KEY = 'sortright.player.v1';
-const OUTBOX_KEY = 'sortright.outbox.v1';
-export const OUTBOX_MAX = 20;
 export const TIMEOUT_MS = 8000;
-
-/** A run id (UUID). crypto.randomUUID needs a secure page; fall back otherwise. */
-export function newRunId() {
-  if (globalThis.crypto?.randomUUID) {
-    try {
-      return globalThis.crypto.randomUUID();
-    } catch {
-      // Not a secure context: build one below.
-    }
-  }
-  const b = new Uint8Array(16);
-  globalThis.crypto.getRandomValues(b);
-  b[6] = (b[6] & 0x0f) | 0x40;
-  b[8] = (b[8] & 0x3f) | 0x80;
-  const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
-  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
-}
+// Saving a result: one try, then up to two retries after these waits, in memory only.
+export const RETRY_DELAYS_MS = [1500, 4000];
 
 function defaultStore() {
   try {
@@ -34,25 +17,35 @@ function defaultStore() {
   }
 }
 
-/**
- * The access code from a sign-in link (`…/#signin=<code>`, SPEC.md 14.4), or null.
- * Codes only ever travel in the `#` part, which browsers never send to servers.
- */
-export function signInCodeFromHash(hash) {
-  const m = /^#signin=([A-Za-z0-9_-]{20,200})$/.exec(String(hash ?? ''));
-  return m ? m[1] : null;
+/** A run id (UUID). crypto.randomUUID needs a secure page; fall back otherwise. */
+export function newRunId() {
+  try {
+    if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+  } catch {
+    // Not a secure context: build one below.
+  }
+  const b = new Uint8Array(16);
+  globalThis.crypto.getRandomValues(b);
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
 /**
- * opts (all optional, for tests): { baseUrl, fetchFn, store, host, timeoutMs }.
- * With no base URL, `enabled` is false and nothing is ever requested.
+ * opts (all optional, for tests): { baseUrl, fetchFn, store, host, timeoutMs, retryDelaysMs, wait }.
+ * baseUrl null means no online features: nothing is ever requested.
  */
 export function createOnline(opts = {}) {
   const host = 'host' in opts ? opts.host : globalThis.window;
   const store = 'store' in opts ? opts.store : defaultStore();
-  const baseUrl = opts.baseUrl ?? apiUrl(host, store);
+  const baseUrl = 'baseUrl' in opts ? opts.baseUrl : apiUrl(host);
   const fetchFn = opts.fetchFn ?? globalThis.fetch?.bind(globalThis);
   const timeoutMs = opts.timeoutMs ?? TIMEOUT_MS;
+  const retryDelays = opts.retryDelaysMs ?? RETRY_DELAYS_MS;
+  const wait = opts.wait ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
+  // The host app signs players in itself later (SPEC.md 14.4, O6): then we stay out of it.
+  const enabled = baseUrl !== null && Boolean(fetchFn) && !host?.SortRight?.hostToken;
 
   function loadPlayer() {
     try {
@@ -66,9 +59,8 @@ export function createOnline(opts = {}) {
   function savePlayer(p) {
     try {
       store?.setItem(PLAYER_KEY, JSON.stringify({ playerId: p.playerId, token: p.token }));
-      return true;
     } catch {
-      return false;
+      // Storage blocked: this visit still works, the next one gets a new player.
     }
   }
 
@@ -82,7 +74,7 @@ export function createOnline(opts = {}) {
 
   /** One request. Never throws. reason: 'disabled' | 'timeout' | 'offline' | 'http'. */
   async function request(path, { method = 'GET', body, token } = {}) {
-    if (!baseUrl || !fetchFn) return { ok: false, reason: 'disabled' };
+    if (!enabled) return { ok: false, reason: 'disabled' };
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
@@ -106,58 +98,32 @@ export function createOnline(opts = {}) {
     }
   }
 
-  /** The host app signs players in itself (SPEC.md 14.4, way 3; built in O6). */
-  const hostSignIn = () => Boolean(host?.SortRight?.hostToken);
-
   /**
-   * Make an anonymous player if there isn't one yet (SPEC.md 14.4, way 1).
-   * Not when the host signs players in.
+   * This device's anonymous player, made the first time the game opens
+   * (e.g. from a venue's QR code). `group` is the QR link's tag, if any;
+   * it is only sent when the player is created.
    */
-  async function ensurePlayer() {
-    if (!baseUrl || hostSignIn()) return { ok: false, reason: 'disabled' };
+  async function ensurePlayer({ group = null } = {}) {
+    if (!enabled) return { ok: false, reason: 'disabled' };
     const existing = loadPlayer();
     if (existing) return { ok: true, player: existing, created: false };
-    const res = await request('/api/players', { method: 'POST', body: {} });
+    const res = await request('/api/players', { method: 'POST', body: { group: cleanGroup(group) } });
     if (!res.ok || !res.data?.playerId || !res.data?.token) return { ok: false, reason: res.reason };
     savePlayer(res.data);
     return { ok: true, player: res.data, created: true };
   }
 
-  // ---- Outbox (SPEC.md 14.5): runs that couldn't be sent yet ----
-
-  function loadOutbox() {
-    try {
-      const list = JSON.parse(store?.getItem(OUTBOX_KEY) ?? '[]');
-      return Array.isArray(list) ? list.filter((b) => b && typeof b.runId === 'string') : [];
-    } catch {
-      return [];
-    }
-  }
-
-  function saveOutbox(list) {
-    try {
-      // Keep the newest OUTBOX_MAX; the oldest are dropped.
-      store?.setItem(OUTBOX_KEY, JSON.stringify(list.slice(-OUTBOX_MAX)));
-    } catch {
-      // Storage blocked: the run is simply not kept.
-    }
-  }
-
-  const queue = (body) => saveOutbox([...loadOutbox().filter((b) => b.runId !== body.runId), body]);
-  const unqueue = (runId) => saveOutbox(loadOutbox().filter((b) => b.runId !== runId));
-
-  // Worth trying again later: no connection, a timeout, a server error or a rate limit.
-  // Other 4xx answers (bad run, other data version) never get better: drop them.
+  // Worth another try: no connection, a timeout, a server error or a rate limit.
   const retryable = (res) => res.reason === 'offline' || res.reason === 'timeout'
     || (res.reason === 'http' && (res.status >= 500 || res.status === 429));
 
-  /** POST /api/results with this browser's player; a rejected token gets one fresh player. */
-  async function send(body) {
+  /** POST /api/results once; a token the server doesn't know gets one fresh player. */
+  async function sendOnce(body) {
     let p = await ensurePlayer();
     if (!p.ok) return { ok: false, reason: p.reason ?? 'offline' };
     let res = await request('/api/results', { method: 'POST', body, token: p.player.token });
     if (res.reason === 'http' && res.status === 401) {
-      clearPlayer(); // e.g. a revoked test code: carry on as a new anonymous player
+      clearPlayer();
       p = await ensurePlayer();
       if (!p.ok) return { ok: false, reason: p.reason ?? 'offline' };
       res = await request('/api/results', { method: 'POST', body, token: p.player.token });
@@ -165,18 +131,14 @@ export function createOnline(opts = {}) {
     return res;
   }
 
-  let flushing = false;
-
   return {
-    enabled: Boolean(baseUrl),
-    /** Test accounts are hidden when the host app signs players in. */
-    testAccountsAvailable: Boolean(baseUrl) && !hostSignIn(),
+    enabled,
     loadPlayer,
-    clearPlayer,
+    ensurePlayer,
     request,
     health: () => request('/api/health'),
 
-    /** GET /api/players/me with the stored token. */
+    /** GET /api/players/me with this device's player. */
     async me() {
       const p = loadPlayer();
       if (!p) return { ok: false, reason: 'no_player' };
@@ -184,62 +146,19 @@ export function createOnline(opts = {}) {
     },
 
     /**
-     * Sign in with a test access code (SPEC.md 14.4, way 2): check it with
-     * GET /me, and only save it if the server knows it.
-     * reason on failure: 'invalid' (wrong code) | 'offline' | 'timeout' | 'disabled' | 'http'.
-     */
-    async signInWithCode(code) {
-      const token = String(code ?? '').trim();
-      if (!/^[A-Za-z0-9_-]{20,200}$/.test(token)) return { ok: false, reason: 'invalid' };
-      const res = await request('/api/players/me', { token });
-      if (res.ok && res.data?.playerId) {
-        savePlayer({ playerId: res.data.playerId, token });
-        return { ok: true, me: res.data };
-      }
-      if (res.reason === 'http' && res.status === 401) return { ok: false, reason: 'invalid' };
-      return { ok: false, reason: res.reason };
-    },
-
-    signOut() {
-      clearPlayer();
-    },
-
-    /**
-     * Send a finished level (SPEC.md 14.5). Never throws, never blocks the game.
-     * { ok, data } | { ok: false, queued: true } (kept in the outbox) |
-     * { ok: false, dropped: true, code } | { ok: false, reason: 'disabled' }.
+     * Send a finished level (SPEC.md 14.5). Never throws and is never awaited
+     * by the game. Retries a couple of times in memory, then gives up:
+     * { ok: true, data } | { ok: false, code? } | { ok: false, reason: 'disabled' }.
      */
     async submitRun(body) {
-      if (!baseUrl || hostSignIn()) return { ok: false, reason: 'disabled' };
-      const res = await send(body);
-      if (res.ok) return { ok: true, data: res.data };
-      if (retryable(res)) {
-        queue(body);
-        return { ok: false, queued: true, reason: res.reason };
+      if (!enabled) return { ok: false, reason: 'disabled' };
+      let res = await sendOnce(body);
+      for (const delay of retryDelays) {
+        if (res.ok || !retryable(res)) break;
+        await wait(delay);
+        res = await sendOnce(body);
       }
-      return { ok: false, dropped: true, status: res.status, code: res.data?.error?.code ?? res.reason };
+      return res.ok ? { ok: true, data: res.data } : { ok: false, code: res.data?.error?.code ?? res.reason };
     },
-
-    /** Retry the outbox, oldest first; stops at the first run that still can't go. */
-    async flushOutbox() {
-      if (!baseUrl || hostSignIn() || flushing) return { sent: 0, left: loadOutbox().length };
-      flushing = true;
-      try {
-        let sent = 0;
-        for (const body of loadOutbox()) {
-          const res = await send(body);
-          if (res.ok) sent += 1;
-          if (res.ok || !retryable(res)) unqueue(body.runId);
-          else break;
-        }
-        return { sent, left: loadOutbox().length };
-      } finally {
-        flushing = false;
-      }
-    },
-
-    outboxSize: () => loadOutbox().length,
-
-    ensurePlayer,
   };
 }

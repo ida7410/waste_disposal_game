@@ -96,26 +96,19 @@ export function askHeading(outcome, destinationLabel) {
 
 /**
  * The level summary's online line (SPEC.md 14.5), from online.submitRun():
- * { pending } | { ok, data } | { queued } | { dropped, code } | { reason: 'disabled' }.
+ * { pending } | { ok, data } | { ok: false } | { reason: 'disabled' }.
  */
 export function serverResultText(res) {
   if (res.pending) return 'Saving your result online…';
-  if (res.ok) {
-    const d = res.data ?? {};
-    const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
-    const streak = `Online streak: ${days(d.streak?.current ?? 0)}.`;
-    const best = d.best?.isNew ? ' New best!' : '';
-    if (d.rank?.all == null) return `Saved online (test account: not ranked). ${streak}${best}`;
-    return `Saved online. Your rank: #${d.rank.week} this week, #${d.rank.all} all time. ${streak}${best}`;
-  }
-  if (res.queued) return 'Saved on this device. It will be sent when you’re back online.';
-  if (res.code === 'stale_data') return 'Not saved online: the game has been updated. Reload to get the new version.';
-  if (res.dropped) return 'This result couldn’t be saved online.';
-  return '';
+  if (res.reason === 'disabled') return '';
+  if (!res.ok) return 'Couldn’t save online.';
+  const n = res.data?.streak?.current ?? 0;
+  const best = res.data?.best?.isNew ? ' New best!' : '';
+  return `Saved online. Daily streak: ${n} ${n === 1 ? 'day' : 'days'}.${best}`;
 }
 
-/** Home screen streak line, from streakForDisplay(): { current, best, played }. */
-export function streakLine({ current, best, played }) {
+/** Home screen streak line, from the server's streak: { current, best, lastDay }. */
+export function streakLine({ current = 0, best = 0, lastDay = null, played = lastDay != null }) {
   if (!played) return 'Finish a level today to start a daily streak.';
   const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
   if (current === 0) return `Daily streak: 0 days (best ${days(best)}). Finish a level today to start again.`;

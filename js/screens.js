@@ -8,30 +8,29 @@ export const MODES = [
   { id: 'ask-questions', name: 'Ask the Questions', blurb: 'Learn the questions that sort anything.', ready: true },
 ];
 
-/**
- * onTestAccount: shown only when an API is configured and the host app isn't
- * signing players in (SPEC.md 14.4). The account line is filled in later,
- * once the server answers, so Home never waits for the network.
- */
-export function renderHome(root, { onMode, streak = null, onTestAccount = null }) {
+/** Home. The streak line is filled in once the server answers (showStreakLine), so Home never waits. */
+export function renderHome(root, { onMode }) {
   mount(root, el('div', { class: 'screen menu' },
     el('header', { class: 'hero' },
       el('h1', { class: 'hero-title', tabindex: '-1', 'data-autofocus': true }, 'SortRight'),
       el('p', { class: 'hero-sub' }, 'Practise sorting household waste the Toronto way.'),
       // Plain text for now (SPEC.md 14: design comes later).
-      streak ? el('p', { class: 'streak-line' }, streakLine(streak)) : null,
-      el('p', { class: 'account-line', hidden: true })),
+      el('p', { class: 'streak-line', hidden: true })),
     el('ul', { class: 'card-list', role: 'list' }, MODES.map((m) => el('li', {},
       el('button', {
         class: 'card', type: 'button', disabled: !m.ready,
         onclick: m.ready ? () => onMode(m.id) : null,
       },
       el('span', { class: 'card-title' }, m.name),
-      el('span', { class: 'card-sub' }, m.ready ? m.blurb : `${m.blurb} Coming soon.`))))),
-    onTestAccount
-      ? el('div', { class: 'actions' },
-        el('button', { class: 'btn btn-ghost', type: 'button', onclick: onTestAccount }, 'Use a test account'))
-      : null));
+      el('span', { class: 'card-sub' }, m.ready ? m.blurb : `${m.blurb} Coming soon.`)))))));
+}
+
+/** Fill in the daily streak on Home, if it is still showing. */
+export function showStreakLine(root, text) {
+  const line = root.querySelector('.streak-line');
+  if (!line) return;
+  line.textContent = text;
+  line.hidden = !text;
 }
 
 /** Fill in the server's result on the level summary, if it is still showing. */
@@ -42,13 +41,6 @@ export function showServerResult(root, text) {
   line.hidden = !text;
 }
 
-/** Fill in "Signed in as …" on Home if it is still showing. */
-export function showAccountLine(root, text) {
-  const line = root.querySelector('.account-line');
-  if (!line) return;
-  line.textContent = text;
-  line.hidden = !text;
-}
 
 
 // ---- Tutorial introduction ----

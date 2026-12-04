@@ -1,12 +1,10 @@
-// Daily streak (SPEC.md 14.3). No DOM, no network.
+// Daily streak rules (SPEC.md 14.3, 14.6). No DOM, no network, no storage:
+// the streak lives on the server, which calls these with its own clock.
 // A "day" is the calendar date in Toronto as 'YYYY-MM-DD'. Day arithmetic is
 // done on those strings as UTC dates, so clock changes (DST) can't shift a day.
-// Storage is passed in (like progress.js), so the game works without it.
 
-const KEY = 'sortright.streak.v1';
 const TIME_ZONE = 'America/Toronto';
 const DAY_MS = 24 * 60 * 60 * 1000;
-const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 // 'en-CA' formats dates as YYYY-MM-DD.
 const TORONTO_DATE = new Intl.DateTimeFormat('en-CA', {
@@ -80,48 +78,4 @@ export function isAlive(streak, today) {
 export function streakForDisplay(streak, today) {
   const s = streak ?? emptyStreak();
   return { current: isAlive(s, today) ? s.current : 0, best: s.best ?? 0, played: Boolean(s.lastDay) };
-}
-
-// ---- Storage (localStorage key sortright.streak.v1) ----
-
-function defaultStore() {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null;
-  }
-}
-
-function isValid(s) {
-  return s && typeof s === 'object'
-    && Number.isInteger(s.current) && s.current >= 0
-    && Number.isInteger(s.best) && s.best >= 0
-    && (s.lastDay === null || (typeof s.lastDay === 'string' && DAY_PATTERN.test(s.lastDay)));
-}
-
-/** Stored streak, or a fresh one if storage is missing, blocked or corrupt. */
-export function loadStreak(store = defaultStore()) {
-  try {
-    const raw = store?.getItem(KEY);
-    const parsed = raw ? JSON.parse(raw) : null;
-    return isValid(parsed) ? parsed : emptyStreak();
-  } catch {
-    return emptyStreak();
-  }
-}
-
-export function saveStreak(streak, store = defaultStore()) {
-  try {
-    store?.setItem(KEY, JSON.stringify(streak));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/** Convenience for the game: record a finished level now and save it. */
-export function recordFinishedLevel(store = defaultStore(), now = new Date()) {
-  const next = recordPlayDay(loadStreak(store), torontoDay(now));
-  saveStreak(next, store);
-  return next;
 }
