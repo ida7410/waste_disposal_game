@@ -18,6 +18,7 @@ import { createOnline, newRunId } from './online.js';
 import { groupFromSearch } from './group.js';
 import { createConsent, clearLocalData } from './privacy.js';
 import { showProfile } from './profile.js';
+import { showPrivacyDialog, showNicknameDialog } from './dialogs.js';
 
 // The one online client (SPEC.md 14). With no API configured it never makes a request.
 const online = createOnline();
@@ -26,6 +27,8 @@ let consent = createConsent();
 const onlineOn = () => online.enabled && consent.given();
 // The QR link's group tag, read once: it is only sent when the player is made.
 const group = groupFromSearch(globalThis.location?.search);
+// The privacy pop-up shows once per visit until OK; "Not now" waits for the next visit.
+let privacyAsked = false;
 
 import { TUTORIALS } from './tutorials/tutorial-data.js';
 
@@ -83,16 +86,25 @@ function showHome() {
   // Selecting a game now opens its tutorial first.
   renderHome(root, {
     onMode: showTutorial,
-    onPrivacyOk: online.enabled && !consent.given() ? acceptPrivacy : null,
     onProfile: onlineOn() ? openProfile : null,
   });
   if (onlineOn() && online.loadPlayer()) showStreak();
+  if (online.enabled && !consent.given() && !privacyAsked) {
+    privacyAsked = true;
+    showPrivacyDialog({ onOk: acceptPrivacy, onNotNow: () => {} });
+  }
 }
 
 function acceptPrivacy() {
   consent.give();
   showHome();
   connect();
+  showNicknameDialog({
+    save: async (nickname) => {
+      const p = await online.ensurePlayer({ group });
+      return p.ok ? online.setNickname(nickname) : p;
+    },
+  });
 }
 
 function openProfile() {
@@ -104,6 +116,7 @@ function openProfile() {
     onDeleted: () => {
       clearLocalData();
       consent = createConsent();
+      privacyAsked = false;
     },
   });
 }

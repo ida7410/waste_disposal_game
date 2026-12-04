@@ -1,7 +1,6 @@
 // Menu screens: home, tutorial, level picker, end-of-level summary, load error.
 import { el, mount } from './dom.js';
 import { percent, summaryHeading } from './text.js';
-import { PRIVACY_NOTE } from './privacy.js';
 
 export const MODES = [
   { id: 'quick-sort', name: 'Quick Sort', blurb: 'Pick the right bin for each item.', ready: true },
@@ -11,20 +10,15 @@ export const MODES = [
 
 /**
  * Home. The streak line is filled in once the server answers (showStreakLine), so Home never waits.
- * onPrivacyOk: show the privacy note (SPEC.md 14.8) until it's tapped. onProfile: show a Profile button.
+ * onProfile: show a Profile button (once the player has said OK to saving online).
  */
-export function renderHome(root, { onMode, onPrivacyOk = null, onProfile = null }) {
+export function renderHome(root, { onMode, onProfile = null }) {
   mount(root, el('div', { class: 'screen menu' },
     el('header', { class: 'hero' },
       el('h1', { class: 'hero-title', tabindex: '-1', 'data-autofocus': true }, 'SortRight'),
       el('p', { class: 'hero-sub' }, 'Practise sorting household waste the Toronto way.'),
       // Plain text for now (SPEC.md 14: design comes later).
       el('p', { class: 'streak-line', hidden: true })),
-    onPrivacyOk ? el('section', { class: 'privacy-note', 'aria-labelledby': 'privacy-title' },
-      el('h2', { id: 'privacy-title' }, 'Saving your results online'),
-      el('p', {}, PRIVACY_NOTE),
-      el('p', {}, 'Nothing is sent until you tap OK. You can play either way.'),
-      el('button', { class: 'btn btn-primary', type: 'button', onclick: onPrivacyOk }, 'OK')) : null,
     el('ul', { class: 'card-list', role: 'list' }, MODES.map((m) => el('li', {},
       el('button', {
         class: 'card', type: 'button', disabled: !m.ready,

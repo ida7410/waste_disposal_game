@@ -65,6 +65,7 @@ export function createOnline(opts = {}) {
   }
 
   function clearPlayer() {
+    made = null;
     try {
       store?.removeItem(PLAYER_KEY);
     } catch {
@@ -103,14 +104,22 @@ export function createOnline(opts = {}) {
    * (e.g. from a venue's QR code). `group` is the QR link's tag, if any;
    * it is only sent when the player is created.
    */
+  // A player being made right now: callers at the same moment share it, so only one is made.
+  let creating = null;
+  let made = null; // Kept for this visit too, in case storage is blocked.
+
   async function ensurePlayer({ group = null } = {}) {
     if (!enabled) return { ok: false, reason: 'disabled' };
-    const existing = loadPlayer();
+    const existing = loadPlayer() ?? made;
     if (existing) return { ok: true, player: existing, created: false };
-    const res = await request('/api/players', { method: 'POST', body: { group: cleanGroup(group) } });
-    if (!res.ok || !res.data?.playerId || !res.data?.token) return { ok: false, reason: res.reason };
-    savePlayer(res.data);
-    return { ok: true, player: res.data, created: true };
+    creating ??= (async () => {
+      const res = await request('/api/players', { method: 'POST', body: { group: cleanGroup(group) } });
+      if (!res.ok || !res.data?.playerId || !res.data?.token) return { ok: false, reason: res.reason };
+      made = { playerId: res.data.playerId, token: res.data.token };
+      savePlayer(made);
+      return { ok: true, player: made, created: true };
+    })().finally(() => { creating = null; });
+    return creating;
   }
 
   // Worth another try: no connection, a timeout, a server error or a rate limit.
@@ -140,14 +149,14 @@ export function createOnline(opts = {}) {
 
     /** GET /api/players/me with this device's player. */
     async me() {
-      const p = loadPlayer();
+      const p = loadPlayer() ?? made;
       if (!p) return { ok: false, reason: 'no_player' };
       return request('/api/players/me', { token: p.token });
     },
 
     /** PATCH /api/players/me: set the nickname, or clear it with null (SPEC.md 14.4). */
     async setNickname(nickname) {
-      const p = loadPlayer();
+      const p = loadPlayer() ?? made;
       if (!p) return { ok: false, reason: 'no_player' };
       return request('/api/players/me', { method: 'PATCH', body: { nickname }, token: p.token });
     },
@@ -159,7 +168,7 @@ export function createOnline(opts = {}) {
      */
     async deleteMe() {
       if (!enabled) return { ok: false, reason: 'disabled' };
-      const p = loadPlayer();
+      const p = loadPlayer() ?? made;
       if (!p) return { ok: true };
       const res = await request('/api/players/me', { method: 'DELETE', token: p.token });
       if (res.ok || res.status === 401) {

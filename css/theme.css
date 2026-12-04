@@ -24,5 +24,6 @@
   --radius: 14px;
   --radius-small: 8px;
   --shadow: 0 2px 8px rgb(20 30 50 / 0.08);
+  --color-backdrop: rgb(20 30 50 / 0.55);
   --shadow-lift: 0 10px 24px rgb(20 30 50 / 0.22);
 }

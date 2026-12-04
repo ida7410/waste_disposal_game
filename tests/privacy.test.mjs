@@ -98,3 +98,23 @@ test('profile nickname line', () => {
   assert.equal(nicknameLine('Bin Boss'), 'Nickname: Bin Boss');
   assert.match(nicknameLine(null), /No nickname yet/);
 });
+
+test('two callers at once (boot and the nickname pop-up) make only one player', async () => {
+  let made = 0;
+  const fetchFn = async () => {
+    made += 1;
+    await new Promise((r) => setTimeout(r, 10));
+    return { ok: true, status: 201, json: async () => ({ playerId: 'p-1', token: TOKEN }) };
+  };
+  const o = createOnline({ baseUrl: '', fetchFn, store: memoryStore(), host: {} });
+  const [a, b] = await Promise.all([o.ensurePlayer({ group: 'venue-a' }), o.ensurePlayer()]);
+  assert.equal(made, 1);
+  assert.equal(a.player.playerId, b.player.playerId);
+
+  // Storage blocked: the player is still kept for this visit.
+  const blockedO = createOnline({ baseUrl: '', fetchFn, store: blocked, host: {} });
+  await blockedO.ensurePlayer();
+  const before = made;
+  assert.equal((await blockedO.ensurePlayer()).created, false);
+  assert.equal(made, before);
+});
