@@ -16,9 +16,19 @@ import {
 } from './screens.js';
 import { createOnline, newRunId } from './online.js';
 import { groupFromSearch } from './group.js';
+import { createConsent, clearLocalData } from './privacy.js';
+import { showProfile } from './profile.js';
+import { showPrivacyDialog, showNicknameDialog } from './dialogs.js';
 
 // The one online client (SPEC.md 14). With no API configured it never makes a request.
 const online = createOnline();
+// Nothing goes online until the player taps OK on the privacy note (SPEC.md 14.8).
+let consent = createConsent();
+const onlineOn = () => online.enabled && consent.given();
+// The QR link's group tag, read once: it is only sent when the player is made.
+const group = groupFromSearch(globalThis.location?.search);
+// The privacy pop-up shows once per visit until OK; "Not now" waits for the next visit.
+let privacyAsked = false;
 
 import { TUTORIALS } from './tutorials/tutorial-data.js';
 
@@ -43,10 +53,7 @@ async function boot() {
   try {
     data = await loadGameData(resolveDataUrl());
     showHome();
-    // Every device gets an anonymous player the first time the game opens
-    // (e.g. from a venue's QR code); ?group=… in the link tags it. Never awaited.
-    void online.ensurePlayer({ group: groupFromSearch(globalThis.location?.search) })
-      .then((p) => { if (p.created) showStreak(); });
+    connect();
   } catch (e) {
     console.error('SortRight: could not load game data.', e);
     renderError(root, { onRetry: boot });
@@ -55,6 +62,15 @@ async function boot() {
   }
 }
 
+
+/**
+ * Each device gets an anonymous player the first time it goes online
+ * (e.g. from a venue's QR code); ?group=… in the link tags it. Never awaited.
+ */
+function connect() {
+  if (!onlineOn()) return;
+  void online.ensurePlayer({ group }).then((p) => { if (p.created) showStreak(); });
+}
 
 function leaveMode() {
   active?.stop();
@@ -68,8 +84,41 @@ function showHome() {
   leaveMode();
 
   // Selecting a game now opens its tutorial first.
-  renderHome(root, { onMode: showTutorial });
-  if (online.loadPlayer()) showStreak();
+  renderHome(root, {
+    onMode: showTutorial,
+    onProfile: onlineOn() ? openProfile : null,
+  });
+  if (onlineOn() && online.loadPlayer()) showStreak();
+  if (online.enabled && !consent.given() && !privacyAsked) {
+    privacyAsked = true;
+    showPrivacyDialog({ onOk: acceptPrivacy, onNotNow: () => {} });
+  }
+}
+
+function acceptPrivacy() {
+  consent.give();
+  showHome();
+  connect();
+  showNicknameDialog({
+    save: async (nickname) => {
+      const p = await online.ensurePlayer({ group });
+      return p.ok ? online.setNickname(nickname) : p;
+    },
+  });
+}
+
+function openProfile() {
+  leaveMode();
+  showProfile(root, {
+    online,
+    onHome: showHome,
+    // The server has deleted the player: clear this device too (SPEC.md 14.8).
+    onDeleted: () => {
+      clearLocalData();
+      consent = createConsent();
+      privacyAsked = false;
+    },
+  });
 }
 
 /** The daily streak lives on the server (SPEC.md 14.6): show it once it answers. */
@@ -82,7 +131,7 @@ function showStreak() {
 // ---- Results (SPEC.md 14.5) ----
 
 function sendRun(mode, level, summary) {
-  if (!online.enabled) return;
+  if (!onlineOn()) return;
   const body = { runId: newRunId(), mode, level, dataVersion: data.version, answers: summary.answers };
   showServerResult(root, serverResultText({ pending: true }));
   void online.submitRun(body).then((res) => showServerResult(root, serverResultText(res)));

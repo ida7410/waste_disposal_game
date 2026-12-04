@@ -1,6 +1,6 @@
 // In-memory stand-in for the few MongoDB calls the API uses (SPEC.md 14.11):
 // findOne, find().sort().limit().toArray(), insertOne, updateOne ($set, $inc,
-// $setOnInsert, upsert), deleteOne, deleteMany, createIndex (unique), and
+// $setOnInsert, upsert), updateMany ($set), deleteOne, deleteMany, createIndex (unique), and
 // db.command({ ping }). Used by tests and `scripts/dev-api.mjs --memory`.
 // Filters support plain equality on top-level fields only.
 
@@ -86,6 +86,15 @@ function makeCollection() {
       checkUnique(created, undefined);
       docs.set(created._id, created);
       return { matchedCount: 0, modifiedCount: 0, upsertedCount: 1 };
+    },
+    async updateMany(filter, update) {
+      let n = 0;
+      for (const [id, doc] of docs) {
+        if (!matches(doc, filter)) continue;
+        docs.set(id, applyUpdate(doc, update, false));
+        n += 1;
+      }
+      return { matchedCount: n, modifiedCount: n };
     },
     async deleteOne(filter) {
       for (const [id, doc] of docs) {

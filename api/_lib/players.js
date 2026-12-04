@@ -46,3 +46,10 @@ export async function createAnonymousPlayer(db, { now, ipHash, group = null }) {
   });
   return { playerId, token };
 }
+
+/** DELETE /api/players/me: the player, their results and bests (SPEC.md 14.8). */
+export async function deletePlayer(db, playerId) {
+  await db.collection('results').deleteMany({ playerId });
+  await db.collection('bests').deleteMany({ playerId });
+  await db.collection('players').deleteOne({ _id: playerId });
+}

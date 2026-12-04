@@ -1,6 +1,6 @@
 // Menu screens: home, tutorial, level picker, end-of-level summary, load error.
 import { el, mount } from './dom.js';
-import { percent, summaryHeading, streakLine } from './text.js';
+import { percent, summaryHeading } from './text.js';
 
 export const MODES = [
   { id: 'quick-sort', name: 'Quick Sort', blurb: 'Pick the right bin for each item.', ready: true },
@@ -8,8 +8,11 @@ export const MODES = [
   { id: 'ask-questions', name: 'Ask the Questions', blurb: 'Learn the questions that sort anything.', ready: true },
 ];
 
-/** Home. The streak line is filled in once the server answers (showStreakLine), so Home never waits. */
-export function renderHome(root, { onMode }) {
+/**
+ * Home. The streak line is filled in once the server answers (showStreakLine), so Home never waits.
+ * onProfile: show a Profile button (once the player has said OK to saving online).
+ */
+export function renderHome(root, { onMode, onProfile = null }) {
   mount(root, el('div', { class: 'screen menu' },
     el('header', { class: 'hero' },
       el('h1', { class: 'hero-title', tabindex: '-1', 'data-autofocus': true }, 'SortRight'),
@@ -22,7 +25,9 @@ export function renderHome(root, { onMode }) {
         onclick: m.ready ? () => onMode(m.id) : null,
       },
       el('span', { class: 'card-title' }, m.name),
-      el('span', { class: 'card-sub' }, m.ready ? m.blurb : `${m.blurb} Coming soon.`)))))));
+      el('span', { class: 'card-sub' }, m.ready ? m.blurb : `${m.blurb} Coming soon.`))))),
+    onProfile ? el('div', { class: 'actions' },
+      el('button', { class: 'btn btn-ghost', type: 'button', onclick: onProfile }, 'Your profile')) : null));
 }
 
 /** Fill in the daily streak on Home, if it is still showing. */

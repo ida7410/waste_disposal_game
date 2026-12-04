@@ -2,7 +2,8 @@
 // the files in /api only wire HTTP to these (see vercel.js).
 import { ApiError, json } from './http.js';
 import { hashIp, requirePlayer } from './auth.js';
-import { createAnonymousPlayer } from './players.js';
+import { createAnonymousPlayer, deletePlayer } from './players.js';
+import { checkNickname } from './nickname.js';
 import { streakForDisplay, torontoDay } from '../../js/streak.js';
 import { DATA_VERSION } from './game-data.js';
 import { submitRun } from './results.js';
@@ -31,13 +32,31 @@ export async function createPlayerRoute(req, deps) {
 }
 
 /**
- * GET /api/players/me: this player, with the streak after the "alive" rule
- * on the server's Toronto day (SPEC.md 14.6).
+ * /api/players/me (SPEC.md 14.9):
+ * GET    this player, with the streak after the "alive" rule (server's Toronto day)
+ * PATCH  { nickname } to set it, or null / "" to clear it (14.4)
+ * DELETE the player, their results and bests (14.8)
  */
 export async function meRoute(req, deps) {
   const db = await deps.getDb();
   const now = deps.now();
   const player = await requirePlayer(db, req.headers, now);
+
+  if (req.method === 'DELETE') {
+    await deletePlayer(db, player._id);
+    return json(200, { deleted: true });
+  }
+  if (req.method === 'PATCH') {
+    if (!req.body || typeof req.body !== 'object' || !('nickname' in req.body)) {
+      throw new ApiError(400, 'invalid_body', 'Send { nickname }.');
+    }
+    const nickname = checkNickname(req.body.nickname);
+    await db.collection('players').updateOne({ _id: player._id }, { $set: { nickname } });
+    // Leaderboards read the nickname from bests, so keep them in step.
+    await db.collection('bests').updateMany({ playerId: player._id }, { $set: { nickname } });
+    player.nickname = nickname;
+  }
+
   const shown = streakForDisplay(player.streak, torontoDay(now));
   const bests = await db.collection('bests').find({ playerId: player._id }).toArray();
   return json(200, {
