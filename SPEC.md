@@ -1,4 +1,4 @@
-# SortRight — Prototype Spec
+# Sortify — Prototype Spec
 
 A web prototype of a waste-sorting game that teaches Toronto residents how to dispose of items correctly by **acting out the real steps** (pour, scrape, rinse, put the lid on), not just picking a bin. It is planned to be integrated into a partner mobile app later, so it must be mobile-first, self-contained and easy to embed.
 
@@ -160,7 +160,7 @@ From `items.json` → `chapters[]` (section 8). Each chapter **introduces** some
 - The items of a chapter = its own items + its `alsoPlays`, each once. This is the fixed item set the API checks (section 14.5).
 
 ### 7.3 Unlocking and saved progress
-- In every step, the next level or chapter unlocks at ≥70% accuracy on the one before. Any unlocked one can be replayed.
+- **Nothing is locked** (replaced by section 17.5). Every level and chapter in every step can be played at any time; the game recommends an order instead.
 - **When the data's level layout changes** (the `major.minor` part of `version` changes, e.g. 0.2.x → 0.3.0), saved progress on the device is cleared once, because old unlocks refer to old levels. A patch bump (0.3.0 → 0.3.1, e.g. a reworded reason) keeps progress.
 
 ## 8. Data
@@ -335,7 +335,7 @@ The server:
 ### 14.6 Streak on the server
 See 14.3: the streak lives only on the server.
 
-### 14.7 Leaderboards (O5, later)
+### 14.7 Leaderboards (O5; **section 17.3 changes the points board**)
 `GET /api/leaderboard?mode=prep-sort&level=1&period=week|all&limit=20` (auth optional)
 - **Ranks** each player by their **best score** on that mode and level (chapter, for `ask-questions`). Only runs and bests whose `dataVersion` has the current `major.minor` count, so a level redesign starts fresh boards while a wording fix doesn't. Ties: higher accuracy first, then whoever reached it first.
 - **period=all** reads `bests`. **period=week** uses runs from Monday 00:00 to Sunday 23:59 Toronto time (`results.week`, already stored), best score per player.
@@ -390,3 +390,281 @@ Each milestone: tests pass with no network and no database (14.11), then stop fo
 - Put request handling in pure functions under `api/_lib/` that take a `db` argument; the files in `api/` only wire HTTP to them.
 - Tests use an **in-memory fake** of the few collection methods used (`findOne`, `insertOne`, `updateOne`, `find().sort().limit()`, `aggregate` where needed), so `node --test "tests/*.test.mjs"` needs no database or network.
 - Must-have tests: re-scoring matches the client for all three modes on every item; a tampered score is ignored; missing/duplicate items rejected; fast runs accepted (no time limit); same `runId` counted once; streak rules across days, gaps and the Toronto midnight boundary; group tags cleaned; retries stop after two; leaderboard ties and hidden players without nicknames (O5); nickname validation (O4); CORS rejects unknown origins.
+
+## 15. Sortify: rename, UI pass, guided tutorials, theme
+
+Goal: the game should feel like a finished mobile game, be self-explanatory on first use, and look at home next to the partner's app. **No disposal rule, item, route or score changes in this section.** Data stays v0.3.x.
+
+### 15.1 Rename to Sortify
+- **Shown to people:** "Sortify" everywhere a name is visible: `<title>`, Home heading, privacy note, tutorial and summary copy, README, SPEC, AGENTS, `package.json` `name`/`description`, `/api/health` (`name: "Sortify"`). Console messages may keep a `Sortify:` prefix.
+- **Kept as-is, on purpose** (renaming these would wipe players' progress, tokens and data, or break hosts that already embed the game):
+  - `localStorage` keys `sortright.*` (player, progress, privacy, …)
+  - database name `sortright` (`DB_NAME` default) and collection names
+  - mode ids, item ids, API routes
+- **Host config:** read `window.Sortify` first, then fall back to `window.SortRight`, for `dataUrl`, `apiUrl` and `onEvent`. Document `window.Sortify` as the name to use; keep `window.SortRight` working silently. One helper (`js/host.js`, DOM-free) does this lookup; nothing else reads `window.SortRight` directly.
+- Add a test that both names work and `window.Sortify` wins when both are set.
+
+### 15.2 Theme: partner-style colours
+All colour changes happen in `css/theme.css` only (section 10). The partner's app is green-branded; Sortify should feel like it belongs there **without using the partner's logo, its "P" mark or its name**, and without claiming to be the partner's app (section 2: no partner branding until approved).
+
+Tokens (sampled on 2026-12-09 from screenshots of the partner's parking app; checked for contrast):
+
+| Token | Use | Value | Contrast |
+|---|---|---|---|
+| `--color-brand` | Header, primary buttons, links, progress fill, outline-button borders | `#006f51` | White on it 6.2:1; on page bg 5.8:1 |
+| `--color-brand-dark` | Pressed/hover state of brand buttons | `#00563f` | White on it 8.7:1 |
+| `--color-brand-soft` | Chips, selected states, soft backgrounds | `#e0f0ea` | `--color-brand` on it 5.3:1 |
+| `--color-on-brand` | Text/icons on brand colours | `#ffffff` | |
+| `--color-bg` | Page background | `#f6f7fa` | |
+| `--color-sheet` | Bottom sheets, bin tray background | `#f0f2f4` | |
+| `--color-muted` | Secondary text | `#5b5d70` | 6.0:1 on page bg. (The app's own grey, `#74748b`, is 4.25:1 and fails for small text, so it is darkened here.) |
+| `--color-accent` | **Alias of `--color-brand`** so existing CSS keeps working | | |
+
+Style notes from the same screenshots: primary buttons are solid brand green with white bold text and ~16 px corners; secondary buttons are white with a 2 px brand-green border and brand-green text; bottom actions sit on a rounded sheet with a grab handle.
+
+The partner's Bike Share screens use a different green (`#2c5c27`), which belongs to the bike-share brand. Don't use it.
+
+**Green Bin vs. brand green.** With a green brand, colour must never be the only thing that identifies the Green Bin, and UI chrome must not look like a bin:
+- Bin buttons keep their `items.json` colours, icon and label. The Green Bin (`#2E8B3A`, a grass green) stays as it is: it is a different hue from the brand's teal green (128° vs 164°), and it always shows its leaf icon and label. Don't change it.
+- Answer buttons (Yes/No, the four "What is it mostly?" options) use a **neutral** style (surface + border), never brand green, so colour never hints at an answer.
+- Correct/try-again feedback keeps `--color-good` / `--color-try` plus a ✓ / ↺ symbol and text.
+
+All text and controls must still pass section 11 contrast. Add a small test or script that checks the contrast ratio of each text/background token pair listed above.
+
+### 15.3 UI/UX pass
+**Section 16.3 (game style) and 16.4 (sheet layout) win wherever they differ from this section.**
+
+Plain, polished mobile game, not a form. Concrete changes (from a review at 390×844):
+
+**Home**
+- A branded header: "Sortify" + one-line tagline, on `--color-brand`.
+- Each step card shows: step number badge, name, one-line job, and **progress** (levels or chapters cleared, e.g. "2 of 4", with a thin progress bar). "Start here" stays on Step 1 for new players.
+- Streak and nickname (when online) as a small chip row under the header; the Leaderboards link becomes a visible button, not footer text.
+- No large empty area below the cards on a 844 px tall screen: cards may grow, or show a short "How Sortify works" strip (Learn → Test → Do it for real).
+
+**Game screens (all three steps)**
+- Top bar: back, title **without truncation** (short titles: "Learn · Ch. 2", "Which Bin? · Basics", "Bin Day · Basics"), and a progress bar "Item 3 of 12" instead of the "1 / 12" chip. Score shown as "120 pts" next to it.
+- The item (picture + name) is the hero: larger picture, centred, name under it. "Read label" stays as a secondary button.
+- Feedback card: one heading ("Right!" / "Not quite"), the bin row once, the reason, then the Next button. Don't repeat the bin name twice.
+
+**Bin Day**
+- Every on-screen control is labelled or explained: the rotate handle gets a label ("Tilt"), the loose cap is visibly a draggable cap, the sink shows "Pour here" while dragging. The hint line under the scene says the **next** thing to do for this item ("Drag the bottle over the sink"), updating as steps complete.
+- "Can't empty it now" is a real secondary button, not a text link.
+
+**General**
+- One primary button per screen; secondary actions as outline buttons.
+- Motion: short transitions between screens and a small celebration on level clear; all disabled under `prefers-reduced-motion`.
+- Keep every rule in sections 9–11 (no new dependencies, 44 px targets, keyboard alternatives, no `innerHTML` for player text).
+
+### 15.4 Guided tutorials (coach marks)
+The tutorial intro text stays short (2–3 lines). The real teaching happens **inside the example**, one instruction at a time, pointing at the control to use.
+
+- **Coach mark:** a highlight around the target control, a short instruction bubble next to it, and the rest of the screen dimmed. The bubble never covers its target. Screen readers get the instruction through `aria-live="polite"`, and focus moves to the target.
+- **Only the target works** during a guided step; other controls are inert until it's done. A wrong drop or tap shows the bubble's text again, gently.
+- **Gestures get a "Show me"** link that plays a ghost-finger animation of the drag/tilt/twist (skipped under reduced motion), and the keyboard/button alternative is named in the bubble ("…or tap Pour out").
+- **"Skip tutorial"** is always available. Finishing marks the tutorial done for that step (existing behaviour).
+- Steps are **data**, in `js/tutorials/tutorial-data.js`: `guide: [{ target, text, waitFor }]`, where `target` is a stable `data-guide` attribute on the control (e.g. `data-guide="answer-no"`, `data-guide="bin-blue"`, `data-guide="sink"`) and `waitFor` names the game event that completes the step (e.g. `answered`, `poured`, `lid-on`, `binned`). Game code emits these events; the tutorial layer never reaches into game internals.
+
+**Step 1: Learn the Rules: example changes from `paint` to `coffee-cup`.** Paint ends after the first question. The coffee cup (a Chapter 4 item, so the example runs with every question unlocked) visits every kind of node: two Yes/No questions, the four-way choice, the "Is it empty?" prep question, and a final Yes/No, ending at the Blue Bin. It's also a Toronto surprise. Intro: "Let's follow the questions to sort a paper coffee cup." Guide:
+1. Hazardous? → "It's not a battery, electronic or hazardous. Tap **No**." (`answer-no`)
+2. Alcohol? → "Not an alcohol container. Tap **No**." (`answer-no`)
+3. What is it mostly? → "A cup is packaging. Tap **Packaging**." (`choice-packaging`)
+4. Is it empty? → "There's still coffee in it. Tap **No**." (`answer-no`)
+5. Can you empty it now? → "Pour it out first. Tap **Yes**." (`answer-yes`)
+6. Compostable? → "This one isn't labelled compostable. Tap **No**." (`answer-no`)
+7. Result → "Paper coffee cups go in the Blue Bin in Toronto. In the real game, earlier chapters stop sooner; you'll unlock these questions one chapter at a time." (`next`)
+
+**Step 2: Which Bin? (banana peel):** 1. "Look at the item." (auto, 2 s) 2. "Food scraps go in the Green Bin. Tap **Green Bin**." (`bin-green`) 3. "Read why, then tap **Next**." (`next`)
+
+**Step 3: Bin Day (water bottle):** 1. "This bottle still has water in it. Drag it over the **sink**." (`sink`, waitFor `over-sink`) 2. "Now tilt it to pour: drag the **Tilt** handle, or tap **Pour out**." (`poured`) 3. "Drag the **cap** onto the bottle and twist it on, or tap **Lid on**." (`lid-on`) 4. "Ready! Drag it into the **Blue Bin**." (`binned`) 5. "Keep lids on plastic bottles. Tap **Next**." (`next`)
+
+### 15.5 Milestone
+| # | Deliverable |
+|---|---|
+| U1 | 15.1 rename + 15.2 theme tokens (sampled colours) + contrast check |
+| U2 | 15.4 guided tutorials (coach-mark layer, `data-guide` targets, game events), coffee-cup example |
+| U3 | 15.3 UI/UX pass in the 16.3 game style and 16.4 sheet layout, screen by screen, with before/after screenshots at 390×844 in the summary |
+| E1 | 16.5 embed mode + 16.6 daily item view |
+| E2 | 16.7 demo host page with all three entry points (16.2) |
+
+Each: tests pass (`node --test "tests/*.test.mjs"`, `node scripts/validate.mjs`), no console errors at 390×844 and desktop, then stop for review.
+
+## 16. Inside a host app: entry points, game style, embed mode, demo
+
+Sortify is meant to be opened **from inside a host app** (the partner's parking app). We can't change that app, so this section defines (a) how Sortify behaves when embedded, (b) the entry points we propose to the partner, and (c) a demo page that shows them working.
+
+### 16.1 Principles
+- **Never get in the way of the host's main job.** No entry point appears before or during paying for parking, starting a session or plugging in a charger. Entry points appear only at natural pauses.
+- **Always dismissible**, and a dismissal is respected (frequency limits in 16.2).
+- **The host owns the container.** Sortify draws its content; the host decides whether it's a sheet, a full screen or a card. Sortify must work at any size from 300×420 up to a full phone screen.
+- **No partner logo, "P" mark or partner name** in Sortify or the demo (section 2).
+
+### 16.2 Entry points (proposal to the partner)
+| # | Name | When | What the user sees | Opens |
+|---|---|---|---|---|
+| A | **Item of the day** | Host's home screen, any time | A small card: **the first item of Today's sort** (17.1), three bin buttons, answered in one tap, then the reason and "Keep going: 4 more" | `entry=daily` inline (16.6); "Keep going" → Today's sort at item 2 |
+| B | **After you park** | Right **after** a parking session is confirmed started | A small centred card over the dimmed host screen: "You're parked. Got a minute?", streak reminder, **Play Sortify** / **Not now** | Full game, Home |
+| C | **While charging** | On the EV charging status screen, while charging | A dark-teal card under the charging status: "24 minutes to fill", the player's next level/chapter, **Play Sortify** | Full game, straight into **Continue** |
+
+**Frequency rules (host-side; the demo implements them):**
+- B shows **at most once per day**, never on the user's first session in the host app, and after **two "Not now" in a row** it pauses for 7 days.
+- A changes once per day (Toronto date). After it's answered, the card shows the result until the next day; ✕ hides it until the next day.
+- C shows on every charging session, but collapses to a one-line link after the user dismisses it once that session.
+
+### 16.3 Game style ("game board")
+Chosen direction: chunky, tactile game tiles on the host's light background, with dark teal only in the top band. One memorable thing: the **gold Play button**. Everything else stays calm.
+
+**Type**
+- **Baloo 2** (weights 600 and 800) for headings, item names, buttons, numbers, scores. **Bundle the font files** in `assets/fonts/` (it's under the SIL Open Font License; include `OFL.txt`). No font CDN: section 9 still forbids third-party requests.
+- System sans (`system-ui`) for body text, reasons and small print, for legibility.
+
+**Colours** (add to `css/theme.css`; contrast checked):
+| Token | Value | Use | Contrast |
+|---|---|---|---|
+| `--color-band` | `#004d39` | Top band of the sheet, chunky-shadow base for brand tiles | White 9.9:1; `#cfe8de` 7.7:1 |
+| `--color-gold` | `#ffd166` | Play button, current-item progress segments, stars | |
+| `--color-gold-shadow` | `#c99a2e` | Play button's bottom "3D" edge | |
+| `--color-on-gold` | `#4a3200` | Text on gold | 8.3:1 |
+| `--color-tile-shadow` | `#cfd5dc` | Bottom edge of white tiles | |
+
+**Bin button colours (data change, the only one in this section):** white text must reach 4.5:1 on every bin button, and two don't. In `data/items.json` `bins[]` change **Green Bin `#2E8B3A` → `#2A8035`** (5.0:1) and **Special drop-off `#C77700` → `#A86400`** (4.7:1). Bump `version` to **0.3.1** (a patch: progress and leaderboards are kept, section 7.3). Note the change in VERIFICATION.md (colours only; no rule changed).
+
+**Shapes**
+- Tiles: white, 16 px radius, 1.5 px border `#e3e7ec`, and a **flat bottom edge** instead of a soft shadow: `box-shadow: 0 4px 0 var(--color-tile-shadow)`. Pressing a tile moves it down 3 px and shrinks the edge (instant under reduced motion).
+- Bin buttons: their bin colour, an icon above the label, the same flat bottom edge in a darker shade of the bin colour. Layout: **3 + 2 grid** (Blue, Green, Garbage / Special drop-off, Return for deposit). Never one row of five.
+- Progress inside a level: a **segmented bar**, one segment per item: done = gold, current = white, upcoming = translucent white.
+- Stars: 0–3 per level/chapter (≥70% = 1, ≥85% = 2, 100% = 3), stored with progress. Locked levels show a lock icon.
+
+### 16.4 Sheet layout (every screen)
+- **Top band** (`--color-band`, white text): back ‹ when inside a game; title (short, never truncated); score or streak/stars pills; **✕ close** on the right, always present in embed mode.
+- **Home** (replaces the stacked step cards):
+  1. The **lead card** (brand-outlined tile) with the gold **Play** button, in this order of priority: **Resume** a run left half-way (17.4); else **Today's sort** if not yet done today ("5 items · about 1 min · keeps your streak"); else **Practice**: the recommended next level (17.5) with its stars.
+  1b. A **points pill** in the band next to the streak: the Sortify points balance (17.2).
+  2. **Your steps**: a compact row of three small tiles (step number, short name, "2 of 4"). Tapping opens that step's level list.
+  3. Bottom links: **Leaderboards**, **Profile**.
+  On a 300×420 container everything above fits without scrolling (smaller type on the Continue card is allowed).
+- **Game screen**: band with segmented progress; the item as a large tile (picture, name, one-line state such as "emptied"); the question; bins in the 3 + 2 grid.
+
+### 16.5 Embed mode
+`index.html?embed=1` (any other existing parameters still work):
+- **Hides page chrome that belongs to a full site** (page header/footer). The sheet layout (16.4) is the whole UI.
+- **✕ close** sends `close` to the host (below). Progress, answers and results are saved **before** sending it, so closing never loses work. Back ‹ only navigates inside Sortify.
+- **Entry parameter** `entry=home|continue|today|daily` (default `home`): `continue` opens the lead card's item directly (17.4–17.5); `today` opens Today's sort; `daily` renders 16.6.
+- **Talking to the host**, in this order:
+  1. `window.Sortify?.onEvent?.(event)` if the host injected it (native WebView), else
+  2. `window.parent.postMessage({ source: 'sortify', ...event }, hostOrigin)` when inside an iframe. `hostOrigin` comes from `window.Sortify.hostOrigin` or the `hostOrigin` URL parameter; if neither is set, use the iframe's `document.referrer` origin. Never `'*'`.
+- **Events:** `{ type: 'ready', height }` once loaded (content height in px, for hosts that size the container to fit), `{ type: 'resize', height }` when it changes, `{ type: 'close' }`, `{ type: 'open-full', entry }` (from the daily card's "Play more"), plus the existing `level_start`, `item_result`, `level_end`. No personal data in events (section 10).
+- Nothing in embed mode opens new windows or navigates the top-level page.
+
+### 16.6 Daily item view (`entry=daily`)
+- **Which item:** the **first item of Today's sort** (17.1), so the pick lives in one place.
+- **Options:** three bin buttons: the correct bin plus two others, picked deterministically from the date so they don't change on reload, in a stable shuffled order.
+- **After answering:** ✓ or ↺, the correct bin, the item's `reason` (two lines max), and **Keep going: 4 more** → `open-full` with `entry: 'today'`, which opens Today's sort at item 2.
+- The answer is saved as **item 1 of today's run** (17.4), so it counts when the player finishes Today's sort in the full game. On its own it earns nothing and doesn't keep the streak. It may send a `daily_answer` event for the host.
+- Fits in **320×200** without scrolling.
+
+### 16.7 Demo host page (`demo/index.html`)
+A static page in this repo, deployed with the game, used to present the idea. It imitates a **generic parking app**, clearly marked as a demo, with **no partner logo, name or exact screens**: header text "Parking app (demo)", neutral greys, the partner teal allowed only for its buttons.
+
+- Three scenario buttons at the top: **Home**, **Start parking**, **Charging**.
+  - **Home:** a few placeholder host buttons ("New session", …) and the **Item of the day** card (16.6) in an iframe (`?embed=1&entry=daily`).
+  - **Start parking:** a fake "Start session" button → a fake "Session started" status → after 1 s, entry point **B** (centred card). "Play Sortify" opens the sheet; "Not now" closes it. The 16.2 frequency rules are applied, with a **Reset demo** link that clears them.
+  - **Charging:** a fake charging status ("62% · 24 min left") with entry point **C** under it.
+- **The sheet:** a bottom sheet over the dimmed host, 88% tall, rounded top, grab handle; contains an iframe of `../index.html?embed=1&entry=…`. Closes on the game's `close` event, on dragging the handle down, and on tapping the dimmed area.
+- Listens for `postMessage` only from the game's own origin and only messages with `source: 'sortify'`.
+- Plain HTML/CSS/JS like the rest of the project; no dependencies. Works at 390×844.
+
+## 17. A daily game: Today's sort, points, sorting book
+
+The three steps feel like a course: finish them and you're done. Sortify's main loop becomes **one short sort every day**, with **Sortify points** that a partner could one day let people spend (e.g. at mobility hubs), and a **sorting book** that measures real mastery. The three steps stay as **Practice**.
+
+| Scale | "Done" means | Reward |
+|---|---|---|
+| Today | Today's sort finished | Streak +1, points |
+| A level or chapter | Cleared (≥70%) | Stars (1–3), points the first time |
+| A step / the course | All its levels cleared | Points, once |
+| The whole game | Every item mastered in the sorting book | A full book |
+
+### 17.1 Today's sort
+- **5 items, about a minute, the same for everyone** on a given Toronto date, so scores can be compared fairly.
+- **Pick** (DOM-free, deterministic, tested): from verified items with no prep steps, seeded by the date: item 1 is the "item of the day" (16.6); items 2–5 follow, with **at least 3 different bins** among the 5 and **at least one Level 3 or 4 item**. The same date always gives the same 5, in the same order.
+- **Play:** tap a bin (Which Bin? style), feedback and `reason` after each item, the same per-item score as Which Bin?. A short summary at the end: score, streak, points earned.
+- **Once per day counts.** After finishing, Home shows "Done for today: come back tomorrow" with the time until midnight Toronto time, plus a "Practice" button. Replaying today's items is allowed but earns nothing and doesn't change today's score.
+- **Results:** sent to `POST /api/results` with `mode: "daily"` and `day: "YYYY-MM-DD"`. The server rebuilds that day's 5 items itself, rejects a `day` that isn't today or yesterday on the server's Toronto clock, and re-scores. One accepted daily run per player per day (a second gets `409 already_played`).
+- **Streak (changes 14.3/14.6):** a day counts for the streak when **Today's sort is finished** that day. Practice levels no longer move the streak. The local-only fallback for players who haven't said yes to saving also follows this rule.
+
+### 17.2 Sortify points
+Separate from **score**: score is the per-item number shown while playing and used for ranking; **Sortify points** are a slowly growing balance that could be spent later. Points are **only ever given by the server**.
+
+**Rules** (all values in `data/rewards.json`, read by the server and shown in the game; nothing hard-coded):
+| Key | Event | Points | Limit |
+|---|---|---|---|
+| `daily` | Today's sort finished | 10 | once per day |
+| `dailyPerfect` | Today's sort, 5 of 5 right | 5 | once per day |
+| `streak7` | Streak reaches 7, 14, 21, … | 20 | each multiple of 7 |
+| `streak30` | Streak reaches 30, 60, … | 50 | each multiple of 30 |
+| `levelFirst` | A level or chapter cleared (≥70%) for the first time | 5 | once per level/chapter (12 in total) |
+| `stepFirst` | Every level/chapter in a step cleared | 15 | once per step (3) |
+| `course` | All three steps cleared | 50 | **once ever** |
+| `replay` | Any other full practice run | 1 | 3 per day |
+| `dailyCap` | Most points per day from `daily`, `dailyPerfect` and `replay` together | 20 | |
+
+One-time and streak bonuses are outside `dailyCap` but can only happen a fixed number of times. Expected: a casual player (Today's sort ~12 days a month) earns about 150 a month; a dedicated player about 640 a month, plus 155 once for the course. The exchange value is the partner's decision.
+
+**Ledger** (new collection `points`): `{ _id: "<playerId>:<key>", playerId, kind, amount, day, createdAt }`. The `_id` is the uniqueness rule, so the same award can never be paid twice even if a request is retried. Keys:
+- `daily:<day>`, `dailyPerfect:<day>`, `streak7:<day>`, `streak30:<day>`
+- `levelFirst:<mode>:<level>`, `stepFirst:<mode>`, `course`
+- `replay:<day>:<1|2|3>`
+
+Not tied to the data version: re-clearing a level after a level redesign doesn't pay again.
+
+**Awarding:** inside `POST /api/results`, after re-scoring, the server works out which keys this run earns, inserts them (duplicates are ignored), applies `dailyCap`, and returns `points: { awarded: [{ kind, amount }], balance }`. `GET /api/players/me` returns `points: { balance, today }`. `DELETE /api/players/me` also deletes the player's ledger.
+
+**What points are for, in the prototype:** shown in the band pill, on the summary ("+15 Sortify points"), and on Profile with a short history. A **"Redeem at mobility hubs: coming soon"** row explains that spending needs a partner account. **Nothing can be redeemed in this project.** Players are anonymous, so new players could farm one-time bonuses; real redemption must wait for the partner's sign-in (section 14.4).
+
+**Points on the leaderboard:** none. Sortify points are never ranked (ranking a spendable balance invites farming).
+
+### 17.3 Leaderboards (changes 14.7)
+- **This week:** the sum of each player's **Today's sort scores** for the current Toronto week (Monday–Sunday). Everyone plays the same items, so it's fair, and new players can compete from their first day. Replaces O5's "points = sum of level bests".
+- **Streaks:** unchanged (current streak, then best).
+- Only players with a nickname, as before.
+
+### 17.4 Saving and resuming a run
+- After **every answer**, the run in progress is saved on the device: `sortright.run.v1` = `{ mode, level | day, dataVersion, itemIds, answers: [{ itemId, ..., ms }], startedAt }`. One run in progress at a time.
+- Closing (✕, swipe, host close, tab closed) never loses answers. Home's lead card offers **Resume: Toronto surprises, item 5 of 11**, with **Start over** as a secondary choice.
+- A saved run expires after **24 hours**, or at the end of its Toronto day for Today's sort, or when `dataVersion`'s `major.minor` changes. Expired runs are discarded quietly.
+- Only the finished run is sent to the server (as now), with each item's real `ms`, so resuming doesn't affect scoring or the speed checks.
+
+### 17.5 All levels open, with recommendations
+- Every level and chapter in every step is playable at any time.
+- **Recommended:** in each step, the first level/chapter not yet cleared (≥70%) gets a "Recommended" label; it's also what the lead card offers for Practice.
+- **Later levels** show a one-line tip under their name: "Tip: play *Everyday mix-ups* first. This one builds on it." Tapping still starts the level immediately, with no extra confirmation.
+- Points for clearing (17.2) still need ≥70%, so skipping ahead doesn't pay more.
+
+### 17.6 Stars
+- 0–3 per level/chapter: ≥70% = 1, ≥85% = 2, 100% = 3, best result kept.
+- **Earned stars are filled** (solid gold `--color-gold` with a darker `#c99a2e` edge); unearned stars are pale outlines (`#c9cfd6`). Draw them as inline SVG, at least 18 px on level lists and 32 px on the summary. Screen readers hear "2 of 3 stars".
+
+### 17.7 Sorting book
+- One page per item (45 now; new items appear as new empty spots), grouped by bin.
+- **Hidden** until the player has seen the item; then shows its picture, name, bin and `reason`.
+- **Marks:** a correct answer on a new Toronto day adds a mark, up to **3**. A wrong answer doesn't remove marks, but the item shows "Try again" until the next correct answer. **Mastered** = 3 marks.
+- Book progress: "31 of 45 mastered". **The whole game is complete** when every item is mastered.
+- Counted from any mode, including Today's sort and Practice; not from tutorials.
+- Stored on the device (`sortright.book.v1`) and, for players who said yes to saving, rebuilt by the server from `results.items` (so it survives a new device only if the same player token is kept, which matches 14.4).
+- Opens from Home ("Sorting book") and from the summary's "Review the one you missed".
+
+### 17.8 Demo reset
+- The demo page (16.7) gets a **Reset demo** button: after an on-screen "Reset everything?" confirmation, it calls `DELETE /api/players/me` for the demo device's player (if any), then clears every `sortright.*` key and the demo's own entry-point frequency keys. Next open shows the first-time privacy note, no streak, no points, all levels open.
+
+### 17.9 Milestones
+Do these **before U3** (design pass), since they change Home and the daily entry point.
+| # | Deliverable |
+|---|---|
+| G1 | 17.5 all levels open + recommendations, 17.6 filled stars, 17.4 save and resume |
+| G2 | 17.1 Today's sort (pick, play, `mode: "daily"` on the server, streak rule change), 17.3 weekly board |
+| G3 | 17.2 points: `data/rewards.json` (+ validator rules), ledger, awarding in results, balance on Home/summary/Profile |
+| G4 | 17.7 sorting book |
+| G5 | 17.8 demo reset (with E2) |
+
+Each: tests pass with no network and no database (14.11), including: the same date gives the same Today's sort; a second daily run the same day is rejected; each award key is paid once even when the request is retried; `dailyCap` holds; replay points stop at 3; the course bonus is paid once; resuming after a reload keeps answers and timings. Then stop for review.
