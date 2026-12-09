@@ -61,6 +61,9 @@ js/privacy.js          # privacy note text, the OK, clearing sortright.* keys - 
 js/nickname.js         # nickname format, shared by the profile screen and the API - no DOM
 js/profile.js          # profile screen: nickname, streak, delete my data
 js/leaderboard-screen.js # leaderboard screen for one step and level (plain; textContent only)
+js/recommend.js        # cleared levels, stars, recommended level and tips - no DOM
+js/run-save.js         # the run in progress, saved after every answer (sortright.run.v1) - no DOM
+js/stars.js            # filled and outline stars (inline SVG)
 js/dialogs.js          # pop-ups (<dialog>): privacy note, first nickname
 js/modes/quick-sort.js
 js/modes/prep-sort.js

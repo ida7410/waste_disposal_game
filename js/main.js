@@ -1,7 +1,9 @@
 // Boot and routing between screens.
 import { loadGameData, resolveDataUrl } from './data.js';
-import { levelsFor, levelItemsFor, chapterOfItem } from './levels.js';
-import { bestAccuracy, recordLevel, isUnlocked, UNLOCK_ACCURACY, setProgressLayout, hasProgress } from './progress.js';
+import { levelsFor, levelItemsFor, chapterOfItem, layoutOf } from './levels.js';
+import { bestAccuracy, recordLevel, setProgressLayout, hasProgress } from './progress.js';
+import { recommendedLevel, tipFor, starsFor } from './recommend.js';
+import { saveRun, loadRun, clearRun } from './run-save.js';
 
 import {
   MODES,
@@ -33,7 +35,7 @@ let privacyAsked = false;
 
 import { TUTORIALS } from './tutorials/tutorial-data.js';
 
-import { percent, serverResultText, streakLine } from './text.js';
+import { serverResultText, streakLine, tipText, resumeText } from './text.js';
 
 import { startQuickSort } from './modes/quick-sort.js';
 import { startPrepSort } from './modes/prep-sort.js';
@@ -96,12 +98,45 @@ function showHome() {
     onProfile: onlineOn() ? openProfile : null,
     onLeaderboard: online.enabled ? () => showLeaderboard() : null,
     startHere: !hasProgress(),
+    lead: leadCard(),
   });
   if (onlineOn() && online.loadPlayer()) showStreak();
   if (online.enabled && !consent.given() && !privacyAsked) {
     privacyAsked = true;
     showPrivacyDialog({ onOk: acceptPrivacy, onNotNow: () => {} });
   }
+}
+
+/**
+ * The lead card on Home (SPEC.md 16.4, 17.4, 17.5): a run left half-way to resume,
+ * otherwise the first recommended level of the first step not yet cleared.
+ */
+function leadCard() {
+  const saved = loadRun({ layout: layoutOf(data.version) });
+  if (saved) {
+    return {
+      kicker: 'Pick up where you left off',
+      text: resumeText(levelName(saved.mode, saved.level), saved.results.length, saved.itemIds.length),
+      primary: { label: 'Resume', onClick: () => resumeRun(saved) },
+      secondary: { label: 'Start over', onClick: () => { clearRun(); showHome(); } },
+    };
+  }
+  for (const m of MODES) {
+    const rec = recommendedLevel(levelsFor(data, m.id), (lv) => bestAccuracy(m.id, lv));
+    if (rec !== null) {
+      return {
+        kicker: 'Recommended',
+        text: `${m.name}: ${unitName(m.id)} ${rec}, ${levelName(m.id, rec)}`,
+        primary: { label: 'Play', onClick: () => play(m.id, rec) },
+      };
+    }
+  }
+  return null;
+}
+
+/** Continue a saved run from where it stopped (SPEC.md 17.4). */
+function resumeRun(saved) {
+  play(saved.mode, saved.level, levelItemsFor(data, saved.mode, saved.level), false, saved);
 }
 
 function acceptPrivacy() {
@@ -285,11 +320,6 @@ function toolsForLevel(level) {
 }
 
 
-function levelOrder(mode) {
-  return levelsFor(data, mode).map((l) => l.level);
-}
-
-
 // The three existing gameplay functions.
 const STARTERS = {
   'quick-sort': (options) =>
@@ -316,18 +346,22 @@ const STARTERS = {
 function showLevels(mode) {
   leaveMode();
 
-  const order = levelOrder(mode);
+  const list = levelsFor(data, mode);
+  const bestOf = (lv) => bestAccuracy(mode, lv);
+  const recommended = recommendedLevel(list, bestOf);
 
-  const levels = levelsFor(data, mode).map((l, i) => ({
-    level: l.level,
-    name: l.name,
-    count: l.items.length,
-    best: bestAccuracy(mode, l.level),
-    unlocked: isUnlocked(mode, l.level, order),
-    lockHint: i > 0
-      ? `Get ${percent(UNLOCK_ACCURACY)} on ${unitName(mode)} ${order[i - 1]} to unlock.`
-      : '',
-  }));
+  const levels = list.map((l) => {
+    const tip = tipFor(list, l.level, bestOf);
+    return {
+      level: l.level,
+      name: l.name,
+      count: l.items.length,
+      best: bestOf(l.level),
+      stars: starsFor(bestOf(l.level)),
+      recommended: l.level === recommended,
+      tip: tip ? tipText(tip) : '',
+    };
+  });
 
   const modeName = MODES.find((m) => m.id === mode)?.name ?? '';
 
@@ -342,7 +376,6 @@ function showLevels(mode) {
 
     // Allow the player to replay the tutorial at any time.
     onTutorial: () => showTutorial(mode),
-
   });
 }
 
@@ -370,52 +403,38 @@ async function showLeaderboard(board = 'points', period = 'week') {
 
 // ---- Normal gameplay ----
 
-/** After a level: did it just unlock the next one, or what's still needed? */
-function unlockNoteFor(mode, level, wasUnlocked) {
-  const order = levelOrder(mode);
-  const nextLevel = order[order.indexOf(level) + 1];
-
-  if (nextLevel === undefined) return null;
-
-  if (isUnlocked(mode, nextLevel, order)) {
-    return wasUnlocked
-      ? null
-      : {
-          unlocked: true,
-          text: `🔓 ${unitName(mode)} ${nextLevel}: ${levelName(mode, nextLevel)} is unlocked!`
-        };
-  }
-
-  return {
-    unlocked: false,
-    text: `Get ${percent(UNLOCK_ACCURACY)} to unlock ${unitName(mode)} ${nextLevel}.`
-  };
-}
-
-
-function play(mode, level, items = levelItemsFor(data, mode, level), practice = false) {
+function play(mode, level, items = levelItemsFor(data, mode, level), practice = false, resume = null) {
   leaveMode();
 
   const title = `${unitName(mode)} ${level}: ${levelName(mode, level)}`;
-
-  const order = levelOrder(mode);
-  const nextLevel = order[order.indexOf(level) + 1];
+  // One run in progress at a time (SPEC.md 17.4): a fresh full level replaces the saved one.
+  if (!practice && !resume) clearRun();
+  const startedAt = resume?.startedAt ?? new Date().toISOString();
 
   const options = {
     items,
     level,
     title,
     practice,
+    resume,
+
+    // Full level runs are saved after every answer (17.4); practice runs are not.
+    onAnswer: practice ? null : (round) => saveRun({
+      mode,
+      level,
+      dataVersion: data.version,
+      itemIds: round.items.map((it) => it.id),
+      results: round.results,
+      startedAt,
+    }),
 
     onExit: () => showLevels(mode),
 
     onFinish: (summary) => {
       active = null;
 
-      const wasUnlocked =
-        nextLevel === undefined || isUnlocked(mode, nextLevel, order);
-
       if (!practice) {
+        clearRun();
         recordLevel(mode, level, summary.accuracy);
       }
 
@@ -423,10 +442,7 @@ function play(mode, level, items = levelItemsFor(data, mode, level), practice = 
         summary,
         title,
         binLabel,
-
-        unlockNote: practice
-          ? null
-          : unlockNoteFor(mode, level, wasUnlocked),
+        stars: practice ? null : starsFor(bestAccuracy(mode, level)),
 
         onPractice: () => play(mode, level, summary.missed, true),
 

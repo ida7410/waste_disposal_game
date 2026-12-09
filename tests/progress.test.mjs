@@ -1,7 +1,7 @@
 // Saved level progress and the data layout (SPEC.md 7.3). No DOM.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { setProgressLayout, recordLevel, bestAccuracy, isUnlocked, hasProgress } from '../js/progress.js';
+import { setProgressLayout, recordLevel, bestAccuracy, hasProgress } from '../js/progress.js';
 
 const KEY = 'sortright.progress.v2';
 
@@ -54,15 +54,6 @@ test('only level progress is cleared: other sortright keys are left alone', () =
   assert.equal(store.map.get('sortright.player.v1'), '{"playerId":"p","token":"t"}');
   assert.equal(store.map.get('sortright.privacy.v1'), 'ok');
   assert.equal(store.map.get('sortright.nickname.v1'), 'Bin Boss');
-});
-
-test('levels unlock as before on the current layout', () => {
-  const store = memoryStore();
-  setProgressLayout('0.3.0', store);
-  const order = [1, 2, 3, 4];
-  assert.equal(isUnlocked('prep-sort', 2, order, store), false);
-  recordLevel('prep-sort', 1, 0.7, store);
-  assert.equal(isUnlocked('prep-sort', 2, order, store), true);
 });
 
 test('blocked storage: progress just does not persist', () => {

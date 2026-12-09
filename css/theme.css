@@ -19,6 +19,11 @@
   --color-try: #8a5300;         /* 6:1 on surface; warm, not alarming */
   --color-try-soft: #fdf1df;
 
+  /* Stars (SPEC.md 17.6) */
+  --color-gold: #ffd166;
+  --color-gold-edge: #c99a2e;
+  --color-star-empty: #c9cfd6;
+
   --bin-icon-fg: #ffffff;
 
   --radius: 14px;

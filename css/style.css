@@ -286,10 +286,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 @media (min-width: 600px) { .answers.is-choice { grid-template-columns: 1fr 1fr; } }
 .dest { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.05rem; }
 
-/* Locked levels and unlock messages */
-.card.is-locked .card-kicker, .card.is-locked .card-sub { color: var(--color-muted); }
-.unlock-note { font-weight: 700; color: var(--color-try); background: var(--color-try-soft); padding: 8px 12px; border-radius: var(--radius-small); margin-top: 6px; }
-.unlock-note.is-unlocked { color: var(--color-good); background: var(--color-good-soft); }
 
 @media (min-width: 600px) {
   .app { padding-top: 24px; }
@@ -437,3 +433,20 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .leaderboard-name { font-weight: 600; overflow-wrap: anywhere; }
 .leaderboard-score { color: var(--color-muted); }
 .leaderboard-me { font-weight: 600; }
+
+/* Level cards, stars, lead card (SPEC.md 16.4, 17.5, 17.6). Plain for now. */
+.card-stars { margin-top: 4px; }
+.stars { display: inline-flex; gap: 4px; }
+.stars svg { display: block; }
+.summary-stars { display: flex; gap: 8px; justify-content: center; }
+.card.is-recommended { border-color: var(--color-accent); }
+.recommended-badge {
+  margin-left: 8px; padding: 2px 8px; border-radius: 999px; font-size: .75rem;
+  background: var(--color-accent-soft); color: var(--color-accent);
+}
+.card-tip { color: var(--color-muted); font-size: .9rem; }
+.lead-card {
+  display: flex; flex-direction: column; gap: 6px; padding: 14px 16px;
+  background: var(--color-surface); border: 2px solid var(--color-accent); border-radius: var(--radius);
+}
+.lead-text { font-weight: 700; font-size: 1.05rem; overflow-wrap: anywhere; }

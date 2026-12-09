@@ -96,3 +96,19 @@ export function summarize(round) {
     answers: round.results.map((r) => r.answer).filter(Boolean),
   };
 }
+
+/**
+ * Continue a saved run (SPEC.md 17.4): the saved item order, with the answers already
+ * given kept as they were. Returns null if the saved items no longer match the data.
+ */
+export function resumeRound(round, { itemIds, results }) {
+  const byId = new Map(round.items.map((it) => [it.id, it]));
+  const items = itemIds.map((id) => byId.get(id));
+  if (items.some((it) => !it) || items.length !== round.items.length) return null;
+  return { ...round, items, index: results.length, results };
+}
+
+/** A fresh round, or the saved one when `resume` is given (and still matches). */
+export function startRound(round, resume) {
+  return (resume && resumeRound(round, resume)) || round;
+}

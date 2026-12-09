@@ -118,6 +118,16 @@ export function rankText(rank) {
   return parts.length ? ` You’re ${parts.join(', ')}.` : '';
 }
 
+/** The tip under a later level (SPEC.md 17.5): it names the step's recommended level. */
+export function tipText(recommendedName) {
+  return `Tip: play ${recommendedName} first. This one builds on it.`;
+}
+
+/** Lead card line for a run left half-way (SPEC.md 17.4). */
+export function resumeText(levelName, answered, total) {
+  return `Resume: ${levelName}, item ${answered + 1} of ${total}`;
+}
+
 /** Home screen streak line, from the server's streak: { current, best, lastDay }. */
 export function streakLine({ current = 0, best = 0, lastDay = null, played = lastDay != null }) {
   if (!played) return 'Finish a level today to start a daily streak.';

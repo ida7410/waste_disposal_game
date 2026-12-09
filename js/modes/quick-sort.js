@@ -1,7 +1,7 @@
 // Quick Sort (SPEC.md 4.1): pick the bin. Bins are buttons, so tap, click
 // and keyboard all go through choose(). No dragging here (that's Prep & Sort).
 import { el, mount, announce } from '../dom.js';
-import { createRound, currentItem, answer, next, isDone, summarize, score } from '../round.js';
+import { createRound, currentItem, answer, next, isDone, summarize, score, startRound } from '../round.js';
 import { prepSentence, resultHeading } from '../text.js';
 import { emit } from '../events.js';
 import { binIconSvg } from '../art/bins.js';
@@ -10,8 +10,9 @@ import { drawWithLabelShowing } from '../art/prep-art.js';
 const MODE = 'quick-sort';
 const HINT = 'Which bin does it go in? Tap a bin.';
 
-export function startQuickSort(root, {bins,items,level,title,practice = false,tutorial = false,onExit,onFinish}) {
-  let round = createRound(items, { level, practice });
+// resume: a saved run to continue (17.4). onAnswer(round): called after each answer (full level runs only).
+export function startQuickSort(root, {bins,items,level,title,practice = false,tutorial = false,resume = null,onAnswer = null,onExit,onFinish}) {
+  let round = startRound(createRound(items, { level, practice, rng: resume ? null : undefined }), resume);
   let shownAt = 0;
   let answered = false;
   const binLabel = (id) => bins.find((b) => b.id === id)?.label ?? id;
@@ -68,6 +69,7 @@ export function startQuickSort(root, {bins,items,level,title,practice = false,tu
     const ms = Math.round(performance.now() - shownAt);
     const out = answer(round, binId, ms);
     round = out.round;
+    onAnswer?.(round);
     const r = out.result;
     emit('item_result', { mode: MODE, level, itemId: r.itemId, correct: r.correct, bin: binId, ms });
 

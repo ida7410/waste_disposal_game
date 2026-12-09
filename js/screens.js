@@ -1,6 +1,7 @@
 // Menu screens: home, tutorial, level picker, end-of-level summary, load error.
 import { el, mount } from './dom.js';
 import { percent, summaryHeading } from './text.js';
+import { starsEl } from './stars.js';
 
 // The three steps, in the order Home shows them (SPEC.md 4). Only the names are for
 // players; the ids are stored in results and progress.
@@ -15,14 +16,23 @@ export const MODES = [
  * onProfile: show a Profile button (once the player has said OK to saving online).
  * onLeaderboard: show the general leaderboards (online only).
  * startHere: label Step 1 "Start here" (no progress yet). Nothing is locked.
+ * lead: the card at the top, { kicker, text, primary: { label, onClick }, secondary?: { label, onClick } } or null.
  */
-export function renderHome(root, { onMode, onProfile = null, onLeaderboard = null, startHere = false }) {
+export function renderHome(root, { onMode, onProfile = null, onLeaderboard = null, startHere = false, lead = null }) {
   mount(root, el('div', { class: 'screen menu' },
     el('header', { class: 'hero' },
       el('h1', { class: 'hero-title', tabindex: '-1', 'data-autofocus': true }, 'SortRight'),
       el('p', { class: 'hero-sub' }, 'Practise sorting household waste the Toronto way.'),
       // Plain text for now (SPEC.md 14: design comes later).
       el('p', { class: 'streak-line', hidden: true })),
+    lead ? el('section', { class: 'lead-card', 'aria-label': 'Next up' },
+      el('p', { class: 'card-kicker' }, lead.kicker),
+      el('p', { class: 'lead-text' }, lead.text),
+      el('div', { class: 'actions' },
+        el('button', { class: 'btn btn-primary', type: 'button', onclick: lead.primary.onClick }, lead.primary.label),
+        lead.secondary
+          ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: lead.secondary.onClick }, lead.secondary.label)
+          : null)) : null,
     el('ul', { class: 'card-list', role: 'list' }, MODES.map((m) => el('li', {},
       el('button', {
         class: 'card', type: 'button', disabled: !m.ready,
@@ -204,25 +214,29 @@ export function renderLevels(root, {
     ),
 
     el('ul', { class: 'card-list', role: 'list' }, levels.map((l) => {
-      const open = l.unlocked && l.count > 0;
+      const open = l.count > 0;
 
       return el('li', {},
         el('button', {
-          class: `card${l.unlocked ? '' : ' is-locked'}`,
+          class: `card${l.recommended ? ' is-recommended' : ''}`,
           type: 'button',
           disabled: !open,
           onclick: open ? () => onPick(l.level) : null,
         },
 
         el('span', { class: 'card-kicker' },
-          l.unlocked ? `${unit} ${l.level}` : `🔒 ${unit} ${l.level} · Locked`
+          `${unit} ${l.level}`,
+          l.recommended ? el('span', { class: 'recommended-badge' }, 'Recommended') : null
         ),
 
         el('span', { class: 'card-title' }, l.name),
 
-        el('span', { class: 'card-sub' }, l.unlocked
-          ? [`${l.count} items`, l.best == null ? '' : ` · Best ${percent(l.best)}`]
-          : l.lockHint)
+        el('span', { class: 'card-sub' },
+          `${l.count} items`, l.best == null ? '' : ` · Best ${percent(l.best)}`),
+
+        el('span', { class: 'card-stars' }, starsEl(l.stars, 18)),
+
+        l.tip ? el('span', { class: 'card-tip' }, l.tip) : null
         )
       );
     }))
@@ -234,7 +248,7 @@ export function renderSummary(root, {
   summary,
   title,
   binLabel,
-  unlockNote,
+  stars = null,
   onPractice,
   onReplay,
   onLevels
@@ -256,11 +270,7 @@ export function renderSummary(root, {
         `You sorted ${correct} of ${total} right (${percent(accuracy)}). Score: ${score}.`
       ),
 
-      unlockNote
-        ? el('p', {
-            class: `unlock-note${unlockNote.unlocked ? ' is-unlocked' : ''}`
-          }, unlockNote.text)
-        : null,
+      stars === null ? null : el('div', { class: 'summary-stars' }, starsEl(stars, 32)),
 
       // The server's result (SPEC.md 14.5), filled in when it answers.
       el('p', { class: 'server-result', role: 'status', hidden: true })
