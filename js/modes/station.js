@@ -12,6 +12,7 @@ import { canApply, blockedReason, needsEmptying } from '../state.js';
 import { toolLabel, nothingToDoText, stateChips } from '../text.js';
 import * as pour from '../interactions/pour.js';
 import * as lid from '../interactions/lid.js';
+import * as removeLid from '../interactions/remove-lid.js';
 import * as fallback from '../interactions/fallback.js';
 import * as scrape from '../interactions/scrape.js';
 import * as rinse from '../interactions/rinse.js';
@@ -21,6 +22,7 @@ const REMOVE_LID_FIRST = 'Remove the lid before scraping out the food.';
 function stopInteractions() {
   pour.stop();
   lid.stop();
+  removeLid.stop();
   fallback.stop();
   scrape.stop();
   rinse.stop();
@@ -113,12 +115,7 @@ export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBi
 
     // Glass jar: drag the attached lid away.
     if (needsLidRemoval && state.lid === true && art.cap) {
-        lid.start(holder, state, () => finished('remove-lid'), {
-            mode: 'remove',
-            cap: art.cap,
-            capSvg: art.capSvg,
-            reducedMotion: rm,
-        });
+        removeLid.start(holder, state, () => finished('remove-lid'));
     }
 
     // Plastic bottle: drag the loose lid onto the neck.
@@ -184,7 +181,8 @@ export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBi
       return true;
     }
     if ((action === 'lid' || action === 'remove-lid') && holder.querySelector('.cap')) {
-        lid.auto();
+        if (action === 'remove-lid') removeLid.auto();
+        else lid.auto();
         return true;
     }
     return false;
