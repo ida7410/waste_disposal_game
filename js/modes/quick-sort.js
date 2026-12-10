@@ -59,7 +59,7 @@ export function startQuickSort(root, {bins,items,level,title,practice = false,tu
       b.setAttribute('aria-label', b.textContent);
     }
     progressEl.textContent = `${round.index + 1} / ${round.items.length}`;
-    scoreEl.textContent = `${score(round)} pts`;
+    scoreEl.textContent = `Score ${score(round)}`;
     announce(`Item ${round.index + 1} of ${round.items.length}: ${item.name}. Choose a bin.`);
     shownAt = performance.now();
   }
@@ -92,7 +92,7 @@ export function startQuickSort(root, {bins,items,level,title,practice = false,tu
     feedback.hidden = false;
     hintEl.hidden = true;
     root.querySelector('.stage').classList.add('has-feedback');
-    scoreEl.textContent = `${score(round)} pts`;
+    scoreEl.textContent = `Score ${score(round)}`;
     nextBtn.textContent = tutorial ? 'Finish tutorial': round.index + 1 >= round.items.length ? 'See results': 'Next';
     announce(`${heading} ${r.reason} ${prep}`);
     nextBtn.focus({ preventScroll: true });

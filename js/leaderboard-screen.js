@@ -1,11 +1,11 @@
-// The general leaderboards (SPEC.md 14.7): points (this week or all time) and streaks.
+// The general leaderboards (SPEC.md 14.7): score (this week or all time) and streaks.
 // Plain and functional for now (design comes later). Nicknames are player text:
 // textContent only, never innerHTML.
 import { el, mount } from './dom.js';
 
 /**
  * state: { status: 'loading' | 'ready' | 'disabled' | 'error', board?, entries?, me? }.
- * board: 'points' | 'streaks'; period: 'week' | 'all' (points only).
+ * board: 'score' | 'streaks'; period: 'week' | 'all' (score only).
  */
 export function renderLeaderboard(root, { board, period, state, onBoard, onPeriod, onBack }) {
   const toggle = (label, value, current, onPick) => el('button', {
@@ -18,10 +18,10 @@ export function renderLeaderboard(root, { board, period, state, onBoard, onPerio
       el('h1', { class: 'topbar-title', tabindex: '-1', 'data-autofocus': true }, 'Leaderboards')),
 
     el('div', { class: 'toggle-row', role: 'group', 'aria-label': 'Board' },
-      toggle('Points', 'points', board, onBoard),
+      toggle('Score', 'score', board, onBoard),
       toggle('Streaks', 'streaks', board, onBoard)),
 
-    board === 'points'
+    board === 'score'
       ? el('div', { class: 'toggle-row', role: 'group', 'aria-label': 'Period' },
         toggle('This week', 'week', period, onPeriod),
         toggle('All time', 'all', period, onPeriod))
@@ -31,12 +31,12 @@ export function renderLeaderboard(root, { board, period, state, onBoard, onPerio
 }
 
 function meText(me, points) {
-  if (points) return `You’re #${me.rank} with ${me.points} points.`;
+  if (points) return `You’re #${me.rank} with a score of ${me.score}.`;
   return `You’re #${me.rank} with a ${me.current}-day streak.`;
 }
 
 function scoreText(e, points) {
-  if (points) return `${e.points} pts`;
+  if (points) return `Score ${e.score}`;
   return `${e.current}-day streak · best ${e.best}`;
 }
 
@@ -48,7 +48,7 @@ function body(state, { board, period, onRetry }) {
       el('p', { role: 'status' }, 'Couldn’t load the leaderboard. Check your connection and try again.'),
       el('button', { class: 'btn btn-primary', type: 'button', onclick: () => onRetry(period) }, 'Try again'));
   }
-  const points = board === 'points';
+  const points = board === 'score';
   const meLine = state.me ? el('p', { class: 'leaderboard-me', role: 'status' }, meText(state.me, points)) : null;
   if (!state.entries.length) {
     return el('div', {},

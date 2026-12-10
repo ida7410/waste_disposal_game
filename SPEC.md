@@ -335,8 +335,8 @@ The server:
 ### 14.6 Streak on the server
 See 14.3: the streak lives only on the server.
 
-### 14.7 Leaderboards (O5; **section 17.3 changes the points board**)
-`GET /api/leaderboard?mode=prep-sort&level=1&period=week|all&limit=20` (auth optional)
+### 14.7 Leaderboards (O5; **section 17.3 changes the score board**)
+`GET /api/leaderboard?board=score|streaks&period=week|all&limit=20` (auth optional). The score board is called "Score" to people; Sortify points are never on a board.
 - **Ranks** each player by their **best score** on that mode and level (chapter, for `ask-questions`). Only runs and bests whose `dataVersion` has the current `major.minor` count, so a level redesign starts fresh boards while a wording fix doesn't. Ties: higher accuracy first, then whoever reached it first.
 - **period=all** reads `bests`. **period=week** uses runs from Monday 00:00 to Sunday 23:59 Toronto time (`results.week`, already stored), best score per player.
 - **Only** players with a nickname, and only full, non-practice runs.
@@ -589,7 +589,8 @@ The three steps feel like a course: finish them and you're done. Sortify's main 
 - **5 items, about a minute, the same for everyone** on a given Toronto date, so scores can be compared fairly.
 - **Pick** (DOM-free, deterministic, tested): from verified items with no prep steps, seeded by the date: item 1 is the "item of the day" (16.6); items 2–5 follow, with **at least 3 different bins** among the 5 and **at least one Level 3 or 4 item**. The same date always gives the same 5, in the same order.
 - **Play:** tap a bin (Which Bin? style), feedback and `reason` after each item, the same per-item score as Which Bin?. A short summary at the end: score, streak, points earned.
-- **Once per day counts.** One accepted Today's sort per player per Toronto day, enforced by the database (the daily result's id is `<playerId>:daily:<day>`, so two runs racing for the same day can't both count; the second gets `409 already_played`). After finishing, the Home card reads **"Done for today"**, with today's result from this device ("4 of 5 right · 40 pts"), the countdown to midnight Toronto ("Next one in 4 h 18 min"), and a small **"Replay today's items"** link. The streak is shown in the header, not on this card. The done card has no Practice button: the step cards below cover practice. Replays are never sent to the server: no score, no streak, no leaderboard.
+- **Once per day counts.** One accepted Today's sort per player per Toronto day, enforced by the database (the daily result's id is `<playerId>:daily:<day>`, so two runs racing for the same day can't both count; the second gets `409 already_played`). After finishing, the Home card reads **"Done for today"**, with today's result from this device ("4 of 5 right · score 40"), the countdown to midnight Toronto ("Next one in 4 h 18 min"), and a small **"Replay today's items"** link. The streak is shown in the header, not on this card. The done card has no Practice button: the step cards below cover practice.
+- **Summary:** Today's sort's summary shows its own lines, one each: "Score 50", "+15 Sortify points", "Daily streak: 1 day", "Rank: #2 this week, #4 all time", and, only if the player has no nickname, "Add a nickname to appear on the boards". **Home** is the primary button and "Replay today's items" a secondary link. No "Saved online" line. "Points" always means Sortify points: the score is never called points or "pts". Replays are never sent to the server: no score, no streak, no leaderboard.
 - **Results:** sent to `POST /api/results` with `mode: "daily"` and `day: "YYYY-MM-DD"`. The server rebuilds that day's 5 items itself and re-scores. **Today only:** a `day` that isn't today on the server's Toronto clock gets `409 stale_day`, and the game says "That was yesterday's sort. Today's is ready." and discards the run. One accepted daily run per player per day (a second gets `409 already_played`); a retry with the same `runId` returns the stored result.
 - **Streak (changes 14.3/14.6):** a day counts for the streak when **Today's sort is finished** that day. Practice levels no longer move the streak. The local-only fallback for players who haven't said yes to saving also follows this rule.
 
@@ -601,31 +602,35 @@ Separate from **score**: score is the per-item number shown while playing and us
 |---|---|---|---|
 | `daily` | Today's sort finished | 10 | once per day |
 | `dailyPerfect` | Today's sort, 5 of 5 right | 5 | once per day |
-| `streak7` | Streak reaches 7, 14, 21, … | 20 | each multiple of 7 |
-| `streak30` | Streak reaches 30, 60, … | 50 | each multiple of 30 |
-| `levelFirst` | A level or chapter cleared (≥70%) for the first time | 5 | once per level/chapter (12 in total) |
-| `stepFirst` | Every level/chapter in a step cleared | 15 | once per step (3) |
+| `streak7` | Streak reaches a multiple of 7 (7, 14, 21, …) | 20 | each time it's reached, once a day at most (a rebuilt streak pays again) |
+| `streak30` | Streak reaches a multiple of 30 (30, 60, …) | 50 | each time it's reached, once a day at most (a rebuilt streak pays again) |
+| `levelFirst` | A level or chapter cleared (≥70%) for the first time | 5 | **once ever** per level/chapter (12 in total) |
+| `stepFirst` | Every level/chapter in a step cleared | 15 | **once ever** per step (3) |
 | `course` | All three steps cleared | 50 | **once ever** |
-| `replay` | Any other full practice run | 1 | 3 per day |
+| `replay` | A full level run that earns none of `levelFirst`, `stepFirst` or `course` | 1 | 3 per day |
 | `dailyCap` | Most points per day from `daily`, `dailyPerfect` and `replay` together | 20 | |
 
-One-time and streak bonuses are outside `dailyCap` but can only happen a fixed number of times. Expected: a casual player (Today's sort ~12 days a month) earns about 150 a month; a dedicated player about 640 a month, plus 155 once for the course. The exchange value is the partner's decision.
+One-time and streak bonuses are outside `dailyCap`. The streak bonuses repeat only as the streak reaches each multiple, which the calendar limits to once a day. With today's values `dailyCap` can't be reached (10 + 5 + 3 replays = 18), so it's a safety net until the values change. Expected: a casual player (Today's sort ~12 days a month) earns about 150 a month; a dedicated player about 640 a month, plus 155 once for the course. The exchange value is the partner's decision.
 
 **Ledger** (new collection `points`): `{ _id: "<playerId>:<key>", playerId, kind, amount, day, createdAt }`. The `_id` is the uniqueness rule, so the same award can never be paid twice even if a request is retried. Keys:
 - `daily:<day>`, `dailyPerfect:<day>`, `streak7:<day>`, `streak30:<day>`
 - `levelFirst:<mode>:<level>`, `stepFirst:<mode>`, `course`
 - `replay:<day>:<1|2|3>`
 
-Not tied to the data version: re-clearing a level after a level redesign doesn't pay again.
+Not tied to the data version: re-clearing a level after a level redesign doesn't pay again. `levelFirst`, `stepFirst` and `course` are kept across data versions too (a cleared level stays cleared for points).
 
-**Awarding:** inside `POST /api/results`, after re-scoring, the server works out which keys this run earns, inserts them (duplicates are ignored), applies `dailyCap`, and returns `points: { awarded: [{ kind, amount }], balance }`. `GET /api/players/me` returns `points: { balance, today }`. `DELETE /api/players/me` also deletes the player's ledger.
+**Awarding:** inside `POST /api/results`, after re-scoring, the server works out which keys this run earns, inserts them (duplicates are ignored), applies `dailyCap`, and returns `points: { awarded: [{ kind, amount }], balance }`. `GET /api/players/me` returns `points: { balance, today, history }`, where `history` is the last 10 entries (`{ kind, amount, day }`, newest first). `DELETE /api/players/me` also deletes the player's ledger.
 
 **What points are for, in the prototype:** shown in the band pill, on the summary ("+15 Sortify points"), and on Profile with a short history. A **"Redeem at mobility hubs: coming soon"** row explains that spending needs a partner account. **Nothing can be redeemed in this project.** Players are anonymous, so new players could farm one-time bonuses; real redemption must wait for the partner's sign-in (section 14.4).
 
 **Points on the leaderboard:** none. Sortify points are never ranked (ranking a spendable balance invites farming).
 
+### Before points can be redeemed
+- **Anonymous players:** a new player per device means one-time bonuses can be farmed on new devices. Real redemption waits for the partner's sign-in (14.4).
+- **Atomic day cap:** `dailyCap` is checked against the ledger when an award is inserted. Two runs racing for the same player and day could together go one award over the cap. The fix is an atomic per-player-per-day counter (e.g. a `points_day` document updated with a conditional increment). It is left for later; add it before redemption.
+
 ### 17.3 Leaderboards (changes 14.7)
-- **This week:** the sum of each player's **Today's sort scores** for the current Toronto week (Monday–Sunday). Everyone plays the same items, so it's fair, and new players can compete from their first day. Replaces O5's "points = sum of level bests".
+- **Score board:** the board is called "Score" to people (API: `board=score`). It's the sum of each player's **Today's sort scores** for the current Toronto week (Monday–Sunday). Everyone plays the same items, so it's fair, and new players can compete from their first day. Replaces O5's "points = sum of level bests". The all-time score board is the sum of every Today's sort score.
 - **Streaks:** unchanged (current streak, then best).
 - Only players with a nickname, as before.
 

@@ -1,0 +1,15 @@
+{
+  "version": "0.1.0",
+  "daily": 10,
+  "dailyPerfect": 5,
+  "streak7": 20,
+  "streak30": 50,
+  "streak7Step": 7,
+  "streak30Step": 30,
+  "levelFirst": 5,
+  "stepFirst": 15,
+  "course": 50,
+  "replay": 1,
+  "replayPerDay": 3,
+  "dailyCap": 20
+}

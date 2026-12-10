@@ -16,6 +16,9 @@ import {
   renderSummary,
   renderError,
   showStreakLine,
+  showPoints,
+  renderDailySummary,
+  showDailyLines,
   showServerResult
 } from './screens.js';
 import { createOnline, newRunId } from './online.js';
@@ -37,7 +40,7 @@ let privacyAsked = false;
 
 import { TUTORIALS } from './tutorials/tutorial-data.js';
 
-import { serverResultText, streakLine, tipText, resumeTitle, resumeSubtitle, nextText, clearedText, allClearedText, countdownText } from './text.js';
+import { serverResultText, streakLine, tipText, resumeTitle, resumeSubtitle, nextText, clearedText, allClearedText, countdownText, dailyLines } from './text.js';
 
 import { startQuickSort } from './modes/quick-sort.js';
 import { startPrepSort } from './modes/prep-sort.js';
@@ -155,7 +158,7 @@ function homeLead() {
   const result = dailyResult(now);
   return {
     title: 'Done for today',
-    subtitle: result ? `${result.correct} of ${result.total} right · ${result.score} pts` : 'Counted on another device',
+    subtitle: result ? `${result.correct} of ${result.total} right · score ${result.score}` : 'Counted on another device',
     detail: `Next one in ${countdownText(msUntilTorontoMidnight(now))}`,
     link: { label: "Replay today's items", onClick: () => startDaily({ practice: true }) },
   };
@@ -213,18 +216,27 @@ function startDaily({ items = dailyItems(data.items, torontoDay(new Date())), pr
         clearRun();
         markDailyDone(new Date(), undefined, { score: summary.score, correct: summary.correct, total: summary.total });
       }
-      renderSummary(root, {
-        summary,
-        title,
-        binLabel,
-        stars: null,
-        replayLabel: 'Play again for practice',
-        levelsLabel: 'Home',
-        onPractice: () => startDaily({ items: summary.missed, practice: true }),
-        onReplay: () => startDaily({ practice: true }),
-        onLevels: showHome,
-      });
-      if (!practice) sendDaily(summary, day);
+      if (practice) {
+        renderSummary(root, {
+          summary,
+          title: "Today's sort",
+          binLabel,
+          stars: null,
+          replayLabel: 'Play again for practice',
+          levelsLabel: 'Home',
+          onPractice: () => startDaily({ items: summary.missed, practice: true }),
+          onReplay: () => startDaily({ practice: true }),
+          onLevels: showHome,
+        });
+      } else {
+        renderDailySummary(root, {
+          summary,
+          binLabel,
+          onHome: showHome,
+          onReplay: () => startDaily({ practice: true }),
+        });
+        sendDaily(summary, day);
+      }
     },
   });
 }
@@ -259,6 +271,7 @@ function openProfile() {
 function showStreak() {
   void online.me().then((res) => {
     if (res.ok && res.data?.streak) showStreakLine(root, streakLine(res.data.streak));
+    if (res.ok && res.data?.points) showPoints(root, res.data.points.balance);
   });
 }
 
@@ -275,11 +288,17 @@ function sendRun(mode, level, summary) {
 function sendDaily(summary, day) {
   if (!onlineOn()) return;
   const body = { runId: newRunId(), mode: 'daily', day, dataVersion: data.version, answers: summary.answers };
-  showServerResult(root, serverResultText({ pending: true }));
-  void online.submitRun(body).then((res) => {
+  void online.submitRun(body).then(async (res) => {
     // Counted already (here or on another device): Home shows it as done too.
     if (res.code === 'already_played') markDailyDone(new Date());
-    showServerResult(root, serverResultText(res));
+    if (!res.ok) {
+      showDailyLines(root, [`Score ${summary.score}`, serverResultText(res)]);
+      return;
+    }
+    // The nickname decides whether the summary asks for one.
+    const me = await online.me();
+    showDailyLines(root, dailyLines(res.data, me.ok ? (me.data?.nickname ?? null) : undefined));
+    if (me.ok && me.data?.points) showPoints(root, me.data.points.balance);
   });
 }
 
@@ -482,7 +501,7 @@ function showLevels(mode) {
 }
 
 /** The general leaderboards (SPEC.md 14.7): points (week or all time) or streaks. Opens on this week's points. */
-async function showLeaderboard(board = 'points', period = 'week') {
+async function showLeaderboard(board = 'score', period = 'week') {
   leaveMode();
   const run = leaderboardRun;
   const draw = (state) => renderLeaderboard(root, {

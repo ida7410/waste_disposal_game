@@ -6,11 +6,17 @@ import { validateData } from '../../js/validate-core.js';
 import { createFlow } from '../../js/flow.js';
 import { levelsFor, layoutOf } from '../../js/levels.js';
 import { dailyItems } from '../../js/daily.js';
+import { validateRewards } from '../../js/rewards.js';
 
 const raw = JSON.parse(readFileSync(new URL('../../data/items.json', import.meta.url), 'utf8'));
 const { validItems } = validateData(raw);
 
 export const DATA_VERSION = raw.version;
+
+// Sortify points (SPEC.md 17.2). A broken rewards file stops the server at start: CI checks it too.
+export const REWARDS = JSON.parse(readFileSync(new URL('../../data/rewards.json', import.meta.url), 'utf8'));
+const rewardErrors = validateRewards(REWARDS);
+if (rewardErrors.length) throw new Error(`data/rewards.json: ${rewardErrors.join(' ')}`);
 export const MODES = ['quick-sort', 'prep-sort', 'ask-questions'];
 /** Runs and bests count for leaderboards only within this layout (SPEC.md 14.7). */
 export const LAYOUT = layoutOf(DATA_VERSION);

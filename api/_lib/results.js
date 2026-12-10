@@ -5,6 +5,7 @@ import { ApiError } from './http.js';
 import { gameData, levelItems, levelNumbers, dailyItemsFor, MODES, DATA_VERSION } from './game-data.js';
 import { layoutOf } from '../../js/levels.js';
 import { rankFor } from './leaderboard.js';
+import { awardRun, pointsSummary } from './points.js';
 import { createItemState, applyAction, needsEmptying } from '../../js/state.js';
 import { scoreSort, scorePrep, scoreQuestions, accuracy, totalScore } from '../../js/scoring.js';
 import { startWalk, answerWalk, currentPrompt } from '../../js/flow.js';
@@ -165,7 +166,7 @@ export async function submitRun(db, player, body, now) {
     playerId: player._id, runId: body.runId, mode: body.mode, level: daily ? null : body.level,
     day, dataVersion: body.dataVersion, score: run.score, accuracy: run.accuracy, correct: run.correct,
     total: run.total, items: run.items, group: player.group ?? null, week, createdAt: now,
-    response: { score: run.score, accuracy: run.accuracy, correct: run.correct, total: run.total, streak, best: null },
+    response: { score: run.score, accuracy: run.accuracy, correct: run.correct, total: run.total, streak, best: null, points: { awarded: [], balance: null } },
   };
   try {
     await results.insertOne(doc);
@@ -189,13 +190,23 @@ export async function submitRun(db, player, body, now) {
   );
   // Ranks (SPEC.md 14.7) are worked out after the run is stored, so it counts; kept with the response.
   const rank = {
-    points: {
-      week: await rankFor(db, { board: 'points', period: 'week' }, player._id, now),
-      all: await rankFor(db, { board: 'points', period: 'all' }, player._id, now),
+    score: {
+      week: await rankFor(db, { board: 'score', period: 'week' }, player._id, now),
+      all: await rankFor(db, { board: 'score', period: 'all' }, player._id, now),
     },
     streak: await rankFor(db, { board: 'streaks', period: 'now' }, player._id, now),
   };
-  const full = { ...doc.response, best, rank };
+  // Sortify points (17.2): paid once per key, however often this run is sent.
+  const awarded = await awardRun(db, {
+    playerId: player._id,
+    now,
+    run: {
+      isDaily: daily, day, mode: body.mode, level: body.level, accuracy: run.accuracy,
+      perfect: run.correct === run.total, streakCurrent: streak.current,
+    },
+  });
+  const balance = (await pointsSummary(db, player._id, day)).balance;
+  const full = { ...doc.response, best, rank, points: { awarded, balance } };
   await results.updateOne({ _id: doc._id }, { $set: { response: full } });
   return full;
 }

@@ -2,6 +2,7 @@
 import { el, mount } from './dom.js';
 import { percent, summaryHeading } from './text.js';
 import { starsEl } from './stars.js';
+import { balanceText } from './text.js';
 
 // The three steps, in the order Home shows them (SPEC.md 4). Only the names are for
 // players; the ids are stored in results and progress.
@@ -25,7 +26,8 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
       el('h1', { class: 'hero-title', tabindex: '-1', 'data-autofocus': true }, 'SortRight'),
       el('p', { class: 'hero-sub' }, 'Practise sorting household waste the Toronto way.'),
       // Plain text for now (SPEC.md 14: design comes later).
-      el('p', { class: 'streak-line', hidden: true })),
+      el('p', { class: 'streak-line', hidden: true }),
+      el('p', { class: 'points-pill', hidden: true })),
     lead ? el('section', { class: 'lead-card', 'aria-label': 'Next up' },
       el('p', { class: 'lead-text' }, lead.title),
       el('p', { class: 'lead-sub' }, lead.subtitle),
@@ -66,6 +68,14 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
     el('div', { class: 'actions' },
       onLeaderboard ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: onLeaderboard }, 'Leaderboards') : null,
       onProfile ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: onProfile }, 'Your profile') : null)));
+}
+
+/** The Sortify points balance, next to the streak on Home (SPEC.md 17.2). */
+export function showPoints(root, balance) {
+  const pill = root.querySelector('.points-pill');
+  if (!pill) return;
+  pill.textContent = balanceText(balance);
+  pill.hidden = typeof balance !== 'number';
 }
 
 /** Fill in the daily streak on Home, if it is still showing. */
@@ -340,6 +350,41 @@ export function renderSummary(root, {
   ));
 }
 
+
+// Today's sort summary (SPEC.md 17.1): the lines fill in from the server (showDailyLines);
+// Home is the main button, "Replay today's items" a small link.
+export function renderDailySummary(root, { summary, binLabel, onHome, onReplay }) {
+  const { correct, total, accuracy, score, missed } = summary;
+
+  mount(root, el('div', { class: 'screen menu' },
+    el('header', { class: 'hero' },
+      el('p', { class: 'card-kicker' }, "Today's sort"),
+      el('h1', { class: 'hero-title', tabindex: '-1', 'data-autofocus': true }, summaryHeading(accuracy)),
+      el('p', { class: 'hero-sub' }, `You sorted ${correct} of ${total} right (${percent(accuracy)}).`),
+      // Score first; the other lines follow when the server has answered.
+      el('div', { class: 'daily-lines', role: 'status' }, el('p', { class: 'daily-line' }, `Score ${score}`))),
+
+    missed.length
+      ? el('section', { class: 'missed' },
+          el('h2', {}, 'Worth another look'),
+          el('ul', { role: 'list' }, missed.map((it) =>
+            el('li', { class: 'missed-item' },
+              el('strong', {}, it.name),
+              el('span', { class: 'missed-bin' }, ` → ${binLabel(it.bin)}`),
+              el('p', {}, it.reason)))))
+      : el('p', { class: 'all-right' }, 'Every item in the right bin. Nice!'),
+
+    el('div', { class: 'actions' },
+      el('button', { class: 'btn btn-primary', type: 'button', onclick: onHome }, 'Home'),
+      el('button', { class: 'btn btn-ghost', type: 'button', onclick: onReplay }, "Replay today's items"))));
+}
+
+/** The lines under Today's sort's summary: strings, one line each. */
+export function showDailyLines(root, lines) {
+  const box = root.querySelector('.daily-lines');
+  if (!box) return;
+  box.replaceChildren(...lines.map((text) => el('p', { class: 'daily-line' }, text)));
+}
 
 export function renderError(root, { onRetry }) {
   mount(root, el('div', { class: 'screen menu' },

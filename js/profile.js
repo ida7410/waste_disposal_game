@@ -2,7 +2,8 @@
 // Plain and functional for now (design comes later). Player text only via textContent.
 import { el, mount, announce } from './dom.js';
 import { PRIVACY_NOTE } from './privacy.js';
-import { nicknameLine, streakLine } from './text.js';
+import { nicknameLine, streakLine, pointKindText, dayLabel, REDEEM_TEXT } from './text.js';
+import { torontoDay } from './streak.js';
 import { trimNickname, nicknameFormatOk, NICKNAME_FORMAT_MESSAGE } from './nickname.js';
 
 const COULD_NOT_REACH = 'Couldn’t reach the server. Check your connection and try again.';
@@ -12,6 +13,9 @@ export function showProfile(root, { online, onHome, onDeleted }) {
   const status = el('p', { class: 'profile-status', role: 'status' });
   const name = el('p', { class: 'profile-name' });
   const streak = el('p', { class: 'streak-line', hidden: true });
+  const pointsBalance = el('p', { class: 'points-balance', 'aria-label': 'Sortify points balance' });
+  const pointsEmpty = el('p', { class: 'card-sub', hidden: true }, "No points yet. Finish Today’s sort to earn some.");
+  const pointsList = el('ol', { class: 'points-history', 'aria-label': 'Recent points' });
   const input = el('input', {
     id: 'nickname', class: 'text-input', type: 'text', maxlength: '16', autocomplete: 'off',
     spellcheck: 'false', 'aria-describedby': 'nickname-hint',
@@ -37,6 +41,14 @@ export function showProfile(root, { online, onHome, onDeleted }) {
     el('header', { class: 'topbar' }, home,
       el('h1', { class: 'topbar-title', tabindex: '-1', 'data-autofocus': true }, 'Your profile')),
     el('section', { class: 'profile-section' }, name, streak),
+    el('section', { class: 'profile-section', 'aria-labelledby': 'points-title' },
+      el('h2', { id: 'points-title' }, 'Sortify points'),
+      pointsBalance,
+      pointsEmpty,
+      pointsList,
+      el('div', { class: 'redeem-row' },
+        el('p', {}, REDEEM_TEXT.title),
+        el('p', { class: 'card-sub' }, REDEEM_TEXT.note))),
     form,
     status,
     el('section', { class: 'profile-section' },
@@ -58,6 +70,13 @@ export function showProfile(root, { online, onHome, onDeleted }) {
     input.value = me.nickname ?? '';
     streak.textContent = streakLine(me.streak ?? {});
     streak.hidden = false;
+    const points = me.points ?? { balance: 0, history: [] };
+    pointsBalance.textContent = String(points.balance);
+    pointsEmpty.hidden = points.history.length > 0;
+    pointsList.replaceChildren(...points.history.map((e) => el('li', {},
+      el('span', { class: 'points-kind' }, pointKindText(e.kind)),
+      el('span', { class: 'points-day' }, dayLabel(e.day, torontoDay(new Date()))),
+      el('span', { class: 'points-amount' }, `+${e.amount}`))));
   }
 
   function toggleConfirm(open) {
