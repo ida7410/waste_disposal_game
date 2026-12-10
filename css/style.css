@@ -1184,3 +1184,11 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 /* The Replay button in the marks row uses the short label, so the row fits beside the five marks. */
 .lead-row .btn-long { display: none; }
 .lead-row .btn-short { display: inline; }
+
+/* Bin Day scene at full scale: the item is the same size as Which Bin?'s item (its height is the same formula),
+   and the sink has one fixed size, so it never changes during a drag. */
+.screen.prep .station.has-sink { --item-size: min(max(96px, calc((100dvh - 370px) * 0.4)), 42vw); }
+.screen.prep .station.has-sink .bench { gap: var(--space-3); }
+.screen.prep .station.has-sink .item-holder { width: var(--item-size); height: var(--item-size); aspect-ratio: auto; }
+.screen.prep .station.has-sink .item-holder .item { width: 100%; height: 100%; }
+.screen.prep .station.has-sink .sink { width: 124px; }
