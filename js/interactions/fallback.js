@@ -1,5 +1,5 @@
 // Fallback actions (SPEC.md 5.5): one tap, a short animation, then onDone().
-// Used for separate, tape and flip, and for scrape/rinse until they get
+// Used for tape and flip, and for scrape/rinse until they get
 // their own gestures (Milestone 3). The explaining sentence is shown by the
 // workstation (text.actionDoneText).
 

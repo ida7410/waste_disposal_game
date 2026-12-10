@@ -1,4 +1,4 @@
-// Item state model (SPEC.md 8): liquid, food, dirty, lid, parts, terminals.
+// Item state model (SPEC.md 8): liquid, food, dirty, lid, terminals.
 // No DOM. Every function returns a new state; nothing is mutated.
 // Interactions never touch state: they call back, and the mode calls applyAction().
 
@@ -14,7 +14,6 @@ const ACTIONS = {
   lid: { applies: (s) => s.lid === false, apply: (s) => ({ ...s, lid: true }), done: (s) => s.lid !== false },
   'remove-lid': { applies: (s) => s.lid === true, apply: (s) => ({ ...s, lid: false }), done: (s) => s.lid !== true },
   tape: { applies: (s) => s.terminals === true, apply: (s) => ({ ...s, terminals: false }), done: (s) => s.terminals !== true },
-  separate: { applies: (s) => s.parts === true, apply: (s) => ({ ...s, parts: false }), done: (s) => s.parts !== true },
   flip: { applies: (s) => s.labelRead !== true, apply: (s) => ({ ...s, labelRead: true }), done: (s) => s.labelRead === true },
 };
 
@@ -49,10 +48,6 @@ export function applyAction(state, action) {
 /** The item's required steps (from data) that are not done yet, in order. */
 export function pendingSteps(item, state) {
   return (item.steps ?? []).filter((s) => !(ACTIONS[s]?.done(state) ?? true));
-}
-
-export function isReady(item, state) {
-  return pendingSteps(item, state).length === 0;
 }
 
 export function contaminants(state) {

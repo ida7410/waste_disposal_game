@@ -2,8 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { POINTS, scoreSort, accuracy, totalScore } from '../js/scoring.js';
+import { levelItemsFor } from '../js/levels.js';
 import {
-  itemsForLevel, shuffled, createRound, currentItem, isDone, answer, next, summarize, score,
+  shuffled, createRound, currentItem, isDone, answer, next, summarize, score,
 } from '../js/round.js';
 
 const real = JSON.parse(readFileSync(new URL('../data/items.json', import.meta.url), 'utf8'));
@@ -36,7 +37,7 @@ test('accuracy and total score (never below zero)', () => {
 
 test('every level has at least 10 items, and the levels cover every item once', () => {
   const levels = real.levels.map((l) => l.level);
-  const counts = levels.map((l) => itemsForLevel(real.items, l).length);
+  const counts = levels.map((l) => levelItemsFor(real, 'quick-sort', l).length);
   assert.ok(counts.every((c) => c >= 10), `counts ${counts}`);
   assert.equal(counts.reduce((a, b) => a + b, 0), real.items.length);
 });
@@ -51,7 +52,7 @@ test('shuffled keeps every item once and does not mutate', () => {
 });
 
 test('a full round: answer, next, summary with missed items', () => {
-  const items = itemsForLevel(real.items, 1);
+  const items = levelItemsFor(real, 'quick-sort', 1);
   let round = createRound(items, { level: 1, rng: null });
   assert.equal(currentItem(round), items[0]);
 

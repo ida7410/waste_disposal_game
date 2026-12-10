@@ -44,7 +44,7 @@ import { TUTORIALS } from './tutorials/tutorial-data.js';
 import { serverResultText, streakLine, tipText, resumeTitle, resumeSubtitle, nextText, clearedText, allClearedText, countdownText, dailyLines, levelLines, NICKNAME_NOTE } from './text.js';
 
 import { startQuickSort } from './modes/quick-sort.js';
-import { startPrepSort } from './modes/prep-sort.js';
+import { startPrepSort, toolsForLevel } from './modes/prep-sort.js';
 import { startAskQuestions } from './modes/ask-questions.js';
 
 // Every import loaded: tell js/boot-check.js not to show its "couldn't start" screen.
@@ -366,15 +366,14 @@ function showBook(highlight = []) {
 
 // ---- Tutorial introduction ----
 
-function showTutorial(mode) {
-  leaveMode();
-
+// A mode's tutorial and its example item (one real item from items.json), or null.
+// A missing piece is logged, so a broken tutorial shows up in the console.
+function tutorialExample(mode) {
   const tutorial = TUTORIALS[mode];
 
   if (!tutorial) {
     console.error(`SortRight: no tutorial found for mode "${mode}".`);
-    showLevels(mode);
-    return;
+    return null;
   }
 
   const example = data.items.find(
@@ -385,12 +384,24 @@ function showTutorial(mode) {
     console.error(
       `SortRight: tutorial example "${tutorial.exampleItemId}" was not found.`
     );
+    return null;
+  }
+
+  return { tutorial, example };
+}
+
+function showTutorial(mode) {
+  leaveMode();
+
+  const found = tutorialExample(mode);
+
+  if (!found) {
     showLevels(mode);
     return;
   }
 
   renderTutorial(root, {
-    tutorial,
+    tutorial: found.tutorial,
 
     onStart: () => startTutorial(mode),
 
@@ -406,25 +417,14 @@ function showTutorial(mode) {
 function startTutorial(mode) {
   leaveMode();
 
-  const tutorial = TUTORIALS[mode];
+  const found = tutorialExample(mode);
 
-  if (!tutorial) {
+  if (!found) {
     showLevels(mode);
     return;
   }
 
-  // Find the example item in the existing items.json data.
-  const example = data.items.find(
-    (item) => item.id === tutorial.exampleItemId
-  );
-
-  if (!example) {
-    console.error(
-      `SortRight: tutorial example "${tutorial.exampleItemId}" was not found.`
-    );
-    showLevels(mode);
-    return;
-  }
+  const { tutorial, example } = found;
 
   // The tutorial runs one real item through the existing game mode. Learn the Rules
   // counts by chapter, so its level is the example's chapter.
@@ -492,16 +492,6 @@ function binLabel(id) {
 }
 
 
-/** Tools for a level: every action any of its items needs, in the data's action order. */
-function toolsForLevel(level) {
-  const items = levelItemsFor(data, 'prep-sort', level);
-
-  return data.actions.filter((a) =>
-    items.some((it) => it.steps.includes(a))
-  );
-}
-
-
 // The three existing gameplay functions.
 const STARTERS = {
   'quick-sort': (options) =>
@@ -514,7 +504,7 @@ const STARTERS = {
     startPrepSort(root, {
       ...options,
       data,
-      tools: options.tools ?? toolsForLevel(options.level)
+      tools: options.tools ?? toolsForLevel(data, options.level)
     }),
 
   'ask-questions': (options) =>

@@ -3,7 +3,7 @@
 A web prototype of a waste-sorting game that teaches Toronto residents how to dispose of items correctly by **acting out the real steps** (pour, scrape, rinse, put the lid on), not just picking a bin. It is planned to be integrated into a partner mobile app later, so it must be mobile-first, self-contained and easy to embed.
 
 > **Using this with a coding agent:** give the agent this file, `AGENTS.md`, and `data/items.json`, then say:
-> "Build the prototype described in SPEC.md, following AGENTS.md. Start with Milestone 1 and stop for review at the end of each milestone."
+> The prototype is built. For new work, read `AGENTS.md`, then the sections marked as not built yet (15.5, 16, 17.9, 14.10). Stop for review at the end of each milestone.
 
 ---
 
@@ -21,11 +21,11 @@ People learn sorting rules in quizzes but still sort incorrectly at the real bin
 ## 2. Scope
 
 ### In scope (prototype)
-- Three game modes (section 4), 40 items in 4 levels (`data/items.json`).
-- Two fully built interactions: **pour** and **lid**. Then **scrape** and **rinse** if time allows. Remaining actions (`separate`, `tape`, `flip`) can fall back to a single tap with a short animation.
+- Three game modes (section 4), 45 items in 4 levels, and the Learn the Rules chapters (`data/items.json`).
+- Interactions (section 5): **pour**, **lid**, **remove lid**, **scrape** and **rinse** as gestures. **Tape** and **flip** fall back to one tap with a short animation.
 - Toronto rules only.
 - Hosted on Vercel: the static game and its small API on one website (section 14.2). Every mode plays fully without a connection.
-- Online features (section 14): an anonymous player per device (with an optional group tag from the venue's QR link), server-scored results, a daily streak kept on the server, and later leaderboards, through the API and MongoDB Atlas. The game stays fully playable without them.
+- Online features (section 14): an anonymous player per device (with an optional group tag from the venue's QR link), server-scored results, **Today's sort** (17.1) with a daily streak kept on the server, **Sortify points** (17.2), leaderboards (17.3) and the sorting book (17.7), through the API and MongoDB Atlas. The game stays fully playable without them.
 
 ### Out of scope
 - Any ML, camera or image recognition.
@@ -33,6 +33,7 @@ People learn sorting rules in quizzes but still sort incorrectly at the real bin
 - Any partner branding, logos or names in the UI until approved. Use a neutral theme.
 - Collecting personal data. Online features store only a random player ID, an optional group tag, an optional nickname and game answers (section 14.8).
 - Test accounts, offline result queues and a local (device-only) streak: removed to keep the prototype simple.
+- Redeeming Sortify points, and any partner sign-in that would make redemption possible (17.2, 14.4).
 
 ## 3. Users and context
 - Toronto residents, likely on a phone, often for under a minute at a time.
@@ -51,7 +52,7 @@ The three modes are steps on one learning path. Home lists them in this order, n
 
 - **Only the names change. Mode ids stay the same** (`ask-questions`, `quick-sort`, `prep-sort`), because they are stored in results, bests, progress and the API.
 - Names live in one place in code (the `MODES` list) so they can be changed again without touching logic.
-- **All three steps are open from the start.** The order is a suggestion: a player with no progress sees a "Start here" label on Step 1. Nothing is locked between steps; levels inside a step still unlock as in section 7.
+- **All three steps are open from the start.** The order is a suggestion: a player with no progress sees a "Start here" label on Step 1. Nothing is locked between steps or levels (section 17.5).
 
 ### 4.1 Step 2: Which Bin? (`quick-sort`, tap a bin)
 - One item at a time. Player taps (or clicks, or uses the keyboard on) one of the bins in `bins`. No dragging in this mode; drag gestures belong to Prep & Sort.
@@ -66,7 +67,7 @@ The three modes are steps on one learning path. Home lists them in this order, n
 - The player must perform the item's `steps` (in any reasonable order unless the item says otherwise), then put it in the correct bin.
 - **Bins check state, not just item.** Dropping a still-full container in the Blue Bin triggers a splash animation that stains a paper item in the bin, plus an explanation of contamination.
 - **Not every item needs prep.** A clean, empty can should go straight in. Doing unnecessary steps costs a little time but is not "wrong".
-- **"Can't empty it now" button** for items with liquid or food: choices are "Carry it" (item moves to an inventory slot and comes back 2 items later) or "Garbage" (partial points). Blue Bin while full = no points for that item (and a splash).
+- **"Can't empty it now" button** for items with liquid or food: choices are "Carry it" (item moves to an inventory slot and comes back 2 items later) or "Put it in <bin>" (partial points; the bin is the one the item's `cantEmptyTo` leaf names, e.g. Garbage). Blue Bin while full = no points for that item (and a splash).
 
 ### 4.3 Step 1: Learn the Rules (`ask-questions`, decision flow)
 - The player gets an item and walks the flow tree from `flowStart`, one node at a time.
@@ -85,7 +86,7 @@ The three modes are steps on one learning path. Home lists them in this order, n
 
 All interactions use **Pointer Events** (one code path for touch + mouse) and each must have a **keyboard / button alternative** (e.g. "Pour" button that runs the same animation).
 
-### 5.1 Pour — Priority 1
+### 5.1 Pour
 - Player drags the container over the sink zone.
 - While over the sink, rotating it (two-finger rotate, or drag horizontally while held, or a rotate handle) past ~100° makes liquid flow; the fill level drops smoothly.
 - Liquid stops if tilted back below the threshold or moved off the sink.
@@ -108,28 +109,29 @@ All interactions use **Pointer Events** (one code path for touch + mouse) and ea
 - The player must remove the lid before scraping food residue.
 - The metal lid and empty glass container are both recyclable.
 
-### 5.4 Scrape — Priority 2
+### 5.4 Scrape
 - Food residue shown as blobs inside the container.
 - Player rubs/swipes over the residue; each blob clears after enough swipe distance.
 - Scraps must be dragged (or auto-flicked) to the Green Bin.
 - State `food` becomes `false`.
 
-### 5.5 Rinse — Priority 2
+### 5.5 Rinse
 - Press and hold the item under the tap; a progress ring fills over ~1.5 s.
 - State `dirty` becomes `false`.
 
-### 5.6 Fallback actions — Priority 3
-- `separate` (e.g. greasy vs clean part, sleeve vs cup), `tape` (tape battery terminals), `flip` (read a label like "compostable" or a hazard symbol).
+### 5.6 Fallback actions
+- `tape` (tape battery terminals), `flip` (read a label like "compostable" or a hazard symbol). The `separate` action was removed in 0.3.1 (it only existed for the greasy pizza box, which no longer has it).
 - Prototype: one tap + short animation + a sentence explaining the action.
 
 ## 6. Scoring and feedback
 - +10 correct bin with correct state.
 - 0 right bin but a prep step missed: the item loses its full mark. This includes a full/dirty item in the Blue Bin (which also splashes) and a lid left off or battery ends not taped.
-- +5 partial ("Garbage" when it could not be emptied).
+- +5 partial (the bin named by the item's `cantEmptyTo` leaf, e.g. Garbage, when it could not be emptied).
 - −5 wrong bin.
-- Small time bonus in Prep & Sort for skipping unnecessary steps.
+- +2 straight-in bonus in Prep & Sort: an item with no prep steps, binned with no tool presses. Speed never counts (no time limit, section 14.5).
 - Every result shows the item's one-line `reason`. Feedback copy is short, friendly and never shaming.
-- End of level: accuracy, the items missed, and a "Practice missed items" button.
+- End of a level (Learn the Rules, Which Bin?, Bin Day): the score, the accuracy, and the items missed. Buttons: **Next: <recommended level>** (primary), **Practice missed items** (when something was missed), **See them in the sorting book** (when something was missed), **Play again**, and **All levels** (17.5, 17.7).
+- Today's sort has its own summary (17.1).
 
 ## 7. Levels
 
@@ -161,7 +163,7 @@ From `items.json` → `chapters[]` (section 8). Each chapter **introduces** some
 
 ### 7.3 Unlocking and saved progress
 - **Nothing is locked** (replaced by section 17.5). Every level and chapter in every step can be played at any time; the game recommends an order instead.
-- **When the data's level layout changes** (the `major.minor` part of `version` changes, e.g. 0.2.x → 0.3.0), saved progress on the device is cleared once, because old unlocks refer to old levels. A patch bump (0.3.0 → 0.3.1, e.g. a reworded reason) keeps progress.
+- **When the data's level layout changes** (the `major.minor` part of `version` changes, e.g. 0.2.x → 0.3.0), saved progress on the device is cleared once, because old progress refers to old levels. A patch bump (0.3.0 → 0.3.1, e.g. a reworded reason) keeps progress.
 
 ## 8. Data
 
@@ -179,9 +181,9 @@ Key fields (see file for full schema):
 - `actions[]`: allowed action ids (remove-lid action has been added).
 - `chapters[]` (Learn the Rules, section 7.2): `{ chapter, name, introduces: [node ids], alsoPlays: [item ids] }`. Validator rules: every non-leaf node is introduced by exactly one chapter; a node's chapter is never lower than its parent's; chapters are numbered 1, 2, 3… in order; `alsoPlays` items exist and belong to a later chapter; each item appears in at most one `alsoPlays`.
 - `version`: `major.minor.patch`. Bump **minor** when items, levels, chapters, routes or scoring change (resets device progress and leaderboards, sections 7.3 and 14.7). Bump **patch** for wording-only fixes.
-- `items[]`: `id`, `name`, `level`, `bin`, `exitNode` (the leaf its correct route ends at), `reason`, `start` (state flags), `steps` (ordered action ids), optional `alsoExitNodes`, `note`, `altBin`, `exception`, `verified`.
+- `items[]`: `id`, `name`, `level`, `bin`, `exitNode` (the leaf its correct route ends at), `reason`, `start` (state flags), `steps` (ordered action ids), optional `alsoExitNodes`, `note`, `exception`, `verified`.
 
-State flags used: `liquid`, `food`, `dirty`, `lid` (`false` means lid is off and must be put on), `parts`, `terminals` (battery exposed).
+State flags used: `liquid`, `food`, `dirty`, `lid` (`false` means lid is off and must be put on), `terminals` (battery exposed). Removed in 0.3.1: the `parts` flag (with the `separate` action) and the item field `altBin` (never read). The validator rejects both with a message saying they were removed.
 
 Optional item fields:
 - `alsoExitNodes`: other leaves that are a fair route for this item. Each must end in the item's `bin`.
@@ -199,7 +201,7 @@ Process:
 3. Open a pull request. The template asks for Waste Wizard results for each new item.
 4. A GitHub Action runs the validator on every PR. A teammate reviews and merges. Vercel redeploys the game and the API from `main` automatically, so the server always scores against the same `items.json` the players see.
 
-`scripts/validate.mjs` (rules in `js/validate-core.js`) fails on: unknown bins/actions/levels/state flags; duplicate or badly formatted ids; missing or empty `reason`; a flow that isn't a tree (unknown targets, unreachable nodes, a node reached from two places, loops); questions without exactly Yes/No; a `cantEmptyTo` that isn't a partial leaf, or a `scrapsTo` that isn't a bin; an `exitNode` that isn't a leaf, is a partial leaf, or leads to a different bin (unless `exception: true`); `exception: true` on an item the flow already gets right; `alsoExitNodes` ending in a different bin; steps that don't match the start state (e.g. liquid but no `pour`); and the old `flow`/`exitStep` fields. It warns on `verified: false`, levels with fewer than 10 items, and items with food or liquid whose route skips the "empty it" node.
+`scripts/validate.mjs` (rules in `js/validate-core.js`) fails on: unknown bins/actions/levels/state flags; duplicate or badly formatted ids; missing or empty `reason`; a flow that isn't a tree (unknown targets, unreachable nodes, a node reached from two places, loops); questions without exactly Yes/No; a `cantEmptyTo` that isn't a partial leaf, or a `scrapsTo` that isn't a bin; an `exitNode` that isn't a leaf, is a partial leaf, or leads to a different bin (unless `exception: true`); `exception: true` on an item the flow already gets right; `alsoExitNodes` ending in a different bin; steps that don't match the start state (e.g. liquid but no `pour`); and the removed fields (`flow`, `exitStep`, `altBin`, `start.parts`). It warns on `verified: false`, levels with fewer than 10 items, and items with food or liquid whose route skips the "empty it" node.
 
 ### 8.2 Data source is swappable (future API)
 All loading goes through one function: `loadGameData(url)` in `js/data.js`.
@@ -212,9 +214,9 @@ This makes `items.json`'s schema the contract with the partner: later, their bac
 
 ## 9. Technical constraints
 - Plain HTML, CSS and JavaScript (ES modules). **No framework, no build step, no npm dependencies at runtime.**
-- Load data with `fetch('data/items.json')`.
+- All data loading goes through `loadGameData(url)` in `js/data.js` (AGENTS.md).
 - Graphics: simple inline SVG drawn in code. No copyrighted images, characters or logos.
-- Local storage only for level progress and the player token (wrap in try/catch; game must work if storage is unavailable).
+- Local storage only, under `sortright.*` keys: level progress, the player token, the privacy OK, the run in progress and the sorting book. Wrap every access in try/catch; the game must work if storage is unavailable.
 - No network calls besides loading the site's own files and its own `/api` (or an address the host sets, section 14.2). No analytics SDKs.
 - Hosting: Vercel, game and API on one website, redeployed from `main`. Relative paths for game files, so a host can still serve the game under a sub-path.
 - Respect `prefers-reduced-motion` (replace animations with instant state changes).
@@ -237,15 +239,15 @@ The prototype should drop into a mobile app WebView later with minimal changes:
 - Minimum touch target 44×44 px.
 - Screen-reader labels for items, bins and results (`aria-live="polite"` for feedback).
 
-## 12. Milestones
-Assumed deadline: about Dec 7, 2026 (three weeks from Nov 16). Adjust as needed.
+## 12. Milestones (prototype: done)
+The planned deadlines (Nov 29 to Dec 6, 2026) are kept for reference. All four milestones are built. The pilot isn't recorded in this repository. Later work is in 14.10, 15.5, 16 and 17.9.
 
-| # | Due | Deliverable |
-|---|---|---|
-| 1 | Nov 29 | Project skeleton, `loadGameData` with URL override + fallback + in-browser validation, Quick Sort mode working for all 40 items |
-| 2 | Dec 2 | Prep & Sort with **pour** and **lid**, contamination splash, scoring |
-| 3 | Dec 4 | Ask the Questions mode, scrape + rinse (or fallbacks), level unlocks |
-| 4 | Dec 6 | Polish, accessibility pass, mobile testing, deploy (Vercel), pilot |
+| # | Planned | Deliverable | Status |
+|---|---|---|---|
+| 1 | Nov 29 | Project skeleton, `loadGameData` with URL override + fallback + in-browser validation, Quick Sort mode working for all items | done |
+| 2 | Dec 2 | Prep & Sort with **pour** and **lid**, contamination splash, scoring | done |
+| 3 | Dec 4 | Ask the Questions mode, scrape + rinse (or fallbacks), level unlocks (unlocks replaced by 17.5) | done |
+| 4 | Dec 6 | Polish, accessibility pass, mobile testing, deploy (Vercel), pilot | built and deployed; pilot not recorded here |
 
 ## 13. Open questions
 - Exact deadline and pilot location.
@@ -278,7 +280,7 @@ MongoDB Atlas free cluster (database "sortright")
 - **Local development:** `node scripts/dev-api.mjs --memory` serves the game and the API together on `http://localhost:8787`, like Vercel, with an in-memory database. `node --env-file=.env scripts/dev-api.mjs` uses the real database.
 - **Database client:** create one `MongoClient` per function instance and reuse it across requests (cache it in module scope). The free cluster has a low connection limit.
 - **Atlas setup:** one database user with `readWrite` on `sortright` only. Network access must allow the API host's changing IPs (`0.0.0.0/0`), so the password must be long and random.
-- **Shared code:** `/api` imports from `../js/` and `../data/`. Only DOM-free modules may be imported (state, flow, scoring, round, validate-core, text, streak, group). Never import screens, modes or interactions.
+- **Shared code:** `/api` imports from `../js/` and `../data/`. Only DOM-free modules may be imported (for example state, flow, scoring, round, levels, chapters, streak, daily, book, recommend, validate-core, text, group). Never import screens, modes, interactions or anything that touches the DOM.
 
 ### 14.3 Daily streak (on the server)
 - **Day:** the calendar date in `America/Toronto`, as `YYYY-MM-DD`, via `Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' })`, from the **server's** clock. Changing the phone's date does nothing.
@@ -289,7 +291,7 @@ MongoDB Atlas free cluster (database "sortright")
   - any later day, or no `lastDay`: `current = 1`
   - `best = max(best, current)`
 - **Display:** a streak is "alive" if `lastDay` is today or yesterday; otherwise show 0 (don't wait for the next play to reset it).
-- **Server only.** Stored on the player document. Home shows it once `GET /api/players/me` answers; the level summary shows the streak returned with the result. There is no local streak: with no connection, no streak is shown.
+- **Server only.** Stored on the player document. Home shows it once `GET /api/players/me` answers; Today's sort's summary shows the streak returned with the result (17.1). There is no local streak: with no connection, no streak is shown.
 
 ### 14.4 Players
 - **One anonymous player per device.** The game opens (typically from a venue's QR code) and shows the privacy note (14.8) as a pop-up over Home, once per visit until OK ("Not now" or Esc plays offline). Once the player taps OK, the client calls `POST /api/players` and shows a second pop-up to pick a nickname (Continue is disabled while the box is empty; Skip leaves it unset). Until OK nothing is sent. The OK is kept in `sortright.privacy.v1`. The server makes a `playerId` (UUID) and a `token` (32 random bytes, base64url), stores only `sha256(token)`, and returns both once. The client keeps `localStorage` key `sortright.player.v1`: `{ playerId, token }`, and authenticated requests send `Authorization: Bearer <token>`. A device that already has a player keeps it.
@@ -308,9 +310,10 @@ After a full, non-practice level, the client sends the **answers**, not the scor
 ```json
 {
   "runId": "uuid made by the client (makes retries safe)",
-  "mode": "quick-sort | prep-sort | ask-questions",
+  "mode": "quick-sort | prep-sort | ask-questions | daily",
   "level": 1,
-  "dataVersion": "0.2.0",
+  "day": "YYYY-MM-DD",
+  "dataVersion": "0.3.1",
   "answers": [
     { "itemId": "water-bottle", "ms": 4200,
       "bin": "blue",                                  // quick-sort, prep-sort
@@ -322,32 +325,36 @@ After a full, non-practice level, the client sends the **answers**, not the scor
 }
 ```
 The server:
-1. Checks the body (max 32 KB), mode, level, `dataVersion` equal to the server's `items.json` version (otherwise `409 stale_data`). For `ask-questions`, `level` means the chapter number.
+1. Checks the body (max 32 KB), mode, level, `dataVersion` equal to the server's `items.json` version (otherwise `409 stale_data`). For `ask-questions`, `level` means the chapter number. For `daily` (Today's sort, 17.1), `day` must be today's Toronto date (otherwise `409 stale_day`), and the player gets one accepted daily run per day (`409 already_played` for a second).
 2. Checks the answers cover **every item of that level exactly once** (carried items still appear once). For `ask-questions`, that's the chapter's items (section 7.2), and a walk that correctly reaches a later chapter's question is a complete, correct answer.
 3. Re-scores each answer: Quick Sort with `scoreSort`; Prep & Sort by replaying `actions` with `applyAction` from `createItemState`, then `scorePrep` (an action that can't be applied in order makes the run invalid); Ask the Questions by replaying `walk` with `startWalk`/`answerWalk`, then `scoreQuestions`.
 4. **No time limit** (owner's decision, 2026-12-03): runs are never rejected for being fast. Each item's `ms` is stored with the result, only to see where people hesitate.
 5. **Rate limit:** at most 30 accepted runs per player per hour; otherwise `429`.
-6. Stores the run (with the player's `group`, the Toronto `day` and `week`), updates `bests` and the streak (14.3), and returns `{ score, accuracy, correct, total, streak, best: { score, isNew } }`. Ranks come with leaderboards (O5).
+6. Stores the run (with the player's `group`, the Toronto `day` and `week`), updates `bests` and, for `daily` only, the streak (14.3) and the Sortify points (17.2). Returns `{ score, accuracy, correct, total, streak, best, points: { awarded, balance }, rank: { score: { week, all }, streak } }`, where each rank is `null` when the player has no place (14.7).
 7. Same `runId` again: returns the stored response, doesn't count twice.
 
-**Client:** sends the run without waiting (the summary shows the local result straight away). If the request fails with no connection, a timeout (8 s), a server error or `429`, it retries **in memory** up to twice (after about 1.5 s and 4 s). Then it gives up and the summary says "Couldn't save online." Other `4xx` answers aren't retried. Nothing is stored on the device for later. On success the summary adds "Saved online. Daily streak: N days." (plus "New best!").
+**Client:** sends the run without waiting (the summary shows the local result straight away). If the request fails with no connection, a timeout (8 s), a server error or `429`, it retries **in memory** up to twice (after about 1.5 s and 4 s). Then it gives up and the summary says "Couldn't save online." Other `4xx` answers aren't retried. Nothing is stored on the device for later. On success the summary shows the result's lines (score, "+N Sortify points", the rank, 17.1). It never says "Saved online".
 
 ### 14.6 Streak on the server
 See 14.3: the streak lives only on the server.
 
-### 14.7 Leaderboards (O5; **section 17.3 changes the score board**)
-`GET /api/leaderboard?board=score|streaks&period=week|all&limit=20` (auth optional). The score board is called "Score" to people; Sortify points are never on a board.
-- **Ranks** each player by their **best score** on that mode and level (chapter, for `ask-questions`). Only runs and bests whose `dataVersion` has the current `major.minor` count, so a level redesign starts fresh boards while a wording fix doesn't. Ties: higher accuracy first, then whoever reached it first.
-- **period=all** reads `bests`. **period=week** uses runs from Monday 00:00 to Sunday 23:59 Toronto time (`results.week`, already stored), best score per player.
-- **Only** players with a nickname, and only full, non-practice runs.
-- Returns `{ entries: [{ rank, nickname, score, accuracy }], me: { rank, score } | null }`. `me` is filled when a valid token is sent, even without a nickname. Ranks on the level summary come back with this milestone.
-- `limit` max 50. Cache responses for 30 s.
+### 14.7 Leaderboards (changed by 17.3)
+`GET /api/leaderboard?board=score|streaks&period=week|all&limit=20` (auth optional).
+- **Score** (`board=score`, called "Score" to people): each player's sum of **Today's sort scores** for the current Toronto week (`period=week`, Monday to Sunday) or for all time (`period=all`). Sortify points are never on a board (17.2).
+- **Streaks** (`board=streaks`): each player's current daily streak as it shows today (14.3), then their best. `period` does not apply.
+- **Only** players with a nickname are listed, and only players with a place: a score above 0, or a streak above 0. A zero has no rank.
+- Ties on score go to whoever got there first (the earlier latest run). Ties on streak go to the longer best, then by name.
+- Only runs whose `dataVersion` has the current `major.minor` count, so a level redesign starts the boards fresh.
+- Response: `{ board, period, entries, me }`. Score entries are `{ rank, nickname, score }`; streak entries are `{ rank, nickname, current, best }`. `me` is `{ rank, score }` or `{ rank, current, best }`, or `null` without a valid token. It is filled for a player without a nickname too: where they would sit.
+- `limit`: default 20, max 50. Cached for 30 s per board.
+- **Summaries** get the player's own places: `rank: { score: { week, all }, streak }`, each `null` when there is no place (14.5, 17.1).
 - **Client:** render nicknames with `textContent` only. Never through `dom.js`'s `html` option or `innerHTML`.
 
 ### 14.8 Data model and privacy
 **Collections**
 - `players`: `{ _id: playerId, tokenHash, kind: "anonymous", group: string|null, nickname: string|null, createdAt, lastSeenAt, streak: { current, best, lastDay } }`. Unique index on `tokenHash`.
-- `results`: `{ _id, playerId, runId, mode, level, dataVersion, score, accuracy, correct, total, items: [{ itemId, outcome, correct, points, ms }], group, day, week, createdAt, response }`. Unique index `{ playerId, runId }`; index `{ mode, level, week, score: -1 }`.
+- `results`: `{ _id, playerId, runId, mode, level, day, dataVersion, score, accuracy, correct, total, items: [{ itemId, outcome, correct, points, ms }], group, week, createdAt, response }`. Unique index `{ playerId, runId }`; index `{ mode, level, week, score: -1 }`. Today's sort (`mode: "daily"`) also gets the `_id` `<playerId>:daily:<day>`, so two runs for the same day can't both count.
+- `points`: the Sortify points ledger, `{ _id, playerId, kind, amount, day, createdAt }` (17.2).
 - `bests`: `{ _id: "<playerId>:<mode>:<level>", playerId, nickname, mode, level, dataVersion, score, accuracy, achievedAt }`. A run on a newer `major.minor` replaces an older best even if its score is lower. Index `{ mode, level, score: -1, accuracy: -1, achievedAt: 1 }`. When a nickname changes, update it here too.
 - `limits`: rate-limit counters, `{ _id: "<key>:<hour>", count, expiresAt }` with a TTL index on `expiresAt`.
 
@@ -383,7 +390,12 @@ All responses are JSON. Errors: `{ "error": { "code": "snake_case", "message": "
 | O3 | done | `POST /api/results` with server re-scoring, rate limits, idempotency, server streak and bests; client retries in memory; summary and Home show the server streak. |
 | O4 | done | `PATCH/DELETE /api/players/me`, nickname rules (format shared in `js/nickname.js`, blocked words on the server), privacy note pop-up (nothing sent until OK), then a nickname pop-up with Skip/Continue, plain profile screen: nickname, streak, delete my data with an on-screen confirmation. |
 | L1 | done | **Levels redesign (v0.3.0), before O5:** new mode names and Home order (section 4), mixed-difficulty levels (7.1), Learn the Rules chapters with `chapters[]` and its validator rules (7.2, 8), progress reset on `major.minor` change (7.3), API chapter handling (14.5), tests updated for 45 items. |
-| O5 | | `GET /api/leaderboard` (week and all), ranks on the summary, a plain leaderboard screen per mode and level. |
+| O5 | done | `GET /api/leaderboard` with the score and streak boards (14.7, changed by 17.3), ranks on the summary, a plain leaderboard screen. |
+| O6 | removed | Host sign-in. Not part of this project (14.4). |
+| G1–G4 | done | The daily game: all levels open with recommendations, stars, save and resume, Today's sort, Sortify points, the weekly score board, the sorting book (section 17.9). |
+| C1 | done | Cleanup: unused code and data removed (`items.json` 0.3.1), one shared frame for the three modes, the jar lid in its own module, SPEC brought up to date. |
+| U1–U3 | not started | The Sortify rename, theme, guided tutorials and the UI pass (section 15.5). |
+| E1–E2, G5 | not started | Embed mode, the daily item view, the demo host page and the demo reset (sections 16 and 17.8, 17.9). |
 
 Each milestone: tests pass with no network and no database (14.11), then stop for review.
 
@@ -426,7 +438,7 @@ Style notes from the same screenshots: primary buttons are solid brand green wit
 The partner's Bike Share screens use a different green (`#2c5c27`), which belongs to the bike-share brand. Don't use it.
 
 **Green Bin vs. brand green.** With a green brand, colour must never be the only thing that identifies the Green Bin, and UI chrome must not look like a bin:
-- Bin buttons keep their `items.json` colours, icon and label. The Green Bin (`#2E8B3A`, a grass green) stays as it is: it is a different hue from the brand's teal green (128° vs 164°), and it always shows its leaf icon and label. Don't change it.
+- Bin buttons keep their `items.json` colours, icon and label. The Green Bin (`#2E8B3A`, a grass green) is a different hue from the brand's teal green (128° vs 164°), and it always shows its leaf icon and label. Its colour changes in U3 for contrast (16.3); until then it stays as it is.
 - Answer buttons (Yes/No, the four "What is it mostly?" options) use a **neutral** style (surface + border), never brand green, so colour never hints at an answer.
 - Correct/try-again feedback keeps `--color-good` / `--color-try` plus a ✓ / ↺ symbol and text.
 
@@ -444,7 +456,7 @@ Plain, polished mobile game, not a form. Concrete changes (from a review at 390�
 - No large empty area below the cards on a 844 px tall screen: cards may grow, or show a short "How Sortify works" strip (Learn → Test → Do it for real).
 
 **Game screens (all three steps)**
-- Top bar: back, title **without truncation** (short titles: "Learn · Ch. 2", "Which Bin? · Basics", "Bin Day · Basics"), and a progress bar "Item 3 of 12" instead of the "1 / 12" chip. Score shown as "120 pts" next to it.
+- Top bar: back, title **without truncation** (short titles: "Learn · Ch. 2", "Which Bin? · Basics", "Bin Day · Basics"), and a progress bar "Item 3 of 12" instead of the "1 / 12" chip. Score shown as "Score 120" next to it (never "pts", 17.1).
 - The item (picture + name) is the hero: larger picture, centred, name under it. "Read label" stays as a secondary button.
 - Feedback card: one heading ("Right!" / "Not quite"), the bin row once, the reason, then the Next button. Don't repeat the bin name twice.
 
@@ -473,7 +485,7 @@ The tutorial intro text stays short (2–3 lines). The real teaching happens **i
 4. Is it empty? → "There's still coffee in it. Tap **No**." (`answer-no`)
 5. Can you empty it now? → "Pour it out first. Tap **Yes**." (`answer-yes`)
 6. Compostable? → "This one isn't labelled compostable. Tap **No**." (`answer-no`)
-7. Result → "Paper coffee cups go in the Blue Bin in Toronto. In the real game, earlier chapters stop sooner; you'll unlock these questions one chapter at a time." (`next`)
+7. Result → "Paper coffee cups go in the Blue Bin in Toronto. In the real game, earlier chapters stop sooner; you'll meet these questions one chapter at a time." (`next`)
 
 **Step 2: Which Bin? (banana peel):** 1. "Look at the item." (auto, 2 s) 2. "Food scraps go in the Green Bin. Tap **Green Bin**." (`bin-green`) 3. "Read why, then tap **Next**." (`next`)
 
@@ -482,11 +494,13 @@ The tutorial intro text stays short (2–3 lines). The real teaching happens **i
 ### 15.5 Milestone
 | # | Deliverable |
 |---|---|
-| U1 | 15.1 rename + 15.2 theme tokens (sampled colours) + contrast check |
-| U2 | 15.4 guided tutorials (coach-mark layer, `data-guide` targets, game events), coffee-cup example |
-| U3 | 15.3 UI/UX pass in the 16.3 game style and 16.4 sheet layout, screen by screen, with before/after screenshots at 390×844 in the summary |
-| E1 | 16.5 embed mode + 16.6 daily item view |
-| E2 | 16.7 demo host page with all three entry points (16.2) |
+| # | Status | Deliverable |
+|---|---|---|
+| U1 | not started | 15.1 rename + 15.2 theme tokens (sampled colours) + contrast check |
+| U2 | not started | 15.4 guided tutorials (coach-mark layer, `data-guide` targets, game events), coffee-cup example |
+| U3 | not started | 15.3 UI/UX pass in the 16.3 game style and 16.4 sheet layout, screen by screen, with before/after screenshots at 390×844 in the summary; the Green Bin colour change (16.3) |
+| E1 | not started | 16.5 embed mode + 16.6 daily item view |
+| E2 | not started | 16.7 demo host page with all three entry points (16.2) |
 
 Each: tests pass (`node --test "tests/*.test.mjs"`, `node scripts/validate.mjs`), no console errors at 390×844 and desktop, then stop for review.
 
@@ -528,7 +542,7 @@ Chosen direction: chunky, tactile game tiles on the host's light background, wit
 | `--color-on-gold` | `#4a3200` | Text on gold | 8.3:1 |
 | `--color-tile-shadow` | `#cfd5dc` | Bottom edge of white tiles | |
 
-**Bin button colours (data change, the only one in this section):** white text must reach 4.5:1 on every bin button, and two don't. In `data/items.json` `bins[]` change **Green Bin `#2E8B3A` → `#2A8035`** (5.0:1) and **Special drop-off `#C77700` → `#A86400`** (4.7:1). Bump `version` to **0.3.1** (a patch: progress and leaderboards are kept, section 7.3). Note the change in VERIFICATION.md (colours only; no rule changed).
+**Bin button colours (a data change, part of U3):** white text must reach 4.5:1 on every bin button, and two don't. In `data/items.json` `bins[]` change **Green Bin `#2E8B3A` → `#2A8035`** (5.0:1) and **Special drop-off `#C77700` → `#A86400`** (4.7:1). Bump `version` by a patch (after 0.3.1; progress and leaderboards are kept, section 7.3). Note the change in VERIFICATION.md (colours only; no rule changed).
 
 **Shapes**
 - Tiles: white, 16 px radius, 1.5 px border `#e3e7ec`, and a **flat bottom edge** instead of a soft shadow: `box-shadow: 0 4px 0 var(--color-tile-shadow)`. Pressing a tile moves it down 3 px and shrinks the edge (instant under reduced motion).
@@ -546,7 +560,7 @@ Chosen direction: chunky, tactile game tiles on the host's light background, wit
   On a 300×420 container everything above fits without scrolling (smaller type on the Continue card is allowed).
 - **Game screen**: band with segmented progress; the item as a large tile (picture, name, one-line state such as "emptied"); the question; bins in the 3 + 2 grid.
 
-### 16.5 Embed mode
+### 16.5 Embed mode (E1, not built yet)
 `index.html?embed=1` (any other existing parameters still work):
 - **Hides page chrome that belongs to a full site** (page header/footer). The sheet layout (16.4) is the whole UI.
 - **✕ close** sends `close` to the host (below). Progress, answers and results are saved **before** sending it, so closing never loses work. Back ‹ only navigates inside Sortify.
@@ -557,14 +571,14 @@ Chosen direction: chunky, tactile game tiles on the host's light background, wit
 - **Events:** `{ type: 'ready', height }` once loaded (content height in px, for hosts that size the container to fit), `{ type: 'resize', height }` when it changes, `{ type: 'close' }`, `{ type: 'open-full', entry }` (from the daily card's "Play more"), plus the existing `level_start`, `item_result`, `level_end`. No personal data in events (section 10).
 - Nothing in embed mode opens new windows or navigates the top-level page.
 
-### 16.6 Daily item view (`entry=daily`)
+### 16.6 Daily item view (`entry=daily`, E1, not built yet)
 - **Which item:** the **first item of Today's sort** (17.1), so the pick lives in one place.
 - **Options:** three bin buttons: the correct bin plus two others, picked deterministically from the date so they don't change on reload, in a stable shuffled order.
 - **After answering:** ✓ or ↺, the correct bin, the item's `reason` (two lines max), and **Keep going: 4 more** → `open-full` with `entry: 'today'`, which opens Today's sort at item 2.
 - The answer is saved as **item 1 of today's run** (17.4), so it counts when the player finishes Today's sort in the full game. On its own it earns nothing and doesn't keep the streak. It may send a `daily_answer` event for the host.
 - Fits in **320×200** without scrolling.
 
-### 16.7 Demo host page (`demo/index.html`)
+### 16.7 Demo host page (`demo/index.html`, E2, not built yet)
 A static page in this repo, deployed with the game, used to present the idea. It imitates a **generic parking app**, clearly marked as a demo, with **no partner logo, name or exact screens**: header text "Parking app (demo)", neutral greys, the partner teal allowed only for its buttons.
 
 - Three scenario buttons at the top: **Home**, **Start parking**, **Charging**.
@@ -593,7 +607,7 @@ The three steps feel like a course: finish them and you're done. Sortify's main 
 - **Once per day counts.** One accepted Today's sort per player per Toronto day, enforced by the database (the daily result's id is `<playerId>:daily:<day>`, so two runs racing for the same day can't both count; the second gets `409 already_played`). After finishing, the Home card reads **"Done for today"**, with today's result from this device ("4 of 5 right · score 40"), the countdown to midnight Toronto ("Next one in 4 h 18 min"), and a small **"Replay today's items"** link. The streak is shown in the header, not on this card. The done card has no Practice button: the step cards below cover practice.
 - **Summary:** Today's sort's summary shows its own lines, one each: "Score 50", "+15 Sortify points", "Daily streak: 1 day", "Rank: #2 this week, #4 all time", and, only if the player has no nickname, "Add a nickname to appear on the boards". **Home** is the primary button and "Replay today's items" a secondary link. No "Saved online" line. "Points" always means Sortify points: the score is never called points or "pts". Replays are never sent to the server: no score, no streak, no leaderboard.
 - **Results:** sent to `POST /api/results` with `mode: "daily"` and `day: "YYYY-MM-DD"`. The server rebuilds that day's 5 items itself and re-scores. **Today only:** a `day` that isn't today on the server's Toronto clock gets `409 stale_day`, and the game says "That was yesterday's sort. Today's is ready." and discards the run. One accepted daily run per player per day (a second gets `409 already_played`); a retry with the same `runId` returns the stored result.
-- **Streak (changes 14.3/14.6):** a day counts for the streak when **Today's sort is finished** that day. Practice levels no longer move the streak. The local-only fallback for players who haven't said yes to saving also follows this rule.
+- **Streak (changes 14.3/14.6):** a day counts for the streak when **Today's sort is finished** that day. Practice levels no longer move the streak.
 
 ### 17.2 Sortify points
 Separate from **score**: score is the per-item number shown while playing and used for ranking; **Sortify points** are a slowly growing balance that could be spent later. Points are **only ever given by the server**.
@@ -671,13 +685,13 @@ Not tied to the data version: re-clearing a level after a level redesign doesn't
 - The demo page (16.7) gets a **Reset demo** button: after an on-screen "Reset everything?" confirmation, it calls `DELETE /api/players/me` for the demo device's player (if any), then clears every `sortright.*` key and the demo's own entry-point frequency keys. Next open shows the first-time privacy note, no streak, no points, all levels open.
 
 ### 17.9 Milestones
-Do these **before U3** (design pass), since they change Home and the daily entry point.
-| # | Deliverable |
-|---|---|
-| G1 | 17.5 all levels open + recommendations, 17.6 filled stars, 17.4 save and resume |
-| G2 | 17.1 Today's sort (pick, play, `mode: "daily"` on the server, streak rule change), 17.3 weekly board |
-| G3 | 17.2 points: `data/rewards.json` (+ validator rules), ledger, awarding in results, balance on Home/summary/Profile |
-| G4 | 17.7 sorting book |
-| G5 | 17.8 demo reset (with E2) |
+Done before U3 (design pass), since they changed Home and the daily entry point.
+| # | Status | Deliverable |
+|---|---|---|
+| G1 | done | 17.5 all levels open + recommendations, 17.6 filled stars, 17.4 save and resume |
+| G2 | done | 17.1 Today's sort (pick, play, `mode: "daily"` on the server, streak rule change), 17.3 weekly board |
+| G3 | done | 17.2 points: `data/rewards.json` (+ validator rules), ledger, awarding in results, balance on Home/summary/Profile |
+| G4 | done | 17.7 sorting book |
+| G5 | not started | 17.8 demo reset (with E2) |
 
 Each: tests pass with no network and no database (14.11), including: the same date gives the same Today's sort; a second daily run the same day is rejected; each award key is paid once even when the request is retried; `dailyCap` holds; replay points stop at 3; the course bonus is paid once; resuming after a reload keeps answers and timings. Then stop for review.

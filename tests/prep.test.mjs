@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  createItemState, applyAction, canApply, pendingSteps, isReady, contaminants, needsEmptying, blockedReason,
+  createItemState, applyAction, canApply, pendingSteps, contaminants, needsEmptying, blockedReason,
 } from '../js/state.js';
 import { scorePrep, POINTS, STRAIGHT_IN_BONUS } from '../js/scoring.js';
 import { createRound, currentItem, defer, answer, next, remaining } from '../js/round.js';
@@ -28,7 +28,7 @@ test('state starts from item.start and is never mutated', () => {
 
 test('actions that do not apply change nothing', () => {
   const box = createItemState(byId('cereal-box'));
-  for (const a of ['pour', 'scrape', 'rinse', 'lid', 'remove-lid', 'tape', 'separate']) {
+  for (const a of ['pour', 'scrape', 'rinse', 'lid', 'remove-lid', 'tape']) {
     assert.equal(canApply(box, a), false, a);
     assert.equal(applyAction(box, a).state, box);
   }
@@ -43,7 +43,7 @@ test('pending steps follow the data, in order, until done', () => {
   s = applyAction(s, 'pour').state;
   assert.deepEqual(pendingSteps(bottle, s), ['lid']);
   s = applyAction(s, 'lid').state;
-  assert.equal(isReady(bottle, s), true);
+  assert.deepEqual(pendingSteps(bottle, s), []);
 });
 
 test('plastic bottle lid is attached after emptying and glass jar lid is removed before scraping', () => {
@@ -80,11 +80,11 @@ test('plastic bottle lid is attached after emptying and glass jar lid is removed
     const scrapedJar = applyAction(openedJar, 'scrape').state;
 
     assert.equal(scrapedJar.food, false);
-    assert.equal(isReady(jarItem, scrapedJar), true);
+    assert.deepEqual(pendingSteps(jarItem, scrapedJar), []);
 });
 
 test('every item in the data can be made ready using its own steps', () => {
-  for (const item of real.items) assert.equal(isReady(item, doAll(item)), true, item.id);
+  for (const item of real.items) assert.deepEqual(pendingSteps(item, doAll(item)), [], item.id);
 });
 
 test('contaminants and the "can\'t empty" option', () => {
@@ -211,4 +211,23 @@ test('scorePrep: glass jar with removed lid and scraped food gets full marks', (
   assert.equal(r.correct, true);
   assert.equal(r.points, POINTS.correct);
   assert.deepEqual(r.pending, []);
+});
+
+test('the glass jar is finished by the button actions alone: Remove lid, then Scrape (the buttons and the drag reach the same state)', () => {
+  const jar = byId('sauce-jar');
+  let s = createItemState(jar);
+  assert.deepEqual(pendingSteps(jar, s), ['remove-lid', 'scrape']);
+  s = applyAction(s, 'remove-lid').state;
+  assert.equal(s.lid, false, 'the lid is off');
+  assert.deepEqual(pendingSteps(jar, s), ['scrape']);
+  s = applyAction(s, 'scrape').state;
+  assert.deepEqual(pendingSteps(jar, s), []);
+  const r = scorePrep(jar, s, jar.bin);
+  assert.equal(r.correct, true);
+});
+
+test('the lid can only come off once: Remove lid does nothing when the lid is already off', () => {
+  const jar = byId('sauce-jar');
+  const off = applyAction(createItemState(jar), 'remove-lid').state;
+  assert.deepEqual(applyAction(off, 'remove-lid'), { state: off, changed: false });
 });
