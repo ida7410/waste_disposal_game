@@ -13,10 +13,20 @@ import { binIconSvg } from '../art/bins.js';
 import { drawPrepItem, splashSvg } from '../art/prep-art.js';
 import { createStation } from './station.js';
 import { createFlow, nodeById } from '../flow.js';
+import { levelItemsFor } from '../levels.js';
 import { createRoundFrame } from './round-screen.js';
 
 const MODE = 'prep-sort';
 const HINT = 'Get it ready, then drag it into a bin (or tap a bin).';
+
+/** Tools for a level: every action any of its items needs, in the data's action order. */
+export function toolsForLevel(data, level) {
+  const items = levelItemsFor(data, 'prep-sort', level);
+
+  return data.actions.filter((a) =>
+    items.some((it) => it.steps.includes(a))
+  );
+}
 
 // resume and onAnswer: see startQuickSort.
 export function startPrepSort(root, { data, items, level, title, tools, practice = false, tutorial = false, resume = null, onAnswer = null, onExit, onFinish }) {
