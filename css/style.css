@@ -388,7 +388,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
     width: 100%;
   }
 }
-.server-result { font-weight: 600; color: var(--color-text); }
 
 /* Privacy note and profile (SPEC.md 14.8): plain for now, design comes later. */
 .profile-section, .confirm-box {
@@ -476,3 +475,25 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .daily-line { margin: 0; font-weight: 600; }
 .daily-line:first-child { font-size: 1.25rem; }
 .points-balance { font-size: 2.25rem; font-weight: 800; line-height: 1; margin: 4px 0; }
+
+/* Sorting book (SPEC.md 17.7): plain for now. */
+.book-progress { font-weight: 700; }
+.book-complete { color: var(--color-good); font-weight: 700; }
+.book-bin-title { font-size: 1.05rem; }
+.book-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.book-tile { align-self: start; display: flex; flex-direction: column; gap: 4px; min-height: 44px; padding: 10px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-small); }
+.book-tile.is-hidden { min-height: 64px; align-items: center; justify-content: center; background: var(--color-bg); color: var(--color-muted); font-size: 1.5rem; font-weight: 700; }
+.book-tile.is-highlight { border-color: var(--color-accent); box-shadow: 0 0 0 2px var(--color-accent-soft); }
+.book-tile.is-mastered { border-color: var(--color-good); }
+.book-art svg { width: 56px; height: 56px; display: block; }
+.book-name { font-weight: 700; overflow-wrap: anywhere; }
+.book-reason { color: var(--color-muted); font-size: .9rem; overflow-wrap: anywhere; }
+.book-marks { display: flex; gap: 4px; }
+.book-dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--color-muted); }
+.book-dot.is-earned { background: var(--color-good); border-color: var(--color-good); }
+.book-badge { font-weight: 700; color: var(--color-good); font-size: .85rem; }
+.book-try { font-weight: 700; color: var(--color-try); font-size: .85rem; }
+.btn-link { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--color-accent); text-decoration: underline; cursor: pointer; min-height: 44px; text-align: left; }
+
+.hero-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.hero-row .points-pill { margin: 0; }

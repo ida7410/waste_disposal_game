@@ -189,7 +189,18 @@ test('the summary gets this player\'s places: points this week and all time, and
   await run(db, await player(db, 'Ann'), NOW);
   const ben = await player(db, 'Ben');
   const res = await run(db, ben, new Date(NOW.getTime() + 1000), { good: false });
-  assert.deepEqual(res.rank.score.week, { rank: 2, score: 0 });
-  assert.deepEqual(res.rank.score.all, { rank: 2, score: 0 });
+  // A zero score has no place on the score boards (SPEC 14.7): no rank for Ben there.
+  assert.equal(res.rank.score.week, null);
+  assert.equal(res.rank.score.all, null);
   assert.deepEqual(res.rank.streak, { rank: 2, current: 1, best: 1 });
+});
+
+test('no streak-board rank for a streak of 0 (a lapsed streak has no place)', async () => {
+  const { rankFor } = await import('../api/_lib/leaderboard.js');
+  const db = await setup();
+  const cat = await player(db, 'Cat');
+  await run(db, cat, daysAgo(10)); // lapsed: shows 0
+  assert.equal(await rankFor(db, { board: 'streaks', period: 'now' }, cat.playerId, NOW), null);
+  await run(db, cat, NOW); // back: 1 day
+  assert.deepEqual(await rankFor(db, { board: 'streaks', period: 'now' }, cat.playerId, NOW), { rank: 1, current: 1, best: 1 });
 });

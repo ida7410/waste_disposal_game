@@ -2,7 +2,7 @@
 import { el, mount } from './dom.js';
 import { percent, summaryHeading } from './text.js';
 import { starsEl } from './stars.js';
-import { balanceText } from './text.js';
+import { balanceText, reviewLabel } from './text.js';
 
 // The three steps, in the order Home shows them (SPEC.md 4). Only the names are for
 // players; the ids are stored in results and progress.
@@ -20,14 +20,17 @@ export const MODES = [
  * startHere: label Step 1 "Start here" (no progress yet). Nothing is locked.
  * lead: the card at the top, { kicker, text, primary: { label, onClick }, secondary?: { label, onClick } } or null.
  */
-export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLeaderboard = null, startHere = false, lead = null }) {
+export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLeaderboard = null, onBook = null, startHere = false, lead = null }) {
   mount(root, el('div', { class: 'screen menu' },
     el('header', { class: 'hero' },
       el('h1', { class: 'hero-title', tabindex: '-1', 'data-autofocus': true }, 'SortRight'),
       el('p', { class: 'hero-sub' }, 'Practise sorting household waste the Toronto way.'),
       // Plain text for now (SPEC.md 14: design comes later).
       el('p', { class: 'streak-line', hidden: true }),
-      el('p', { class: 'points-pill', hidden: true })),
+      // The points balance and the book entry share a row, so the book is visible without scrolling.
+      el('div', { class: 'hero-row' },
+        el('p', { class: 'points-pill', hidden: true }),
+        onBook ? el('button', { class: 'btn btn-small', type: 'button', onclick: onBook }, 'Sorting book') : null)),
     lead ? el('section', { class: 'lead-card', 'aria-label': 'Next up' },
       el('p', { class: 'lead-text' }, lead.title),
       el('p', { class: 'lead-sub' }, lead.subtitle),
@@ -87,13 +90,7 @@ export function showStreakLine(root, text) {
   }
 }
 
-/** Fill in the server's result on the level summary, if it is still showing. */
-export function showServerResult(root, text) {
-  const line = root.querySelector('.server-result');
-  if (!line) return;
-  line.textContent = text;
-  line.hidden = !text;
-}
+
 
 
 
@@ -277,18 +274,21 @@ export function renderLevels(root, {
 }
 
 
+// A level's summary (SPEC.md 14.5, 17.5): the same lines as Today's sort (score, points, rank),
+// then one primary button for the next recommended level, and small links for the rest.
 export function renderSummary(root, {
   summary,
   title,
   binLabel,
   stars = null,
-  replayLabel = 'Play level again',
-  levelsLabel = 'Choose another level',
+  next = null,
   onPractice,
   onReplay,
-  onLevels
+  onLevels,
+  onReview = null
 }) {
   const { correct, total, accuracy, score, missed, practice } = summary;
+  const primary = next ?? { label: 'All levels', onClick: onLevels };
 
   mount(root, el('div', { class: 'screen menu' },
 
@@ -302,13 +302,13 @@ export function renderSummary(root, {
       }, summaryHeading(accuracy)),
 
       el('p', { class: 'hero-sub' },
-        `You sorted ${correct} of ${total} right (${percent(accuracy)}). Score: ${score}.`
+        `You sorted ${correct} of ${total} right (${percent(accuracy)}).`
       ),
 
       stars === null ? null : el('div', { class: 'summary-stars' }, starsEl(stars, 32)),
 
-      // The server's result (SPEC.md 14.5), filled in when it answers.
-      el('p', { class: 'server-result', role: 'status', hidden: true })
+      // Score first; the server's lines (points, rank) follow when it has answered (showDailyLines).
+      el('div', { class: 'daily-lines', role: 'status' }, el('p', { class: 'daily-line' }, `Score ${score}`))
     ),
 
     missed.length
@@ -326,34 +326,25 @@ export function renderSummary(root, {
       : el('p', { class: 'all-right' }, 'Every item in the right bin. Nice!'),
 
     el('div', { class: 'actions' },
+      el('button', { class: 'btn btn-primary', type: 'button', onclick: primary.onClick }, primary.label),
 
       missed.length
-        ? el('button', {
-            class: 'btn btn-primary',
-            type: 'button',
-            onclick: onPractice
-          }, 'Practice missed items')
+        ? el('button', { class: 'btn', type: 'button', onclick: onPractice }, 'Practice missed items')
         : null,
 
-      el('button', {
-        class: missed.length ? 'btn' : 'btn btn-primary',
-        type: 'button',
-        onclick: onReplay
-      }, replayLabel),
+      missed.length && onReview
+        ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: onReview }, 'See them in the sorting book')
+        : null,
 
-      el('button', {
-        class: 'btn btn-ghost',
-        type: 'button',
-        onclick: onLevels
-      }, levelsLabel)
-    )
-  ));
+      el('button', { class: 'btn btn-ghost', type: 'button', onclick: onReplay }, 'Play again'),
+
+      next ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: onLevels }, 'All levels') : null)));
 }
 
 
 // Today's sort summary (SPEC.md 17.1): the lines fill in from the server (showDailyLines);
 // Home is the main button, "Replay today's items" a small link.
-export function renderDailySummary(root, { summary, binLabel, onHome, onReplay }) {
+export function renderDailySummary(root, { summary, binLabel, onHome, onReplay, onReview = null }) {
   const { correct, total, accuracy, score, missed } = summary;
 
   mount(root, el('div', { class: 'screen menu' },
@@ -376,14 +367,20 @@ export function renderDailySummary(root, { summary, binLabel, onHome, onReplay }
 
     el('div', { class: 'actions' },
       el('button', { class: 'btn btn-primary', type: 'button', onclick: onHome }, 'Home'),
+      missed.length && onReview
+        ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: onReview }, reviewLabel(missed.length))
+        : null,
       el('button', { class: 'btn btn-ghost', type: 'button', onclick: onReplay }, "Replay today's items"))));
 }
 
 /** The lines under Today's sort's summary: strings, one line each. */
+// A line is text, or { text, onClick } for a line that links somewhere (the nickname note to Profile).
 export function showDailyLines(root, lines) {
   const box = root.querySelector('.daily-lines');
   if (!box) return;
-  box.replaceChildren(...lines.map((text) => el('p', { class: 'daily-line' }, text)));
+  box.replaceChildren(...lines.map((line) => (typeof line === 'string'
+    ? el('p', { class: 'daily-line' }, line)
+    : el('p', { class: 'daily-line' }, el('button', { class: 'btn-link', type: 'button', onclick: line.onClick }, line.text)))));
 }
 
 export function renderError(root, { onRetry }) {

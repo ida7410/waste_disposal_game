@@ -8,6 +8,7 @@ import { streakForDisplay, torontoDay } from '../../js/streak.js';
 import { DATA_VERSION } from './game-data.js';
 import { submitRun } from './results.js';
 import { pointsSummary } from './points.js';
+import { rebuildFromRuns } from '../../js/book.js';
 import { parseQuery, leaderboardBody } from './leaderboard.js';
 import { bearerToken, hashToken } from './auth.js';
 
@@ -79,6 +80,18 @@ export async function resultsRoute(req, deps) {
   const now = deps.now();
   const player = await requirePlayer(db, req.headers, now);
   return json(200, await submitRun(db, player, req.body, now));
+}
+
+/**
+ * GET /api/players/me/book (SPEC.md 14.9, 17.7): the sorting book, rebuilt from this
+ * player's scored results. Called when the book opens, not on every Home visit.
+ */
+export async function bookRoute(req, deps) {
+  const db = await deps.getDb();
+  const player = await requirePlayer(db, req.headers, deps.now());
+  const runs = await db.collection('results').find({ playerId: player._id }).toArray();
+  const scored = runs.map((r) => ({ day: r.day, createdAt: new Date(r.createdAt).getTime(), items: r.items ?? [] }));
+  return json(200, { book: rebuildFromRuns(scored) });
 }
 
 /**

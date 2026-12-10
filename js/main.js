@@ -5,6 +5,8 @@ import { bestAccuracy, recordLevel, setProgressLayout } from './progress.js';
 import { recommendedLevel, tipFor, starsFor, isCleared } from './recommend.js';
 import { saveRun, loadRun, clearRun } from './run-save.js';
 import { dailyItems, markDailyDone, isDailyDone, dailyResult } from './daily.js';
+import { loadBook, saveBook, recordBookAnswer, mergeBooks } from './book.js';
+import { renderBook } from './book-screen.js';
 import { msUntilTorontoMidnight, torontoDay } from './streak.js';
 
 import {
@@ -19,7 +21,6 @@ import {
   showPoints,
   renderDailySummary,
   showDailyLines,
-  showServerResult
 } from './screens.js';
 import { createOnline, newRunId } from './online.js';
 import { groupFromSearch } from './group.js';
@@ -40,7 +41,7 @@ let privacyAsked = false;
 
 import { TUTORIALS } from './tutorials/tutorial-data.js';
 
-import { serverResultText, streakLine, tipText, resumeTitle, resumeSubtitle, nextText, clearedText, allClearedText, countdownText, dailyLines } from './text.js';
+import { serverResultText, streakLine, tipText, resumeTitle, resumeSubtitle, nextText, clearedText, allClearedText, countdownText, dailyLines, levelLines, NICKNAME_NOTE } from './text.js';
 
 import { startQuickSort } from './modes/quick-sort.js';
 import { startPrepSort } from './modes/prep-sort.js';
@@ -79,7 +80,10 @@ async function boot() {
  */
 function connect() {
   if (!onlineOn()) return;
-  void online.ensurePlayer({ group }).then((p) => { if (p.created) showStreak(); });
+  void online.ensurePlayer({ group }).then((p) => {
+    if (p.created) showStreak();
+    void catchUpBook();
+  });
 }
 
 // Counts leaderboard requests: an answer for a screen already left is dropped.
@@ -103,9 +107,11 @@ function showHome() {
     onPlay: (mode, level) => play(mode, level),
     onProfile: onlineOn() ? openProfile : null,
     onLeaderboard: online.enabled ? () => showLeaderboard() : null,
+    onBook: () => showBook(),
     startHere: !anyLevelCleared(),
     lead: homeLead(),
   });
+  if (knownBalance !== null) showPoints(root, knownBalance);
   if (onlineOn() && online.loadPlayer()) showStreak();
   if (online.enabled && !consent.given() && !privacyAsked) {
     privacyAsked = true;
@@ -199,14 +205,19 @@ function startDaily({ items = dailyItems(data.items, torontoDay(new Date())), pr
     resume,
 
     // Saved after every answer, so a run can be resumed on its own day (17.4).
-    onAnswer: practice ? null : (round) => saveRun({
-      mode: 'daily',
-      day,
-      dataVersion: data.version,
-      itemIds: round.items.map((it) => it.id),
-      results: round.results,
-      startedAt,
-    }),
+    onAnswer: (round) => {
+      bookAnswer(round);
+      if (!practice) {
+        saveRun({
+          mode: 'daily',
+          day,
+          dataVersion: data.version,
+          itemIds: round.items.map((it) => it.id),
+          results: round.results,
+          startedAt,
+        });
+      }
+    },
 
     onExit: showHome,
 
@@ -234,6 +245,7 @@ function startDaily({ items = dailyItems(data.items, torontoDay(new Date())), pr
           binLabel,
           onHome: showHome,
           onReplay: () => startDaily({ practice: true }),
+          onReview: summary.missed.length ? () => showBook(summary.missed.map((m) => m.id)) : null,
         });
         sendDaily(summary, day);
       }
@@ -271,7 +283,7 @@ function openProfile() {
 function showStreak() {
   void online.me().then((res) => {
     if (res.ok && res.data?.streak) showStreakLine(root, streakLine(res.data.streak));
-    if (res.ok && res.data?.points) showPoints(root, res.data.points.balance);
+    if (res.ok && res.data?.points) rememberBalance({ points: { balance: res.data.points.balance } });
   });
 }
 
@@ -280,8 +292,24 @@ function showStreak() {
 function sendRun(mode, level, summary) {
   if (!onlineOn()) return;
   const body = { runId: newRunId(), mode, level, dataVersion: data.version, answers: summary.answers };
-  showServerResult(root, serverResultText({ pending: true }));
-  void online.submitRun(body).then((res) => showServerResult(root, serverResultText(res)));
+  void online.submitRun(body).then((res) => {
+    if (!res.ok) {
+      showDailyLines(root, [`Score ${summary.score}`, serverResultText(res)]);
+      return;
+    }
+    showDailyLines(root, levelLines(res.data));
+    rememberBalance(res.data);
+  });
+}
+
+// The Sortify points balance on Home. It only goes up, so a slow answer can't lower it.
+let knownBalance = null;
+
+function rememberBalance(data) {
+  const balance = data?.points?.balance;
+  if (typeof balance !== 'number') return;
+  knownBalance = Math.max(knownBalance ?? 0, balance);
+  showPoints(root, knownBalance);
 }
 
 /** Today's sort goes to the server as one daily run (SPEC.md 14.5, 17.1). Practice never does. */
@@ -297,11 +325,44 @@ function sendDaily(summary, day) {
     }
     // The nickname decides whether the summary asks for one.
     const me = await online.me();
-    showDailyLines(root, dailyLines(res.data, me.ok ? (me.data?.nickname ?? null) : undefined));
-    if (me.ok && me.data?.points) showPoints(root, me.data.points.balance);
+    const lines = dailyLines(res.data, me.ok ? (me.data?.nickname ?? null) : undefined)
+      .map((line) => (line === NICKNAME_NOTE ? { text: line, onClick: openProfile } : line));
+    showDailyLines(root, lines);
+    rememberBalance(res.data);
   });
 }
 
+
+// ---- The sorting book (SPEC.md 17.7) ----
+
+/** Record the newest answer of a run in the device book. */
+function bookAnswer(round) {
+  const result = round.results.at(-1);
+  saveBook(recordBookAnswer(loadBook(), result, { at: Date.now(), day: torontoDay(new Date()) }));
+}
+
+/** Merge the server's copy into the device's (the union, newer latest answers kept). */
+async function catchUpBook(afterMerge) {
+  if (!onlineOn()) return;
+  const res = await online.book();
+  if (!res.ok || !res.book) return;
+  saveBook(mergeBooks(loadBook(), res.book));
+  if (root.querySelector('.book-screen')) afterMerge?.();
+}
+
+/** The sorting book, opened from Home or from a summary (highlight: the items missed). */
+function showBook(highlight = []) {
+  leaveMode();
+  const render = () => renderBook(root, {
+    items: data.items,
+    bins: data.bins,
+    book: loadBook(),
+    highlight,
+    onBack: showHome,
+  });
+  render();
+  void catchUpBook(render);
+}
 
 // ---- Tutorial introduction ----
 
@@ -540,14 +601,19 @@ function play(mode, level, items = levelItemsFor(data, mode, level), practice = 
     resume,
 
     // Full level runs are saved after every answer (17.4); practice runs are not.
-    onAnswer: practice ? null : (round) => saveRun({
-      mode,
-      level,
-      dataVersion: data.version,
-      itemIds: round.items.map((it) => it.id),
-      results: round.results,
-      startedAt,
-    }),
+    onAnswer: (round) => {
+      bookAnswer(round);
+      if (!practice) {
+        saveRun({
+          mode,
+          level,
+          dataVersion: data.version,
+          itemIds: round.items.map((it) => it.id),
+          results: round.results,
+          startedAt,
+        });
+      }
+    },
 
     onExit: () => showLevels(mode),
 
@@ -559,17 +625,22 @@ function play(mode, level, items = levelItemsFor(data, mode, level), practice = 
         recordLevel(mode, level, summary.accuracy);
       }
 
+      // The next recommended level of this step (17.5), as the primary button.
+      const bestOf = (lv) => bestAccuracy(mode, lv);
+      const rec = recommendedLevel(levelsFor(data, mode), bestOf);
       renderSummary(root, {
         summary,
         title,
         binLabel,
         stars: practice ? null : starsFor(bestAccuracy(mode, level)),
+        next: rec === null ? null : { label: `Next: ${levelName(mode, rec)}`, onClick: () => play(mode, rec) },
 
         onPractice: () => play(mode, level, summary.missed, true),
 
         onReplay: () => play(mode, level),
 
-        onLevels: () => showLevels(mode)
+        onLevels: () => showLevels(mode),
+        onReview: summary.missed.length ? () => showBook(summary.missed.map((m) => m.id)) : null,
       });
 
       // Full, non-practice levels go to the server for re-scoring (SPEC.md 14.5).

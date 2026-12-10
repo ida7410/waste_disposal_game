@@ -154,5 +154,7 @@ export async function leaderboardBody(db, q, { playerId = null, now }) {
 export async function rankFor(db, { board, period }, playerId, now) {
   const list = await candidates(db, { board, period }, now);
   const mine = list.find((c) => c.playerId === playerId);
-  return mine ? toMe(board, mine, rankOf(board, list, mine)) : null;
+  // No place with nothing to show: a 0 streak or a 0 score has no rank.
+  if (!mine || !hasPlace(board, mine)) return null;
+  return toMe(board, mine, rankOf(board, list, mine));
 }
