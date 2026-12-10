@@ -123,14 +123,14 @@ export function tipText(recommendedName) {
   return `Tip: play ${recommendedName} first. This one builds on it.`;
 }
 
-/** Home, inside a step's card (SPEC.md 17.5): the step's next level. */
-export function nextText(label) {
-  return `Next: ${label}`;
+/** Home, inside a step's card (SPEC.md 17.5): the next level and how many of the step are cleared. */
+export function nextText(label, cleared, total) {
+  return `Next: ${label} · ${cleared} of ${total} cleared`;
 }
 
-/** Home, inside a step's card once every level in it is cleared (SPEC.md 17.5). */
-export function allClearedText(totalStars, maxStars) {
-  return `All cleared · ${totalStars} of ${maxStars} stars`;
+/** Home, inside a step's card once every level in it is cleared: its total stars. */
+export function allClearedText(totalStars) {
+  return `All cleared · ${totalStars} ${totalStars === 1 ? 'star' : 'stars'}`;
 }
 
 /** Lead card line for a run left half-way (SPEC.md 17.4). */

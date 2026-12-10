@@ -2,7 +2,7 @@
 import { loadGameData, resolveDataUrl } from './data.js';
 import { levelsFor, levelItemsFor, chapterOfItem, layoutOf } from './levels.js';
 import { bestAccuracy, recordLevel, setProgressLayout, hasProgress } from './progress.js';
-import { recommendedLevel, tipFor, starsFor } from './recommend.js';
+import { recommendedLevel, tipFor, starsFor, isCleared } from './recommend.js';
 import { saveRun, loadRun, clearRun } from './run-save.js';
 
 import {
@@ -115,15 +115,16 @@ function homeSteps() {
     const bestOf = (lv) => bestAccuracy(m.id, lv);
     const rec = recommendedLevel(list, bestOf);
     const totalStars = list.reduce((n, l) => n + starsFor(bestOf(l.level)), 0);
+    const cleared = list.filter((l) => isCleared(bestOf(l.level))).length;
     const label = rec === null ? null : `${unitName(m.id)} ${rec}, ${levelName(m.id, rec)}`;
     return {
       id: m.id,
       name: m.name,
       blurb: m.blurb,
       ready: m.ready,
-      next: rec === null ? null : { level: rec, label, text: nextText(label), stars: starsFor(bestOf(rec)) },
+      next: rec === null ? null : { level: rec, label, text: nextText(label, cleared, list.length), stars: starsFor(bestOf(rec)) },
       allCleared: rec === null,
-      allClearedText: allClearedText(totalStars, list.length * 3),
+      allClearedText: allClearedText(totalStars),
     };
   });
 }
