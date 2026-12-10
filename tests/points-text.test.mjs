@@ -28,7 +28,7 @@ test('Today\'s sort summary lines: score, points, streak, rank, and a nickname n
   const { dailyLines, rankLine } = await import('../js/text.js');
   const data = { score: 50, points: { awarded: [{ kind: 'daily', amount: 10 }, { kind: 'dailyPerfect', amount: 5 }] },
     streak: { current: 1 }, rank: { score: { week: { rank: 2 }, all: { rank: 4 } }, streak: null } };
-  assert.deepEqual(dailyLines(data, 'Ann'), ['Score 50', '+15 Sortify points', 'Daily streak: 1 day', 'Rank: #2 this week, #4 all time']);
+  assert.deepEqual(dailyLines(data, 'Ann'), ['+15 Sortify points', 'Daily streak: 1 day', 'Rank: #2 this week, #4 all time']);
   assert.deepEqual(dailyLines(data, null).at(-1), 'Add a nickname to appear on the boards');
   assert.equal(dailyLines(data, undefined).includes('Add a nickname to appear on the boards'), false, 'unknown: no note');
   assert.equal(rankLine(null), '');
@@ -64,6 +64,6 @@ test('the history label for a replay says what happened', async () => {
 
 test('"New best score!" shows only for a run that beats an earlier best', async () => {
   const { levelLines } = await import('../js/text.js');
-  assert.equal(levelLines({ score: 90, best: { isNew: true } })[0], 'Score 90 · New best score!');
-  assert.equal(levelLines({ score: 90, best: { isNew: false } })[0], 'Score 90');
+  assert.equal(levelLines({ score: 90, best: { isNew: true } })[0], 'New best score!');
+  assert.deepEqual(levelLines({ score: 90, best: { isNew: false } }), []);
 });

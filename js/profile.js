@@ -1,36 +1,58 @@
-// Profile screen (SPEC.md 14.4, 14.8): nickname, streak, privacy note, delete my data.
-// Plain and functional for now (design comes later). Player text only via textContent.
+// Profile screen (SPEC.md 14.4, 14.8, 16.4): the points tile, a locked redeem row, recent points,
+// the streak, the nickname row, "What we save" (closed by default) and "Delete my data".
+// Player text only via textContent.
 import { band } from './band.js';
 import { pointsCoinSvg, sparkleSvg } from './icons.js';
 import { el, mount, announce } from './dom.js';
 import { PRIVACY_NOTE } from './privacy.js';
-import { nicknameLine, streakLine, pointKindText, dayLabel, REDEEM_TEXT } from './text.js';
+import { streakLine, pointKindText, dayLabel, REDEEM_TEXT } from './text.js';
 import { torontoDay } from './streak.js';
 import { trimNickname, nicknameFormatOk, NICKNAME_FORMAT_MESSAGE } from './nickname.js';
 
 const COULD_NOT_REACH = 'Couldn’t reach the server. Check your connection and try again.';
+const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+const NO_NICKNAME_NOTE = 'No nickname yet. Players without one won’t be shown on leaderboards.';
 
 /** online: js/online.js client. onDeleted: clear this device, after the server deleted the player. */
 export function showProfile(root, { online, onHome, onDeleted }) {
   const status = el('p', { class: 'profile-status', role: 'status' });
-  const name = el('span', { class: 'profile-name' });
-  const streak = el('p', { class: 'streak-line', hidden: true });
-  const pointsBalance = el('p', { class: 'points-balance', 'aria-label': 'Sortify points balance' });
-  const pointsEmpty = el('p', { class: 'card-sub', hidden: true }, "No points yet. Finish Today’s sort to earn some.");
-  const pointsList = el('ol', { class: 'points-history', 'aria-label': 'Recent points' });
+  // The balance reads "–" until it loads, so the tile never looks empty.
+  const balance = el('p', { class: 'pts-big', 'aria-label': 'Sortify points balance' }, '–');
+  const pointsEmpty = el('p', { class: 'card-sub', hidden: true }, 'No points yet. Finish Today’s sort to earn some.');
+  const histList = el('ol', { class: 'points-history', 'aria-label': 'Recent points' });
+  const hist = el('section', { class: 'tile hist', hidden: true }, el('h2', {}, 'Recent points'), histList);
+  const streak = el('p', { class: 'profile-streak', hidden: true });
+
+  // Nickname: a row with the name (or "None yet") and a Change / Add button; the editor opens inline.
+  const nickValue = el('p', { class: 'nick-value' }, 'None yet');
+  const changeBtn = el('button', { class: 'btn btn-small', type: 'button', onclick: () => openEditor(true) }, 'Add');
   const input = el('input', {
     id: 'nickname', class: 'text-input', type: 'text', maxlength: '16', autocomplete: 'off',
     spellcheck: 'false', 'aria-describedby': 'nickname-hint',
   });
+  const noteEl = el('p', { class: 'profile-note card-sub' }, NO_NICKNAME_NOTE);
   const save = el('button', { class: 'btn btn-primary', type: 'submit' }, 'Save');
-  const clear = el('button', { class: 'btn', type: 'button', onclick: () => saveNickname(null) }, 'Clear');
-  const form = el('form', { class: 'profile-form', onsubmit: (e) => { e.preventDefault(); saveNickname(input.value); } },
+  const cancel = el('button', { class: 'btn', type: 'button', onclick: () => openEditor(false) }, 'Cancel');
+  const editor = el('form', { class: 'profile-form', hidden: true, onsubmit: (e) => { e.preventDefault(); saveNickname(input.value); } },
     el('label', { for: 'nickname' }, 'Nickname (optional)'),
     input,
-    // The no-nickname note: a plain muted line under the field (U3b review).
-    el('p', { class: 'profile-note card-sub' }, name),
+    noteEl,
     el('p', { id: 'nickname-hint', class: 'card-sub' }, '3 to 16 letters, numbers, spaces, _ or -. Not your real name.'),
-    el('div', { class: 'row-actions' }, save, clear));
+    el('div', { class: 'row-actions' }, save, cancel));
+  const nickTile = el('section', { class: 'tile nick-tile', 'aria-label': 'Nickname' },
+    el('div', { class: 'nick-row' },
+      el('div', { class: 'nick-main' }, el('p', { class: 'nick-label' }, 'Nickname'), nickValue),
+      changeBtn),
+    editor);
+
+  // What we save: a toggle, closed by default.
+  const saveBtn = el('button', { class: 'data-toggle', type: 'button', 'aria-expanded': 'false' }, 'What we save');
+  const savePanel = el('p', { class: 'card-sub', hidden: true }, PRIVACY_NOTE);
+  saveBtn.addEventListener('click', () => {
+    const open = saveBtn.getAttribute('aria-expanded') !== 'true';
+    saveBtn.setAttribute('aria-expanded', String(open));
+    savePanel.hidden = !open;
+  });
 
   // Deleting is confirmed here on the screen (no browser pop-ups, AGENTS.md).
   const confirmBox = el('div', { class: 'confirm-box', hidden: true },
@@ -38,29 +60,33 @@ export function showProfile(root, { online, onHome, onDeleted }) {
     el('div', { class: 'row-actions' },
       el('button', { class: 'btn btn-danger', type: 'button', onclick: deleteData }, 'Yes, delete my data'),
       el('button', { class: 'btn', type: 'button', onclick: () => toggleConfirm(false) }, 'Cancel')));
-  const askDelete = el('button', { class: 'btn', type: 'button', onclick: () => toggleConfirm(true) }, 'Delete my data');
+  const askDelete = el('button', { class: 'delete-link', type: 'button', onclick: () => toggleConfirm(true) }, 'Delete my data');
 
   mount(root, el('div', { class: 'screen menu profile' },
     band({ title: 'Your profile', back: { label: 'Back to home', onClick: onHome } }),
-    // Order (U3b review): Sortify points, then the nickname, then your data.
-    el('section', { class: 'profile-section', 'aria-labelledby': 'points-title' },
-      el('h2', { id: 'points-title' }, 'Sortify points'),
-      el('div', { class: 'points-box' }, el('span', { class: 'coin', html: pointsCoinSvg(44) }), pointsBalance),
-      pointsEmpty,
-      pointsList,
-      el('div', { class: 'redeem-row' },
-        el('p', {}, REDEEM_TEXT.title),
-        el('p', { class: 'card-sub' }, REDEEM_TEXT.note))),
-    // The streak on its own line, not inside the points card (U3 follow-up).
-    el('p', { class: 'profile-streak' }, streak),
-    el('section', { class: 'profile-section profile-nick' }, form, status),
-    el('section', { class: 'profile-section' },
-      el('h2', {}, 'Your data'),
-      el('p', { class: 'card-sub' }, PRIVACY_NOTE),
-      askDelete, confirmBox)));
+    el('section', { class: 'tile ptsbox', 'aria-labelledby': 'points-title' },
+      el('span', { class: 'coin', html: pointsCoinSvg(56) }),
+      el('div', {},
+        balance,
+        el('p', { class: 'pts-label', id: 'points-title' }, 'Sortify points'))),
+    el('div', { class: 'soon-row' },
+      el('span', { class: 'soon-icon', html: LOCK }),
+      el('div', {},
+        el('p', { class: 'soon-title' }, REDEEM_TEXT.title),
+        el('p', { class: 'soon-note' }, REDEEM_TEXT.note))),
+    pointsEmpty,
+    hist,
+    streak,
+    nickTile,
+    status,
+    el('section', { class: 'profile-section data-section' },
+      saveBtn,
+      savePanel,
+      askDelete,
+      confirmBox)));
 
   function setBusy(busy) {
-    for (const b of [save, clear, askDelete, input]) b.disabled = busy;
+    for (const b of [save, cancel, changeBtn, askDelete, input]) b.disabled = busy;
   }
 
   function say(text) {
@@ -68,15 +94,27 @@ export function showProfile(root, { online, onHome, onDeleted }) {
     announce(text);
   }
 
+  // The editor opens with the current name and the note; Cancel closes it and restores the field.
+  function openEditor(open) {
+    editor.hidden = !open;
+    changeBtn.hidden = open;
+    if (open) input.focus();
+    else input.value = input.dataset.current ?? '';
+  }
+
   function show(me) {
-    name.textContent = nicknameLine(me.nickname);
+    input.dataset.current = me.nickname ?? '';
     input.value = me.nickname ?? '';
+    nickValue.textContent = me.nickname ?? 'None yet';
+    changeBtn.textContent = me.nickname ? 'Change' : 'Add';
+    noteEl.hidden = Boolean(me.nickname);
     streak.textContent = streakLine(me.streak ?? {});
     streak.hidden = false;
     const points = me.points ?? { balance: 0, history: [] };
-    pointsBalance.textContent = String(points.balance);
+    balance.textContent = String(points.balance);
     pointsEmpty.hidden = points.history.length > 0;
-    pointsList.replaceChildren(...points.history.map((e) => el('li', {},
+    hist.hidden = points.history.length === 0;
+    histList.replaceChildren(...points.history.map((e) => el('li', { class: 'hist-row' },
       el('span', { class: 'points-kind' }, pointKindText(e.kind)),
       el('span', { class: 'points-day' }, dayLabel(e.day, torontoDay(new Date()))),
       el('span', { class: 'points-amount' }, el('span', { class: 'coin-mini', html: sparkleSvg(14) }), ` +${e.amount}`))));
@@ -118,6 +156,7 @@ export function showProfile(root, { online, onHome, onDeleted }) {
     setBusy(false);
     if (res.ok) {
       show(res.data);
+      openEditor(false);
       say(res.data.nickname ? 'Nickname saved.' : 'Nickname cleared.');
     } else if (res.data?.error?.code === 'invalid_nickname') {
       say(res.data.error.message);
