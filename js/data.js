@@ -1,11 +1,12 @@
 // The only place game data is fetched. See SPEC.md 8.2.
 import { validateData } from './validate-core.js';
+import { hostSetting } from './host.js';
 
 export const DEFAULT_DATA_URL = 'data/items.json';
 
-// A host app can set window.SortRight = { dataUrl } before the game loads.
+// A host app can set window.Sortify = { dataUrl } before the game loads (window.SortRight also works).
 export function resolveDataUrl(host = globalThis.window) {
-  return host?.SortRight?.dataUrl ?? DEFAULT_DATA_URL;
+  return hostSetting('dataUrl', host) ?? DEFAULT_DATA_URL;
 }
 
 /**
