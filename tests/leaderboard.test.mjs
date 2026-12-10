@@ -1,6 +1,6 @@
-// GET /api/leaderboard (SPEC.md 14.7): general boards, points and streaks.
-// Order, ties, week vs all time, nicknames, data layout, "me", query checks and
-// the cache. In-memory db; no network.
+// GET /api/leaderboard (SPEC.md 14.7, 17.3): points are the sum of Today's sort
+// scores (this week or all time), streaks are the current daily streak. Only
+// named players are listed. In-memory db; no network.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -13,10 +13,11 @@ import { leaderboardBody, parseQuery, CACHE_MS, MAX_LIMIT } from '../api/_lib/le
 import { handle } from '../api/_lib/http.js';
 import { readConfig } from '../api/_lib/config.js';
 import { leaderboardRoute, meRoute } from '../api/_lib/routes.js';
-import { levelItemsFor } from '../js/levels.js';
+import { dailyItems } from '../js/daily.js';
+import { torontoDay } from '../js/streak.js';
 
 const data = JSON.parse(readFileSync(new URL('../data/items.json', import.meta.url), 'utf8'));
-const NOW = new Date('2026-12-03T17:00:00Z'); // Thursday of 2026-W49 in Toronto
+const NOW = new Date('2026-12-09T17:00:00Z'); // Wednesday of 2026-W50 in Toronto
 const DAY = 24 * 60 * 60 * 1000;
 const METHODS = { methods: ['GET', 'PATCH', 'DELETE'] };
 const deps = (db, now) => ({ config: readConfig({}), getDb: async () => db, now: () => now, log: () => {} });
@@ -37,54 +38,53 @@ async function player(db, nickname = null) {
   return { playerId, token };
 }
 
-// Every item of a Which Bin? level right, or every item in the wrong bin (score 0).
-function levelRun(level, good) {
-  return levelItemsFor(data, 'quick-sort', level).map((it) => ({
+// Today's sort for the Toronto day of `when`: every item right, or every item in the wrong bin (score 0).
+async function run(db, p, when, { good = true } = {}) {
+  const day = torontoDay(when);
+  const doc = await db.collection('players').findOne({ _id: p.playerId });
+  const answers = dailyItems(data.items, day).map((it) => ({
     itemId: it.id, ms: 1500, bin: good ? it.bin : (it.bin === 'special' ? 'garbage' : 'special'),
   }));
-}
-
-async function run(db, p, when, { good = true, level = 1 } = {}) {
-  const doc = await db.collection('players').findOne({ _id: p.playerId });
-  const body = { runId: randomUUID(), mode: 'quick-sort', level, dataVersion: data.version, answers: levelRun(level, good) };
+  const body = { runId: randomUUID(), mode: 'daily', day, dataVersion: data.version, answers };
   return submitRun(db, doc, body, when);
 }
 
 const board = (db, over = {}, now = NOW, playerId = null) => leaderboardBody(db, { board: 'points', period: 'all', limit: 20, ...over }, { playerId, now });
 const names = (b) => b.entries.map((e) => e.nickname);
+const daysAgo = (n) => new Date(NOW.getTime() - n * DAY);
 
-test('points, all time: the sum of each level\'s best; ties go to whoever got there first', async () => {
+test('points, all time: the sum of Today\'s sort scores; ties go to whoever got there first', async () => {
   const db = await setup();
   const ann = await player(db, 'Ann');
   const ben = await player(db, 'Ben');
   const cat = await player(db, 'Cat');
-  await run(db, ann, NOW, { level: 1 });
-  await run(db, ann, new Date(NOW.getTime() + 1000), { level: 2 }); // Ann: two levels
-  await run(db, ben, new Date(NOW.getTime() + 2000), { level: 1 });
-  await run(db, cat, new Date(NOW.getTime() + 3000), { good: false });
+  await run(db, ann, daysAgo(1));
+  await run(db, ann, NOW); // Ann: two days
+  await run(db, ben, new Date(NOW.getTime() + 1000));
+  await run(db, cat, new Date(NOW.getTime() + 2000), { good: false });
   const b = await board(db);
   assert.deepEqual(names(b), ['Ann', 'Ben'], 'Cat scored 0 and is not listed');
-  assert.ok(b.entries[0].points > b.entries[1].points);
+  assert.equal(b.entries[0].points, 2 * b.entries[1].points);
   assert.deepEqual(b.entries.map((e) => e.rank), [1, 2]);
   assert.equal(b.board, 'points');
 });
 
-test('replaying a level does not add points: only the best per level counts', async () => {
+test('one Today\'s sort a day: a second run on the same day is refused, so points can\'t be farmed', async () => {
   const db = await setup();
   const ann = await player(db, 'Ann');
   await run(db, ann, NOW);
   const once = (await board(db)).entries[0].points;
-  await run(db, ann, new Date(NOW.getTime() + 1000), { good: false }); // a worse replay
+  await assert.rejects(run(db, ann, new Date(NOW.getTime() + 1000)), (e) => e.code === 'already_played');
   assert.equal((await board(db)).entries[0].points, once);
 });
 
-test('this week counts only this Toronto week; all time keeps older runs', async () => {
+test('this week counts only this Toronto week; all time keeps older days', async () => {
   const db = await setup();
   const eve = await player(db, 'Eve');
   await run(db, eve, new Date('2026-11-20T17:00:00Z')); // week 47
   const ann = await player(db, 'Ann');
-  await run(db, ann, NOW); // week 49
-  assert.deepEqual(names(await board(db)), ['Eve', 'Ann'], 'all time: Eve has the same points, earlier');
+  await run(db, ann, NOW); // week 50
+  assert.deepEqual(names(await board(db)), ['Eve', 'Ann'], 'all time: the same score, Eve got there first');
   assert.deepEqual(names(await board(db, { period: 'week' })), ['Ann'], 'this week: only Ann');
 });
 
@@ -102,11 +102,14 @@ test('a player without a nickname is never listed, but gets a rank when they sen
   assert.equal((await board(db)).me, null, 'no token, no "me"');
 });
 
-test('only the current data layout counts (SPEC 14.7): an older best is not listed', async () => {
+test('only the current data layout counts (SPEC 14.7): a run from an older layout is not listed', async () => {
   const db = await setup();
-  await db.collection('bests').updateOne({ _id: 'old-1:quick-sort:1' }, {
-    $set: { playerId: 'old-1', nickname: 'Old', mode: 'quick-sort', level: 1, dataVersion: '0.2.0', score: 99999, accuracy: 1, achievedAt: NOW },
-  }, { upsert: true });
+  await db.collection('results').insertOne({
+    _id: 'old-1', playerId: 'old-1', runId: randomUUID(), mode: 'daily', day: '2026-12-09', level: null,
+    dataVersion: '0.2.0', score: 99999, accuracy: 1, correct: 5, total: 5, items: [], group: null,
+    week: '2026-W50', createdAt: NOW, response: {},
+  });
+  await db.collection('players').insertOne({ _id: 'old-1', tokenHash: 'x', nickname: 'Old', streak: { current: 0, best: 0, lastDay: null } });
   await run(db, await player(db, 'Ann'), NOW);
   assert.deepEqual(names(await board(db)), ['Ann']);
 });
@@ -114,10 +117,10 @@ test('only the current data layout counts (SPEC 14.7): an older best is not list
 test('streaks: the current streak as it shows today; a lapsed streak shows 0 and is not listed', async () => {
   const db = await setup();
   const ann = await player(db, 'Ann');
-  await run(db, ann, new Date(NOW.getTime() - DAY)); // yesterday first, then today: Ann's streak is 2
+  await run(db, ann, daysAgo(1)); // yesterday first, then today: Ann's streak is 2
   await run(db, ann, NOW);
   await run(db, await player(db, 'Ben'), NOW); // Ben: 1 day
-  await run(db, await player(db, 'Cat'), new Date(NOW.getTime() - 10 * DAY)); // lapsed
+  await run(db, await player(db, 'Cat'), daysAgo(10)); // lapsed
   await player(db, 'Dan'); // never played
   const b = await board(db, { board: 'streaks' });
   assert.deepEqual(names(b), ['Ann', 'Ben']);
@@ -189,12 +192,4 @@ test('the summary gets this player\'s places: points this week and all time, and
   assert.deepEqual(res.rank.points.week, { rank: 2, points: 0 });
   assert.deepEqual(res.rank.points.all, { rank: 2, points: 0 });
   assert.deepEqual(res.rank.streak, { rank: 2, current: 1, best: 1 });
-});
-
-test('a best saved in this layout counts even without newer fields (records from before a deploy)', async () => {
-  const db = await setup();
-  await db.collection('bests').updateOne({ _id: 'old-2:quick-sort:1' }, {
-    $set: { playerId: 'old-2', nickname: 'Earlier', mode: 'quick-sort', level: 1, dataVersion: data.version, score: 120, accuracy: 1, achievedAt: NOW },
-  }, { upsert: true });
-  assert.deepEqual(names(await board(db)), ['Earlier']);
 });

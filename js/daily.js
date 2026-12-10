@@ -1,0 +1,115 @@
+// Today's sort (SPEC.md 17.1, 16.6): five items, the same for everyone on a
+// Toronto date. No DOM, no storage except the small "done today" marker, so the
+// server can rebuild the same five from the day alone.
+import { torontoDay } from './streak.js';
+import { saveRun, loadRun } from './run-save.js';
+import { layoutOf } from './levels.js';
+
+export const DAILY_SIZE = 5;
+export const DAILY_KEY = 'sortright.daily.v1';
+const MIN_BINS = 3;
+
+// FNV-1a hash of the day key, and a small seeded generator (mulberry32).
+function seedOf(text) {
+  let h = 0x811c9dc5;
+  for (const ch of text) {
+    h ^= ch.codePointAt(0);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+
+function generator(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Verified items with no prep steps (17.1).
+const isPool = (it) => it && it.verified === true && Array.isArray(it.steps) && it.steps.length === 0;
+
+function shuffled(list, rng) {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+// The rules for the five: enough different bins, and at least one harder (Level 3 or 4) item.
+function fits(five) {
+  return new Set(five.map((it) => it.bin)).size >= MIN_BINS && five.some((it) => it.level >= 3);
+}
+
+/**
+ * The five items for a Toronto day key ('YYYY-MM-DD'). Item 1 is the item of the day;
+ * the rest follow. Same day, same five, same order, on every device and on the server.
+ */
+export function dailyItems(items, day) {
+  // Sorted by id first, so the result never depends on the order of the data file.
+  const pool = items.filter(isPool).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const rng = generator(seedOf(day));
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const five = shuffled(pool, rng).slice(0, DAILY_SIZE);
+    if (five.length === DAILY_SIZE && fits(five)) return five;
+  }
+  throw new Error(`Today's sort could not be built for ${day}.`);
+}
+
+// ---- The "done today" marker (device only; keyed to the Toronto date) ----
+
+function defaultStore() {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Remember that today's sort is done on this device (set when it finishes, or the server says it was counted). */
+export function markDailyDone(now = new Date(), store = defaultStore()) {
+  try {
+    store?.setItem(DAILY_KEY, JSON.stringify({ day: torontoDay(now) }));
+  } catch {
+    // Storage blocked: Home offers the sort again; the server still counts it once.
+  }
+}
+
+/** True if today's sort is done on this device. The marker is ignored from the next Toronto day. */
+export function isDailyDone(now = new Date(), store = defaultStore()) {
+  try {
+    const m = JSON.parse(store?.getItem(DAILY_KEY) ?? 'null');
+    return m?.day === torontoDay(now);
+  } catch {
+    return false;
+  }
+}
+
+// ---- The item of the day from the embed card (16.6, E1) ----
+
+/**
+ * Start today's saved run with item 1 already answered, so the card's answer counts
+ * when the player finishes Today's sort in the full game. Returns false (and changes
+ * nothing) if the answer isn't today's item 1 or a run for today is already saved.
+ * `firstAnswer` is a quick-sort answer: { itemId, ms, bin, correct, ... } as in round.js.
+ */
+export function seedDailyRun(items, firstAnswer, { now = new Date(), dataVersion, store } = {}) {
+  const day = torontoDay(now);
+  const five = dailyItems(items, day);
+  if (firstAnswer?.itemId !== five[0].id) return false;
+  if (loadRun({ now, layout: layoutOf(dataVersion), store })?.mode === 'daily') return false;
+  return saveRun({
+    mode: 'daily',
+    day,
+    dataVersion,
+    itemIds: five.map((it) => it.id),
+    results: [firstAnswer],
+    startedAt: now.toISOString(),
+  }, { now, store });
+}

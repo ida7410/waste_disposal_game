@@ -1,7 +1,9 @@
 // The run in progress, saved after every answer (SPEC.md 17.4). No DOM.
-// Only full level runs are saved (not practice or tutorials). One run at a time.
+// Only full level runs and Today's sort are saved (not practice or tutorials). One run at a time.
+// Today's sort is only resumable on its own Toronto day (SPEC.md 17.4).
 // Every storage call is wrapped: a blocked or full store never stops an answer.
 import { layoutOf } from './levels.js';
+import { torontoDay } from './streak.js';
 
 export const RUN_KEY = 'sortright.run.v1';
 export const RUN_EXPIRES_MS = 24 * 60 * 60 * 1000;
@@ -37,7 +39,8 @@ export function loadRun({ now = new Date(), layout, store = defaultStore() } = {
     return null;
   }
   const fresh = now.getTime() - new Date(run.savedAt).getTime() < RUN_EXPIRES_MS;
-  if (!fresh || run.layout !== layout) {
+  const stillToday = run.mode !== 'daily' || run.day === torontoDay(now);
+  if (!fresh || !stillToday || run.layout !== layout) {
     clearRun(store);
     return null;
   }

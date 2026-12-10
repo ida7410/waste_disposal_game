@@ -16,7 +16,11 @@ import { createItemState, applyAction } from '../js/state.js';
 import { scoreSort, scorePrep, scoreQuestions, totalScore, accuracy } from '../js/scoring.js';
 import { createFlow, nodeById, routeTo, startWalk, answerWalk, expectedEmptyAnswer, currentPrompt } from '../js/flow.js';
 import { levelsFor, levelItemsFor } from '../js/levels.js';
-import { isoWeek } from '../js/streak.js';
+import { isoWeek, torontoDay } from '../js/streak.js';
+import { dailyItems } from '../js/daily.js';
+
+// Today's sort for a Toronto day: every item right.
+const dailyAnswers = (day) => dailyItems(data.items, day).map((it) => quickAnswer(it));
 
 const data = JSON.parse(readFileSync(new URL('../data/items.json', import.meta.url), 'utf8'));
 const flow = createFlow(data);
@@ -132,7 +136,7 @@ test('a score, accuracy or streak sent by the client is ignored', async () => {
   const res = await submitRun(db, player, body('quick-sort', 1, answers, { score: 9999, accuracy: 1, streak: { current: 99 } }), NOW);
   assert.notEqual(res.score, 9999);
   assert.ok(res.accuracy < 1);
-  assert.equal(res.streak.current, 1);
+  assert.equal(res.streak.current, 0, 'a level run does not move the streak (SPEC 14.3)');
 });
 
 test('the cereal box counts as correct by either fair route', async () => {
@@ -235,10 +239,12 @@ test('an Ask walk must follow the questions and reach the end', async () => {
 test('the same runId is counted once and gets the same answer', async () => {
   const db = await setup();
   const { player } = await newPlayer(db);
-  const b = body('quick-sort', 1, itemsOf(1).map((it) => quickAnswer(it)));
+  const day = torontoDay(NOW);
+  const b = body('daily', null, dailyAnswers(day), { day });
   const first = await submitRun(db, player, b, NOW);
   const fresh = await db.collection('players').findOne({ _id: player._id });
-  const again = await submitRun(db, fresh, b, new Date(NOW.getTime() + 86400000)); // even a day later
+  // A retry after midnight, with the same runId, still gets the stored result (SPEC 14.5).
+  const again = await submitRun(db, fresh, b, new Date(NOW.getTime() + 86400000));
   assert.deepEqual(again, first);
   assert.equal(db.collection('results')._all().length, 1);
   const p = await db.collection('players').findOne({ _id: player._id });
@@ -256,16 +262,17 @@ test(`at most ${RUNS_PER_PLAYER_PER_HOUR} accepted runs per player per hour`, as
 
 // ---- Streak (server clock, Toronto days) ----
 
-test('server streak: next day +1, a gap resets, Toronto midnight is the boundary', async () => {
+test("server streak: Today's sort on consecutive days +1, a gap resets, Toronto midnight is the boundary", async () => {
   const db = await setup();
   const { player } = await newPlayer(db);
   const run = async (iso) => {
     const p = await db.collection('players').findOne({ _id: player._id });
-    return submitRun(db, p, body('quick-sort', 1, itemsOf(1).map((it) => quickAnswer(it))), new Date(iso));
+    const day = torontoDay(new Date(iso));
+    return submitRun(db, p, body('daily', null, dailyAnswers(day), { day }), new Date(iso));
   };
   assert.equal((await run('2026-12-03T04:58:00Z')).streak.current, 1); // 11:58 pm Dec 2, Toronto
   assert.equal((await run('2026-12-03T05:02:00Z')).streak.current, 2); // 12:02 am Dec 3
-  assert.equal((await run('2026-12-03T20:00:00Z')).streak.current, 2); // same day
+  await assert.rejects(run('2026-12-03T20:00:00Z'), (e) => e.code === 'already_played'); // one a day
   const gap = await run('2026-12-06T17:00:00Z');
   assert.deepEqual(gap.streak, { current: 1, best: 2, lastDay: '2026-12-06' });
 });
@@ -279,8 +286,6 @@ test('best score is kept; a worse run later doesn\'t replace it', async () => {
   const worse = itemsOf(1).map((it) => quickAnswer(it, 'special'));
   const r1 = await submitRun(db, player, body('quick-sort', 1, perfect), NOW);
   assert.deepEqual(r1.best, { score: r1.score, isNew: true });
-  // Ranks on the summary (SPEC 14.7): this player is first, this week and all time.
-  assert.deepEqual([r1.rank.points.week.rank, r1.rank.points.all.rank, r1.rank.streak.rank], [1, 1, 1]);
   const r2 = await submitRun(db, player, body('quick-sort', 1, worse), new Date(NOW.getTime() + 1000));
   assert.deepEqual(r2.best, { score: r1.score, isNew: false });
 });

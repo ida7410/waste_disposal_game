@@ -95,3 +95,12 @@ test('a saved run that no longer matches the data is not resumed', () => {
   assert.equal(startRound(round, { itemIds: ['a', 'zzz', 'c'], results: [] }), round, 'falls back to a fresh round');
   assert.equal(startRound(round, null), round);
 });
+
+test("Today's sort is resumable only on its own Toronto day (SPEC 17.4)", () => {
+  const store = memoryStore();
+  const daily = { mode: 'daily', day: '2026-12-09', dataVersion: '0.3.0', itemIds: ['a', 'b'], results: [{ itemId: 'a' }], startedAt: NOW.toISOString() };
+  saveRun(daily, { now: NOW, store });
+  assert.ok(loadRun({ now: new Date('2026-12-09T23:00:00Z'), layout: LAYOUT, store }), 'still Dec 9 in Toronto');
+  assert.equal(loadRun({ now: new Date('2026-12-10T05:30:00Z'), layout: LAYOUT, store }), null, 'Dec 10 in Toronto');
+  assert.equal(store.map.has(RUN_KEY), false);
+});

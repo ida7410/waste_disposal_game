@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { validateData } from '../../js/validate-core.js';
 import { createFlow } from '../../js/flow.js';
 import { levelsFor, layoutOf } from '../../js/levels.js';
+import { dailyItems } from '../../js/daily.js';
 
 const raw = JSON.parse(readFileSync(new URL('../../data/items.json', import.meta.url), 'utf8'));
 const { validItems } = validateData(raw);
@@ -29,6 +30,11 @@ export const gameData = {
 /** The level numbers a mode plays: e.g. 1-4 (Which Bin?) or 1-4 chapters (Learn the Rules). */
 export function levelNumbers(mode) {
   return gameData.levelsByMode[mode].map((l) => l.level);
+}
+
+/** Today's sort for a Toronto day key: the same five the client shows (SPEC.md 17.1). */
+export function dailyItemsFor(day) {
+  return dailyItems(gameData.items, day);
 }
 
 /** The items of one level of a mode, in data order. */
