@@ -67,6 +67,12 @@ js/run-save.js         # the run in progress, saved after every answer (sortrigh
 js/stars.js            # filled and outline stars (inline SVG)
 js/daily.js            # Today's sort: the same five for a Toronto date, the done-today marker, the embed hook - no DOM
 js/dialogs.js          # pop-ups (<dialog>): privacy note, first nickname
+js/guide/bus.js         # guide events with their target, target names, the gate (no DOM)
+js/guide/steps.js       # judging a guided step, firstOpen, checkSteps (no DOM)
+js/guide/seen.js        # the tutorial seen flag, sortright.tutorials.v1 (no DOM)
+js/guide/coach.js       # coach mark: highlight, dim, bubble, wrong-tap repeat (DOM)
+js/guide/ghost.js       # the 'Show me' ghost finger (DOM)
+js/tutorials/tutorial-data.js  # intros and the guided steps (SPEC 15.4)
 js/drag.js              # Pointer Events drag helper (targets, tap, optional SVG hooks)
 js/modes/round-screen.js # the frame all three modes share: top bar, pills, feedback card, Next, events
 js/modes/quick-sort.js

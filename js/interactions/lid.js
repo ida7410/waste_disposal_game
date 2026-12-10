@@ -41,6 +41,7 @@ function startAttachment(itemEl, onDone, opts) {
 
   const capEl = document.createElement('div');
   capEl.className = 'cap draggable is-loose';
+  capEl.dataset.guide = 'cap';
   capEl.setAttribute('aria-hidden', 'true');
   capEl.innerHTML = opts.capSvg;
 

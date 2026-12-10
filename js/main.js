@@ -46,6 +46,8 @@ import { serverResultText, streakLine, tipText, resumeTitle, resumeSubtitle, nex
 import { startQuickSort } from './modes/quick-sort.js';
 import { startPrepSort, toolsForLevel } from './modes/prep-sort.js';
 import { startAskQuestions } from './modes/ask-questions.js';
+import { startCoach } from './guide/coach.js';
+import { markTutorialSeen } from './guide/seen.js';
 
 // Every import loaded: tell js/boot-check.js not to show its "couldn't start" screen.
 document.documentElement.dataset.booted = 'true';
@@ -405,7 +407,11 @@ function showTutorial(mode) {
 
     onStart: () => startTutorial(mode),
 
-    onSkip: () => showLevels(mode),
+    // The intro's Skip counts as seeing the tutorial (SPEC 15.4).
+    onSkip: () => {
+      markTutorialSeen(mode);
+      showLevels(mode);
+    },
 
     onBack: showHome
   });
@@ -428,6 +434,7 @@ function startTutorial(mode) {
 
   // The tutorial runs one real item through the existing game mode. Learn the Rules
   // counts by chapter, so its level is the example's chapter.
+  let coach = null; // the guided steps, stopped when the example ends
   const options = {
     items: [example],
     level: mode === 'ask-questions' ? chapterOfItem(data, example) : example.level,
@@ -443,6 +450,8 @@ function startTutorial(mode) {
     // Completing the example opens the tutorial completion screen.
     onFinish: () => {
       active = null;
+      coach?.stop();
+      markTutorialSeen(mode);
 
       renderTutorialComplete(root, {
         tutorial,
@@ -471,7 +480,18 @@ function startTutorial(mode) {
     return;
   }
 
-  active = starter(options);
+  // The guided steps (SPEC 15.4) run on top of the example. Skip and the end both mark it seen.
+  const reducedMotion = Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  coach = startCoach({
+    steps: tutorial.guide,
+    reducedMotion,
+    onSkip: () => {
+      markTutorialSeen(mode);
+      showLevels(mode);
+    },
+  });
+  const game = starter(options);
+  active = { stop() { coach.stop(); game.stop(); } };
 }
 
 

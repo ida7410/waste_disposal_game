@@ -15,6 +15,7 @@ import { createStation } from './station.js';
 import { createFlow, nodeById } from '../flow.js';
 import { levelItemsFor } from '../levels.js';
 import { createRoundFrame } from './round-screen.js';
+import { emitGuide, guideAllows, targetOf } from '../guide/bus.js';
 
 const MODE = 'prep-sort';
 const HINT = 'Get it ready, then drag it into a bin (or tap a bin).';
@@ -66,7 +67,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
   });
 
   const binEls = bins.map((b) => el('button', {
-    class: 'bin', type: 'button', 'data-bin': b.id, style: { '--bin-color': b.color ?? '#5f6b7a' },
+    class: 'bin', type: 'button', 'data-bin': b.id, 'data-guide': targetOf.bin(b.id), style: { '--bin-color': b.color ?? '#5f6b7a' },
     onclick: () => choose(b.id),
   }, el('span', { class: 'bin-icon', html: binIconSvg(b.id) }), el('span', { class: 'bin-label' }, b.label)));
 
@@ -166,7 +167,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
   }
 
   function choose(binId, gaveUp = false) {
-    if (!binId) return;
+    if (!binId || !guideAllows(targetOf.bin(binId))) return;
     const ms = frame.lock();
     if (ms === null) return;
     station.freeze();
@@ -182,6 +183,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     frame.emitResult({ itemId: r.itemId, correct: r.correct, bin: binId, ms, outcome: r.outcome });
     markBins(r, binId);
     showFeedback(r);
+    emitGuide('binned', targetOf.bin(binId));
   }
 
   function markBins(r, binId) {
