@@ -2,7 +2,7 @@
 import { el, mount } from './dom.js';
 import { percent, summaryHeading } from './text.js';
 import { starsEl } from './stars.js';
-import { balanceText } from './text.js';
+import { balanceText, reviewLabel } from './text.js';
 
 // The three steps, in the order Home shows them (SPEC.md 4). Only the names are for
 // players; the ids are stored in results and progress.
@@ -20,7 +20,7 @@ export const MODES = [
  * startHere: label Step 1 "Start here" (no progress yet). Nothing is locked.
  * lead: the card at the top, { kicker, text, primary: { label, onClick }, secondary?: { label, onClick } } or null.
  */
-export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLeaderboard = null, startHere = false, lead = null }) {
+export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLeaderboard = null, onBook = null, startHere = false, lead = null }) {
   mount(root, el('div', { class: 'screen menu' },
     el('header', { class: 'hero' },
       el('h1', { class: 'hero-title', tabindex: '-1', 'data-autofocus': true }, 'SortRight'),
@@ -66,6 +66,7 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
           ? el('div', { class: 'step-next' }, el('span', { class: 'step-next-text' }, s.allClearedText))
           : null))),
     el('div', { class: 'actions' },
+      onBook ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: onBook }, 'Sorting book') : null,
       onLeaderboard ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: onLeaderboard }, 'Leaderboards') : null,
       onProfile ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: onProfile }, 'Your profile') : null)));
 }
@@ -335,6 +336,10 @@ export function renderSummary(root, {
           }, 'Practice missed items')
         : null,
 
+      missed.length && onReview
+        ? el('button', { class: 'btn', type: 'button', onclick: onReview }, reviewLabel(missed.length))
+        : null,
+
       el('button', {
         class: missed.length ? 'btn' : 'btn btn-primary',
         type: 'button',
@@ -353,7 +358,7 @@ export function renderSummary(root, {
 
 // Today's sort summary (SPEC.md 17.1): the lines fill in from the server (showDailyLines);
 // Home is the main button, "Replay today's items" a small link.
-export function renderDailySummary(root, { summary, binLabel, onHome, onReplay }) {
+export function renderDailySummary(root, { summary, binLabel, onHome, onReplay, onReview = null }) {
   const { correct, total, accuracy, score, missed } = summary;
 
   mount(root, el('div', { class: 'screen menu' },
@@ -376,14 +381,20 @@ export function renderDailySummary(root, { summary, binLabel, onHome, onReplay }
 
     el('div', { class: 'actions' },
       el('button', { class: 'btn btn-primary', type: 'button', onclick: onHome }, 'Home'),
+      missed.length && onReview
+        ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: onReview }, reviewLabel(missed.length))
+        : null,
       el('button', { class: 'btn btn-ghost', type: 'button', onclick: onReplay }, "Replay today's items"))));
 }
 
 /** The lines under Today's sort's summary: strings, one line each. */
+// A line is text, or { text, onClick } for a line that links somewhere (the nickname note to Profile).
 export function showDailyLines(root, lines) {
   const box = root.querySelector('.daily-lines');
   if (!box) return;
-  box.replaceChildren(...lines.map((text) => el('p', { class: 'daily-line' }, text)));
+  box.replaceChildren(...lines.map((line) => (typeof line === 'string'
+    ? el('p', { class: 'daily-line' }, line)
+    : el('p', { class: 'daily-line' }, el('button', { class: 'btn-link', type: 'button', onclick: line.onClick }, line.text)))));
 }
 
 export function renderError(root, { onRetry }) {

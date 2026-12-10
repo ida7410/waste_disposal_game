@@ -286,6 +286,13 @@ export function rankLine(rank) {
   return parts.length ? `Rank: ${parts.join(', ')}` : '';
 }
 
+export const NICKNAME_NOTE = 'Add a nickname to appear on the boards';
+
+/** The summary's link into the sorting book (SPEC.md 17.7). */
+export function reviewLabel(missedCount) {
+  return missedCount === 1 ? 'Review the one you missed' : 'Review the items you missed';
+}
+
 /** The lines under Today's sort's summary, from the server's answer (no "Saved online"). */
 export function dailyLines(data, nickname) {
   const lines = [`Score ${data.score}`];
@@ -296,7 +303,7 @@ export function dailyLines(data, nickname) {
   const rank = rankLine(data.rank);
   if (rank) lines.push(rank);
   // Only a player we know has no nickname is asked to add one.
-  if (nickname === null) lines.push('Add a nickname to appear on the boards');
+  if (nickname === null) lines.push(NICKNAME_NOTE);
   return lines;
 }
 

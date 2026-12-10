@@ -152,6 +152,14 @@ export function createOnline(opts = {}) {
     loadPlayer,
     ensurePlayer,
 
+    /** GET /api/players/me/book (SPEC.md 14.9, 17.7): the sorting book, rebuilt on the server. */
+    async book() {
+      const p = loadPlayer();
+      if (!p) return { ok: false, reason: 'no_player' };
+      const res = await request('/api/players/me/book', { token: p.token });
+      return res.ok ? { ok: true, book: res.data?.book } : res;
+    },
+
     /** GET /api/players/me with this device's player (made if needed). */
     me: () => asPlayer('/api/players/me'),
 

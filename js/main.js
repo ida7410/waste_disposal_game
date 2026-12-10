@@ -5,6 +5,8 @@ import { bestAccuracy, recordLevel, setProgressLayout } from './progress.js';
 import { recommendedLevel, tipFor, starsFor, isCleared } from './recommend.js';
 import { saveRun, loadRun, clearRun } from './run-save.js';
 import { dailyItems, markDailyDone, isDailyDone, dailyResult } from './daily.js';
+import { loadBook, saveBook, recordBookAnswer, mergeBooks } from './book.js';
+import { renderBook } from './book-screen.js';
 import { msUntilTorontoMidnight, torontoDay } from './streak.js';
 
 import {
@@ -40,7 +42,7 @@ let privacyAsked = false;
 
 import { TUTORIALS } from './tutorials/tutorial-data.js';
 
-import { serverResultText, streakLine, tipText, resumeTitle, resumeSubtitle, nextText, clearedText, allClearedText, countdownText, dailyLines } from './text.js';
+import { serverResultText, streakLine, tipText, resumeTitle, resumeSubtitle, nextText, clearedText, allClearedText, countdownText, dailyLines, NICKNAME_NOTE } from './text.js';
 
 import { startQuickSort } from './modes/quick-sort.js';
 import { startPrepSort } from './modes/prep-sort.js';
@@ -79,7 +81,10 @@ async function boot() {
  */
 function connect() {
   if (!onlineOn()) return;
-  void online.ensurePlayer({ group }).then((p) => { if (p.created) showStreak(); });
+  void online.ensurePlayer({ group }).then((p) => {
+    if (p.created) showStreak();
+    void catchUpBook();
+  });
 }
 
 // Counts leaderboard requests: an answer for a screen already left is dropped.
@@ -103,6 +108,7 @@ function showHome() {
     onPlay: (mode, level) => play(mode, level),
     onProfile: onlineOn() ? openProfile : null,
     onLeaderboard: online.enabled ? () => showLeaderboard() : null,
+    onBook: () => showBook(),
     startHere: !anyLevelCleared(),
     lead: homeLead(),
   });
@@ -199,14 +205,19 @@ function startDaily({ items = dailyItems(data.items, torontoDay(new Date())), pr
     resume,
 
     // Saved after every answer, so a run can be resumed on its own day (17.4).
-    onAnswer: practice ? null : (round) => saveRun({
-      mode: 'daily',
-      day,
-      dataVersion: data.version,
-      itemIds: round.items.map((it) => it.id),
-      results: round.results,
-      startedAt,
-    }),
+    onAnswer: (round) => {
+      bookAnswer(round);
+      if (!practice) {
+        saveRun({
+          mode: 'daily',
+          day,
+          dataVersion: data.version,
+          itemIds: round.items.map((it) => it.id),
+          results: round.results,
+          startedAt,
+        });
+      }
+    },
 
     onExit: showHome,
 
@@ -234,6 +245,7 @@ function startDaily({ items = dailyItems(data.items, torontoDay(new Date())), pr
           binLabel,
           onHome: showHome,
           onReplay: () => startDaily({ practice: true }),
+          onReview: summary.missed.length ? () => showBook(summary.missed.map((m) => m.id)) : null,
         });
         sendDaily(summary, day);
       }
@@ -297,11 +309,44 @@ function sendDaily(summary, day) {
     }
     // The nickname decides whether the summary asks for one.
     const me = await online.me();
-    showDailyLines(root, dailyLines(res.data, me.ok ? (me.data?.nickname ?? null) : undefined));
+    const lines = dailyLines(res.data, me.ok ? (me.data?.nickname ?? null) : undefined)
+      .map((line) => (line === NICKNAME_NOTE ? { text: line, onClick: openProfile } : line));
+    showDailyLines(root, lines);
     if (me.ok && me.data?.points) showPoints(root, me.data.points.balance);
   });
 }
 
+
+// ---- The sorting book (SPEC.md 17.7) ----
+
+/** Record the newest answer of a run in the device book. */
+function bookAnswer(round) {
+  const result = round.results.at(-1);
+  saveBook(recordBookAnswer(loadBook(), result, { at: Date.now(), day: torontoDay(new Date()) }));
+}
+
+/** Merge the server's copy into the device's (the union, newer latest answers kept). */
+async function catchUpBook(afterMerge) {
+  if (!onlineOn()) return;
+  const res = await online.book();
+  if (!res.ok || !res.book) return;
+  saveBook(mergeBooks(loadBook(), res.book));
+  if (root.querySelector('.book-screen')) afterMerge?.();
+}
+
+/** The sorting book, opened from Home or from a summary (highlight: the items missed). */
+function showBook(highlight = []) {
+  leaveMode();
+  const render = () => renderBook(root, {
+    items: data.items,
+    bins: data.bins,
+    book: loadBook(),
+    highlight,
+    onBack: showHome,
+  });
+  render();
+  void catchUpBook(render);
+}
 
 // ---- Tutorial introduction ----
 
@@ -540,14 +585,19 @@ function play(mode, level, items = levelItemsFor(data, mode, level), practice = 
     resume,
 
     // Full level runs are saved after every answer (17.4); practice runs are not.
-    onAnswer: practice ? null : (round) => saveRun({
-      mode,
-      level,
-      dataVersion: data.version,
-      itemIds: round.items.map((it) => it.id),
-      results: round.results,
-      startedAt,
-    }),
+    onAnswer: (round) => {
+      bookAnswer(round);
+      if (!practice) {
+        saveRun({
+          mode,
+          level,
+          dataVersion: data.version,
+          itemIds: round.items.map((it) => it.id),
+          results: round.results,
+          startedAt,
+        });
+      }
+    },
 
     onExit: () => showLevels(mode),
 
@@ -569,7 +619,8 @@ function play(mode, level, items = levelItemsFor(data, mode, level), practice = 
 
         onReplay: () => play(mode, level),
 
-        onLevels: () => showLevels(mode)
+        onLevels: () => showLevels(mode),
+        onReview: summary.missed.length ? () => showBook(summary.missed.map((m) => m.id)) : null,
       });
 
       // Full, non-practice levels go to the server for re-scoring (SPEC.md 14.5).
