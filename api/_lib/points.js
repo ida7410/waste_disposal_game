@@ -64,8 +64,9 @@ export async function awardRun(db, { playerId, now, run, rewards = REWARDS }) {
       first.push('course');
     }
   }
-  if (first.length === 0) {
-    // Replays: up to replayPerDay a day. A key already used is skipped; the cap stops it.
+  // Replays (17.2): a run at 70% or more that earns no one-time bonus. Up to replayPerDay a day.
+  if (first.length === 0 && run.accuracy >= CLEARED_ACCURACY) {
+    // A key already used is skipped; the cap stops it.
     for (let n = 1; n <= rewards.replayPerDay; n++) {
       const r = await pay(db, ctx, `replay:${run.day}:${n}`, 'replay', rewards.replay, true);
       if (r !== 'duplicate') break;

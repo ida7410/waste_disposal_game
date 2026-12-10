@@ -50,18 +50,21 @@ test('a perfect Today\'s sort also pays dailyPerfect; a 4 of 5 does not', async 
 test('the day cap holds: daily, dailyPerfect and replays together never pass dailyCap', async () => {
   const { db, playerId } = await setup();
   const rewards = { ...REWARDS, dailyCap: 12 }; // a lower cap, so the cap is reached in a test
+  // Level 2 is cleared the day before, so a repeat on 12-09 is a replay (not a first clear).
+  await awardRun(db, { playerId, now: NOW, rewards, run: level(playerId, '2026-12-08', 'quick-sort', 2, 0.9) });
   assert.deepEqual(kinds(await awardRun(db, { playerId, now: NOW, rewards, run: daily(playerId, '2026-12-09', 1, true) })), ['daily:10', 'dailyPerfect:2']);
-  assert.deepEqual(await awardRun(db, { playerId, now: NOW, rewards, run: level(playerId, '2026-12-09', 'quick-sort', 1, 0.5) }), [], 'the cap is used up');
-  assert.equal((await pointsSummary(db, playerId, '2026-12-09')).balance, 12);
+  assert.deepEqual(await awardRun(db, { playerId, now: NOW, rewards, run: level(playerId, '2026-12-09', 'quick-sort', 2, 0.9) }), [], 'the cap is used up');
+  assert.equal((await pointsSummary(db, playerId, '2026-12-09')).today, 12, 'today: the cap');
   // Next day the cap starts again.
-  assert.deepEqual(kinds(await awardRun(db, { playerId, now: NOW, rewards, run: level(playerId, '2026-12-10', 'quick-sort', 1, 0.5) })), ['replay:1']);
+  assert.deepEqual(kinds(await awardRun(db, { playerId, now: NOW, rewards, run: level(playerId, '2026-12-10', 'quick-sort', 2, 0.9) })), ['replay:1']);
 });
 
 test('replays stop at 3 a day', async () => {
   const { db, playerId } = await setup();
+  await awardRun(db, { playerId, now: NOW, run: level(playerId, '2026-12-08', 'quick-sort', 1, 0.9) }); // cleared the day before
   const got = [];
   for (let i = 0; i < 5; i++) {
-    got.push(...kinds(await awardRun(db, { playerId, now: NOW, run: level(playerId, '2026-12-09', 'quick-sort', 1, 0.5) })));
+    got.push(...kinds(await awardRun(db, { playerId, now: NOW, run: level(playerId, '2026-12-09', 'quick-sort', 1, 0.9) })));
   }
   assert.deepEqual(got, ['replay:1', 'replay:1', 'replay:1'], 'three replays, then none');
 });
@@ -71,9 +74,16 @@ test('a level run that earns levelFirst is not a replay', async () => {
   assert.deepEqual(kinds(await awardRun(db, { playerId, now: NOW, run: level(playerId, '2026-12-09', 'quick-sort', 1, 0.9) })), ['levelFirst:5']);
 });
 
+test('a replay pays only at 70% or more: a 60% repeat pays nothing', async () => {
+  const { db, playerId } = await setup();
+  await awardRun(db, { playerId, now: NOW, run: level(playerId, '2026-12-08', 'quick-sort', 1, 0.9) });
+  assert.deepEqual(await awardRun(db, { playerId, now: NOW, run: level(playerId, '2026-12-09', 'quick-sort', 1, 0.6) }), []);
+  assert.deepEqual(kinds(await awardRun(db, { playerId, now: NOW, run: level(playerId, '2026-12-09', 'quick-sort', 1, 0.7) })), ['replay:1']);
+});
+
 test('levelFirst needs 70%: 69% pays nothing, 70% pays once ever', async () => {
   const { db, playerId } = await setup();
-  assert.deepEqual(kinds(await awardRun(db, { playerId, now: NOW, run: level(playerId, '2026-12-09', 'quick-sort', 1, 0.69) })), ['replay:1']);
+  assert.deepEqual(await awardRun(db, { playerId, now: NOW, run: level(playerId, '2026-12-09', 'quick-sort', 1, 0.69) }), [], '69%: no levelFirst, and no replay below 70%');
   assert.deepEqual(kinds(await awardRun(db, { playerId, now: NOW, run: level(playerId, '2026-12-09', 'quick-sort', 1, 0.7) })), ['levelFirst:5']);
   // A repeat that earns none of the one-time bonuses is a replay (1 point, 3 a day).
   assert.deepEqual(kinds(await awardRun(db, { playerId, now: NOW, run: level(playerId, '2026-12-10', 'quick-sort', 1, 0.95) })), ['replay:1'], 'the same level again: a replay, not levelFirst');

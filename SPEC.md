@@ -361,7 +361,7 @@ See 14.3: the streak lives only on the server.
 **Per-item results** (`results.items`) are what tell us which items people get wrong, and `group` lets us compare venues. That's the project's success measure (section 1), so keep them.
 
 **Privacy**
-- In-game note before the first upload: "We save a random player ID, where you scanned the code (if the link says), the nickname you choose (optional), and your answers. No email or real name. Don't use your real name as a nickname."
+- In-game note before the first upload: "We save a random player ID, which QR code you came from, if any (like a poster at an event), the nickname you choose (optional), and your answers. No email or real name. Don't use your real name as a nickname."
 - `DELETE /api/players/me` deletes the player, their results and bests. Only after the server confirms does the client clear every `sortright.*` key on the device (player, level progress, privacy OK), so a failed delete can be tried again.
 - Never log tokens, `Authorization` headers or `MONGODB_URI`.
 
@@ -623,7 +623,7 @@ Separate from **score**: score is the per-item number shown while playing and us
 | `levelFirst` | A level or chapter cleared (≥70%) for the first time | 5 | **once ever** per level/chapter (12 in total) |
 | `stepFirst` | Every level/chapter in a step cleared | 15 | **once ever** per step (3) |
 | `course` | All three steps cleared | 50 | **once ever** |
-| `replay` | A full level run that earns none of `levelFirst`, `stepFirst` or `course` | 1 | 3 per day |
+| `replay` | Any other full practice run at 70% or more (one that earns none of `levelFirst`, `stepFirst` or `course`) | 1 | 3 per day |
 | `dailyCap` | Most points per day from `daily`, `dailyPerfect` and `replay` together | 20 | |
 
 One-time and streak bonuses are outside `dailyCap`. The streak bonuses repeat only as the streak reaches each multiple, which the calendar limits to once a day. With today's values `dailyCap` can't be reached (10 + 5 + 3 replays = 18), so it's a safety net until the values change. Expected: a casual player (Today's sort ~12 days a month) earns about 150 a month; a dedicated player about 640 a month, plus 155 once for the course. The exchange value is the partner's decision.

@@ -279,15 +279,17 @@ test("server streak: Today's sort on consecutive days +1, a gap resets, Toronto 
 
 // ---- Bests, groups, weeks ----
 
-test('best score is kept; a worse run later doesn\'t replace it', async () => {
+test("best score is kept; a worse run later doesn't replace it; only a run that beats an earlier best is 'new'", async () => {
   const db = await setup();
   const { player } = await newPlayer(db);
   const perfect = itemsOf(1).map((it) => quickAnswer(it));
   const worse = itemsOf(1).map((it) => quickAnswer(it, 'special'));
-  const r1 = await submitRun(db, player, body('quick-sort', 1, perfect), NOW);
-  assert.deepEqual(r1.best, { score: r1.score, isNew: true });
-  const r2 = await submitRun(db, player, body('quick-sort', 1, worse), new Date(NOW.getTime() + 1000));
-  assert.deepEqual(r2.best, { score: r1.score, isNew: false });
+  const first = await submitRun(db, player, body('quick-sort', 1, worse), NOW);
+  assert.deepEqual(first.best, { score: first.score, isNew: false }, 'a first play is not a new best');
+  const better = await submitRun(db, player, body('quick-sort', 1, perfect), new Date(NOW.getTime() + 1000));
+  assert.deepEqual(better.best, { score: better.score, isNew: true }, 'beats the earlier best');
+  const r3 = await submitRun(db, player, body('quick-sort', 1, worse), new Date(NOW.getTime() + 2000));
+  assert.deepEqual(r3.best, { score: better.score, isNew: false });
 });
 
 test('results carry the player\'s group and the Toronto week (for later stats and leaderboards)', async () => {
@@ -322,7 +324,8 @@ test('a best saved on another data layout is replaced, even by a lower score (SP
     $set: { playerId: player._id, mode: 'quick-sort', level: 1, dataVersion: '0.2.0', score: 99999, accuracy: 1, achievedAt: NOW },
   }, { upsert: true });
   const res = await submitRun(db, player, body('quick-sort', 1, itemsOf(1).map((it) => quickAnswer(it, 'special'))), NOW);
-  assert.deepEqual(res.best, { score: res.score, isNew: true });
+  // A first play on this layout replaces the old best, but is not a "new best" for the player.
+  assert.deepEqual(res.best, { score: res.score, isNew: false });
   const [best] = db.collection('bests')._all();
   assert.equal(best.dataVersion, data.version);
 });
