@@ -130,8 +130,8 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .sheet.is-result .bins { display: none; }
 .bins { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-2); }
 .bins > .bin { grid-column: span 2; }
-.bins > .bin:nth-child(4) { grid-column: 2 / span 2; }
-.bins > .bin:nth-child(5) { grid-column: 4 / span 2; }
+/* Row 2 (the last two bins) fills the width, one half each; row 1 is three equal tiles. */
+.bins > .bin:nth-child(n+4) { grid-column: span 3; }
 /* A bin is its colour, an icon disc above the label, and a flat darker edge (16.3). */
 .bin {
   position: relative; min-height: 84px; min-width: 44px; padding: var(--space-2) var(--space-1) var(--space-2);
@@ -1127,3 +1127,60 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
    (about 4 px visible gap). The other titles keep the 4 px baseline gap. */
 .home .lead-card .lead-text, .sum .sum-heading { margin-bottom: var(--space-2); }
 .sum .sum-heading + .sum-meta { margin-top: 0; }
+
+/* ---- Round 4 (ui-fixes-2) ---- */
+/* Bin Day: the hint and the sink's message share one slot (two lines tall), so nothing moves when a message changes. */
+.hint-slot { display: grid; min-height: calc(2 * 1.4em); }
+.hint-slot > * { grid-area: 1 / 1; }
+.stage:has(.item-holder.is-docked) .hint { visibility: hidden; }
+/* Bin Day: the scene takes the height the screen gives it, and its content is anchored at the top (no re-centring). */
+.screen.prep > .stage { justify-content: flex-start; }
+.screen.prep .station { flex: 1 1 auto; justify-content: center; }
+
+/* One title-to-line gap everywhere: 8 px from a title's baseline to the cap height of the line under it (with the
+   descenders of the title clearing the line: about 4 px visible). Titles are trimmed to the letters. */
+@supports (text-box: trim-both cap alphabetic) {
+  .step-name, .book-title, .lead-text, .card-title, .sum-heading, .nick-label { text-box: trim-both cap alphabetic; }
+}
+.step-name { display: block; }
+.step-name small, .step-name .start-chip { display: inline-block; vertical-align: middle; margin-left: var(--space-2); }
+.step-name .start-chip { display: inline-flex; }
+.step-line, .book-text .meta, .lead-sub, .card-sub, .sum .sum-meta, .nick-value, .soon-note { margin-top: var(--space-2); }
+.lead-card .lead-text, .card .card-title, .sum .sum-heading { margin: 0; }
+.lead-card .lead-sub { margin-top: var(--space-2); }
+
+/* Lead card: one structure (title, one line, one action row) in both states, same height. */
+.lead-card { flex-direction: column; align-items: stretch; gap: 0; }
+.lead-card .actions { margin-top: var(--space-3); padding-top: 0; min-height: 56px; }
+.lead-card .actions.lead-row { flex-direction: row; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.lead-row .marks-row { margin: 0; }
+.lead-card .btn-replay { width: auto; min-height: 44px; padding: 0 var(--space-3); font-size: .95rem; white-space: nowrap; flex: none; }
+@media (max-height: 460px) {
+  .lead-card { flex-direction: column; align-items: stretch; }
+  .lead-card .lead-sub { display: block; }
+  .lead-card .btn-long { display: none; }
+  .lead-card .btn-short { display: inline; }
+  .lead-card .btn.gold { min-height: 48px; }
+}
+.lead-card .btn-short { display: none; }
+
+/* Card padding: big cards --space-5 top and bottom; list rows --space-4. */
+.home .lead-card { padding: var(--space-5) var(--space-4); }
+.sum { padding: var(--space-5) var(--space-4); }
+.profile .ptsbox { padding: var(--space-5) var(--space-4); }
+.home .step-main { padding: var(--space-4) var(--space-3) var(--space-4) var(--space-4); }
+.home .book-row { padding: var(--space-4); }
+.profile .soon-row, .profile .nick-tile, .profile .hist { padding: var(--space-4); }
+@media (min-height: 461px) and (max-height: 720px) {
+  .home .lead-card { padding: var(--space-4); }
+  .home .step-main { padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4); }
+  .home .book-row { padding: var(--space-3) var(--space-4); }
+}
+@media (max-height: 460px) {
+  .home .lead-card { padding: var(--space-3) var(--space-4); }
+  .home .step-main { padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3); }
+  .home .book-row { padding: var(--space-2) var(--space-3); }
+}
+/* The Replay button in the marks row uses the short label, so the row fits beside the five marks. */
+.lead-row .btn-long { display: none; }
+.lead-row .btn-short { display: inline; }

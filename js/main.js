@@ -180,12 +180,11 @@ function homeLead() {
   const result = dailyResult(now);
   return {
     title: 'Done for today',
-    subtitle: result ? `${result.correct} of ${result.total} right · Score ${result.score}` : 'Counted on another device',
-    // One short line for the compact screens: "Done for today · 5 of 5 · next in 8 h".
-    short: result ? `${result.correct} of ${result.total} · ${shortNext(msUntilTorontoMidnight(now))}` : shortNext(msUntilTorontoMidnight(now)),
+    // One line: the result and the wait. The marks and the Replay button share the row below (as Today's sort's Play does).
+    subtitle: result
+      ? `${result.correct} of ${result.total} right · Score ${result.score} · next in ${shortNext(msUntilTorontoMidnight(now)).slice(8)}`
+      : `Counted on another device · ${shortNext(msUntilTorontoMidnight(now))}`,
     marks: result?.marks ?? null,
-    streak: true,
-    detail: `Next one in ${countdownText(msUntilTorontoMidnight(now))}`,
     secondary: { label: "Replay today's items", short: 'Replay', onClick: () => startDaily({ practice: true }) },
   };
 }

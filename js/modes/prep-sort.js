@@ -96,7 +96,8 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     className: 'screen play prep',
     stageClass: 'stage',
     stageLabel: 'Workstation',
-    stage: [nameEl, stateEl, station.rootEl, hintEl, resultArt, sayEl, carryEl],
+    // The hint and the sink's message share one slot: the scene and the sink never move when a message changes.
+    stage: [nameEl, stateEl, station.rootEl, el('div', { class: 'hint-slot' }, hintEl, sayEl), resultArt, carryEl],
     after: [cantPanel],
     // The prep tools sit in the bottom sheet, above the bins: every control is in one place (SPEC 16.4).
     sheetTop: [station.toolsEl],

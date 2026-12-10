@@ -46,22 +46,20 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
       tag: 'Practise sorting household waste the Toronto way.',
       pills: [streakPill, pointsPill],
     }),
-    lead ? el('section', { class: `tile lead-card${lead.marks ? ' is-done' : ''}`, 'aria-label': 'Next up' },
-      el('h3', { class: 'lead-text' }, lead.title, lead.short ? el('span', { class: 'done-short' }, ` · ${lead.short}`) : null),
+    // The lead card has one structure for both states: title, one line of detail, one action row (the gold Play, or the
+    // marks and the Replay button). Same height in both states.
+    lead ? el('section', { class: 'tile lead-card', 'aria-label': 'Next up' },
+      el('h3', { class: 'lead-text' }, lead.title),
       el('p', { class: 'lead-sub' }, lead.subtitle),
-      lead.marks ? el('div', { class: 'done-marks' }, marksRow(lead.marks)) : null,
-      // The streak and the countdown share one line ("Daily streak: 1 day · Next one in 8 h 43 min").
-      lead.streak || lead.detail ? el('p', { class: 'lead-sub done-foot' },
-        lead.streak ? el('span', { class: 'done-streak', hidden: true }) : null,
-        lead.detail ? el('span', {}, lead.detail) : null) : null,
-      el('div', { class: 'actions' },
+      el('div', { class: `actions${lead.marks ? ' lead-row' : ''}` },
+        lead.marks ? marksRow(lead.marks) : null,
         lead.primary
           ? el('button', { class: 'btn gold', type: 'button', onclick: lead.primary.onClick },
             el('span', { html: PLAY }), el('span', { class: 'btn-label' }, lead.primary.label))
           : null,
-        // The secondary action is an outline button (a real button shape, not a lone text link).
+        // Replay is a smaller outline button (44 px); on the done card it sits at the right of the marks.
         lead.secondary
-          ? el('button', { class: 'btn', type: 'button', onclick: lead.secondary.onClick },
+          ? el('button', { class: 'btn btn-replay', type: 'button', onclick: lead.secondary.onClick },
             ...(lead.secondary.short
               ? [el('span', { class: 'btn-long' }, lead.secondary.label), el('span', { class: 'btn-short' }, lead.secondary.short)]
               : [lead.secondary.label]))
