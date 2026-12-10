@@ -124,7 +124,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 /* The bottom sheet (16.4): bins in a 3 + 2 grid; the result card takes their place. */
 .sheet {
   background: var(--color-sheet); border-radius: 22px 22px 0 0; margin: auto calc(-1 * var(--gutter)) calc(-1 * var(--space-4));
-  padding: var(--space-3) var(--space-3) var(--space-4); display: flex; flex-direction: column; gap: var(--space-3);
+  padding: var(--space-3) var(--gutter) var(--space-4); display: flex; flex-direction: column; gap: var(--space-3);
 }
 .sheet .feedback { margin: 0; }
 .sheet.is-result .bins { display: none; }
@@ -616,7 +616,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   .step-line { font-size: .78rem; margin-top: 0; }
   .play-sm { width: 44px; height: 40px; }
   .book-row { padding: var(--space-1) var(--space-3); grid-template-columns: 24px minmax(0, 1fr); gap: var(--space-2); }
-  .book-row svg { width: 22px; height: 22px; }
+  .book-row svg { width: 20px; height: 20px; }
   .book-text { flex-direction: row; gap: var(--space-2); align-items: baseline; white-space: nowrap; }
   .book-title { font-size: .95rem; }
   .book-text .meta { font-size: .78rem; white-space: nowrap; }
@@ -768,7 +768,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .profile-section { display: flex; flex-direction: column; gap: var(--space-3); border: 0; background: none; box-shadow: none; padding: 0; }
 .profile-section.data-section { margin-top: var(--space-2); }
 .sum .daily-line:has(> .btn-link) { background: none; padding: 0; justify-content: center; }
-.data-toggle { align-self: flex-start; background: none; border: 0; padding: 0 var(--space-1); min-height: 44px; font-family: var(--font-game); font-weight: 800; font-size: 1.05rem; color: var(--color-brand); cursor: pointer; }
+.data-toggle { align-self: flex-start; background: none; border: 0; padding: 0; min-height: 44px; font-family: var(--font-game); font-weight: 800; font-size: 1.05rem; color: var(--color-brand); cursor: pointer; }
 .delete-link { align-self: center; background: none; border: 0; min-height: 44px; padding: 0 var(--space-2); font: inherit; font-weight: 700; color: var(--color-try); cursor: pointer; }
 .profile .confirm-box { margin-top: 0; }
 
@@ -810,7 +810,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 /* Baloo 2 sits low in its line box (SPEC 16.3 "Spacing"): where text-box is supported, trim the box to the
    capitals and the baseline, so an icon centred on the label's box is centred on its letters. */
 @supports (text-box: trim-both cap alphabetic) {
-  .band-title, .lead-text, .step-name, .book-title, .card-title, .tip-toggle, .links .link,
+  .lead-text, .step-name, .book-title, .card-title, .tip-toggle, .links .link,
   .binhead, .nick-label, .start-chip, .sum-heading, .pts-big, .profile-streak, .home-label, .book-name,
   .pill > span, .btn-label, .daily-line > span, .profile-streak > span, .soon-title, .soon-note, .book-text .meta, .binchip > span {
     text-box: trim-both cap alphabetic;
@@ -818,6 +818,9 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 }
 /* Labels that sit in a flex row are blocks, so the trim above reaches them. */
 .book-title, .soon-title, .pill > span, .daily-line > span { display: block; }
+/* Trimmed lines need their own space: the count under the title, the note under the lock row's title. */
+.book-text .meta { margin-top: var(--space-1); }
+.soon-note { margin-top: var(--space-2); }
 .lead-card .btn.gold { display: flex; align-items: center; justify-content: center; gap: var(--space-2); }
 /* An icon inside a wrapper span is drawn as a block, so the wrapper is exactly the icon's height and centres. */
 .btn svg, .pill svg, .book-row svg, .line-icon svg { display: block; }

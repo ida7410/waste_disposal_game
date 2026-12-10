@@ -394,7 +394,7 @@ All responses are JSON. Errors: `{ "error": { "code": "snake_case", "message": "
 | O6 | removed | Host sign-in. Not part of this project (14.4). |
 | G1–G4 | done | The daily game: all levels open with recommendations, stars, save and resume, Today's sort, Sortify points, the weekly score board, the sorting book (section 17.9). |
 | C1 | done | Cleanup: unused code and data removed (`items.json` 0.3.1), one shared frame for the three modes, the jar lid in its own module, SPEC brought up to date. |
-| U1 | done on `ui-u1` | The Sortify rename, `js/host.js`, theme tokens and the contrast check (section 15.1, 15.2). |
+| U1 | done, merged to `main` | The Sortify rename, `js/host.js`, theme tokens and the contrast check (section 15.1, 15.2). |
 | U2–U3 | done (merged to `main`) | Guided tutorials, and the UI pass with the Green Bin colour (section 15.4, 15.3, 16.3, 16.4). |
 | E1–E2, G5 | not started | Embed mode, the daily item view, the demo host page and the demo reset (sections 16 and 17.8, 17.9). |
 
@@ -489,8 +489,6 @@ The tutorial intro text stays short (2–3 lines). The real teaching happens **i
 - **Only the target works** during a guided step. The dimmed area blocks clicks (a tap there repeats the instruction), and keys go through the same gate.
 
 ### 15.5 Milestone
-| # | Deliverable |
-|---|---|
 | # | Status | Deliverable |
 |---|---|---|
 | U1 | done (branch `ui-u1`, not merged yet) | 15.1 rename + 15.2 theme tokens (sampled colours) + contrast check |
@@ -551,6 +549,15 @@ Chosen direction: chunky, tactile game tiles on the host's light background, wit
 - Bin buttons: their bin colour, an icon above the label, the same flat bottom edge in a darker shade of the bin colour. Layout: **3 + 2 grid** (Blue, Green, Garbage / Special drop-off, Return for deposit). Never one row of five.
 - Progress inside a level: a **segmented bar**, one segment per item: done = gold, current = white, upcoming = translucent white.
 - Stars: 0–3 per level/chapter (≥70% = 1, ≥85% = 2, 100% = 3), stored with progress. Locked levels show a lock icon.
+
+#### Spacing
+The spacing and layout rules (ui-layout). They apply to every screen.
+- **Tokens** (`css/theme.css`): `--space-1` 4 px, `--space-2` 8, `--space-3` 12, `--space-4` 16, `--space-5` 24, `--space-6` 32, and `--gutter` (= `--space-4`; `--space-3` at 340 px wide or less). In `css/style.css` every padding, margin and gap is one of these, or `0`, `auto` or a border width. Exceptions: the screen-reader clip (`margin: -1px`), the sink's `padding-inline: 4%`, and the back arrow's 10 px right offset (below).
+- **One left edge.** Every screen's content starts at `--gutter` from the screen's left edge: the band title, the band tagline, the progress bar and "Item N of M", section headings and the outer edge of every tile. The band's padding is `--gutter` on both sides. The back button keeps its 44 px hit area and is offset with a negative margin (`-16 px` left, `-10 px` right) so its chevron, not its box, sits on the gutter; the title then follows the chevron at `--space-2`. The bottom sheet is the exception: it runs to the screen edge, and the bins in it sit on the gutter.
+- **Rhythm.** Inside a tile: padding `--space-4` (`--space-3` at 340 px or less). Between related lines in a tile: `--space-1` or `--space-2`. Between tiles in a list: `--space-3`. Between sections (lead card, Practice, sorting book, links): `--space-5`.
+- **Icons.** Every icon with a label is a flex row with `align-items: center`. Icons are 16, 20 or 24 px only. The item pictures, the Profile hero coin and the summary's large stars (40 px) are illustrations, not icons. Baloo 2 sits low in its line box, so labels in Baloo use `text-box: trim-both cap alphabetic` where the browser supports it (Chrome, Edge, Safari; Firefox does not yet, so its Baloo labels can sit 1 to 3 px low). A play triangle is nudged 1 px right, since its visual centre is left of its box centre. The Return for deposit ¢ is a path, not a text glyph.
+- **Desktop.** The band touches the top of the page and is as wide as the column; the column is centred.
+- **Checking.** `?debug=layout` draws the gutter lines and outlines every icon in a button or pill. Dev aid only: nothing changes without the parameter. The layout was measured with `getBoundingClientRect` at 390×844, 300×420 and 1280×800 (Home, a game screen, a summary, Profile, the sorting book): every left edge is the gutter within 1 px, and every icon's centre is within 1 px of its label's cap centre except the 300 px sorting book row (1.5 px: the title and count share one baseline at that width).
 
 ### 16.4 Sheet layout (every screen)
 - **Top band** (`--color-band`, white text, `js/band.js`): back ‹ (a 44 px icon button with a name) when inside a game; a short title that never truncates (`Which Bin? · Basics`, `Learn · Ch. 4`, `Bin Day · Basics`, `Today's sort`; a tutorial example reads `Learn: example`, `Which Bin?: example`, `Bin Day: example`); score or streak/points pills; on game screens a segmented progress bar and `Item 4 of 12`. Tutorial examples show no counter and no score. **✕ close** on the right, always present in embed mode (E1).
