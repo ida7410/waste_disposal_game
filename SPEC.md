@@ -394,7 +394,8 @@ All responses are JSON. Errors: `{ "error": { "code": "snake_case", "message": "
 | O6 | removed | Host sign-in. Not part of this project (14.4). |
 | G1–G4 | done | The daily game: all levels open with recommendations, stars, save and resume, Today's sort, Sortify points, the weekly score board, the sorting book (section 17.9). |
 | C1 | done | Cleanup: unused code and data removed (`items.json` 0.3.1), one shared frame for the three modes, the jar lid in its own module, SPEC brought up to date. |
-| U1–U3 | not started | The Sortify rename, theme, guided tutorials and the UI pass (section 15.5). |
+| U1 | done on `ui-u1` | The Sortify rename, `js/host.js`, theme tokens and the contrast check (section 15.1, 15.2). |
+| U2–U3 | not started | Guided tutorials, and the UI pass with the Green Bin colour (section 15.4, 15.3, 16.3). |
 | E1–E2, G5 | not started | Embed mode, the daily item view, the demo host page and the demo reset (sections 16 and 17.8, 17.9). |
 
 Each milestone: tests pass with no network and no database (14.11), then stop for review.
@@ -496,7 +497,7 @@ The tutorial intro text stays short (2–3 lines). The real teaching happens **i
 |---|---|
 | # | Status | Deliverable |
 |---|---|---|
-| U1 | not started | 15.1 rename + 15.2 theme tokens (sampled colours) + contrast check |
+| U1 | done (branch `ui-u1`, not merged yet) | 15.1 rename + 15.2 theme tokens (sampled colours) + contrast check |
 | U2 | not started | 15.4 guided tutorials (coach-mark layer, `data-guide` targets, game events), coffee-cup example |
 | U3 | not started | 15.3 UI/UX pass in the 16.3 game style and 16.4 sheet layout, screen by screen, with before/after screenshots at 390×844 in the summary; the Green Bin colour change (16.3) |
 | E1 | not started | 16.5 embed mode + 16.6 daily item view |
