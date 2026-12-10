@@ -942,3 +942,47 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .sum .sum-meta { font-weight: 600; }
 .lb-value { font-weight: 600; }
 .start-chip { font-size: .75rem; }
+
+/* ---- Pass 2 (ui-ux-rules): pills never wrap; Baloo titles sit --space-2 above the line under them;
+   the done card is one row at compact heights; focus rings are not clipped. ---- */
+.pill, .band .pill { white-space: nowrap; }
+.pill .pill-star svg { display: inline-block; vertical-align: middle; }
+
+.step-line { margin-top: var(--space-2); }
+.book-text .meta { margin-top: var(--space-2); }
+.card .card-title { margin-bottom: var(--space-2); }
+.nick-value { margin-top: var(--space-2); }
+.sum .sum-meta { margin-top: var(--space-2); }
+.lead-card .lead-text { margin-bottom: var(--space-1); }
+/* The summary's three rows: the last one (the nickname link, which can wrap to two lines) is taller, so the
+   skeleton has the same height as the filled rows. */
+.sum .daily-lines > :last-child { min-height: 52px; }
+
+/* The done card's short line (only shown at compact heights). */
+.done-short { display: none; font-weight: 600; color: var(--color-muted); }
+
+.segmented { overflow: visible; }
+.seg-btn:first-child { border-radius: 10px 0 0 10px; }
+.seg-btn:last-child { border-radius: 0 10px 10px 0; }
+.seg-btn:focus-visible { position: relative; z-index: 1; outline: 3px solid var(--color-focus); outline-offset: 2px; }
+
+@media (max-height: 460px) {
+  .lead-card.is-done { flex-direction: row; align-items: center; gap: var(--space-3); }
+  .lead-card.is-done .lead-text { flex: 1; min-width: 0; margin: 0; }
+  .lead-card.is-done .lead-sub, .lead-card.is-done .done-foot, .lead-card.is-done .done-marks { display: none; }
+  .lead-card.is-done .done-short { display: inline; }
+  .lead-card.is-done .actions { margin: 0; flex: none; }
+  .lead-card.is-done .btn { min-height: 36px; width: auto; padding: 0 var(--space-3); font-size: .95rem; white-space: nowrap; }
+}
+.btn-short { display: none; }
+@media (max-height: 460px) {
+  .lead-card.is-done .btn-long { display: none; }
+  .lead-card.is-done .btn-short { display: inline; }
+  .lead-card.is-done .lead-text { font-size: 1rem; }
+}
+@media (min-height: 721px) and (max-height: 820px) { .home .step-main { padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4); } }
+/* Today's sort summary rows have fixed heights, so the skeleton and the filled rows are the same height. */
+.sum .daily-lines > * { height: 36px; }
+.sum .daily-lines > :last-child { height: 52px; min-height: 0; }
+/* Compact book row: the title and the count share one line, so no spacing between them above the line. */
+@media (max-height: 460px) { .book-text .meta { margin-top: 0; } }

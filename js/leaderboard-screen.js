@@ -9,18 +9,37 @@ import { band } from './band.js';
  * board: 'score' | 'streaks'; period: 'week' | 'all' (score only).
  * onAddNickname: opens the profile, where a nickname is added.
  */
+// A choice that the keyboard moved to: its button gets focus again after the screen is redrawn.
+let refocus = null;
+// The board is drawn again (loading, then the result): a choice keeps its focus for a few seconds, then it lapses.
+const FOCUS_MS = 3000;
+
 export function renderLeaderboard(root, { board, period, state, onBoard, onPeriod, onBack, onAddNickname = null }) {
   mount(root, el('div', { class: 'screen menu leaderboard' },
     band({ title: 'Leaderboards', back: { label: 'Back to home', onClick: onBack } }),
     segmented('Board', [['Score', 'score'], ['Streaks', 'streaks']], board, onBoard),
     board === 'score' ? segmented('Period', [['This week', 'week'], ['All time', 'all']], period, onPeriod) : null,
     body(state, { board, period, onRetry: onPeriod, onAddNickname })));
+  if (refocus && Date.now() - refocus.at < FOCUS_MS) {
+    root.querySelector(`[data-seg="${refocus.label}"][data-value="${refocus.value}"]`)?.focus({ preventScroll: true });
+  }
 }
 
+// A radio group (WAI-ARIA): one Tab stop (the chosen option), arrow keys move and choose, Home and End jump.
 function segmented(label, options, current, onPick) {
-  return el('div', { class: 'segmented', role: 'group', 'aria-label': label },
-    options.map(([text, value]) => el('button', {
-      class: 'seg-btn', type: 'button', 'aria-pressed': String(value === current), onclick: () => onPick(value),
+  const pick = (value) => { refocus = { label, value, at: Date.now() }; onPick(value); };
+  const onKey = (e, index) => {
+    const last = options.length - 1;
+    const next = { ArrowRight: index + 1, ArrowDown: index + 1, ArrowLeft: index - 1, ArrowUp: index - 1, Home: 0, End: last }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    pick(options[(next + options.length) % options.length][1]);
+  };
+  return el('div', { class: 'segmented', role: 'radiogroup', 'aria-label': label },
+    options.map(([text, value], index) => el('button', {
+      class: 'seg-btn', type: 'button', role: 'radio', 'data-seg': label, 'data-value': value,
+      'aria-checked': String(value === current), tabindex: value === current ? '0' : '-1',
+      onclick: () => pick(value), onkeydown: (e) => onKey(e, index),
     }, text)));
 }
 

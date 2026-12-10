@@ -181,11 +181,18 @@ function homeLead() {
   return {
     title: 'Done for today',
     subtitle: result ? `${result.correct} of ${result.total} right · Score ${result.score}` : 'Counted on another device',
+    // One short line for the compact screens: "Done for today · 5 of 5 · next in 8 h".
+    short: result ? `${result.correct} of ${result.total} · ${shortNext(msUntilTorontoMidnight(now))}` : shortNext(msUntilTorontoMidnight(now)),
     marks: result?.marks ?? null,
     streak: true,
     detail: `Next one in ${countdownText(msUntilTorontoMidnight(now))}`,
-    secondary: { label: "Replay today's items", onClick: () => startDaily({ practice: true }) },
+    secondary: { label: "Replay today's items", short: 'Replay', onClick: () => startDaily({ practice: true }) },
   };
+}
+
+function shortNext(ms) {
+  const h = Math.floor(ms / 3600000);
+  return h >= 1 ? `next in ${h} h` : 'next in under 1 h';
 }
 
 function resumeLead(saved) {
@@ -308,7 +315,8 @@ function showStreak() {
 // ---- Results (SPEC.md 14.5) ----
 
 function sendRun(mode, level, summary) {
-  if (!onlineOn()) return;
+  // Online off: no result line, and the skeleton is cleared (it never stays forever).
+  if (!onlineOn()) { showDailyLines(root, []); return; }
   const body = { runId: newRunId(), mode, level, dataVersion: data.version, answers: summary.answers };
   void online.submitRun(body).then((res) => {
     if (!res.ok) {
@@ -332,7 +340,7 @@ function rememberBalance(data) {
 
 /** Today's sort goes to the server as one daily run (SPEC.md 14.5, 17.1). Practice never does. */
 function sendDaily(summary, day) {
-  if (!onlineOn()) return;
+  if (!onlineOn()) { showDailyLines(root, []); return; }
   const body = { runId: newRunId(), mode: 'daily', day, dataVersion: data.version, answers: summary.answers };
   // The nickname is asked for at the same time as the run, not after it (no extra wait on the summary).
   const meAsked = online.me();

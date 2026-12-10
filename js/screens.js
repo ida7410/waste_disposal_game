@@ -45,9 +45,9 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
       pills: [streakPill, pointsPill],
     }),
     lead ? el('section', { class: `tile lead-card${lead.marks ? ' is-done' : ''}`, 'aria-label': 'Next up' },
-      el('h3', { class: 'lead-text' }, lead.title),
+      el('h3', { class: 'lead-text' }, lead.title, lead.short ? el('span', { class: 'done-short' }, ` · ${lead.short}`) : null),
       el('p', { class: 'lead-sub' }, lead.subtitle),
-      lead.marks ? marksRow(lead.marks) : null,
+      lead.marks ? el('div', { class: 'done-marks' }, marksRow(lead.marks)) : null,
       // The streak and the countdown share one line ("Daily streak: 1 day · Next one in 8 h 43 min").
       lead.streak || lead.detail ? el('p', { class: 'lead-sub done-foot' },
         lead.streak ? el('span', { class: 'done-streak', hidden: true }) : null,
@@ -59,7 +59,10 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
           : null,
         // The secondary action is an outline button (a real button shape, not a lone text link).
         lead.secondary
-          ? el('button', { class: 'btn', type: 'button', onclick: lead.secondary.onClick }, lead.secondary.label)
+          ? el('button', { class: 'btn', type: 'button', onclick: lead.secondary.onClick },
+            ...(lead.secondary.short
+              ? [el('span', { class: 'btn-long' }, lead.secondary.label), el('span', { class: 'btn-short' }, lead.secondary.short)]
+              : [lead.secondary.label]))
           : null,
         lead.link
           ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: lead.link.onClick }, lead.link.label)
