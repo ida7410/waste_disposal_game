@@ -2,31 +2,26 @@
 // Yes/No for questions, one button per option for the "What is it mostly?"
 // choice, and the two-part "Is it empty?" prep node. Stops at a leaf, or at
 // the first answer that leaves every fair route. Keys: Y / N, or 1-4.
-import { el, mount, announce } from '../dom.js';
-import { createRound, currentItem, record, next, isDone, summarize, score, startRound } from '../round.js';
+import { el, announce } from '../dom.js';
+import { record, currentItem } from '../round.js';
 import { createFlow, nodeById, startWalk, answerWalk, currentPrompt, destinationOf } from '../flow.js';
 import { scoreQuestions } from '../scoring.js';
 import { askHeading, missedQuestionText, emptyFact, prepDoneText, labelReadText, noLabelText } from '../text.js';
-import { emit } from '../events.js';
 import { binIconSvg } from '../art/bins.js';
 import { drawPrepItem, drawWithLabelShowing, labelCaption } from '../art/prep-art.js';
 import { createItemState } from '../state.js';
+import { createRoundFrame } from './round-screen.js';
 
 const MODE = 'ask-questions';
 
 // resume and onAnswer: see startQuickSort.
-export function startAskQuestions(root, { data, items, level, title, practice = false, tutorial = false, resume = null, onAnswer = null, onExit, onFinish
- }) {
+export function startAskQuestions(root, { data, items, level, title, practice = false, tutorial = false, resume = null, onAnswer = null, onExit, onFinish }) {
   const flow = createFlow(data);
   const binOf = (id) => data.bins.find((b) => b.id === id);
   const scrapsLabel = binOf(flow.prepNode?.scrapsTo)?.label;
-  let round = startRound(createRound(items, { level, practice, rng: resume ? null : undefined }), resume);
   let walk = null;
   let prompt = null;
-  let shownAt = 0;
 
-  const progressEl = el('span', { class: 'pill' });
-  const scoreEl = el('span', { class: 'pill' });
   const artEl = el('div', { class: 'item ask-art', 'aria-hidden': 'true' });
   const nameEl = el('p', { class: 'item-name' });
   // Same habit as Prep & Sort: the label only shows once the player checks it.
@@ -39,20 +34,14 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
   const answersEl = el('div', { class: 'answers' });
   const qCard = el('section', { class: 'question', 'aria-labelledby': 'ask-q' }, qNum, qText, qNote, answersEl);
 
-  const fbTitle = el('h2', { class: 'feedback-title' });
-  const fbBin = el('div', { class: 'dest' });
-  const fbMissed = el('p', { class: 'feedback-extra' });
-  const fbReason = el('p', { class: 'feedback-reason' });
-  const fbNote = el('p', { class: 'feedback-prep' });
-  const nextBtn = el('button', { class: 'btn btn-primary', type: 'button', onclick: goNext }, 'Next');
-  const feedback = el('div', { class: 'feedback', hidden: true }, fbTitle, fbBin, fbMissed, fbReason, fbNote, nextBtn);
+  const frame = createRoundFrame(root, { mode: MODE, level, title, items, practice, tutorial, resume, onAnswer, onExit, onFinish, onStop: stop });
 
-  mount(root, el('div', { class: 'screen play ask' },
-    el('header', { class: 'topbar' },
-      el('button', { class: 'btn btn-ghost', type: 'button', onclick: exit },  tutorial ? '‹ Tutorial' : '‹ Levels'),
-      el('h1', { class: 'topbar-title', tabindex: '-1', 'data-autofocus': true }, tutorial ? `${title}: tutorial` : practice ? `${title}: practice` : title),
-      progressEl, scoreEl),
-    el('section', { class: 'stage ask-stage', 'aria-label': 'Item' }, el('div', { class: 'ask-item' }, artEl, el('div', { class: 'ask-item-info' }, nameEl, labelBtn)), labelText, trailEl, qCard, feedback)));
+  frame.mountScreen({
+    className: 'screen play ask',
+    stageClass: 'stage ask-stage',
+    stageLabel: 'Item',
+    stage: [el('div', { class: 'ask-item' }, artEl, el('div', { class: 'ask-item-info' }, nameEl, labelBtn)), labelText, trailEl, qCard, frame.feedback],
+  });
 
   const onKey = (e) => {
     if (!prompt || e.target.closest?.('input, textarea')) return;
@@ -64,23 +53,19 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
   };
   document.addEventListener('keydown', onKey);
 
-  emit('level_start', { mode: MODE, level, practice, count: round.items.length });
-  showItem();
+  frame.start(showItem);
 
   function showItem() {
-    const item = currentItem(round);
+    const item = currentItem(frame.round);
     walk = startWalk(flow, item, level);
     artEl.innerHTML = drawPrepItem(item, createItemState(item)).svg;
     nameEl.textContent = item.name;
     labelBtn.disabled = false;
     labelText.hidden = true;
     trailEl.replaceChildren();
-    feedback.hidden = true;
     qCard.hidden = false;
-    progressEl.textContent = `${round.index + 1} / ${round.items.length}`;
-    scoreEl.textContent = `Score ${score(round)}`;
-    shownAt = performance.now();
-    showPrompt(`Item ${round.index + 1} of ${round.items.length}: ${item.name}.`);
+    frame.beginItem();
+    showPrompt(`Item ${frame.round.index + 1} of ${frame.round.items.length}: ${item.name}.`);
   }
 
   // Items whose steps include "flip" have a label worth reading (it's drawn
@@ -130,17 +115,16 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
   function finish(lastPrompt) {
     prompt = null;
     const item = walk.item;
-    const ms = Math.round(performance.now() - shownAt);
+    const ms = frame.elapsed();
     const r = {
       ...scoreQuestions(walk),
       ms,
       // Replayed by the server node by node (SPEC.md 14.5).
       answer: { itemId: item.id, ms, walk: walk.answers.map((a) => ({ node: a.node, answer: a.answer })) },
     };
-    round = record(round, r).round;
-    onAnswer?.(round);
+    frame.commit(record(frame.round, r).round);
     const destId = destinationOf(walk);
-    emit('item_result', { mode: MODE, level, itemId: item.id, correct: r.correct, bin: walk.outcome === 'missed' ? null : destId, ms, outcome: r.outcome, missedNode: r.missedNode });
+    frame.emitResult({ itemId: item.id, correct: r.correct, bin: walk.outcome === 'missed' ? null : destId, ms, outcome: r.outcome, missedNode: r.missedNode });
 
     const bin = binOf(destId);
     const later = walk.laterChapter == null ? null : { chapter: walk.laterChapter, name: data.chapters?.find((c) => c.chapter === walk.laterChapter)?.name };
@@ -151,22 +135,20 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
     const noteLeaf = walk.outcome === 'missed' ? nodeById(flow, item.exitNode) : walk.outcome === 'exception' ? null : walk.leaf;
     const note = noteLeaf?.note ?? '';
 
-    fbTitle.textContent = `${r.correct ? '✓' : '↻'} ${heading}`;
-    fbBin.replaceChildren(
-      el('span', { class: 'bin-icon', style: { '--bin-color': bin?.color ?? '#5f6b7a' }, html: binIconSvg(destId) }),
-      el('span', { class: 'dest-label' }, bin?.label ?? destId));
-    fbMissed.textContent = missed;
-    fbMissed.hidden = !missed;
-    fbReason.textContent = item.reason;
-    fbNote.textContent = note;
-    fbNote.hidden = !note;
-    feedback.className = `feedback ${r.correct ? 'is-good' : 'is-try'}`;
-    feedback.hidden = false;
+    frame.showFeedback({
+      correct: r.correct,
+      heading,
+      reason: item.reason,
+      top: [
+        el('div', { class: 'dest' },
+          el('span', { class: 'bin-icon', style: { '--bin-color': bin?.color ?? '#5f6b7a' }, html: binIconSvg(destId) }),
+          el('span', { class: 'dest-label' }, bin?.label ?? destId)),
+        missed ? el('p', { class: 'feedback-extra' }, missed) : null,
+      ],
+      bottom: [note ? el('p', { class: 'feedback-prep' }, note) : null],
+      speech: `${heading} ${missed} ${item.reason} ${note}`,
+    });
     qCard.hidden = true;
-    scoreEl.textContent = `Score ${score(round)}`;
-    nextBtn.textContent =tutorial ? 'Finish tutorial':  round.index + 1 >= round.items.length ? 'See results' : 'Next';
-    announce(`${heading} ${missed} ${item.reason} ${note}`);
-    nextBtn.focus({ preventScroll: true });
   }
 
   // "Is it empty?" misses say what the item holds; others name the fair answer(s).
@@ -176,26 +158,9 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
     return missedQuestionText(lastPrompt.text, labels);
   }
 
-  function goNext() {
-    round = next(round);
-    if (!isDone(round)) return showItem();
-    const summary = summarize(round);
-    stop();
-    emit('level_end', {
-      mode: MODE, level, practice, correct: summary.correct, total: summary.total,
-      accuracy: summary.accuracy, score: summary.score,
-    });
-    onFinish(summary);
-  }
-
   function stop() {
     document.removeEventListener('keydown', onKey);
     prompt = null;
-  }
-
-  function exit() {
-    stop();
-    onExit();
   }
 
   return { stop };
