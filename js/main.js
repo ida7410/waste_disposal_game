@@ -21,7 +21,6 @@ import {
   showPoints,
   renderDailySummary,
   showDailyLines,
-  showServerResult
 } from './screens.js';
 import { createOnline, newRunId } from './online.js';
 import { groupFromSearch } from './group.js';
@@ -42,7 +41,7 @@ let privacyAsked = false;
 
 import { TUTORIALS } from './tutorials/tutorial-data.js';
 
-import { serverResultText, streakLine, tipText, resumeTitle, resumeSubtitle, nextText, clearedText, allClearedText, countdownText, dailyLines, NICKNAME_NOTE } from './text.js';
+import { serverResultText, streakLine, tipText, resumeTitle, resumeSubtitle, nextText, clearedText, allClearedText, countdownText, dailyLines, levelLines, NICKNAME_NOTE } from './text.js';
 
 import { startQuickSort } from './modes/quick-sort.js';
 import { startPrepSort } from './modes/prep-sort.js';
@@ -112,6 +111,7 @@ function showHome() {
     startHere: !anyLevelCleared(),
     lead: homeLead(),
   });
+  if (knownBalance !== null) showPoints(root, knownBalance);
   if (onlineOn() && online.loadPlayer()) showStreak();
   if (online.enabled && !consent.given() && !privacyAsked) {
     privacyAsked = true;
@@ -283,7 +283,7 @@ function openProfile() {
 function showStreak() {
   void online.me().then((res) => {
     if (res.ok && res.data?.streak) showStreakLine(root, streakLine(res.data.streak));
-    if (res.ok && res.data?.points) showPoints(root, res.data.points.balance);
+    if (res.ok && res.data?.points) rememberBalance({ points: { balance: res.data.points.balance } });
   });
 }
 
@@ -292,8 +292,24 @@ function showStreak() {
 function sendRun(mode, level, summary) {
   if (!onlineOn()) return;
   const body = { runId: newRunId(), mode, level, dataVersion: data.version, answers: summary.answers };
-  showServerResult(root, serverResultText({ pending: true }));
-  void online.submitRun(body).then((res) => showServerResult(root, serverResultText(res)));
+  void online.submitRun(body).then((res) => {
+    if (!res.ok) {
+      showDailyLines(root, [`Score ${summary.score}`, serverResultText(res)]);
+      return;
+    }
+    showDailyLines(root, levelLines(res.data));
+    rememberBalance(res.data);
+  });
+}
+
+// The Sortify points balance on Home. It only goes up, so a slow answer can't lower it.
+let knownBalance = null;
+
+function rememberBalance(data) {
+  const balance = data?.points?.balance;
+  if (typeof balance !== 'number') return;
+  knownBalance = Math.max(knownBalance ?? 0, balance);
+  showPoints(root, knownBalance);
 }
 
 /** Today's sort goes to the server as one daily run (SPEC.md 14.5, 17.1). Practice never does. */
@@ -312,7 +328,7 @@ function sendDaily(summary, day) {
     const lines = dailyLines(res.data, me.ok ? (me.data?.nickname ?? null) : undefined)
       .map((line) => (line === NICKNAME_NOTE ? { text: line, onClick: openProfile } : line));
     showDailyLines(root, lines);
-    if (me.ok && me.data?.points) showPoints(root, me.data.points.balance);
+    rememberBalance(res.data);
   });
 }
 
@@ -609,11 +625,15 @@ function play(mode, level, items = levelItemsFor(data, mode, level), practice = 
         recordLevel(mode, level, summary.accuracy);
       }
 
+      // The next recommended level of this step (17.5), as the primary button.
+      const bestOf = (lv) => bestAccuracy(mode, lv);
+      const rec = recommendedLevel(levelsFor(data, mode), bestOf);
       renderSummary(root, {
         summary,
         title,
         binLabel,
         stars: practice ? null : starsFor(bestAccuracy(mode, level)),
+        next: rec === null ? null : { label: `Next: ${levelName(mode, rec)}`, onClick: () => play(mode, rec) },
 
         onPractice: () => play(mode, level, summary.missed, true),
 

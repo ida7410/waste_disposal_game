@@ -293,6 +293,16 @@ export function reviewLabel(missedCount) {
   return missedCount === 1 ? 'Review the one you missed' : 'Review the items you missed';
 }
 
+/** A level's summary lines (SPEC.md 14.5): the score (with "New best score!"), the points, the rank. */
+export function levelLines(data) {
+  const lines = [`Score ${data.score}${data.best?.isNew ? ' · New best score!' : ''}`];
+  const paid = (data.points?.awarded ?? []).reduce((n, a) => n + a.amount, 0);
+  if (paid > 0) lines.push(`+${paid} Sortify points`);
+  const rank = rankLine(data.rank);
+  if (rank) lines.push(rank);
+  return lines;
+}
+
 /** The lines under Today's sort's summary, from the server's answer (no "Saved online"). */
 export function dailyLines(data, nickname) {
   const lines = [`Score ${data.score}`];

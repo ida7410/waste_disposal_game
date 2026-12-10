@@ -27,7 +27,10 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
       el('p', { class: 'hero-sub' }, 'Practise sorting household waste the Toronto way.'),
       // Plain text for now (SPEC.md 14: design comes later).
       el('p', { class: 'streak-line', hidden: true }),
-      el('p', { class: 'points-pill', hidden: true })),
+      // The points balance and the book entry share a row, so the book is visible without scrolling.
+      el('div', { class: 'hero-row' },
+        el('p', { class: 'points-pill', hidden: true }),
+        onBook ? el('button', { class: 'btn btn-small', type: 'button', onclick: onBook }, 'Sorting book') : null)),
     lead ? el('section', { class: 'lead-card', 'aria-label': 'Next up' },
       el('p', { class: 'lead-text' }, lead.title),
       el('p', { class: 'lead-sub' }, lead.subtitle),
@@ -66,7 +69,6 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
           ? el('div', { class: 'step-next' }, el('span', { class: 'step-next-text' }, s.allClearedText))
           : null))),
     el('div', { class: 'actions' },
-      onBook ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: onBook }, 'Sorting book') : null,
       onLeaderboard ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: onLeaderboard }, 'Leaderboards') : null,
       onProfile ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: onProfile }, 'Your profile') : null)));
 }
@@ -88,13 +90,7 @@ export function showStreakLine(root, text) {
   }
 }
 
-/** Fill in the server's result on the level summary, if it is still showing. */
-export function showServerResult(root, text) {
-  const line = root.querySelector('.server-result');
-  if (!line) return;
-  line.textContent = text;
-  line.hidden = !text;
-}
+
 
 
 
@@ -278,19 +274,21 @@ export function renderLevels(root, {
 }
 
 
+// A level's summary (SPEC.md 14.5, 17.5): the same lines as Today's sort (score, points, rank),
+// then one primary button for the next recommended level, and small links for the rest.
 export function renderSummary(root, {
   summary,
   title,
   binLabel,
   stars = null,
-  replayLabel = 'Play level again',
-  levelsLabel = 'Choose another level',
+  next = null,
   onPractice,
   onReplay,
   onLevels,
   onReview = null
 }) {
   const { correct, total, accuracy, score, missed, practice } = summary;
+  const primary = next ?? { label: 'All levels', onClick: onLevels };
 
   mount(root, el('div', { class: 'screen menu' },
 
@@ -304,13 +302,13 @@ export function renderSummary(root, {
       }, summaryHeading(accuracy)),
 
       el('p', { class: 'hero-sub' },
-        `You sorted ${correct} of ${total} right (${percent(accuracy)}). Score: ${score}.`
+        `You sorted ${correct} of ${total} right (${percent(accuracy)}).`
       ),
 
       stars === null ? null : el('div', { class: 'summary-stars' }, starsEl(stars, 32)),
 
-      // The server's result (SPEC.md 14.5), filled in when it answers.
-      el('p', { class: 'server-result', role: 'status', hidden: true })
+      // Score first; the server's lines (points, rank) follow when it has answered (showDailyLines).
+      el('div', { class: 'daily-lines', role: 'status' }, el('p', { class: 'daily-line' }, `Score ${score}`))
     ),
 
     missed.length
@@ -328,32 +326,19 @@ export function renderSummary(root, {
       : el('p', { class: 'all-right' }, 'Every item in the right bin. Nice!'),
 
     el('div', { class: 'actions' },
+      el('button', { class: 'btn btn-primary', type: 'button', onclick: primary.onClick }, primary.label),
 
       missed.length
-        ? el('button', {
-            class: 'btn btn-primary',
-            type: 'button',
-            onclick: onPractice
-          }, 'Practice missed items')
+        ? el('button', { class: 'btn', type: 'button', onclick: onPractice }, 'Practice missed items')
         : null,
 
       missed.length && onReview
-        ? el('button', { class: 'btn', type: 'button', onclick: onReview }, reviewLabel(missed.length))
+        ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: onReview }, 'See them in the sorting book')
         : null,
 
-      el('button', {
-        class: missed.length ? 'btn' : 'btn btn-primary',
-        type: 'button',
-        onclick: onReplay
-      }, replayLabel),
+      el('button', { class: 'btn btn-ghost', type: 'button', onclick: onReplay }, 'Play again'),
 
-      el('button', {
-        class: 'btn btn-ghost',
-        type: 'button',
-        onclick: onLevels
-      }, levelsLabel)
-    )
-  ));
+      next ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: onLevels }, 'All levels') : null)));
 }
 
 
