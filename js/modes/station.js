@@ -16,6 +16,7 @@ import * as removeLid from '../interactions/remove-lid.js';
 import * as fallback from '../interactions/fallback.js';
 import * as scrape from '../interactions/scrape.js';
 import * as rinse from '../interactions/rinse.js';
+import { emitGuide, guideAllows, targetOf } from '../guide/bus.js';
 
 const EMPTY_FIRST = 'Empty it first, then put the lid on.';
 const REMOVE_LID_FIRST = 'Remove the lid before scraping out the food.';
@@ -37,14 +38,14 @@ const reducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: re
 export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBin, onCantEmpty, say }) {
   const canPour = tools.includes('pour');
   const tilt = el('div', { class: 'tilt' });
-  const itemEl = el('div', { class: 'item draggable' }, tilt);
-  const handle = el('div', { class: 'tilt-handle', 'aria-hidden': 'true', title: 'Turn to pour' }, '↻');
+  const itemEl = el('div', { class: 'item draggable', 'data-guide': 'item' }, tilt);
+  const handle = el('div', { class: 'tilt-handle', 'aria-hidden': 'true', title: 'Turn to pour', 'data-guide': 'tilt' }, '↻');
   const holder = el('div', { class: 'item-holder', 'aria-hidden': 'true' }, itemEl, handle);
-  const sink = canPour || tools.includes('rinse') ? el('div', { class: 'sink', 'aria-hidden': 'true', html: sinkSvg() }) : null;
+  const sink = canPour || tools.includes('rinse') ? el('div', { class: 'sink', 'aria-hidden': 'true', 'data-guide': 'sink', html: sinkSvg() }) : null;
   // State is shown in the drawing only, so the player has to notice it.
   // Screen-reader users can't see the drawing, so they get it as hidden text.
   const stateDesc = el('p', { class: 'sr-only state-desc' });
-  const toolBtns = tools.map((a) => el('button', { class: 'btn tool', type: 'button', 'data-action': a, onclick: () => useTool(a) }, toolLabel(a)));
+  const toolBtns = tools.map((a) => el('button', { class: 'btn tool', type: 'button', 'data-action': a, 'data-guide': targetOf.tool(a), onclick: () => useTool(a) }, toolLabel(a)));
   // Always shown (not only for full items), so it doesn't give the answer away.
   const cantBtn = el('button', { class: 'btn btn-ghost tool-cant', type: 'button', onclick: cantEmpty }, 'Can’t empty it now');
 
@@ -55,6 +56,7 @@ export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBi
   let state = null;
   let docked = false;
   let busy = false;
+  let buttonAction = null; // the tool button being pressed, so its finish is reported as the button
 
   const drag = attachDrag(itemEl, {
     targets: [sink, ...binEls].filter(Boolean),
@@ -132,8 +134,19 @@ export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBi
   }
 
   function finished(action) {
+    const via = buttonAction === action ? targetOf.tool(action) : gestureTarget(action);
+    buttonAction = null;
     if (action === 'pour' || action === 'rinse') setTimeout(undock, reducedMotion() ? 0 : 300);
     onAction(action);
+    if (action === 'pour') emitGuide('poured', via);
+    if (action === 'lid') emitGuide('lid-on', via);
+  }
+
+  // What a finished gesture is called in the guide (a button uses its own name).
+  function gestureTarget(action) {
+    if (action === 'pour') return 'tilt';
+    if (action === 'lid') return 'cap';
+    return 'item';
   }
 
   function cantEmpty() {
@@ -147,7 +160,7 @@ export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBi
   }
 
   function useTool(action) {
-    if (!item || busy) return;
+    if (!item || busy || !guideAllows(targetOf.tool(action))) return;
     if (!canApply(state, action)) {
         onNoop(action);
 
@@ -164,6 +177,7 @@ export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBi
         return;
     }
     busy = true;
+    buttonAction = action;
     if (!runGesture(action)) {
       fallback.start(holder, state, () => finished(action), { action, reducedMotion: reducedMotion() });
     }
@@ -195,6 +209,7 @@ export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBi
     holder.style.transform = `translate(${dx}px, ${dy}px) scale(.8)`;
     holder.classList.add('is-docked');
     docked = true;
+    emitGuide('over-sink', fromDrag ? 'sink' : targetOf.tool(buttonAction ?? 'pour'));
     if (!fromDrag) return;
     const ways = [canPour && 'turn it with ↻ to pour', tools.includes('rinse') && 'press and hold it to rinse'].filter(Boolean);
     say(`Over the sink. You can ${ways.join(', or ')}.`);

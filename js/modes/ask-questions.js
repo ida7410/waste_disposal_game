@@ -11,6 +11,7 @@ import { binIconSvg } from '../art/bins.js';
 import { drawPrepItem, drawWithLabelShowing, labelCaption } from '../art/prep-art.js';
 import { createItemState } from '../state.js';
 import { createRoundFrame } from './round-screen.js';
+import { emitGuide, guideAllows, targetOf } from '../guide/bus.js';
 
 const MODE = 'ask-questions';
 
@@ -90,7 +91,9 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
     qNote.hidden = !prompt.examples;
     answersEl.className = `answers${prompt.kind === 'choice' ? ' is-choice' : ''}`;
     answersEl.replaceChildren(...prompt.options.map((o, i) => el('button', {
-      class: 'btn answer', type: 'button', 'data-answer': o.answer, onclick: () => respond(o.answer),
+      class: 'btn answer', type: 'button', 'data-answer': o.answer,
+      'data-guide': prompt.kind === 'choice' ? targetOf.choice(o.answer) : targetOf.answer(o.answer),
+      onclick: () => respond(o.answer),
     }, prompt.kind === 'choice' ? el('span', { class: 'answer-key', 'aria-hidden': 'true' }, `${i + 1}`) : null,
     el('span', { class: 'answer-label' }, o.label),
     o.examples ? el('span', { class: 'answer-examples' }, o.examples) : null)));
@@ -100,6 +103,8 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
   function respond(answer) {
     if (!prompt || walk.done) return;
     const asked = prompt;
+    const target = asked.kind === 'choice' ? targetOf.choice(answer) : targetOf.answer(answer);
+    if (!guideAllows(target)) return;
     walk = answerWalk(flow, walk, answer);
     const last = walk.answers.at(-1);
     const label = asked.options.find((o) => o.answer === answer)?.label ?? answer;
@@ -110,6 +115,7 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
       note ? el('span', { class: 'trail-note' }, note) : null));
     if (walk.done) finish(asked);
     else showPrompt(note);
+    emitGuide('answered', target);
   }
 
   function finish(lastPrompt) {

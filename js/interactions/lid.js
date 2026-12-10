@@ -41,6 +41,7 @@ function startAttachment(itemEl, onDone, opts) {
 
   const capEl = document.createElement('div');
   capEl.className = 'cap draggable is-loose';
+  capEl.dataset.guide = 'cap';
   capEl.setAttribute('aria-hidden', 'true');
   capEl.innerHTML = opts.capSvg;
 
@@ -52,6 +53,7 @@ function startAttachment(itemEl, onDone, opts) {
 
   const target = document.createElement('div');
   target.className = 'neck-target';
+  target.dataset.guide = 'neck';
   target.setAttribute('aria-hidden', 'true');
 
   Object.assign(target.style, {

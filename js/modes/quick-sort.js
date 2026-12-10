@@ -6,6 +6,7 @@ import { prepSentence, resultHeading } from '../text.js';
 import { binIconSvg } from '../art/bins.js';
 import { drawWithLabelShowing } from '../art/prep-art.js';
 import { createRoundFrame } from './round-screen.js';
+import { emitGuide, guideAllows, targetOf } from '../guide/bus.js';
 
 const MODE = 'quick-sort';
 const HINT = 'Which bin does it go in? Tap a bin.';
@@ -24,7 +25,7 @@ export function startQuickSort(root, { bins, items, level, title, practice = fal
   });
 
   const binEls = bins.map((b) => el('button', {
-    class: 'bin', type: 'button', 'data-bin': b.id, style: { '--bin-color': b.color ?? '#5f6b7a' },
+    class: 'bin', type: 'button', 'data-bin': b.id, 'data-guide': targetOf.bin(b.id), style: { '--bin-color': b.color ?? '#5f6b7a' },
     onclick: () => choose(b.id),
   }, el('span', { class: 'bin-icon', html: binIconSvg(b.id) }), el('span', { class: 'bin-label' }, b.label)));
 
@@ -53,6 +54,7 @@ export function startQuickSort(root, { bins, items, level, title, practice = fal
   }
 
   function choose(binId) {
+    if (!guideAllows(targetOf.bin(binId))) return;
     const ms = frame.lock();
     if (ms === null) return;
     const out = answer(frame.round, binId, ms);
@@ -78,6 +80,7 @@ export function startQuickSort(root, { bins, items, level, title, practice = fal
       speech: `${heading} ${r.reason} ${prep}`,
     });
     hintEl.hidden = true;
+    emitGuide('answered', targetOf.bin(binId));
   }
 
   return { stop: frame.stop };

@@ -5,6 +5,7 @@
 import { el, mount, announce } from '../dom.js';
 import { createRound, next, isDone, summarize, score, startRound } from '../round.js';
 import { emit } from '../events.js';
+import { emitGuide, guideAllows } from '../guide/bus.js';
 
 /**
  * cfg: { mode, level, title, items, practice, tutorial, ordered, resume,
@@ -24,7 +25,7 @@ export function createRoundFrame(root, cfg) {
 
   const progressEl = el('span', { class: 'pill' });
   const scoreEl = el('span', { class: 'pill' });
-  const nextBtn = el('button', { class: 'btn btn-primary', type: 'button', onclick: goNext }, 'Next');
+  const nextBtn = el('button', { class: 'btn btn-primary', type: 'button', 'data-guide': 'next', onclick: nextClicked }, 'Next');
   const feedback = el('div', { class: 'feedback', hidden: true });
 
   const elapsed = () => Math.round(performance.now() - shownAt);
@@ -37,6 +38,12 @@ export function createRoundFrame(root, cfg) {
   function nextLabel() {
     if (tutorial) return 'Finish tutorial';
     return round.index + 1 >= round.items.length ? 'See results' : 'Next';
+  }
+
+  function nextClicked() {
+    if (!guideAllows('next')) return;
+    goNext();
+    emitGuide('next', 'next');
   }
 
   function goNext() {

@@ -1,0 +1,329 @@
+// The coach mark (SPEC.md 15.4): a highlight around each target, the rest of the screen
+// dimmed and blocked (a tap there repeats the instruction), and a bubble with the step.
+// Only the targets work. "Skip tutorial" always works and does what the intro's Skip does.
+// The bubble never covers its target or the question or item: it sits below or above the
+// target, or pinned to the bottom (with room made under the screen and the page scrolled
+// so the target and the question or item sit above it), or pinned to the top.
+// Targets can move (a bottle tilts while it pours): the highlights follow them.
+import { el, announce } from '../dom.js';
+import { onGuide, setGate } from './bus.js';
+import { judge, firstOpen, gateFor } from './steps.js';
+import { playGhost } from './ghost.js';
+
+const PAD = 6; // space around a highlighted target
+const GAP = 12; // space between the bubble and the target, and from the screen edges
+const RETRY_MS = 50;
+const MAX_RETRIES = 30;
+const MAX_PINNED_SCROLLS = 2; // per step: lifting the question and target above a pinned bubble
+const MAX_ARRANGE = 6; // per step: placing again after a scroll
+const ROOM_PX = 240; // room under the screen for a pinned bubble: fixed, so the page never changes height with it
+const WATCH_MS = 100; // how often the targets are checked (layout can settle after the page opens)
+
+/**
+ * steps: the guide (js/tutorials/tutorial-data.js). onSkip(): the intro's Skip.
+ * reducedMotion: no "Show me" animation. root: the mode's screen (scrolled for a pinned bubble).
+ * Returns { stop() }.
+ */
+export function startCoach({ steps, onSkip, reducedMotion = false, root = document.body }) {
+  const history = [];
+  let index = 0;
+  let timer = 0;
+  let retries = 0;
+  let stopped = false;
+  let watchTimer = 0;
+  let watchKey = '';
+  let pinnedScrolls = 0; // pinned scrolls made for the open step (at most MAX_PINNED_SCROLLS)
+  let bubble = null;
+  let ghost = null;
+  const unsubscribe = onGuide(onEvent);
+  const layer = el('div', { class: 'coach' });
+  document.body.append(layer);
+  // The stage is anchored to the top during a guide, so room made for a pinned bubble can't move it.
+  // The room is a spacer after the screen: its height adds to the page's scrollable height.
+  const screen = root.firstElementChild;
+  screen?.classList.add('coach-on');
+  const room = el('div', { class: 'coach-room', 'aria-hidden': 'true', style: { height: `${ROOM_PX}px` } });
+  root.append(room);
+  window.addEventListener('resize', onResize);
+
+  index = firstOpen(steps, 0, history);
+  if (index >= steps.length) stop();
+  else showStep();
+
+  function step() {
+    return steps[index];
+  }
+
+  function onEvent(ev) {
+    if (stopped) return;
+    history.push(ev);
+    const s = step();
+    if (!s) return;
+    const verdict = judge(s, ev);
+    if (verdict === 'done') {
+      // Let the mode finish drawing its next state first.
+      const at = index;
+      setTimeout(() => {
+        if (!stopped && index === at) advance();
+      }, 0);
+    } else if (verdict === 'wrong') {
+      repeat();
+    }
+  }
+
+  function advance() {
+    clearTimeout(timer);
+    index = firstOpen(steps, index + 1, history);
+    if (index >= steps.length) {
+      stop();
+      return;
+    }
+    showStep();
+  }
+
+  function showStep() {
+    if (stopped) return;
+    clearTimeout(timer);
+    const s = step();
+    setGate(gateFor(s));
+    const found = resolve(s.targets);
+    if (s.targets.length && found.length === 0 && retries++ < MAX_RETRIES) {
+      // The mode may still be drawing the control: look again shortly.
+      timer = setTimeout(showStep, RETRY_MS);
+      return;
+    }
+    retries = 0;
+    ghost?.stop();
+    ghost = null;
+    pinnedScrolls = 0;
+    bubble = bubbleFor(s, found);
+    arrange(s, found, 0);
+    watchKey = '';
+    announce(s.text.replace(/\*\*/g, ''));
+    if (s.wait.type === 'timer') timer = setTimeout(() => { if (!stopped) advance(); }, s.wait.ms);
+  }
+
+  // Places the layer for a new step: may scroll the page, then places again from the new positions.
+  function arrange(s, found, depth) {
+    const holes = found.map((e) => pad(e.getBoundingClientRect()));
+    layer.replaceChildren(...blockers(holes, repeat), ...holes.map(ring), bubble);
+    const moved = place(bubble, holes, keepRects(root), screen, pinnedScrolls < MAX_PINNED_SCROLLS);
+    if (moved === 'pinned') pinnedScrolls += 1;
+    if (moved && depth < MAX_ARRANGE) {
+      arrange(s, resolve(s.targets), depth + 1);
+      return;
+    }
+    focusTarget(found);
+  }
+
+  // Every WATCH_MS: if a target moved, the highlights and the bubble follow it.
+  function watch() {
+    if (stopped) return;
+    const s = step();
+    if (s) {
+      const found = resolve(s.targets);
+      const key = found.map((e) => rectKey(e.getBoundingClientRect())).join('|');
+    if (key !== watchKey) {
+        watchKey = key;
+        const holes = found.map((e) => pad(e.getBoundingClientRect()));
+        layer.replaceChildren(...blockers(holes, repeat), ...holes.map(ring), bubble);
+        const moved = place(bubble, holes, keepRects(root), screen, pinnedScrolls < MAX_PINNED_SCROLLS);
+        if (moved) {
+          // The page moved (a docking bottle rose above the screen): place again at the next check.
+          if (moved === 'pinned') pinnedScrolls += 1;
+          watchKey = '';
+        }
+      }
+    }
+  }
+
+  function onResize() {
+    if (stopped || !step()) return;
+    watchKey = '';
+    arrange(step(), resolve(step().targets), 0);
+  }
+
+  function resolve(names) {
+    return names
+      .map((n) => document.querySelector(`[data-guide="${n}"]`))
+      .filter((e) => e && e.getClientRects().length > 0);
+  }
+
+  function focusTarget(found) {
+    for (const e of found) {
+      if (typeof e.focus === 'function' && e.tabIndex >= 0) {
+        e.focus({ preventScroll: true });
+        return;
+      }
+    }
+  }
+
+  function bubbleFor(s, found) {
+    const text = el('p', { class: 'coach-text', role: 'status', 'aria-live': 'polite' }, ...richText(s.text));
+    const actions = [];
+    if (s.showMe) {
+      actions.push(el('button', {
+        class: 'btn btn-small', type: 'button', onclick: () => showMe(s),
+      }, 'Show me'));
+    }
+    actions.push(el('button', { class: 'btn btn-small btn-ghost', type: 'button', onclick: skip }, 'Skip tutorial'));
+    return el('div', { class: 'coach-bubble', role: 'group', 'aria-label': 'Tutorial step' }, text, el('div', { class: 'actions' }, ...actions));
+  }
+
+  function showMe(s) {
+    if (reducedMotion) return;
+    ghost?.stop();
+    const from = resolve([s.showMe.from])[0] ?? null;
+    const to = s.showMe.to ? resolve([s.showMe.to])[0] ?? null : null;
+    ghost = playGhost({ kind: s.showMe.kind, from, to, reduced: reducedMotion });
+  }
+
+  // A tap on the dimmed area (or a wrong tap) says the instruction again.
+  function repeat() {
+    if (stopped || !step()) return;
+    announce(step().text.replace(/\*\*/g, ''));
+    bubble?.classList.add('is-repeat');
+    setTimeout(() => bubble?.classList.remove('is-repeat'), 300);
+  }
+
+  function skip() {
+    stop();
+    onSkip?.();
+  }
+
+  function stop() {
+    if (stopped) return;
+    stopped = true;
+    clearTimeout(timer);
+    clearInterval(watchTimer);
+    setGate(null);
+    unsubscribe();
+    window.removeEventListener('resize', onResize);
+    ghost?.stop();
+    ghost = null;
+    room.remove();
+    screen?.classList.remove('coach-on');
+    layer.remove();
+  }
+
+  watchTimer = setInterval(watch, WATCH_MS);
+  return { stop };
+}
+
+function rectKey(r) {
+  return [r.left, r.top, r.width, r.height].map((v) => Math.round(v)).join(',');
+}
+
+function pad(r) {
+  // Not clamped: a target above the screen must still be seen as above it (see place()).
+  return { left: r.left - PAD, top: r.top - PAD, right: r.right + PAD, bottom: r.bottom + PAD };
+}
+
+function ring(h) {
+  return el('div', {
+    class: 'coach-ring',
+    style: { left: `${h.left}px`, top: `${h.top}px`, width: `${h.right - h.left}px`, height: `${h.bottom - h.top}px` },
+  });
+}
+
+// Dims everything except the holes: a grid of blocking cells over the rest of the screen.
+// A tap on a dimmed cell calls onTap (the instruction is said again).
+function blockers(holes, onTap) {
+  const xs = edges(innerWidth, holes.flatMap((h) => [h.left, h.right]));
+  const ys = edges(innerHeight, holes.flatMap((h) => [h.top, h.bottom]));
+  const cells = [];
+  for (let i = 0; i < xs.length - 1; i++) {
+    for (let j = 0; j < ys.length - 1; j++) {
+      const [x0, x1, y0, y1] = [xs[i], xs[i + 1], ys[j], ys[j + 1]];
+      const cx = (x0 + x1) / 2;
+      const cy = (y0 + y1) / 2;
+      if (holes.some((h) => cx > h.left && cx < h.right && cy > h.top && cy < h.bottom)) continue;
+      cells.push(el('div', {
+        class: 'coach-block',
+        style: { left: `${x0}px`, top: `${y0}px`, width: `${x1 - x0}px`, height: `${y1 - y0}px` },
+        onclick: onTap,
+      }));
+    }
+  }
+  return cells;
+}
+
+// The sorted, de-duplicated edges of the screen and the holes, kept on the screen.
+function edges(limit, values) {
+  const clamped = [0, limit, ...values].map((v) => Math.min(Math.max(Math.round(v), 0), limit));
+  return [...new Set(clamped)].sort((a, b) => a - b);
+}
+
+// The question or item (what the player is looking at) must stay above a pinned bubble too.
+function keepRects(root) {
+  // The question or item, and the drop zones (the sink, the neck), stay clear too.
+  return [...root.querySelectorAll('.question, .ask-item, .item-name, .item, .station, .sink, .neck-target')]
+    .filter((e) => e.getClientRects().length > 0)
+    .map((e) => e.getBoundingClientRect());
+}
+
+/**
+ * Places the bubble so it never covers a target or the question or item: below, above,
+ * pinned to the bottom, or pinned to the top. Pinned to the bottom it leaves room under
+ * the screen and, when allowed, scrolls so the target and the question or item sit above
+ * the bubble (never scrolling the target off the top). A target above the top of the
+ * screen is brought back down into view first. Returns 'top' (scrolled back to the top
+ * of a target), 'pinned' (scrolled for a pinned bubble), or null.
+ */
+function place(node, holes, keep, screen, allowScroll) {
+  const vw = innerWidth;
+  const vh = innerHeight;
+  const w = Math.min(340, vw - GAP * 2);
+  node.style.width = `${w}px`;
+  node.style.left = `${Math.max(GAP, (vw - w) / 2)}px`;
+  node.classList.remove('is-pinned');
+  let h = node.offsetHeight;
+  const avoid = [...holes, ...keep];
+  const hits = (top) => avoid.some((r) => top < r.bottom + GAP && top + h > r.top - GAP);
+  const under = holes.length ? Math.max(...holes.map((r) => r.bottom)) : null;
+  const over = holes.length ? Math.min(...holes.map((r) => r.top)) : null;
+  const pinnedBottom = vh - h - GAP; // the normal height; re-measured when pinned
+  const tries = [
+    ['below', under === null ? null : under + GAP],
+    ['above', over === null ? null : over - h - GAP],
+    ['bottom', pinnedBottom],
+    ['top', GAP],
+  ];
+  // A target above the top of the screen (the page scrolled, or a docked bottle rose) comes back first.
+  if (screen && holes.length && window.scrollY > 0) {
+    const top = Math.min(...holes.map((r) => r.top));
+    if (top < GAP) {
+      const before = window.scrollY;
+      window.scrollBy(0, top - GAP);
+      if (window.scrollY !== before) return 'top';
+    }
+  }
+  for (const [name, top] of tries) {
+    if (top === null || top < 0 || top + h > vh) continue;
+    if (hits(top)) continue;
+    node.style.top = `${top}px`;
+    node.dataset.placement = name;
+    return null;
+  }
+  // Nowhere clear: pinned to the bottom, with room made under the screen for it.
+  // The compact (pinned) bubble is the one measured for this.
+  node.classList.add('is-pinned');
+  h = node.offsetHeight;
+  node.style.top = `${Math.max(GAP, vh - h - GAP)}px`;
+  node.dataset.placement = 'bottom';
+  if (!allowScroll || !holes.length || !screen) return null;
+  // Lift what matters above the bubble, but never scroll the target off the top.
+  const targetTop = Math.min(...holes.map((r) => r.top));
+  const limit = vh - h - GAP;
+  const bottom = Math.max(...avoid.map((r) => r.bottom));
+  const targetBottom = Math.max(...holes.map((r) => r.bottom));
+  const scroll = Math.min(Math.max(bottom - limit, targetBottom - limit), Math.max(0, targetTop - GAP));
+  if (scroll <= 0) return null;
+  window.scrollBy(0, scroll);
+  return 'pinned';
+}
+
+// **bold** in a step's text becomes <strong>; everything else is plain text.
+function richText(s) {
+  return s.split(/\*\*(.+?)\*\*/).map((part, i) => (i % 2 ? el('strong', {}, part) : part));
+}

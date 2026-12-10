@@ -477,20 +477,14 @@ The tutorial intro text stays short (2–3 lines). The real teaching happens **i
 - **Only the target works** during a guided step; other controls are inert until it's done. A wrong drop or tap shows the bubble's text again, gently.
 - **Gestures get a "Show me"** link that plays a ghost-finger animation of the drag/tilt/twist (skipped under reduced motion), and the keyboard/button alternative is named in the bubble ("…or tap Pour out").
 - **"Skip tutorial"** is always available. Finishing marks the tutorial done for that step (existing behaviour).
-- Steps are **data**, in `js/tutorials/tutorial-data.js`: `guide: [{ target, text, waitFor }]`, where `target` is a stable `data-guide` attribute on the control (e.g. `data-guide="answer-no"`, `data-guide="bin-blue"`, `data-guide="sink"`) and `waitFor` names the game event that completes the step (e.g. `answered`, `poured`, `lid-on`, `binned`). Game code emits these events; the tutorial layer never reaches into game internals.
-
-**Step 1: Learn the Rules: example changes from `paint` to `coffee-cup`.** Paint ends after the first question. The coffee cup (a Chapter 4 item, so the example runs with every question unlocked) visits every kind of node: two Yes/No questions, the four-way choice, the "Is it empty?" prep question, and a final Yes/No, ending at the Blue Bin. It's also a Toronto surprise. Intro: "Let's follow the questions to sort a paper coffee cup." Guide:
-1. Hazardous? → "It's not a battery, electronic or hazardous. Tap **No**." (`answer-no`)
-2. Alcohol? → "Not an alcohol container. Tap **No**." (`answer-no`)
-3. What is it mostly? → "A cup is packaging. Tap **Packaging**." (`choice-packaging`)
-4. Is it empty? → "There's still coffee in it. Tap **No**." (`answer-no`)
-5. Can you empty it now? → "Pour it out first. Tap **Yes**." (`answer-yes`)
-6. Compostable? → "This one isn't labelled compostable. Tap **No**." (`answer-no`)
-7. Result → "Paper coffee cups go in the Blue Bin in Toronto. In the real game, earlier chapters stop sooner; you'll meet these questions one chapter at a time." (`next`)
-
-**Step 2: Which Bin? (banana peel):** 1. "Look at the item." (auto, 2 s) 2. "Food scraps go in the Green Bin. Tap **Green Bin**." (`bin-green`) 3. "Read why, then tap **Next**." (`next`)
-
-**Step 3: Bin Day (water bottle):** 1. "This bottle still has water in it. Drag it over the **sink**." (`sink`, waitFor `over-sink`) 2. "Now tilt it to pour: drag the **Tilt** handle, or tap **Pour out**." (`poured`) 3. "Drag the **cap** onto the bottle and twist it on, or tap **Lid on**." (`lid-on`) 4. "Ready! Drag it into the **Blue Bin**." (`binned`) 5. "Keep lids on plastic bottles. Tap **Next**." (`next`)
+- Steps are **data**, in `js/tutorials/tutorial-data.js`: `guide: [{ text, targets, wait, doneIf?, showMe? }]`. `targets` are `data-guide` names (`answer-no`, `choice-packaging`, `bin-blue`, `tool-pour`, `item`, `sink`, `tilt`, `cap`, `next`). `wait` is `{ type: 'event', event }` (`answered`, `over-sink`, `poured`, `lid-on`, `binned`, `next`) or `{ type: 'timer', ms }`. `doneIf` skips a step an earlier event already did (a pour made with the button before the tilt step). `showMe` plays the "Show me" ghost finger.
+- **Events carry their target.** The game emits `{ type, target }` (`js/guide/bus.js`), where `target` is the control that caused it, so a step checks the control, not just the event type. A button alternative named in the bubble (Pour out, Lid on) is a target and reports itself with its own name.
+- **Files:** `js/guide/bus.js` (events, the target names, the gate), `js/guide/steps.js` (judging a step, pure), `js/guide/coach.js` (the highlight, the bubble, the dim, the wrong-tap repeat), `js/guide/ghost.js` (the "Show me" finger), `js/guide/seen.js` (the seen flag, `sortright.tutorials.v1`).
+- **The bubble never covers its target, the question or item, or a drop zone** (the sink, the neck). It sits below the target, then above, then pinned to the bottom, then the top: the first place that clears them. Pinned, it leaves room under the screen (a fixed-height spacer, so the layout doesn't move) and scrolls the question or item and the target above it; a target above the screen is brought back into view first. At 300×420 it is often pinned.
+- **A step opens to its tutorial the first time** (the seen flag), then straight to its level list. "How to play" always replays it.
+- **Skip tutorial** (in the bubble and on the intro) marks the tutorial seen and goes to that step's level list. Finishing the example marks it seen too. The seen flag is the only thing a first open depends on.
+- **The steps as written** (the texts are in `tutorial-data.js`): Learn the Rules uses the coffee cup (chapter 4), with the answers from the 15.4 list and the last step about chapters. Which Bin? uses the banana peel: look (2 s), tap Green Bin, then Next. Bin Day uses the water bottle: drag over the sink or tap Pour out; tilt or tap Pour out; drag the cap or tap Lid on; drag into the Blue Bin; then Next.
+- **Only the target works** during a guided step. The dimmed area blocks clicks (a tap there repeats the instruction), and keys go through the same gate.
 
 ### 15.5 Milestone
 | # | Deliverable |
@@ -498,7 +492,7 @@ The tutorial intro text stays short (2–3 lines). The real teaching happens **i
 | # | Status | Deliverable |
 |---|---|---|
 | U1 | done (branch `ui-u1`, not merged yet) | 15.1 rename + 15.2 theme tokens (sampled colours) + contrast check |
-| U2 | not started | 15.4 guided tutorials (coach-mark layer, `data-guide` targets, game events), coffee-cup example |
+| U2 | done on `ui-u2` | 15.4 guided tutorials (coach-mark layer, `data-guide` targets, game events), coffee-cup example |
 | U3 | not started | 15.3 UI/UX pass in the 16.3 game style and 16.4 sheet layout, screen by screen, with before/after screenshots at 390×844 in the summary; the Green Bin colour change (16.3) |
 | E1 | not started | 16.5 embed mode + 16.6 daily item view |
 | E2 | not started | 16.7 demo host page with all three entry points (16.2) |
