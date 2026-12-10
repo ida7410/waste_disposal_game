@@ -4,6 +4,7 @@ import { el, mount } from './dom.js';
 import { itemView, masteredCount, MARKS_TO_MASTER } from './book.js';
 import { createItemState } from './state.js';
 import { drawPrepItem } from './art/prep-art.js';
+import { band } from './band.js';
 
 /**
  * items: data.items; bins: data.bins; book: the merged book; highlight: item ids to show
@@ -21,11 +22,10 @@ export function renderBook(root, { items, bins, book, highlight = [], onBack }) 
       el('ul', { class: 'book-grid', role: 'list' }, list.map((it) => tile(it, itemView(book, it.id), highlight.includes(it.id)))));
   });
 
+  const percent = total ? Math.round((100 * mastered) / total) : 0;
   mount(root, el('div', { class: 'screen menu book-screen' },
-    el('header', { class: 'topbar' },
-      el('button', { class: 'btn btn-ghost', type: 'button', onclick: onBack }, '‹ Home'),
-      el('h1', { class: 'topbar-title', tabindex: '-1', 'data-autofocus': true }, 'Sorting book')),
-    el('p', { class: 'book-progress', role: 'status' }, `${mastered} of ${total} mastered`),
+    band({ title: 'Sorting book', tag: `${mastered} of ${total} mastered`, back: { label: 'Back to home', onClick: onBack } }),
+    el('div', { class: 'book-bar', 'aria-hidden': 'true' }, el('b', { style: { width: `${percent}%` } })),
     mastered === total && total > 0
       ? el('p', { class: 'book-complete' }, 'Sorting book complete: every item mastered.')
       : null,

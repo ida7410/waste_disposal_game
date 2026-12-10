@@ -2,6 +2,7 @@
 // Plain and functional for now (design comes later). Nicknames are player text:
 // textContent only, never innerHTML.
 import { el, mount } from './dom.js';
+import { band } from './band.js';
 
 /**
  * state: { status: 'loading' | 'ready' | 'disabled' | 'error', board?, entries?, me? }.
@@ -13,9 +14,7 @@ export function renderLeaderboard(root, { board, period, state, onBoard, onPerio
   }, label);
 
   mount(root, el('div', { class: 'screen menu leaderboard' },
-    el('header', { class: 'topbar' },
-      el('button', { class: 'btn btn-ghost', type: 'button', onclick: onBack }, '‹ Home'),
-      el('h1', { class: 'topbar-title', tabindex: '-1', 'data-autofocus': true }, 'Leaderboards')),
+    band({ title: 'Leaderboards', back: { label: 'Back to home', onClick: onBack } }),
 
     el('div', { class: 'toggle-row', role: 'group', 'aria-label': 'Board' },
       toggle('Score', 'score', board, onBoard),

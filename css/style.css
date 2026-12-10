@@ -658,3 +658,23 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   .screen.prep .sheet .tools { gap: 6px; margin: 0; }
   .screen.prep .sheet .tool { min-height: 44px; padding: 6px 10px; font-size: .9rem; }
 }
+
+/* U3b: summaries, points lines and the coin, the sorting book's bar (SPEC 16.3, 17.1, 17.7). */
+.sum { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 14px 4px 4px; }
+.sum-heading { font-family: var(--font-game); font-weight: 800; font-size: 1.6rem; line-height: 1.1; margin: 4px 0 0; }
+.sum-meta { color: var(--color-muted); margin: 0; }
+.daily-lines { width: 100%; display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.line-pts { display: flex; align-items: center; gap: 10px; background: #fff8e5; border: 1.5px solid #f3dc9c; border-radius: 12px; padding: 8px 12px; font-weight: 700; }
+.coin-mini { display: inline-grid; place-items: center; flex: none; }
+.coin-mini svg { display: block; }
+.points-box { display: flex; align-items: center; gap: 14px; }
+.points-box .coin { display: inline-grid; flex: none; }
+.points-amount { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: var(--color-brand); }
+.book-bar { height: 8px; border-radius: 4px; background: #e6eaee; margin: 8px 12px 0; overflow: hidden; }
+.book-bar b { display: block; height: 100%; background: var(--color-gold); }
+
+/* Level list: the stars sit at the right of the title (the reference); the book's marks are gold (17.7). */
+.card { position: relative; }
+.card .card-stars { position: absolute; right: 14px; top: 14px; }
+.card .card-title { padding-right: 110px; }
+.book-dot.is-earned { background: var(--color-gold); border-color: var(--color-gold-shadow); }

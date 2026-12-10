@@ -1,5 +1,7 @@
 // Profile screen (SPEC.md 14.4, 14.8): nickname, streak, privacy note, delete my data.
 // Plain and functional for now (design comes later). Player text only via textContent.
+import { band } from './band.js';
+import { pointsCoinSvg, sparkleSvg } from './icons.js';
 import { el, mount, announce } from './dom.js';
 import { PRIVACY_NOTE } from './privacy.js';
 import { nicknameLine, streakLine, pointKindText, dayLabel, REDEEM_TEXT } from './text.js';
@@ -36,14 +38,12 @@ export function showProfile(root, { online, onHome, onDeleted }) {
       el('button', { class: 'btn', type: 'button', onclick: () => toggleConfirm(false) }, 'Cancel')));
   const askDelete = el('button', { class: 'btn', type: 'button', onclick: () => toggleConfirm(true) }, 'Delete my data');
 
-  const home = el('button', { class: 'btn btn-ghost', type: 'button', onclick: onHome }, '‹ Home');
   mount(root, el('div', { class: 'screen menu profile' },
-    el('header', { class: 'topbar' }, home,
-      el('h1', { class: 'topbar-title', tabindex: '-1', 'data-autofocus': true }, 'Your profile')),
+    band({ title: 'Your profile', back: { label: 'Back to home', onClick: onHome } }),
     el('section', { class: 'profile-section' }, name, streak),
     el('section', { class: 'profile-section', 'aria-labelledby': 'points-title' },
       el('h2', { id: 'points-title' }, 'Sortify points'),
-      pointsBalance,
+      el('div', { class: 'points-box' }, el('span', { class: 'coin', html: pointsCoinSvg(44) }), pointsBalance),
       pointsEmpty,
       pointsList,
       el('div', { class: 'redeem-row' },
@@ -76,7 +76,7 @@ export function showProfile(root, { online, onHome, onDeleted }) {
     pointsList.replaceChildren(...points.history.map((e) => el('li', {},
       el('span', { class: 'points-kind' }, pointKindText(e.kind)),
       el('span', { class: 'points-day' }, dayLabel(e.day, torontoDay(new Date()))),
-      el('span', { class: 'points-amount' }, `+${e.amount}`))));
+      el('span', { class: 'points-amount' }, el('span', { class: 'coin-mini', html: sparkleSvg(14) }), ` +${e.amount}`))));
   }
 
   function toggleConfirm(open) {

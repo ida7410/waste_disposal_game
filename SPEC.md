@@ -495,7 +495,7 @@ The tutorial intro text stays short (2–3 lines). The real teaching happens **i
 |---|---|---|
 | U1 | done (branch `ui-u1`, not merged yet) | 15.1 rename + 15.2 theme tokens (sampled colours) + contrast check |
 | U2 | done on `ui-u2` | 15.4 guided tutorials (coach-mark layer, `data-guide` targets, game events), coffee-cup example |
-| U3 | not started, with these from the U2 review: (1) a shorter result card at pop-up size (the tip box only when it applies, or behind a "Why?" toggle), so the card and the bubble fit at 300×420 with no overlap; (2) the Tilt handle clear of the item title (at 300 it overlaps "Plastic water b…", at 390 it touches "bottle"); (3) truncated header titles and the "1/1" tutorial counter | 15.3 UI/UX pass in the 16.3 game style and 16.4 sheet layout, screen by screen, with before/after screenshots at 390×844 in the summary; the Green Bin colour change (16.3) |
+| U3 | done on `ui-u3` (design pass, sections 16.3 and 16.4; the U2 review list is done) |
 | E1 | not started | 16.5 embed mode + 16.6 daily item view |
 | E2 | not started | 16.7 demo host page with all three entry points (16.2) |
 
@@ -556,6 +556,10 @@ Chosen direction: chunky, tactile game tiles on the host's light background, wit
   3. **Sorting book**: its own row ("31 of 45 mastered", 17.7).
   4. Bottom links: **Leaderboards**, **Profile**. No "How to play" on Home: it is in each level list.
   On a 300×420 screen (or any screen 460 px tall or less) everything above fits without scrolling: the tagline hides, the lead card goes to one row, the step rows drop their bar and stars, and the links are smaller.
+- **Points glyph (U3b):** every points amount uses the sparkle, in gold (`js/icons.js`): the Home pill, the summary's "+N Sortify points" lines (a pale gold line with the coin), Profile's balance coin and history. Never $, ¢ or a leaf. The score is never called points.
+- **Level list (U3b):** every level is open; each row has its stars at the right of the title (filled gold with the gold edge when earned), and the recommended level has a brand border and a "Recommended" chip. The band shows the step's job and "n of m cleared", and earned stars out of the maximum.
+- **Summaries (U3b):** the band, then the stars (level only), the heading, "You sorted N of M right", the Score line, the points line, the rank, the missed items, then the buttons. Sortify points are shown only as a coin line, never as the big number.
+- **Sorting book and Profile (U3b):** the band; the book's marks are gold dots; Profile shows the points coin, the history with the sparkle, and the nickname and data sections.
 - **Game screen** (U3 design): the band, then the item (picture, name, one line of state such as "Has water in it · lid off"), then the question or prep. The bins are a bottom sheet in a **3 + 2 grid**, each a full-colour tile with its icon and label. After an answer the **result card** replaces the bins in that sheet: the heading ("✓ Right!" or "↻ Not quite") and the bin as a chip on one line, the reason, and one primary button. A longer explanation (a later chapter, an exception, "Garbage is OK") sits under the reason. **Good to know**: a toggle, closed by default, that shows the exit leaf's note (the data's note, never new copy). It is shown only when that leaf has a note; the card has no other note box. Only the Learn the Rules result uses it.
 - **Bin Day scene**: the bottle, the sink and the **Tilt** handle sit in one white tile. The handle has the word "Tilt", never covers the item name, and turns the bottle with a circular turn of more than 100° (pour.js). The hint line names the next step for this item. At 600 px tall or less the bin tray is sticky to the bottom, with compact bins (56 px, still 44 px targets, icon and label), so the item and a bin can be on screen together while the scene scrolls.
 

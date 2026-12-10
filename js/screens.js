@@ -1,6 +1,7 @@
 // Menu screens: home, tutorial, level picker, end-of-level summary, load error.
 import { el, mount } from './dom.js';
-import { band } from './band.js';
+import { band, segmentBar } from './band.js';
+import { pointsCoinSvg } from './icons.js';
 import { percent, summaryHeading } from './text.js';
 import { starsEl } from './stars.js';
 import { balanceText, reviewLabel } from './text.js';
@@ -114,19 +115,7 @@ export function showStreakLine(root, streak) {
 export function renderTutorial(root, { tutorial, onStart, onSkip, onBack }) {
   mount(root, el('div', { class: 'screen menu tutorial-screen' },
 
-    el('header', { class: 'topbar' },
-      el('button', {
-        class: 'btn btn-ghost',
-        type: 'button',
-        onclick: onBack
-      }, '‹ Home'),
-
-      el('h1', {
-        class: 'topbar-title',
-        tabindex: '-1',
-        'data-autofocus': true
-      }, `${tutorial.name}: How to play`)
-    ),
+    band({ title: `${tutorial.band}: how to play`, back: { label: 'Back to home', onClick: onBack } }),
 
     el('div', { class: 'tutorial-content' },
 
@@ -228,27 +217,19 @@ export function renderTutorialComplete(root, {
 
 export function renderLevels(root, {
   modeName,
+  title = null,
+  tag = null,
+  starsEarned = null,
+  starsMax = null,
   unit = 'Level',
   levels,
   onPick,
   onBack,
   onTutorial
 }) {
+  const pills = starsMax === null ? [] : [el('span', { class: 'pill' }, `${starsEarned} of ${starsMax} `, starsEl(1, 14))];
   mount(root, el('div', { class: 'screen menu' },
-
-    el('header', { class: 'topbar' },
-      el('button', {
-        class: 'btn btn-ghost',
-        type: 'button',
-        onclick: onBack
-      }, '‹ Home'),
-
-      el('h1', {
-        class: 'topbar-title',
-        tabindex: '-1',
-        'data-autofocus': true
-      }, `${modeName}: choose a level`)
-    ),
+    band({ title: title ?? modeName, tag, back: { label: 'Back to home', onClick: onBack }, pills }),
 
     el('div', { class: 'actions tutorial-level-actions' },
       el('button', {
@@ -306,22 +287,12 @@ export function renderSummary(root, {
   const primary = next ?? { label: 'All levels', onClick: onLevels };
 
   mount(root, el('div', { class: 'screen menu' },
+    band({ title, tag: practice ? 'Practice, not counted' : null, back: { label: 'Back to levels', onClick: onLevels } }),
 
-    el('header', { class: 'hero' },
-      el('p', { class: 'card-kicker' }, practice ? `${title}: practice` : title),
-
-      el('h1', {
-        class: 'hero-title',
-        tabindex: '-1',
-        'data-autofocus': true
-      }, summaryHeading(accuracy)),
-
-      el('p', { class: 'hero-sub' },
-        `You sorted ${correct} of ${total} right (${percent(accuracy)}).`
-      ),
-
-      stars === null ? null : el('div', { class: 'summary-stars' }, starsEl(stars, 32)),
-
+    el('section', { class: 'sum' },
+      stars === null ? null : el('div', { class: 'summary-stars' }, starsEl(stars, 40)),
+      el('h1', { class: 'sum-heading', tabindex: '-1', 'data-autofocus': true }, summaryHeading(accuracy)),
+      el('p', { class: 'sum-meta' }, `You sorted ${correct} of ${total} right (${percent(accuracy)}).`),
       // Score first; the server's lines (points, rank) follow when it has answered (showDailyLines).
       el('div', { class: 'daily-lines', role: 'status' }, el('p', { class: 'daily-line' }, `Score ${score}`))
     ),
@@ -363,10 +334,10 @@ export function renderDailySummary(root, { summary, binLabel, onHome, onReplay, 
   const { correct, total, accuracy, score, missed } = summary;
 
   mount(root, el('div', { class: 'screen menu' },
-    el('header', { class: 'hero' },
-      el('p', { class: 'card-kicker' }, "Today's sort"),
-      el('h1', { class: 'hero-title', tabindex: '-1', 'data-autofocus': true }, summaryHeading(accuracy)),
-      el('p', { class: 'hero-sub' }, `You sorted ${correct} of ${total} right (${percent(accuracy)}).`),
+    band({ title: "Today's sort", back: { label: 'Back to home', onClick: onHome } }),
+    el('section', { class: 'sum' },
+      el('h1', { class: 'sum-heading', tabindex: '-1', 'data-autofocus': true }, summaryHeading(accuracy)),
+      el('p', { class: 'sum-meta' }, `You sorted ${correct} of ${total} right (${percent(accuracy)}).`),
       // Score first; the other lines follow when the server has answered.
       el('div', { class: 'daily-lines', role: 'status' }, el('p', { class: 'daily-line' }, `Score ${score}`))),
 
@@ -393,9 +364,16 @@ export function renderDailySummary(root, { summary, binLabel, onHome, onReplay, 
 export function showDailyLines(root, lines) {
   const box = root.querySelector('.daily-lines');
   if (!box) return;
-  box.replaceChildren(...lines.map((line) => (typeof line === 'string'
-    ? el('p', { class: 'daily-line' }, line)
+  box.replaceChildren(...lines.map((line) => (typeof line === 'string' ? dailyLine(line)
     : el('p', { class: 'daily-line' }, el('button', { class: 'btn-link', type: 'button', onclick: line.onClick }, line.text)))));
+}
+
+// A "+N Sortify points" line gets the coin (SPEC 16.3: points use the sparkle, in gold).
+function dailyLine(text) {
+  if (/^\+\d+ Sortify points?/.test(text)) {
+    return el('p', { class: 'daily-line line-pts' }, el('span', { class: 'coin-mini', html: pointsCoinSvg(26) }), el('span', {}, text));
+  }
+  return el('p', { class: 'daily-line' }, text);
 }
 
 export function renderError(root, { onRetry }) {

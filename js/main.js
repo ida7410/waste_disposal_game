@@ -583,9 +583,17 @@ function showLevels(mode) {
   });
 
   const modeName = MODES.find((m) => m.id === mode)?.name ?? '';
+  const modeInfo = MODES.find((m) => m.id === mode);
+  const cleared = list.filter((l) => isCleared(bestOf(l.level))).length;
+  const starsEarned = levels.reduce((n, l) => n + l.stars, 0);
 
   renderLevels(root, {
     modeName,
+    // The band's short title, and the line under it: the step's job, and how many are cleared.
+    title: modeName.replace(/^Step \d: /, ''),
+    tag: `${modeInfo?.blurb ?? ''} ${cleared} of ${list.length} cleared.`.trim(),
+    starsEarned,
+    starsMax: 3 * list.length,
     unit: unitName(mode),
     levels,
 
