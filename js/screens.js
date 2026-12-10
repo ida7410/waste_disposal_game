@@ -287,7 +287,8 @@ export function renderSummary(root, {
   levelsLabel = 'Choose another level',
   onPractice,
   onReplay,
-  onLevels
+  onLevels,
+  onReview = null
 }) {
   const { correct, total, accuracy, score, missed, practice } = summary;
 
