@@ -450,3 +450,14 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   background: var(--color-surface); border: 2px solid var(--color-accent); border-radius: var(--radius);
 }
 .lead-text { font-weight: 700; font-size: 1.05rem; overflow-wrap: anywhere; }
+
+/* Home step cards: the card, then its next level (SPEC.md 16.4, 17.5). */
+.step-card { display: flex; flex-direction: column; }
+.step-card .step-main { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.step-next {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px;
+  background: var(--color-surface); border: 2px solid var(--color-border); border-top: 1px dashed var(--color-border);
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+.step-next-text { flex: 1 1 100%; font-weight: 600; overflow-wrap: anywhere; }
+.step-next .btn-small { margin-left: auto; }

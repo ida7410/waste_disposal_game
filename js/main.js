@@ -35,7 +35,7 @@ let privacyAsked = false;
 
 import { TUTORIALS } from './tutorials/tutorial-data.js';
 
-import { serverResultText, streakLine, tipText, resumeText } from './text.js';
+import { serverResultText, streakLine, tipText, resumeText, nextText, allClearedText } from './text.js';
 
 import { startQuickSort } from './modes/quick-sort.js';
 import { startPrepSort } from './modes/prep-sort.js';
@@ -92,13 +92,14 @@ function leaveMode() {
 function showHome() {
   leaveMode();
 
-  // Selecting a game now opens its tutorial first.
   renderHome(root, {
-    onMode: showTutorial,
+    steps: homeSteps(),
+    onOpen: showLevels,
+    onPlay: (mode, level) => play(mode, level),
     onProfile: onlineOn() ? openProfile : null,
     onLeaderboard: online.enabled ? () => showLeaderboard() : null,
     startHere: !hasProgress(),
-    lead: leadCard(),
+    lead: resumeLead(),
   });
   if (onlineOn() && online.loadPlayer()) showStreak();
   if (online.enabled && !consent.given() && !privacyAsked) {
@@ -107,31 +108,36 @@ function showHome() {
   }
 }
 
-/**
- * The lead card on Home (SPEC.md 16.4, 17.4, 17.5): a run left half-way to resume,
- * otherwise the first recommended level of the first step not yet cleared.
- */
-function leadCard() {
-  const saved = loadRun({ layout: layoutOf(data.version) });
-  if (saved) {
+/** One card per step on Home (SPEC.md 16.4, 17.5): its next level, or "All cleared" with its stars. */
+function homeSteps() {
+  return MODES.map((m) => {
+    const list = levelsFor(data, m.id);
+    const bestOf = (lv) => bestAccuracy(m.id, lv);
+    const rec = recommendedLevel(list, bestOf);
+    const totalStars = list.reduce((n, l) => n + starsFor(bestOf(l.level)), 0);
+    const label = rec === null ? null : `${unitName(m.id)} ${rec}, ${levelName(m.id, rec)}`;
     return {
-      kicker: 'Pick up where you left off',
-      text: resumeText(levelName(saved.mode, saved.level), saved.results.length, saved.itemIds.length),
-      primary: { label: 'Resume', onClick: () => resumeRun(saved) },
-      secondary: { label: 'Start over', onClick: () => { clearRun(); showHome(); } },
+      id: m.id,
+      name: m.name,
+      blurb: m.blurb,
+      ready: m.ready,
+      next: rec === null ? null : { level: rec, label, text: nextText(label), stars: starsFor(bestOf(rec)) },
+      allCleared: rec === null,
+      allClearedText: allClearedText(totalStars, list.length * 3),
     };
-  }
-  for (const m of MODES) {
-    const rec = recommendedLevel(levelsFor(data, m.id), (lv) => bestAccuracy(m.id, lv));
-    if (rec !== null) {
-      return {
-        kicker: 'Recommended',
-        text: `${m.name}: ${unitName(m.id)} ${rec}, ${levelName(m.id, rec)}`,
-        primary: { label: 'Play', onClick: () => play(m.id, rec) },
-      };
-    }
-  }
-  return null;
+  });
+}
+
+/** The lead card (SPEC.md 16.4, 17.4): only a run left half-way. Nothing to resume, no card. */
+function resumeLead() {
+  const saved = loadRun({ layout: layoutOf(data.version) });
+  if (!saved) return null;
+  return {
+    kicker: 'Pick up where you left off',
+    text: resumeText(levelName(saved.mode, saved.level), saved.results.length, saved.itemIds.length),
+    primary: { label: 'Resume', onClick: () => resumeRun(saved) },
+    secondary: { label: 'Start over', onClick: () => { clearRun(); showHome(); } },
+  };
 }
 
 /** Continue a saved run from where it stopped (SPEC.md 17.4). */

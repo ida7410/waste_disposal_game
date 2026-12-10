@@ -13,12 +13,13 @@ export const MODES = [
 
 /**
  * Home. The streak line is filled in once the server answers (showStreakLine), so Home never waits.
+ * steps: one card per step, with its next level (or "All cleared") and onOpen / onPlay.
  * onProfile: show a Profile button (once the player has said OK to saving online).
  * onLeaderboard: show the general leaderboards (online only).
  * startHere: label Step 1 "Start here" (no progress yet). Nothing is locked.
  * lead: the card at the top, { kicker, text, primary: { label, onClick }, secondary?: { label, onClick } } or null.
  */
-export function renderHome(root, { onMode, onProfile = null, onLeaderboard = null, startHere = false, lead = null }) {
+export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLeaderboard = null, startHere = false, lead = null }) {
   mount(root, el('div', { class: 'screen menu' },
     el('header', { class: 'hero' },
       el('h1', { class: 'hero-title', tabindex: '-1', 'data-autofocus': true }, 'SortRight'),
@@ -33,14 +34,28 @@ export function renderHome(root, { onMode, onProfile = null, onLeaderboard = nul
         lead.secondary
           ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: lead.secondary.onClick }, lead.secondary.label)
           : null)) : null,
-    el('ul', { class: 'card-list', role: 'list' }, MODES.map((m) => el('li', {},
+    el('ul', { class: 'card-list step-list', role: 'list' }, steps.map((s) => el('li', { class: 'step-card' },
+      // The card's own tap target opens the step's level list (SPEC.md 16.4, 17.5).
       el('button', {
-        class: 'card', type: 'button', disabled: !m.ready,
-        onclick: m.ready ? () => onMode(m.id) : null,
+        class: 'card step-main', type: 'button', disabled: !s.ready,
+        onclick: s.ready ? () => onOpen(s.id) : null,
       },
-      m.id === 'ask-questions' && startHere ? el('span', { class: 'card-kicker' }, 'Start here') : null,
-      el('span', { class: 'card-title' }, m.name),
-      el('span', { class: 'card-sub' }, m.ready ? m.blurb : `${m.blurb} Coming soon.`))))),
+      startHere && s.id === 'ask-questions' ? el('span', { class: 'card-kicker' }, 'Start here') : null,
+      el('span', { class: 'card-title' }, s.name),
+      el('span', { class: 'card-sub' }, s.ready ? s.blurb : `${s.blurb} Coming soon.`)),
+      // The recommendation, with its own Play button (a button inside a button is not allowed).
+      s.next
+        ? el('div', { class: 'step-next' },
+          el('span', { class: 'step-next-text' }, s.next.text),
+          starsEl(s.next.stars, 18),
+          el('button', {
+            class: 'btn btn-small btn-primary', type: 'button',
+            'aria-label': `Play ${s.next.label}`,
+            onclick: () => onPlay(s.id, s.next.level),
+          }, 'Play'))
+        : s.allCleared
+          ? el('div', { class: 'step-next' }, el('span', { class: 'step-next-text' }, s.allClearedText))
+          : null))),
     el('div', { class: 'actions' },
       onLeaderboard ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: onLeaderboard }, 'Leaderboards') : null,
       onProfile ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: onProfile }, 'Your profile') : null)));
