@@ -1,7 +1,7 @@
 // Menu screens: home, tutorial, level picker, end-of-level summary, load error.
 import { el, mount } from './dom.js';
 import { band, segmentBar } from './band.js';
-import { pointsCoinSvg } from './icons.js';
+import { pointsCoinSvg, flameSvg } from './icons.js';
 import { percent, levelHeading } from './text.js';
 import { starsEl } from './stars.js';
 import { balanceText, reviewLabel } from './text.js';
@@ -23,8 +23,10 @@ export const MODES = [
  * lead: the card at the top, { kicker, text, primary: { label, onClick }, secondary?: { label, onClick } } or null.
  */
 const SPARKLE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2 6.5 6.5 2-6.5 2-2 6.5-2-6.5-6.5-2 6.5-2z" fill="currentColor"/></svg>';
-const FLAME = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 5 5.5 5 11a5 5 0 0 1-10 0c0-2.5 1.2-4 2.5-5 .2 2 1 3 2 3.2C11 8 11 5 12 2z" fill="currentColor"/></svg>';
+const FLAME = flameSvg();
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>';
+const TROPHY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 13v4M8 20h8M9 17h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const PERSON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const BOOK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z" fill="var(--color-brand-soft)" stroke="var(--color-brand)" stroke-width="2"/><path d="M4 21.5A2.5 2.5 0 0 1 6.5 19H20" fill="none" stroke="var(--color-brand)" stroke-width="2"/></svg>';
 
 /**
@@ -85,15 +87,16 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
       el('span', { class: 'book-text' }, el('span', { class: 'book-title' }, 'Sorting book'), el('span', { class: 'meta' }, book.text)),
       el('span', { class: 'bookbar' }, el('b', { style: { width: `${book.percent}%` } }))) : null,
     el('div', { class: 'links' },
-      onLeaderboard ? el('button', { class: 'link', type: 'button', onclick: onLeaderboard }, 'Leaderboards') : null,
-      onProfile ? el('button', { class: 'link', type: 'button', onclick: onProfile }, 'Profile') : null)));
+      onLeaderboard ? el('button', { class: 'link', type: 'button', onclick: onLeaderboard }, el('span', { html: TROPHY }), el('span', {}, 'Leaderboards')) : null,
+      onProfile ? el('button', { class: 'link', type: 'button', onclick: onProfile }, el('span', { html: PERSON }), el('span', {}, 'Profile')) : null)));
 }
 
 /** The Sortify points balance, next to the streak on Home (SPEC.md 17.2). */
 export function showPoints(root, balance) {
   const pill = root.querySelector('.points-pill');
   if (!pill) return;
-  pill.querySelector('.points-text').textContent = balanceText(balance);
+  pill.querySelector('.points-text').textContent = String(balance ?? '');
+  pill.setAttribute('aria-label', typeof balance === 'number' ? balanceText(balance) : 'Sortify points');
   pill.hidden = typeof balance !== 'number';
 }
 
@@ -238,15 +241,13 @@ export function renderLevels(root, {
           onclick: open ? () => onPick(l.level) : null,
         },
 
-        el('span', { class: 'card-kicker' }, `${unit} ${l.level}`),
-
         el('span', { class: 'card-title' }, l.name),
 
         // The chip sits under the title, so it never meets the stars (at the right of the row).
         l.recommended ? el('span', { class: 'recommended-badge' }, 'Recommended') : null,
 
         el('span', { class: 'card-sub' },
-          `${l.count} items`, l.best == null ? '' : ` · Best ${percent(l.best)}`),
+          `${l.count} items · ${l.best == null ? 'not played yet' : `best ${percent(l.best)}`}`),
 
         el('span', { class: 'card-stars' }, starsEl(l.stars, 18)),
 
@@ -292,13 +293,14 @@ export function renderSummary(root, {
   mount(root, el('div', { class: 'screen menu' },
     band({ title, tag: practice ? 'Practice, not counted' : null, back: { label: 'Back to levels', onClick: onLevels } }),
 
-    el('section', { class: 'sum' },
+    el('section', { class: 'tile sum' },
       stars === null ? null : el('div', { class: 'summary-stars' }, starsEl(stars, 40)),
       el('h1', { class: 'sum-heading', tabindex: '-1', 'data-autofocus': true },
         practice ? 'Practice done' : levelHeading(accuracy, levelName)),
-      el('p', { class: 'sum-meta' }, `You sorted ${correct} of ${total} right (${percent(accuracy)}).`),
-      // Score first; the server's lines (points, rank) follow when it has answered (showDailyLines).
-      el('div', { class: 'daily-lines', role: 'status' }, el('p', { class: 'daily-line' }, `Score ${score}`))
+      el('p', { class: 'sum-meta' }, `${correct} of ${total} right · Score ${score}`),
+      missed.length ? null : el('p', { class: 'sum-nice' }, 'Every item in the right bin. Nice!'),
+      // The server's lines (points, streak, rank) follow when it has answered (showDailyLines).
+      el('div', { class: 'daily-lines', role: 'status' })
     ),
 
     worthAnotherLook(missed, binLabel, onReview),
@@ -306,17 +308,14 @@ export function renderSummary(root, {
     el('div', { class: 'actions' },
       el('button', { class: 'btn btn-primary', type: 'button', onclick: primary.onClick }, primary.label),
 
-      missed.length && cleared
-        ? el('button', { class: 'btn', type: 'button', onclick: onPractice }, 'Practice missed items')
+      // Under 70% "Try again" is the primary button, so "Play again" would repeat it.
+      cleared || practice
+        ? el('button', { class: 'btn', type: 'button', onclick: onReplay }, 'Play again')
         : null,
 
-      primary.label === 'Try again' && missed.length
-        ? el('button', { class: 'btn', type: 'button', onclick: onPractice }, 'Practice missed items')
-        : null,
-
-      el('button', { class: 'btn btn-ghost', type: 'button', onclick: onReplay }, 'Play again'),
-
-      next && cleared ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: onLevels }, 'All levels') : null)));
+      missed.length && !practice
+        ? el('button', { class: 'btn-link', type: 'button', onclick: onPractice }, 'Practice missed items')
+        : null)));
 }
 
 
@@ -327,11 +326,12 @@ export function renderDailySummary(root, { summary, binLabel, onHome, onReplay, 
 
   mount(root, el('div', { class: 'screen menu' },
     band({ title: "Today's sort", back: { label: 'Back to home', onClick: onHome } }),
-    el('section', { class: 'sum' },
+    el('section', { class: 'tile sum' },
       el('h1', { class: 'sum-heading', tabindex: '-1', 'data-autofocus': true }, 'Done for today'),
-      el('p', { class: 'sum-meta' }, `You sorted ${correct} of ${total} right (${percent(accuracy)}).`),
-      // Score first; the other lines follow when the server has answered.
-      el('div', { class: 'daily-lines', role: 'status' }, el('p', { class: 'daily-line' }, `Score ${score}`))),
+      el('p', { class: 'sum-meta' }, `${correct} of ${total} right · Score ${score}`),
+      missed.length ? null : el('p', { class: 'sum-nice' }, 'Every item in the right bin. Nice!'),
+      // The other lines follow when the server has answered.
+      el('div', { class: 'daily-lines', role: 'status' })),
 
     worthAnotherLook(missed, binLabel, onReview),
 
@@ -343,13 +343,13 @@ export function renderDailySummary(root, { summary, binLabel, onHome, onReplay, 
 // "Worth another look": at most three missed items, then a link to the book (SPEC 17.7).
 // At 460 px tall or less, one item only, so the buttons stay on screen (U3 follow-up).
 function worthAnotherLook(missed, binLabel, onReview) {
-  if (!missed.length) return el('p', { class: 'all-right' }, 'Every item in the right bin. Nice!');
+  if (!missed.length) return null; // the cleared hero says it (sum-nice)
   const short = typeof window !== 'undefined' && window.matchMedia?.('(max-height: 460px)').matches;
   const shown = short ? 1 : 3;
   return el('section', { class: 'missed' },
     el('h2', {}, 'Worth another look'),
-    el('ul', { role: 'list' }, missed.slice(0, shown).map((it) =>
-      el('li', { class: 'missed-item' },
+    el('ul', { class: 'missed-list', role: 'list' }, missed.slice(0, shown).map((it) =>
+      el('li', { class: 'tile missed-item' },
         el('strong', {}, it.name),
         el('span', { class: 'missed-bin' }, ` → ${binLabel(it.bin)}`),
         el('p', {}, it.reason)))),
@@ -369,9 +369,12 @@ export function showDailyLines(root, lines) {
 
 // A "+N Sortify points" line gets the coin (SPEC 16.3: points use the sparkle, in gold).
 function dailyLine(text) {
+  if (/^(Couldn|Saving|That was|Today’s sort is already)/.test(text)) return el('p', { class: 'daily-line is-status' }, text);
   if (/^\+\d+ Sortify points?/.test(text)) {
     return el('p', { class: 'daily-line line-pts' }, el('span', { class: 'coin-mini', html: pointsCoinSvg(26) }), el('span', {}, text));
   }
+  if (/^Daily streak/.test(text)) return el('p', { class: 'daily-line line-icon-row' }, el('span', { class: 'line-icon', html: FLAME }), el('span', {}, text));
+  if (/^Rank:/.test(text)) return el('p', { class: 'daily-line line-icon-row' }, el('span', { class: 'line-icon', html: TROPHY }), el('span', {}, text));
   return el('p', { class: 'daily-line' }, text);
 }
 

@@ -2,6 +2,13 @@
 // a ¢ or a leaf (the Green Bin's icon). DOM-free: they are SVG strings.
 const SPARKLE = 'M12 3.5l2 6.5 6.5 2-6.5 2-2 6.5-2-6.5-6.5-2 6.5-2z';
 
+const FLAME = 'M12 2c1 4 5 5.5 5 11a5 5 0 0 1-10 0c0-2.5 1.2-4 2.5-5 .2 2 1 3 2 3.2C11 8 11 5 12 2z';
+
+/** The streak flame, currentColor. */
+export function flameSvg(size = 24) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${FLAME}" fill="currentColor"/></svg>`;
+}
+
 /** The sparkle glyph, currentColor. */
 export function sparkleSvg(size = 16) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${SPARKLE}" fill="currentColor"/></svg>`;

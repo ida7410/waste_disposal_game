@@ -308,7 +308,7 @@ function sendRun(mode, level, summary) {
   const body = { runId: newRunId(), mode, level, dataVersion: data.version, answers: summary.answers };
   void online.submitRun(body).then((res) => {
     if (!res.ok) {
-      showDailyLines(root, [`Score ${summary.score}`, serverResultText(res)]);
+      showDailyLines(root, [serverResultText(res)]);
       return;
     }
     showDailyLines(root, levelLines(res.data));
@@ -334,7 +334,7 @@ function sendDaily(summary, day) {
     // Counted already (here or on another device): Home shows it as done too.
     if (res.code === 'already_played') markDailyDone(new Date());
     if (!res.ok) {
-      showDailyLines(root, [`Score ${summary.score}`, serverResultText(res)]);
+      showDailyLines(root, [serverResultText(res)]);
       return;
     }
     // The nickname decides whether the summary asks for one.

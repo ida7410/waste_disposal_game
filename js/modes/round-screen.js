@@ -8,6 +8,7 @@ import { emit } from '../events.js';
 import { emitGuide, guideAllows } from '../guide/bus.js';
 import { band, segmentBar } from '../band.js';
 import { binIconSvg } from '../art/bins.js';
+import { cardParts } from './feedback-parts.js';
 
 /**
  * cfg: { mode, level, title, items, practice, tutorial, ordered, resume,
@@ -142,13 +143,14 @@ export function createRoundFrame(root, cfg) {
       const head = el('div', { class: 'feedback-hd' },
         el('h2', { class: 'feedback-title' }, short ?? `${correct ? '✓' : '↻'} ${heading}`),
         chip ? binChip(chip) : null);
-      feedback.replaceChildren(
+      feedback.replaceChildren(...cardParts([
         head,
-        ...top.filter(Boolean),
+        ...top,
         el('p', { class: 'feedback-reason' }, reason),
-        ...bottom.filter(Boolean),
+        ...bottom,
         tip ? tipBlock(tip) : null,
-        nextBtn);
+        nextBtn,
+      ]));
       feedback.hidden = false;
       sheetEl?.classList.add('is-result');
       if (markStageFeedback) root.querySelector('.stage')?.classList.add('has-feedback');

@@ -200,8 +200,8 @@ export function resumeSubtitle(answered, total) {
 export function streakLine({ current = 0, best = 0, lastDay = null, played = lastDay != null }) {
   if (!played) return 'Finish Today’s sort to start a daily streak.';
   const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
-  if (current === 0) return `Daily streak: 0 days (best ${days(best)}). Finish Today’s sort to start again.`;
-  return `Daily streak: ${days(current)} (best ${days(best)})`;
+  if (current === 0) return `Daily streak: 0 days (best ${best}). Finish Today’s sort to start again.`;
+  return `Daily streak: ${days(current)} (best ${best})`;
 }
 
 /** Profile: the player's nickname, or why they might want one. */
@@ -314,7 +314,8 @@ export function reviewLabel(missedCount) {
 
 /** A level's summary lines (SPEC.md 14.5): the score (with "New best score!"), the points, the rank. */
 export function levelLines(data) {
-  const lines = [`Score ${data.score}${data.best?.isNew ? ' · New best score!' : ''}`];
+  // The score is in the summary's hero line ("9 of 12 right · Score 75"), so the lines start with the rest.
+  const lines = data.best?.isNew ? ['New best score!'] : [];
   const paid = (data.points?.awarded ?? []).reduce((n, a) => n + a.amount, 0);
   if (paid > 0) lines.push(`+${paid} ${pointsLabel(paid)}`);
   const rank = rankLine(data.rank);
@@ -324,7 +325,7 @@ export function levelLines(data) {
 
 /** The lines under Today's sort's summary, from the server's answer (no "Saved online"). */
 export function dailyLines(data, nickname) {
-  const lines = [`Score ${data.score}`];
+  const lines = [];
   const paid = (data.points?.awarded ?? []).reduce((n, a) => n + a.amount, 0);
   if (paid > 0) lines.push(`+${paid} ${pointsLabel(paid)}`);
   const days = data.streak?.current ?? 0;

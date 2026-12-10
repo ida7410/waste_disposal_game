@@ -73,7 +73,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   background: var(--color-surface); border: 2px solid var(--color-border);
   border-radius: var(--radius); box-shadow: var(--shadow); cursor: pointer;
 }
-.card:not(:disabled):hover { border-color: var(--color-accent); }
 .card:disabled { cursor: default; box-shadow: none; background: transparent; }
 .card:disabled .card-title { color: var(--color-muted); }
 .card-kicker { font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--color-muted); }
@@ -419,7 +418,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   }
 }
 
-/* Privacy note and profile (SPEC.md 14.8): plain for now, design comes later. */
+/* Privacy note and profile (SPEC.md 14.8): see the U3 polish block at the end for the Profile layout. */
 .profile-section, .confirm-box {
   display: flex; flex-direction: column; gap: 8px; padding: 12px 14px;
   border: 1px solid var(--color-border); border-radius: var(--radius-small);
@@ -470,7 +469,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .summary-stars { display: flex; gap: 8px; justify-content: center; }
 .card.is-recommended { border-color: var(--color-accent); }
 .recommended-badge {
-  margin-left: 8px; padding: 2px 8px; border-radius: 999px; font-size: .75rem;
+  margin-left: 0; padding: 2px 8px; border-radius: 999px; font-size: .75rem;
   background: var(--color-accent-soft); color: var(--color-accent);
 }
 .card-tip { color: var(--color-muted); font-size: .9rem; }
@@ -694,3 +693,107 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .book-sheet-bin { color: var(--color-muted); margin: 0; font-weight: 600; }
 .book-sheet-reason { margin: 0; line-height: 1.4; }
 .profile-note { color: var(--color-muted); font-size: .9rem; font-weight: 400; margin: 2px 0 0; }
+
+/* ---- U3 polish (ui-u3-polish): one tile style, Home, levels, summaries, Profile, sorting book.
+   These rules come after the older ones above and override them. ---- */
+
+/* 1. The tile: every white box (level rows, summary hero, missed items, book tiles, Profile). */
+.tile, .card { background: var(--color-surface); border: 1.5px solid var(--color-tile-border); border-radius: 16px; box-shadow: 0 4px 0 var(--color-tile-shadow); }
+
+/* 2. Status lines: small, muted, one line, not bold. */
+.profile-status, .daily-line.is-status { font-size: .9rem; color: var(--color-muted); font-weight: 400; margin: 0; }
+
+/* 4. Home: the gold Play button (Baloo 800, 22 px) at normal heights. */
+@media (min-height: 461px) { .lead-card .btn.gold { font-family: var(--font-game); font-weight: 800; font-size: 22px; } }
+
+/* 6. Bottom links: a bar across the top, the icon above the label, no underline. */
+.links { border-top: 2px solid var(--color-tile-border); }
+.links .link { display: flex; flex-direction: column; align-items: center; gap: 2px; text-decoration: none; font-size: .9rem; }
+.links .link svg { width: 22px; height: 22px; display: block; }
+/* At 460 px tall or less the icon sits beside the label, to save the height. */
+@media (max-height: 460px) { .links .link { flex-direction: row; gap: 6px; } }
+
+/* 7. The sorting book row: the open-book icon, a gold bar. */
+.bookbar b { background: var(--color-gold); }
+
+/* 17. Level rows: tighter, the tile's border and no kicker. */
+.card { padding: 10px 14px; gap: 1px; min-height: 0; }
+.card:not(:disabled):hover { background: var(--color-bg); border-color: var(--color-tile-border); }
+.card.is-recommended, .card.is-recommended:not(:disabled):hover { border: 2px solid var(--color-accent); }
+.card .card-title { font-size: 1.05rem; }
+.card-sub { font-size: .92rem; }
+
+/* 14-16. Summaries: the hero tile, the lines as icon rows, the actions. */
+.sum { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px 14px; text-align: center; }
+.sum .sum-meta { margin: 0; font-weight: 700; color: var(--color-text); font-size: 1rem; }
+.sum .daily-lines { display: flex; flex-direction: column; gap: 6px; width: 100%; margin-top: 8px; }
+.sum .daily-line { display: flex; align-items: center; gap: 10px; margin: 0; padding: 8px 12px; border-radius: 12px; background: var(--color-bg); text-align: left; font-weight: 600; }
+.sum .daily-line.line-pts { background: #fff6dd; }
+.sum .daily-line.is-status { background: none; padding: 0; justify-content: center; text-align: center; }
+.line-icon { display: inline-grid; width: 24px; height: 24px; flex: none; color: var(--color-brand); }
+.line-icon svg { width: 100%; height: 100%; display: block; }
+.missed { display: flex; flex-direction: column; gap: 8px; }
+.missed h2 { font-size: 1.05rem; margin: 0; }
+.missed-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.missed-item { padding: 10px 14px; margin: 0; }
+.missed-item p { margin: 2px 0 0; color: var(--color-muted); font-size: .92rem; }
+.actions .btn-link { align-self: center; min-height: 44px; text-decoration: underline; }
+
+/* Profile */
+.profile .tile { padding: 14px 16px; }
+.ptsbox { display: flex; align-items: center; gap: 14px; }
+.ptsbox .coin { display: inline-grid; flex: none; }
+.pts-big { font-family: var(--font-game); font-weight: 800; font-size: 2.6rem; line-height: 1; margin: 0; }
+.pts-label { margin: 2px 0 0; color: var(--color-muted); font-weight: 600; }
+.soon-row { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 16px; background: var(--color-sheet); color: var(--color-muted); }
+.soon-icon { display: inline-grid; width: 22px; height: 22px; flex: none; margin-top: 2px; }
+.soon-icon svg { width: 100%; height: 100%; display: block; }
+.soon-title { margin: 0; font-weight: 600; }
+.soon-note { margin: 2px 0 0; font-size: .88rem; }
+.hist { display: flex; flex-direction: column; gap: 4px; }
+.hist h2 { font-size: 1.05rem; margin: 0 0 4px; }
+.hist-row { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px dashed var(--color-tile-border); list-style: none; }
+.hist-row:first-of-type { border-top: 0; }
+.profile-streak { display: flex; align-items: center; gap: 10px; margin: 0; padding: 8px 12px; border-radius: 12px; background: var(--color-bg); font-weight: 600; color: var(--color-text); }
+.profile-streak .line-icon { color: var(--color-brand); }
+.nick-tile { display: flex; flex-direction: column; gap: 10px; }
+.nick-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.nick-label { margin: 0; font-weight: 800; font-family: var(--font-game); font-size: 1.05rem; }
+.nick-value { margin: 0; color: var(--color-muted); font-weight: 600; overflow-wrap: anywhere; }
+.nick-tile .profile-form { margin-top: 4px; }
+.profile-note { font-weight: 400; margin: 0; }
+.profile-name { font-weight: 400; }
+.profile-section { display: flex; flex-direction: column; gap: 10px; border: 0; background: none; box-shadow: none; padding: 0; }
+.profile-section.data-section { margin-top: 8px; }
+.sum .daily-line:has(> .btn-link) { background: none; padding: 0; justify-content: center; }
+.data-toggle { align-self: flex-start; background: none; border: 0; padding: 0 2px; min-height: 44px; font-family: var(--font-game); font-weight: 800; font-size: 1.05rem; color: var(--color-brand); cursor: pointer; }
+.delete-link { align-self: center; background: none; border: 0; min-height: 44px; padding: 0 8px; font: inherit; font-weight: 700; color: var(--color-try); cursor: pointer; }
+.profile .confirm-box { margin-top: 0; }
+
+/* Sorting book */
+.band .book-bar { height: 8px; border-radius: 4px; background: rgb(255 255 255 / .2); margin-top: 8px; overflow: hidden; }
+.band .book-bar b { display: block; height: 100%; background: var(--color-gold); }
+.binhead { display: flex; align-items: center; gap: 8px; margin: 14px 0 6px; font-family: var(--font-game); font-weight: 800; font-size: 1.05rem; }
+.binhead i { width: 14px; height: 14px; border-radius: 4px; background: var(--bin); flex: none; }
+.binhead-count { margin-left: auto; font-family: var(--font); font-size: .85rem; font-weight: 600; color: var(--color-muted); }
+.book-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; list-style: none; margin: 0; padding: 0; }
+@media (max-width: 340px) { .book-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.book-tile { position: relative; align-self: stretch; padding: 8px 6px; min-height: 0; border: 1.5px solid var(--color-tile-border); border-radius: 16px; background: var(--color-surface); box-shadow: 0 4px 0 var(--color-tile-shadow); }
+.book-tile.is-hidden { min-height: 96px; border: 1.5px dashed #b9c1cc; background: var(--color-bg); box-shadow: none; color: var(--color-muted); }
+.book-tile.is-mastered { border: 2px solid var(--color-gold-edge); }
+.book-tile.is-highlight { box-shadow: 0 0 0 3px var(--color-gold), 0 4px 0 var(--color-tile-shadow); }
+.book-open { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; height: 100%; padding: 0; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; text-align: center; }
+.book-art svg { width: 44px; height: 44px; display: block; }
+.book-name { font-size: .8rem; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+.book-marks { display: flex; gap: 3px; justify-content: center; }
+.book-try { position: absolute; top: -8px; right: -6px; font-size: .68rem; font-weight: 800; color: #fff; background: var(--color-try); border-radius: 999px; padding: 2px 7px; line-height: 1.3; }
+
+/* Final polish: a hidden element stays hidden even where a rule gives it a display (Profile rows, the history tile). */
+[hidden] { display: none !important; }
+/* The cleared summary's line, inside the hero under the score (muted). */
+.sum .sum-nice { margin: 0; color: var(--color-muted); font-size: .95rem; }
+/* Level rows at 340 px wide or less: 14 px stars, less room on the right, the name on one line. */
+@media (max-width: 340px) {
+  .card .card-stars svg { width: 14px; height: 14px; }
+  .card .card-title { padding-right: 64px; font-size: 1rem; white-space: nowrap; }
+}

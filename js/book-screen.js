@@ -30,15 +30,21 @@ export function renderBook(root, { items, bins, book, highlight = [], onBack }) 
   const sections = bins.map((bin) => {
     const list = items.filter((it) => it.bin === bin.id);
     if (list.length === 0) return null;
+    const binMastered = list.filter((it) => itemView(book, it.id).mastered).length;
+    // The bin header: its colour square, the name, and "9 of 14 mastered" (U3 polish).
     return el('section', { class: 'book-bin', 'aria-label': bin.label },
-      el('h2', { class: 'book-bin-title' }, bin.label),
+      el('h2', { class: 'binhead', style: { '--bin': bin.color ?? '#5f6b7a' } },
+        el('i', { 'aria-hidden': 'true' }),
+        el('span', {}, bin.label),
+        el('span', { class: 'binhead-count' }, `${binMastered} of ${list.length} mastered`)),
       el('ul', { class: 'book-grid', role: 'list' }, list.map((it) => tile(it, itemView(book, it.id), highlight.includes(it.id), openSheet))));
   });
 
   const percent = total ? Math.round((100 * mastered) / total) : 0;
+  // The gold bar sits inside the band, under the count (U3 polish).
+  const bar = el('div', { class: 'book-bar', 'aria-hidden': 'true' }, el('b', { style: { width: `${percent}%` } }));
   mount(root, el('div', { class: 'screen menu book-screen' },
-    band({ title: 'Sorting book', tag: `${mastered} of ${total} mastered`, back: { label: 'Back to home', onClick: onBack } }),
-    el('div', { class: 'book-bar', 'aria-hidden': 'true' }, el('b', { style: { width: `${percent}%` } })),
+    band({ title: 'Sorting book', tag: `${mastered} of ${total} mastered`, back: { label: 'Back to home', onClick: onBack }, progress: { el: bar } }),
     mastered === total && total > 0
       ? el('p', { class: 'book-complete' }, 'Sorting book complete: every item mastered.')
       : null,
