@@ -176,11 +176,11 @@ export function createOnline(opts = {}) {
     },
 
     /**
-     * GET /api/leaderboard (SPEC.md 14.7): board 'points' (period week|all) or 'streaks'.
+     * GET /api/leaderboard (SPEC.md 14.7): board 'score' (period week|all) or 'streaks'.
      * Makes no player: a stored token only adds "me".
      * { ok: true, data: { board, period, entries, me } } | { ok: false, reason }.
      */
-    leaderboard({ board = 'points', period = 'week', limit = 20 } = {}) {
+    leaderboard({ board = 'score', period = 'week', limit = 20 } = {}) {
       if (!enabled) return Promise.resolve({ ok: false, reason: 'disabled' });
       const query = new URLSearchParams({ board, period, limit: String(limit) });
       return request(`/api/leaderboard?${query}`, { token: loadPlayer()?.token });

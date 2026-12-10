@@ -1,5 +1,5 @@
-// General leaderboards (SPEC.md 14.7): "points" (the sum of each level's best score,
-// this Toronto week or all time) and "streaks" (the current daily streak, then the best).
+// General leaderboards (SPEC.md 14.7): "score" (the sum of Today's sort scores, this
+// Toronto week or all time) and "streaks" (the current daily streak, then the best).
 // HTTP-free; the route is in routes.js. Only named players are listed. A player
 // without a nickname still gets a rank ("me"), where they would sit.
 import { ApiError } from './http.js';
@@ -10,7 +10,7 @@ import { layoutOf } from '../../js/levels.js';
 export const CACHE_MS = 30_000;
 const DEFAULT_LIMIT = 20;
 export const MAX_LIMIT = 50;
-const BOARDS = ['points', 'streaks'];
+const BOARDS = ['score', 'streaks'];
 const PERIODS = ['week', 'all'];
 
 // Counted by the stored dataVersion, so records saved before any other field existed still count.
@@ -25,7 +25,7 @@ const byName = (a, b) => {
 };
 
 // A place is for a player with something to show: points above 0, or a streak above 0.
-const hasPlace = (board, c) => (board === 'points' ? c.points > 0 : c.current > 0);
+const hasPlace = (board, c) => (board === 'score' ? c.points > 0 : c.current > 0);
 
 // One cache per database (so tests stay apart): key -> { at, list }.
 const caches = new WeakMap();
@@ -40,19 +40,19 @@ function compareStreaks(a, b) {
   return (b.current - a.current) || (b.best - a.best) || byName(a, b);
 }
 
-const compareFor = (board) => (board === 'points' ? comparePoints : compareStreaks);
+const compareFor = (board) => (board === 'score' ? comparePoints : compareStreaks);
 
 /** Checks the query string; throws 400 with a message a developer can act on. */
 export function parseQuery(query = {}) {
   const bad = (message) => new ApiError(400, 'invalid_query', message);
-  const board = query.board ?? 'points';
+  const board = query.board ?? 'score';
   if (!BOARDS.includes(board)) throw bad(`board must be one of ${BOARDS.join(', ')}.`);
   const period = query.period ?? 'week';
   if (!PERIODS.includes(period)) throw bad('period must be week or all.');
   const limit = query.limit === undefined ? DEFAULT_LIMIT : Number(query.limit);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LIMIT) throw bad(`limit must be a whole number from 1 to ${MAX_LIMIT}.`);
   // The streak board is always the current streak, so its period is not used.
-  return { board, period: board === 'points' ? period : 'now', limit };
+  return { board, period: board === 'score' ? period : 'now', limit };
 }
 
 // Points, all time: the sum of every Today's sort score (SPEC.md 17.3).
@@ -109,7 +109,7 @@ async function cachedCandidates(db, q, now) {
     cache = new Map();
     caches.set(db, cache);
   }
-  const week = q.board === 'points' && q.period === 'week' ? isoWeek(torontoDay(now)) : '';
+  const week = q.board === 'score' && q.period === 'week' ? isoWeek(torontoDay(now)) : '';
   const key = [q.board, q.period, week, LAYOUT].join('|');
   const hit = cache.get(key);
   if (hit && now.getTime() - hit.at < CACHE_MS) return hit.list;
@@ -127,12 +127,12 @@ function rankOf(board, list, mine) {
 }
 
 // The row a board shows for one player: what the client needs.
-const toEntry = (board, c, rank) => (board === 'points'
-  ? { rank, nickname: c.nickname, points: c.points }
+const toEntry = (board, c, rank) => (board === 'score'
+  ? { rank, nickname: c.nickname, score: c.points }
   : { rank, nickname: c.nickname, current: c.current, best: c.best });
 
-const toMe = (board, c, rank) => (board === 'points'
-  ? { rank, points: c.points }
+const toMe = (board, c, rank) => (board === 'score'
+  ? { rank, score: c.points }
   : { rank, current: c.current, best: c.best });
 
 /** { board, period, entries, me } for GET /api/leaderboard. `playerId` is the signed-in player, or null. */

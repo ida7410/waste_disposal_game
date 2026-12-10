@@ -351,6 +351,41 @@ export function renderSummary(root, {
 }
 
 
+// Today's sort summary (SPEC.md 17.1): the lines fill in from the server (showDailyLines);
+// Home is the main button, "Replay today's items" a small link.
+export function renderDailySummary(root, { summary, binLabel, onHome, onReplay }) {
+  const { correct, total, accuracy, score, missed } = summary;
+
+  mount(root, el('div', { class: 'screen menu' },
+    el('header', { class: 'hero' },
+      el('p', { class: 'card-kicker' }, "Today's sort"),
+      el('h1', { class: 'hero-title', tabindex: '-1', 'data-autofocus': true }, summaryHeading(accuracy)),
+      el('p', { class: 'hero-sub' }, `You sorted ${correct} of ${total} right (${percent(accuracy)}).`),
+      // Score first; the other lines follow when the server has answered.
+      el('div', { class: 'daily-lines', role: 'status' }, el('p', { class: 'daily-line' }, `Score ${score}`))),
+
+    missed.length
+      ? el('section', { class: 'missed' },
+          el('h2', {}, 'Worth another look'),
+          el('ul', { role: 'list' }, missed.map((it) =>
+            el('li', { class: 'missed-item' },
+              el('strong', {}, it.name),
+              el('span', { class: 'missed-bin' }, ` → ${binLabel(it.bin)}`),
+              el('p', {}, it.reason)))))
+      : el('p', { class: 'all-right' }, 'Every item in the right bin. Nice!'),
+
+    el('div', { class: 'actions' },
+      el('button', { class: 'btn btn-primary', type: 'button', onclick: onHome }, 'Home'),
+      el('button', { class: 'btn btn-ghost', type: 'button', onclick: onReplay }, "Replay today's items"))));
+}
+
+/** The lines under Today's sort's summary: strings, one line each. */
+export function showDailyLines(root, lines) {
+  const box = root.querySelector('.daily-lines');
+  if (!box) return;
+  box.replaceChildren(...lines.map((text) => el('p', { class: 'daily-line' }, text)));
+}
+
 export function renderError(root, { onRetry }) {
   mount(root, el('div', { class: 'screen menu' },
 

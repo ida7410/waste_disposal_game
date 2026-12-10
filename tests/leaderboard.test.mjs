@@ -49,7 +49,7 @@ async function run(db, p, when, { good = true } = {}) {
   return submitRun(db, doc, body, when);
 }
 
-const board = (db, over = {}, now = NOW, playerId = null) => leaderboardBody(db, { board: 'points', period: 'all', limit: 20, ...over }, { playerId, now });
+const board = (db, over = {}, now = NOW, playerId = null) => leaderboardBody(db, { board: 'score', period: 'all', limit: 20, ...over }, { playerId, now });
 const names = (b) => b.entries.map((e) => e.nickname);
 const daysAgo = (n) => new Date(NOW.getTime() - n * DAY);
 
@@ -64,18 +64,18 @@ test('points, all time: the sum of Today\'s sort scores; ties go to whoever got 
   await run(db, cat, new Date(NOW.getTime() + 2000), { good: false });
   const b = await board(db);
   assert.deepEqual(names(b), ['Ann', 'Ben'], 'Cat scored 0 and is not listed');
-  assert.equal(b.entries[0].points, 2 * b.entries[1].points);
+  assert.equal(b.entries[0].score, 2 * b.entries[1].score);
   assert.deepEqual(b.entries.map((e) => e.rank), [1, 2]);
-  assert.equal(b.board, 'points');
+  assert.equal(b.board, 'score');
 });
 
 test('one Today\'s sort a day: a second run on the same day is refused, so points can\'t be farmed', async () => {
   const db = await setup();
   const ann = await player(db, 'Ann');
   await run(db, ann, NOW);
-  const once = (await board(db)).entries[0].points;
+  const once = (await board(db)).entries[0].score;
   await assert.rejects(run(db, ann, new Date(NOW.getTime() + 1000)), (e) => e.code === 'already_played');
-  assert.equal((await board(db)).entries[0].points, once);
+  assert.equal((await board(db)).entries[0].score, once);
 });
 
 test('this week counts only this Toronto week; all time keeps older days', async () => {
@@ -98,7 +98,7 @@ test('a player without a nickname is never listed, but gets a rank when they sen
   const b = await board(db, {}, NOW, anon.playerId);
   assert.deepEqual(names(b), ['Ann', 'Ben']);
   // Same points as Ann, but got there before Ben: 2nd among the named players.
-  assert.deepEqual(b.me, { rank: 2, points: b.entries[0].points });
+  assert.deepEqual(b.me, { rank: 2, score: b.entries[0].score });
   assert.equal((await board(db)).me, null, 'no token, no "me"');
 });
 
@@ -147,11 +147,11 @@ test('limit caps the list; "me" is still ranked beyond it', async () => {
 
 test('query checks: board, period and limit', () => {
   assert.throws(() => parseQuery({ board: 'juggle' }), (e) => e.status === 400 && e.code === 'invalid_query');
-  assert.throws(() => parseQuery({ board: 'points', period: 'year' }), (e) => e.code === 'invalid_query');
+  assert.throws(() => parseQuery({ board: 'score', period: 'year' }), (e) => e.code === 'invalid_query');
   for (const limit of ['0', `${MAX_LIMIT + 1}`, '1.5', 'many']) {
     assert.throws(() => parseQuery({ limit }), (e) => e.code === 'invalid_query', limit);
   }
-  assert.deepEqual(parseQuery({}), { board: 'points', period: 'week', limit: 20 });
+  assert.deepEqual(parseQuery({}), { board: 'score', period: 'week', limit: 20 });
   assert.deepEqual(parseQuery({ board: 'streaks' }), { board: 'streaks', period: 'now', limit: 20 });
   assert.equal(parseQuery({ limit: '7', period: 'all' }).limit, 7);
 });
@@ -162,14 +162,14 @@ test('GET /api/leaderboard: a bad query is 400; a missing or unknown token is ig
   await run(db, ann, NOW);
   const get = (query, headers = {}) => handle(leaderboardRoute, { method: 'GET', headers, query }, deps(db, NOW), { methods: ['GET'] });
   assert.equal((await get({ board: 'nope' })).status, 400);
-  const ok = await get({ board: 'points', period: 'all' });
+  const ok = await get({ board: 'score', period: 'all' });
   assert.equal(ok.status, 200);
   assert.equal(ok.body.entries[0].nickname, 'Ann');
   assert.equal(ok.body.me, null);
-  const unknown = await get({ board: 'points' }, { authorization: 'Bearer nope-nope-nope-nope-nope-nope' });
+  const unknown = await get({ board: 'score' }, { authorization: 'Bearer nope-nope-nope-nope-nope-nope' });
   assert.deepEqual([unknown.status, unknown.body.me], [200, null]);
-  const mine = await get({ board: 'points' }, { authorization: `Bearer ${ann.token}` });
-  assert.deepEqual(mine.body.me, { rank: 1, points: ok.body.entries[0].points });
+  const mine = await get({ board: 'score' }, { authorization: `Bearer ${ann.token}` });
+  assert.deepEqual(mine.body.me, { rank: 1, score: ok.body.entries[0].score });
   assert.equal((await handle(leaderboardRoute, { method: 'POST', headers: {}, body: {} }, deps(db, NOW), { methods: ['GET'] })).status, 405);
 });
 
@@ -189,7 +189,7 @@ test('the summary gets this player\'s places: points this week and all time, and
   await run(db, await player(db, 'Ann'), NOW);
   const ben = await player(db, 'Ben');
   const res = await run(db, ben, new Date(NOW.getTime() + 1000), { good: false });
-  assert.deepEqual(res.rank.points.week, { rank: 2, points: 0 });
-  assert.deepEqual(res.rank.points.all, { rank: 2, points: 0 });
+  assert.deepEqual(res.rank.score.week, { rank: 2, score: 0 });
+  assert.deepEqual(res.rank.score.all, { rank: 2, score: 0 });
   assert.deepEqual(res.rank.streak, { rank: 2, current: 1, best: 1 });
 });

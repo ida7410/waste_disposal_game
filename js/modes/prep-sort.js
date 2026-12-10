@@ -126,7 +126,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     carryEl.hidden = carried.size === 0;
     carryEl.textContent = `Carrying: ${[...carried].map((id) => round.items.find((i) => i.id === id)?.name).join(', ')}`;
     progressEl.textContent = `${round.index + 1} / ${round.items.length}`;
-    scoreEl.textContent = `${score(round)} pts`;
+    scoreEl.textContent = `Score ${score(round)}`;
     const chips = stateChips(state).join(', ');
     announce(`Item ${round.index + 1} of ${round.items.length}: ${item.name}. ${chips}`);
     shownAt = performance.now();
@@ -221,7 +221,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     cantPanel.hidden = true;
     sayEl.hidden = true;
     feedback.hidden = false;
-    scoreEl.textContent = `${score(round)} pts`;
+    scoreEl.textContent = `Score ${score(round)}`;
     nextBtn.textContent = tutorial ? 'Finish tutorial': round.index + 1 >= round.items.length ? 'See results' : 'Next';
     announce(`${heading} ${r.reason} ${extra} ${prep}`);
     nextBtn.focus({ preventScroll: true });

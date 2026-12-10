@@ -470,3 +470,9 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .points-day { color: var(--color-muted); }
 .points-amount { font-weight: 700; }
 .redeem-row { display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: 1px dashed var(--color-border); }
+
+/* Today's sort summary lines (SPEC.md 17.1). */
+.daily-lines { display: flex; flex-direction: column; gap: 4px; }
+.daily-line { margin: 0; font-weight: 600; }
+.daily-line:first-child { font-size: 1.25rem; }
+.points-balance { font-size: 2.25rem; font-weight: 800; line-height: 1; margin: 4px 0; }

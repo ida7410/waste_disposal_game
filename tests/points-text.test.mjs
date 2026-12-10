@@ -23,3 +23,26 @@ test('kinds and the balance read plainly; the redeem row says it is not possible
   assert.equal(REDEEM_TEXT.title, 'Redeem at mobility hubs: coming soon');
   assert.match(REDEEM_TEXT.note, /Nothing can be redeemed yet/);
 });
+
+test('Today\'s sort summary lines: score, points, streak, rank, and a nickname note only when there is none', async () => {
+  const { dailyLines, rankLine } = await import('../js/text.js');
+  const data = { score: 50, points: { awarded: [{ kind: 'daily', amount: 10 }, { kind: 'dailyPerfect', amount: 5 }] },
+    streak: { current: 1 }, rank: { score: { week: { rank: 2 }, all: { rank: 4 } }, streak: null } };
+  assert.deepEqual(dailyLines(data, 'Ann'), ['Score 50', '+15 Sortify points', 'Daily streak: 1 day', 'Rank: #2 this week, #4 all time']);
+  assert.deepEqual(dailyLines(data, null).at(-1), 'Add a nickname to appear on the boards');
+  assert.equal(dailyLines(data, undefined).includes('Add a nickname to appear on the boards'), false, 'unknown: no note');
+  assert.equal(rankLine(null), '');
+});
+
+test('history dates read as Today, Yesterday, or a short date', async () => {
+  const { dayLabel } = await import('../js/text.js');
+  assert.equal(dayLabel('2026-12-09', '2026-12-09'), 'Today');
+  assert.equal(dayLabel('2026-12-08', '2026-12-09'), 'Yesterday');
+  assert.equal(dayLabel('2026-12-02', '2026-12-09'), 'Dec 2');
+});
+
+test('the done card gives the score in words, never as "pts"', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  assert.match(src, /right · score \$\{result\.score\}/);
+  assert.doesNotMatch(src, /\bpts\b/);
+});

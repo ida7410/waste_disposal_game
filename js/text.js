@@ -2,6 +2,8 @@
 // These phrases describe *how* to do an action; which actions an item needs
 // always comes from items.json.
 
+import { addDays } from './streak.js';
+
 const ACTION_PHRASES = {
     pour: 'pour it out',
     scrape: 'scrape out the food',
@@ -146,11 +148,11 @@ export function serverResultText(res) {
   return `Saved online. Daily streak: ${n} ${n === 1 ? 'day' : 'days'}.${best}${rankText(res.data?.rank)}${points ? ` ${points}` : ''}`;
 }
 
-/** "You’re #2 this week for points and #3 on the streak board." From the server's ranks (SPEC.md 14.7). */
+/** "You’re #2 this week for score and #3 on the streak board." From the server's ranks (SPEC.md 14.7). */
 export function rankText(rank) {
   const parts = [];
-  if (rank?.points?.week?.rank) parts.push(`#${rank.points.week.rank} this week for points`);
-  if (rank?.points?.all?.rank) parts.push(`#${rank.points.all.rank} all time for points`);
+  if (rank?.score?.week?.rank) parts.push(`#${rank.score.week.rank} this week for score`);
+  if (rank?.score?.all?.rank) parts.push(`#${rank.score.all.rank} all time for score`);
   if (rank?.streak?.rank) parts.push(`#${rank.streak.rank} on the streak board`);
   return parts.length ? ` You’re ${parts.join(', ')}.` : '';
 }
@@ -273,6 +275,37 @@ export function contaminationText(binLabel) {
 export function nextTimeSentence(pending = []) {
   if (!pending.length) return '';
   return `Next time: ${pending.map(actionPhrase).join(', ')}.`;
+}
+
+// Today's sort summary (SPEC.md 17.1): one line each for the score, the points, the streak, the rank.
+/** "Rank: #2 this week, #4 all time" for the score board, or '' if there is no rank. */
+export function rankLine(rank) {
+  const parts = [];
+  if (rank?.score?.week?.rank) parts.push(`#${rank.score.week.rank} this week`);
+  if (rank?.score?.all?.rank) parts.push(`#${rank.score.all.rank} all time`);
+  return parts.length ? `Rank: ${parts.join(', ')}` : '';
+}
+
+/** The lines under Today's sort's summary, from the server's answer (no "Saved online"). */
+export function dailyLines(data, nickname) {
+  const lines = [`Score ${data.score}`];
+  const paid = (data.points?.awarded ?? []).reduce((n, a) => n + a.amount, 0);
+  if (paid > 0) lines.push(`+${paid} Sortify points`);
+  const days = data.streak?.current ?? 0;
+  lines.push(`Daily streak: ${days} ${days === 1 ? 'day' : 'days'}`);
+  const rank = rankLine(data.rank);
+  if (rank) lines.push(rank);
+  // Only a player we know has no nickname is asked to add one.
+  if (nickname === null) lines.push('Add a nickname to appear on the boards');
+  return lines;
+}
+
+/** A history date as "Today", "Yesterday" or "Dec 9" (SPEC.md 17.2). */
+export function dayLabel(day, today) {
+  if (day === today) return 'Today';
+  if (day === addDays(today, -1)) return 'Yesterday';
+  const [y, m, d] = day.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 }
 
 export function summaryHeading(accuracy) {

@@ -78,7 +78,7 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
     feedback.hidden = true;
     qCard.hidden = false;
     progressEl.textContent = `${round.index + 1} / ${round.items.length}`;
-    scoreEl.textContent = `${score(round)} pts`;
+    scoreEl.textContent = `Score ${score(round)}`;
     shownAt = performance.now();
     showPrompt(`Item ${round.index + 1} of ${round.items.length}: ${item.name}.`);
   }
@@ -163,7 +163,7 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
     feedback.className = `feedback ${r.correct ? 'is-good' : 'is-try'}`;
     feedback.hidden = false;
     qCard.hidden = true;
-    scoreEl.textContent = `${score(round)} pts`;
+    scoreEl.textContent = `Score ${score(round)}`;
     nextBtn.textContent =tutorial ? 'Finish tutorial':  round.index + 1 >= round.items.length ? 'See results' : 'Next';
     announce(`${heading} ${missed} ${item.reason} ${note}`);
     nextBtn.focus({ preventScroll: true });
