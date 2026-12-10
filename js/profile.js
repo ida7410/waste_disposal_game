@@ -28,7 +28,7 @@ export function showProfile(root, { online, onHome, onDeleted }) {
     el('label', { for: 'nickname' }, 'Nickname (optional)'),
     input,
     // The no-nickname note: a plain muted line under the field (U3b review).
-    el('p', { class: 'profile-note' }, name),
+    el('p', { class: 'profile-note card-sub' }, name),
     el('p', { id: 'nickname-hint', class: 'card-sub' }, '3 to 16 letters, numbers, spaces, _ or -. Not your real name.'),
     el('div', { class: 'row-actions' }, save, clear));
 
@@ -50,8 +50,9 @@ export function showProfile(root, { online, onHome, onDeleted }) {
       pointsList,
       el('div', { class: 'redeem-row' },
         el('p', {}, REDEEM_TEXT.title),
-        el('p', { class: 'card-sub' }, REDEEM_TEXT.note)),
-      streak),
+        el('p', { class: 'card-sub' }, REDEEM_TEXT.note))),
+    // The streak on its own line, not inside the points card (U3 follow-up).
+    el('p', { class: 'profile-streak' }, streak),
     el('section', { class: 'profile-section profile-nick' }, form, status),
     el('section', { class: 'profile-section' },
       el('h2', {}, 'Your data'),

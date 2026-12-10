@@ -341,16 +341,19 @@ export function renderDailySummary(root, { summary, binLabel, onHome, onReplay, 
 }
 
 // "Worth another look": at most three missed items, then a link to the book (SPEC 17.7).
+// At 460 px tall or less, one item only, so the buttons stay on screen (U3 follow-up).
 function worthAnotherLook(missed, binLabel, onReview) {
   if (!missed.length) return el('p', { class: 'all-right' }, 'Every item in the right bin. Nice!');
+  const short = typeof window !== 'undefined' && window.matchMedia?.('(max-height: 460px)').matches;
+  const shown = short ? 1 : 3;
   return el('section', { class: 'missed' },
     el('h2', {}, 'Worth another look'),
-    el('ul', { role: 'list' }, missed.slice(0, 3).map((it) =>
+    el('ul', { role: 'list' }, missed.slice(0, shown).map((it) =>
       el('li', { class: 'missed-item' },
         el('strong', {}, it.name),
         el('span', { class: 'missed-bin' }, ` → ${binLabel(it.bin)}`),
         el('p', {}, it.reason)))),
-    missed.length > 3 && onReview
+    missed.length > shown && onReview
       ? el('button', { class: 'btn-link', type: 'button', onclick: onReview }, `Review all ${missed.length} in your sorting book`)
       : null);
 }
