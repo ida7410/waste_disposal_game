@@ -931,7 +931,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 @media (min-height: 461px) and (max-height: 720px) {
   .home .lead-card { padding: var(--space-2) var(--space-4); }
   .home .lead-card .marks-row { margin-top: 0; }
-  .home .step-line { margin-top: 0; }
+  .home 
   .home .links .link { min-height: 44px; }
 }
 /* The done card keeps its result, streak and countdown lines at compact heights (they are the content). */
@@ -1024,4 +1024,63 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .step-name { font-size: 1rem; gap: var(--space-1) var(--space-2); }
 .start-chip { font-size: .7rem; }
 /* Step rows: at 340 px wide or less there is no room for the chip beside the name, so it goes on its own line above it. */
-@media (max-width: 340px) { .start-chip { order: -1; flex-basis: 100%; } }
+
+
+/* ---- Round 2 (ui-fixes-2): Bin Day scene in one frame; control sizes by height; one title-to-line gap. ---- */
+/* Bin Day: the scene sits directly in the item card (no inner box). The card's padding is --space-4. */
+.screen.prep > .stage { flex: 0 0 auto; justify-content: flex-start; gap: var(--space-2); padding: var(--space-4); }
+.screen.prep .station { background: none; border: 0; box-shadow: none; padding: 0; flex: 0 0 auto; width: 100%; gap: 0; }
+/* The item and the sink stand on one shared counter line: same bottom edge, kept inside the card. */
+.station.has-sink .bench { justify-content: center; align-items: flex-end; gap: var(--space-3); padding: 0; width: 100%; }
+.station .item-holder { width: min(40%, 150px); height: auto; aspect-ratio: 1; flex: none; }
+.station .sink { width: min(46%, 175px); flex: none; }
+.station .sink svg { width: 100%; height: auto; }
+/* Tilt handle: its own control, placed on the item's top corner (it is shown only over the sink). */
+
+/* Control sizes by screen height: 44 px minimum everywhere; the gold button 48 px at medium heights. */
+@media (max-height: 760px) {
+  .btn.gold { min-height: 48px; }
+  .btn, .tool, .play-sm { min-height: 44px; }
+  .play-sm { width: 44px; height: 44px; }
+}
+@media (max-height: 460px) {
+  .btn, .tool { font-size: .95rem; }
+  .play-sm { width: 44px; height: 44px; }
+}
+
+/* Title to the line under it: one fixed 4 px gap (--space-1), measured from the title's baseline to the cap height of the
+   line below. Both ends are trimmed to the letters where the browser supports text-box. */
+@supports (text-box: trim-both cap alphabetic) {
+  .step-name, .book-title, .card-title, .lead-text, .sum-heading, .nick-label,
+  .step-line, .book-text .meta, .lead-sub, .card-sub, .sum .sum-meta, .nick-value {
+    text-box: trim-both cap alphabetic;
+  }
+}
+.step-line, .book-text .meta, .card-sub, .sum .sum-meta, .nick-value { margin-top: var(--space-1); }
+.card .card-title { margin-bottom: var(--space-1); }
+.lead-card { gap: 0; }
+.lead-card .lead-text { margin-bottom: var(--space-1); }
+.lead-card .lead-sub { margin-top: 0; }
+.lead-card .lead-sub + .lead-sub, .lead-card .lead-sub + .done-foot, .lead-card .done-marks + .lead-sub { margin-top: var(--space-1); }
+.lead-card .actions { margin-top: var(--space-3); }
+.card-sub + .card-tip { margin-top: var(--space-1); }
+.sum .sum-heading + .sum-meta { margin-top: var(--space-1); }
+/* A step name whose "Start here" chip does not fit beside it: the count gives way to the chip (set by screens.js). */
+.step-name.chip-for-count .step-count-label { display: none; }
+/* Bin Day: an empty line in the card (no result, no note) takes no space, so nothing sits under the hint. */
+.screen.prep > .stage > :empty { display: none; }
+/* The item and the sink both stand on the bench's bottom edge (one counter line). */
+.station.has-sink .item-holder, .station.has-sink .sink { align-self: flex-end; margin: 0; }
+/* Bin Day: the item fills its holder (so the item and the sink share the bottom edge). */
+.station .item-holder .item { width: 100%; height: 100%; aspect-ratio: auto; }
+.screen.play > .stage:not(.ask-stage) .station .item-holder .item { width: 100%; height: 100%; aspect-ratio: auto; }
+/* The "Next" text is a flex item, so it is trimmed on its own: its cap top sits 4 px under the name's baseline. */
+@supports (text-box: trim-both cap alphabetic) { .step-line > span:not(.stars) { text-box: trim-both cap alphabetic; display: block; } }
+/* Medium heights: the done card's sections and button gap are tighter, so Home fits 360x640 with 44 px buttons. */
+@media (min-height: 461px) and (max-height: 720px) {
+  .home:has(.lead-card.is-done) { gap: var(--space-2); }
+  .home .lead-card .actions { margin-top: var(--space-2); }
+  .home .links { padding-top: 0; }
+}
+/* The chip adds no height to the name line: its padding is cancelled in the line box, so all step rows have one height. */
+.step-name .start-chip { margin: calc(-1 * var(--space-1)) 0; }

@@ -93,7 +93,12 @@ export function dailyResult(now = new Date(), store = defaultStore()) {
   try {
     const m = JSON.parse(store?.getItem(DAILY_KEY) ?? 'null');
     if (m?.day !== torontoDay(now) || typeof m.score !== 'number') return null;
-    return { score: m.score, correct: m.correct, total: m.total, marks: Array.isArray(m.marks) ? m.marks : null };
+    // The marks are the one record of each item; when they are stored, the count comes from them,
+    // so "5 of 5" and the ticks can never disagree.
+    if (Array.isArray(m.marks)) {
+      return { score: m.score, correct: m.marks.filter(Boolean).length, total: m.marks.length, marks: m.marks };
+    }
+    return { score: m.score, correct: m.correct, total: m.total, marks: null };
   } catch {
     return null;
   }

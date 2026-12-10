@@ -36,6 +36,8 @@ const BOOK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.
  * for the recommended level are part of each row.
  */
 export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLeaderboard = null, onBook = null, startHere = false, lead = null, book = null }) {
+  // After the rows are drawn: if "Start here" would wrap, it takes the count's place on the name line (and again on resize).
+  requestAnimationFrame(() => fitStartChips(root));
   const streakPill = el('span', { class: 'pill streak-pill', hidden: true }, el('span', { html: FLAME }), el('span', { class: 'streak-text' }));
   const pointsPill = el('span', { class: 'pill gold points-pill', hidden: true }, el('span', { html: SPARKLE }), el('span', { class: 'points-text' }));
   mount(root, el('div', { class: 'screen menu home' },
@@ -77,7 +79,7 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
       el('span', { class: 'step-badge' }, String(i + 1)),
       el('span', { class: 'step-body' },
         el('span', { class: 'step-name' }, s.name.replace(/^Step \d: /, ''),
-          el('small', {}, `${s.done} of ${s.total}`),
+          el('small', { class: 'step-count-label' }, `${s.done} of ${s.total}`),
           // The chip sits inline after the count, centred on the name (SPEC 16.4).
           startHere && i === 0 ? el('span', { class: 'start-chip' }, 'Start here') : null),
         el('span', { class: 'step-line' },
@@ -108,6 +110,23 @@ function marksRow(marks) {
   const right = marks.filter(Boolean).length;
   return el('ol', { class: 'marks-row', 'aria-label': `${right} of ${marks.length} right` },
     marks.map((ok) => el('li', { class: `mark ${ok ? 'is-right' : 'is-try'}`, html: ok ? TICK : RETRY })));
+}
+
+// "Start here" on the name line: inline after "0 of 4" when both fit; when the chip would wrap onto its own line,
+// the chip shows in the count's place instead (SPEC 16.4). Measured on the drawn row, so it follows any width.
+export function fitStartChips(root) {
+  if (!root?.isConnected) return;
+  const onResize = () => fitStartChips(root);
+  window.removeEventListener('resize', window.__fitStartChips ?? (() => {}));
+  window.__fitStartChips = onResize;
+  window.addEventListener('resize', onResize);
+  for (const name of root.querySelectorAll('.step-name')) {
+    const chip = name.querySelector('.start-chip');
+    if (!chip) continue;
+    name.classList.remove('chip-for-count');
+    const wrapped = () => chip.getBoundingClientRect().top - name.getBoundingClientRect().top > 2;
+    if (wrapped()) name.classList.add('chip-for-count');
+  }
 }
 
 /** The Sortify points balance, next to the streak on Home (SPEC.md 17.2). */

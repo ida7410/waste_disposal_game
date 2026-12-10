@@ -91,7 +91,8 @@ export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBi
     tilt.innerHTML = art.svg;
     const words = stateChips(state);
     stateDesc.textContent = words.length ? `It looks like: ${words.join(', ').toLowerCase()}.` : '';
-    handle.hidden = !(sink && canPour);
+    // The Tilt handle shows only while the item is over the sink, where tilting does something.
+    handle.hidden = !(docked && sink && canPour);
     stopInteractions();
     const rm = reducedMotion();
     if (sink && canPour) {
@@ -210,6 +211,7 @@ export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBi
     holder.style.transform = `translate(${dx}px, ${dy}px) scale(.8)`;
     holder.classList.add('is-docked');
     docked = true;
+    handle.hidden = !canPour;
     emitGuide('over-sink', fromDrag ? 'sink' : targetOf.tool(buttonAction ?? 'pour'));
     if (!fromDrag) return;
     const ways = [canPour && 'turn it with ↻ to pour', tools.includes('rinse') && 'press and hold it to rinse'].filter(Boolean);
@@ -220,6 +222,7 @@ export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBi
     holder.style.transform = '';
     holder.classList.remove('is-docked');
     docked = false;
+    handle.hidden = true;
   }
 
   /** Stop all gestures (after the item is binned). */
