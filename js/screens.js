@@ -76,10 +76,10 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
       },
       el('span', { class: 'step-badge' }, String(i + 1)),
       el('span', { class: 'step-body' },
-        // The chip is on its own line above the name: every row's name, count and stars sit in the same place.
-        startHere && i === 0 ? el('span', { class: 'start-chip' }, 'Start here') : null,
         el('span', { class: 'step-name' }, s.name.replace(/^Step \d: /, ''),
-          el('small', {}, `${s.done} of ${s.total}`)),
+          el('small', {}, `${s.done} of ${s.total}`),
+          // The chip sits inline after the count, centred on the name (SPEC 16.4).
+          startHere && i === 0 ? el('span', { class: 'start-chip' }, 'Start here') : null),
         el('span', { class: 'step-line' },
           s.next ? el('span', {}, s.next.text) : el('span', {}, s.allClearedText),
           s.next ? starsEl(s.next.stars, 16) : starsEl(s.totalStars, 16)),

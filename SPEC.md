@@ -550,6 +550,15 @@ Chosen direction: chunky, tactile game tiles on the host's light background, wit
 - Progress inside a level: a **segmented bar**, one segment per item: done = gold, current = white, upcoming = translucent white.
 - Stars: 0–3 per level/chapter (≥70% = 1, ≥85% = 2, 100% = 3), stored with progress. Locked levels show a lock icon.
 
+#### Visual rules (ui-fixes-2)
+- **Band titles are one size** (1.5 rem, Baloo 800) on every screen. Card headings are smaller (lead titles 1.25 rem, summary headings 1.35 rem, card titles 1.15 rem), body text smaller again. The band title is always the largest text on the screen.
+- **Step rows:** content centred vertically, equal top and bottom padding, the badge, the text block and the play button on one centre line. Every row has the same height at 390×844 and 1280×800. On narrower screens a long name line (with the chip) or a long "Next" line can wrap, and then that row is taller; this is not fixed yet (see the owner's options).
+- **Items are the focus:** on Which Bin? and Today's sort the item sits in a white hero tile, about 40% of the space above the bin sheet, centred. Learn the Rules shows the item as a large centred hero; "Read label" is a small text link under the name. Bin Day shows the item larger in the scene. After an answer the item stays centred in the space above the result card.
+- **Hover never moves a tile or a bin.** Only a real press moves the bin down (`:active`). Hover only darkens a bin's colour slightly, inside `@media (hover: hover)`. The tutorial's target ring does not move with the bin.
+- **Resume and Start over** are 12 px apart.
+- **Delete my data** is an outline button in the danger colour (border and text), full width at the bottom of Profile. Its confirmation is unchanged.
+- **Known, not fixed:** on Bin Day the sink's right edge overlaps the scene's border by a few pixels at 390 px wide; the Which Bin? item artwork has padding inside its box, so it draws smaller than the box.
+
 #### Spacing
 The spacing and layout rules (ui-layout). They apply to every screen.
 - **Tokens** (`css/theme.css`): `--space-1` 4 px, `--space-2` 8, `--space-3` 12, `--space-4` 16, `--space-5` 24, `--space-6` 32, and `--gutter` (= `--space-4`; `--space-3` at 340 px wide or less). In `css/style.css` every padding, margin and gap is one of these, or `0`, `auto` or a border width. Exceptions: the screen-reader clip (`margin: -1px`), the sink's `padding-inline: 4%`, and the back arrow's 10 px right offset (below).
@@ -564,7 +573,7 @@ The spacing and layout rules (ui-layout). They apply to every screen.
 - **Home** (U3 design):
   1. The **lead card** (brand-outlined tile) with the only **gold** **Play** button, only for things that aren't a step: **Resume** a run left half-way (17.4), else **Today's sort** if not yet done today ("5 items · about 1 min · keeps your streak"). When neither applies (Today's sort done, nothing to resume), there is **no lead card**: Home shows "Done for today" in its place (17.1), a plain tile with no gold button. **Never** a separate card for a recommended practice level: that lives inside the step rows.
   1b. The band holds the **streak** pill (flame, "4 days") and the **points** pill: gold, with the sparkle glyph and the balance. Points never use $, ¢ or a leaf, and the score never appears on Home.
-  2. **Your steps**: three stacked tiles, one per step: a number badge, the name and "1 of 4" (levels cleared) on one line (a "Start here" chip on Step 1 for new players sits on its own line above the name, so every row's name, count and stars stay in the same place), a **Next:** line with that level's stars, a thin progress bar, and a 44 px play button inside the tile, on the right, for the recommended level (tapping the rest of the tile opens the level list). When a step is cleared: "All cleared" with the total stars and no play button.
+  2. **Your steps**: three stacked tiles, one per step: a number badge, the name and "1 of 4" (levels cleared) on one line (a "Start here" chip on Step 1 for new players sits inline after the count, on the name line, vertically centred with the name; at 340 px wide or less there is no room for it there, so it goes on its own line above the name), a **Next:** line with that level's stars, a thin progress bar, and a 44 px play button inside the tile, on the right, for the recommended level (tapping the rest of the tile opens the level list). When a step is cleared: "All cleared" with the total stars and no play button.
   3. **Sorting book**: its own row ("31 of 45 mastered", 17.7).
   4. Bottom links: **Leaderboards**, **Profile**. No "How to play" on Home: it is in each level list.
   On a 300×420 screen (or any screen 460 px tall or less) everything above fits without scrolling: the tagline hides, the lead card goes to one row, the step rows drop their bar and stars, and the links are smaller. The step rows keep their stars at 300×420 too.

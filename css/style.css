@@ -62,7 +62,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 
 /* Menus */
 .hero { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-5) 0 var(--space-2); }
-.hero-title { font-size: 2rem; line-height: 1.15; }
+.hero-title { font-size: 1.35rem; line-height: 1.15; }
 .hero-sub { color: var(--color-muted); font-size: 1.05rem; }
 /* Plain streak text on Home (online features: design comes later). */
 .streak-line { font-weight: 600; color: var(--color-text); }
@@ -105,7 +105,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .item-state { font-size: .9rem; color: var(--color-muted); text-align: center; margin: calc(-1 * var(--space-1)) 0 0; }
 .hint { color: var(--color-muted); text-align: center; }
 
-.stage.has-feedback { justify-content: flex-start; }
+.stage.has-feedback { justify-content: center; }
 
 .feedback {
   width: 100%; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4) var(--space-4);
@@ -157,7 +157,9 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .feedback-hd .feedback-title { margin: 0; }
 .bin-icon svg { width: 24px; height: 24px; }
 .bin-label { font-size: .85rem; font-weight: 800; line-height: 1.1; text-align: center; overflow-wrap: anywhere; hyphens: auto; font-family: var(--font-game); }
-.bin:not(:disabled):hover, .bin.is-target { transform: translateY(-3px); box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--bin-color); }
+.bin.is-target { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--bin-color); }
+/* Hover only darkens the colour slightly and never moves the bin; a real press moves it (:active). */
+@media (hover: hover) { .bin:not(:disabled):hover { background: color-mix(in srgb, var(--bin-color) 86%, #000); } }
 .bin:disabled { cursor: default; }
 /* Dim the icon only, so the label keeps full text contrast. */
 .bin.is-dim { opacity: .45; }
@@ -542,7 +544,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .screen > .band:first-child { margin: calc(-1 * var(--space-3)) calc(-1 * var(--gutter)) 0; }
 .band { background: var(--color-brand); color: var(--color-on-band); padding: var(--space-2) var(--gutter); }
 .band-row { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; }
-.band-title { flex: 1; min-width: 0; font-size: 1.2rem; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.band-title { flex: 1; min-width: 0; font-size: 1.5rem; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: clip; }
 .band-tag { font-size: .85rem; color: var(--color-band-text-soft); margin: 0; }
 .band.has-back .band-tag { margin-left: 0; }
 /* The back arrow: its 44 px box starts 16 px left of the gutter so the chevron sits on the gutter; the box's right
@@ -564,9 +566,9 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .band .streak-pill svg, .band .points-pill svg { width: 16px; height: 16px; flex: none; }
 .band .points-pill { background: var(--color-gold); color: var(--color-on-gold); }
 .lead-card { display: flex; flex-direction: column; gap: var(--space-2); background: var(--color-surface); border: 2px solid var(--color-brand); border-radius: 16px; box-shadow: 0 4px 0 var(--color-band); padding: var(--space-4); }
-.lead-text { font-family: var(--font-game); font-weight: 800; font-size: 1.35rem; line-height: 1.1; margin: 0; }
+.lead-text { font-family: var(--font-game); font-weight: 800; font-size: 1.25rem; line-height: 1.1; margin: 0; }
 .lead-sub { color: var(--color-muted); margin: 0; font-size: .95rem; }
-.lead-card .actions { margin-top: var(--space-2); display: flex; flex-direction: column; gap: var(--space-1); }
+.lead-card .actions { margin-top: var(--space-2); display: flex; flex-direction: column; gap: var(--space-3); }
 .lead-card .btn.gold { border: 0; width: 100%; min-height: 56px; font-size: 1.35rem; border-radius: 16px; background: var(--color-gold); color: var(--color-on-gold); box-shadow: 0 5px 0 var(--color-gold-shadow); }
 .lead-card .btn.gold svg { width: 20px; height: 20px; }
 .home-label { font-family: var(--font-game); font-weight: 800; font-size: 1.05rem; margin: var(--space-2) 0 calc(-1 * var(--space-1)); }
@@ -576,7 +578,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .step-main:disabled { opacity: .6; cursor: default; }
 .step-badge { width: 36px; height: 36px; border-radius: 10px; background: var(--color-brand-soft); color: var(--color-brand); font-family: var(--font-game); font-weight: 800; font-size: 20px; display: grid; place-items: center; }
 .step-body { display: flex; flex-direction: column; align-items: stretch; min-width: 0; }
-.step-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-2); font-family: var(--font-game); font-weight: 800; font-size: 1.1rem; line-height: 1.1; }
+.step-name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-2); font-family: var(--font-game); font-weight: 800; font-size: 1.1rem; line-height: 1.1; }
 .step-name small { font-family: var(--font-body); font-weight: 600; font-size: .8rem; color: var(--color-muted); white-space: nowrap; }
 .step-line { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; font-size: .85rem; color: var(--color-muted); margin-top: var(--space-1); }
 .step-body .bar { display: block; height: 5px; border-radius: 3px; background: #e6eaee; margin-top: var(--space-2); overflow: hidden; }
@@ -584,7 +586,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .play-sm { width: 44px; height: 44px; border-radius: 12px; border: 0; background: var(--color-brand); color: #fff; display: grid; place-items: center; box-shadow: 0 3px 0 var(--color-band); cursor: pointer; }
 .play-sm svg { width: 20px; height: 20px; }
 .book-row { display: grid; grid-template-columns: 30px minmax(0, 1fr) 70px; gap: var(--space-3); align-items: center; padding: var(--space-3) var(--space-4); width: 100%; text-align: left; font: inherit; color: var(--color-text); cursor: pointer; background: var(--color-surface); border: 1.5px solid var(--color-tile-border); border-radius: 16px; box-shadow: 0 4px 0 var(--color-tile-shadow); }
-.start-chip { font-family: var(--font-body); font-size: .72rem; font-weight: 700; line-height: 1.2; color: var(--color-brand); background: var(--color-brand-soft); border-radius: 999px; padding: var(--space-1) var(--space-2); white-space: nowrap; display: inline-flex; align-items: center; align-self: flex-start; margin-bottom: var(--space-1); }
+.start-chip { font-family: var(--font-body); font-size: .72rem; font-weight: 700; line-height: 1.2; color: var(--color-brand); background: var(--color-brand-soft); border-radius: 999px; padding: var(--space-1) var(--space-2); white-space: nowrap; display: inline-flex; align-items: center; align-self: center; }
 .pts-empty { margin-top: var(--space-1); }
 .book-row svg { width: 24px; height: 24px; }
 .book-text { display: flex; flex-direction: column; }
@@ -604,7 +606,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   .step-list { gap: var(--space-1); }
   .step-main { padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2); }
   .band-row { min-height: 36px; }
-  .band-title { font-size: 1.05rem; }
   .band .pill { font-size: .78rem; padding: var(--space-1) var(--space-2); }
   .lead-card { flex-direction: row; align-items: center; gap: var(--space-3); padding: var(--space-1) var(--space-3); }
   .lead-card .actions { margin: 0; }
@@ -650,7 +651,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   .screen.prep .hint { white-space: nowrap; font-size: .9rem; }
   .screen.prep > .band { padding: var(--space-1) var(--gutter); }
   .screen.prep > .band .band-row { min-height: 36px; }
-  .screen.prep > .band .band-title { font-size: 1.05rem; }
   .screen.prep > .band .seg-wrap { margin-top: var(--space-1); }
   .screen.prep > .band .seg-label { margin-top: var(--space-1); font-size: .74rem; }
   .screen.prep .item-name { font-size: 1.05rem; }
@@ -663,7 +663,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 
 /* U3b: summaries, points lines and the coin, the sorting book's bar (SPEC 16.3, 17.1, 17.7). */
 .sum { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); text-align: center; padding: var(--space-4) var(--space-1) var(--space-1); }
-.sum-heading { font-family: var(--font-game); font-weight: 800; font-size: 1.6rem; line-height: 1.1; margin: var(--space-1) 0 0; }
+.sum-heading { font-family: var(--font-game); font-weight: 800; font-size: 1.35rem; line-height: 1.1; margin: var(--space-1) 0 0; }
 .sum-meta { color: var(--color-muted); margin: 0; }
 .daily-lines { width: 100%; display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-2); }
 .line-pts { display: flex; align-items: center; gap: var(--space-3); background: #fff8e5; border: 1.5px solid #f3dc9c; border-radius: 12px; padding: var(--space-2) var(--space-3); font-weight: 700; }
@@ -988,3 +988,40 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 @media (max-height: 460px) { .book-text .meta { margin-top: 0; } }
 /* The chosen option (radio groups use aria-checked). */
 .seg-btn[aria-checked="true"] { background: var(--color-brand); color: var(--color-on-brand); }
+
+/* ---- Visual fixes 2 (ui-fixes-2): the item is the focus; hover never moves a tile; Delete my data. ---- */
+/* Which Bin? and Today's sort: the item is a white hero tile, about 40% of the space above the bins, centred. */
+.screen.play > .stage:not(.ask-stage) {
+  background: var(--color-surface); border: 1.5px solid var(--color-tile-border); border-radius: 16px;
+  box-shadow: 0 4px 0 var(--color-tile-shadow); padding: var(--space-4);
+}
+.screen.play > .stage:not(.ask-stage) .item {
+  width: auto; height: max(96px, calc((100dvh - 370px) * 0.4)); aspect-ratio: 1;
+}
+.screen.play > .stage:not(.ask-stage) .item-name { font-size: 1.4rem; }
+/* Learn the Rules: the item is a large centred hero tile; "Read label" is a small text link under the name. */
+.ask-item {
+  flex-direction: column; align-items: center; text-align: center; gap: var(--space-2);
+  padding: var(--space-4);
+}
+.ask-art { width: auto; height: clamp(120px, 24vh, 200px); aspect-ratio: 1; }
+.ask-item-info { align-items: center; }
+.ask .item-name { text-align: center; font-size: 1.4rem; }
+/* Bin Day: the item is larger in the scene. */
+/* Bin Day: the item a little larger, but the sink still fits in the scene. */
+.item-holder { width: min(42vw, 190px, 28vh); }
+/* Destructive, but an outline (not a filled red button): the danger colour on the border and the text. */
+.btn-danger-outline {
+  width: 100%; min-height: 48px; background: var(--color-surface); color: var(--color-try);
+  border: 2px solid var(--color-try); font-weight: 800;
+}
+/* Step rows: the "Start here" chip sits on the name line (after the count). To make room at 375-390 px the badge,
+   the gaps and the name are a little smaller; all three rows keep the same padding and height. */
+@media (min-height: 461px) {
+  .step-main { grid-template-columns: 30px minmax(0, 1fr); gap: var(--space-2); padding: var(--space-3) var(--space-2) var(--space-3) var(--space-3); }
+  .step-badge { width: 30px; height: 30px; font-size: 16px; border-radius: 9px; }
+}
+.step-name { font-size: 1rem; gap: var(--space-1) var(--space-2); }
+.start-chip { font-size: .7rem; }
+/* Step rows: at 340 px wide or less there is no room for the chip beside the name, so it goes on its own line above it. */
+@media (max-width: 340px) { .start-chip { order: -1; flex-basis: 100%; } }
