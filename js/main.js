@@ -5,7 +5,7 @@ import { bestAccuracy, recordLevel, setProgressLayout } from './progress.js';
 import { recommendedLevel, tipFor, starsFor, isCleared } from './recommend.js';
 import { saveRun, loadRun, clearRun } from './run-save.js';
 import { dailyItems, markDailyDone, isDailyDone, dailyResult } from './daily.js';
-import { loadBook, saveBook, recordBookAnswer, mergeBooks } from './book.js';
+import { loadBook, saveBook, recordBookAnswer, mergeBooks, masteredCount } from './book.js';
 import { renderBook } from './book-screen.js';
 import { msUntilTorontoMidnight, torontoDay } from './streak.js';
 
@@ -112,6 +112,7 @@ function showHome() {
     onBook: () => showBook(),
     startHere: !anyLevelCleared(),
     lead: homeLead(),
+    book: bookSummary(),
   });
   if (knownBalance !== null) showPoints(root, knownBalance);
   if (onlineOn() && online.loadPlayer()) showStreak();
@@ -138,8 +139,19 @@ function homeSteps() {
       next: rec === null ? null : { level: rec, label, text: nextText(label), cleared: clearedText(cleared, list.length), stars: starsFor(bestOf(rec)) },
       allCleared: rec === null,
       allClearedText: allClearedText(totalStars),
+      totalStars,
+      done: cleared,
+      total: list.length,
     };
   });
+}
+
+/** The sorting book's progress for Home: "31 of 45 mastered" and a bar (SPEC 17.7). */
+function bookSummary() {
+  const book = loadBook();
+  const mastered = masteredCount(book, data.items);
+  const total = data.items.length;
+  return { text: `${mastered} of ${total} mastered`, percent: total ? Math.round((100 * mastered) / total) : 0 };
 }
 
 /** "Start here" stays until any level in any step is cleared. */
@@ -284,7 +296,7 @@ function openProfile() {
 /** The daily streak lives on the server (SPEC.md 14.6): show it once it answers. */
 function showStreak() {
   void online.me().then((res) => {
-    if (res.ok && res.data?.streak) showStreakLine(root, streakLine(res.data.streak));
+    if (res.ok && res.data?.streak) showStreakLine(root, res.data.streak);
     if (res.ok && res.data?.points) rememberBalance({ points: { balance: res.data.points.balance } });
   });
 }
@@ -438,7 +450,7 @@ function startTutorial(mode) {
   const options = {
     items: [example],
     level: mode === 'ask-questions' ? chapterOfItem(data, example) : example.level,
-    title: tutorial.name,
+    title: `${tutorial.band}: example`,
 
     // Tutorial examples must not count towards level progress.
     practice: true,
@@ -500,6 +512,13 @@ function startTutorial(mode) {
 // ---- Level selection ----
 
 /** Learn the Rules counts chapters; the other steps count levels (SPEC.md 7). */
+// The band's short title (SPEC 16.4): "Which Bin? · Basics", "Learn · Ch. 4", "Bin Day · Basics".
+function bandTitle(mode, level) {
+  if (mode === 'ask-questions') return `Learn · Ch. ${level}`;
+  const short = mode === 'prep-sort' ? 'Bin Day' : 'Which Bin?';
+  return `${short} · ${levelName(mode, level)}`;
+}
+
 function unitName(mode) {
   return mode === 'ask-questions' ? 'Chapter' : 'Level';
 }
@@ -564,9 +583,17 @@ function showLevels(mode) {
   });
 
   const modeName = MODES.find((m) => m.id === mode)?.name ?? '';
+  const modeInfo = MODES.find((m) => m.id === mode);
+  const cleared = list.filter((l) => isCleared(bestOf(l.level))).length;
+  const starsEarned = levels.reduce((n, l) => n + l.stars, 0);
 
   renderLevels(root, {
     modeName,
+    // The band's short title, and the line under it: the step's job, and how many are cleared.
+    title: modeName.replace(/^Step \d: /, ''),
+    tag: `${modeInfo?.blurb ?? ''} ${cleared} of ${list.length} cleared.`.trim(),
+    starsEarned,
+    starsMax: 3 * list.length,
     unit: unitName(mode),
     levels,
 
@@ -595,8 +622,11 @@ async function showLeaderboard(board = 'score', period = 'week') {
   draw({ status: 'loading' });
   const res = await online.leaderboard({ board, period });
   if (run !== leaderboardRun) return;
+  // "You're #N" only for a player with a nickname and a place (a score or streak above 0).
+  const named = res.ok ? Boolean((await online.me())?.data?.nickname) : false;
+  const placed = res.ok && res.data.me && (board === 'score' ? res.data.me.score > 0 : res.data.me.current > 0);
   draw(res.ok
-    ? { status: 'ready', entries: res.data.entries, me: res.data.me }
+    ? { status: 'ready', entries: res.data.entries, me: named && placed ? res.data.me : null }
     : { status: res.reason === 'disabled' ? 'disabled' : 'error' });
 }
 
@@ -606,7 +636,7 @@ async function showLeaderboard(board = 'score', period = 'week') {
 function play(mode, level, items = levelItemsFor(data, mode, level), practice = false, resume = null) {
   leaveMode();
 
-  const title = `${unitName(mode)} ${level}: ${levelName(mode, level)}`;
+  const title = bandTitle(mode, level);
   // One run in progress at a time (SPEC.md 17.4): a fresh full level replaces the saved one.
   if (!practice && !resume) clearRun();
   const startedAt = resume?.startedAt ?? new Date().toISOString();
@@ -649,6 +679,7 @@ function play(mode, level, items = levelItemsFor(data, mode, level), practice = 
       renderSummary(root, {
         summary,
         title,
+        levelName: levelName(mode, level),
         binLabel,
         stars: practice ? null : starsFor(bestAccuracy(mode, level)),
         next: rec === null ? null : { label: `Next: ${levelName(mode, rec)}`, onClick: () => play(mode, rec) },

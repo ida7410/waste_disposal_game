@@ -36,6 +36,7 @@ export function contrast(a, b) {
 // [text token, background token, the ratio SPEC.md 15.2 documents, or null].
 const PAIRS = [
   ['on-brand', 'brand', 6.2],
+  ['on-band', 'band', 9.9],
   ['brand', 'bg', 5.8],
   ['on-brand', 'brand-dark', 8.7],
   ['brand', 'brand-soft', 5.3],
@@ -45,6 +46,10 @@ const PAIRS = [
   ['muted', 'surface', null],
   ['text', 'brand-soft', null],
   ['text', 'sheet', null],
+  // 16.3 game style (SPEC 16.3): the band, gold and the tile edges.
+  ['on-band', 'band', 9.9],
+  ['band-text-soft', 'band', 7.7],
+  ['on-gold', 'gold', 8.3],
 ];
 
 test('every text pair in theme.css reaches 4.5:1 (SPEC 11)', () => {
@@ -68,7 +73,13 @@ test('--color-accent is an alias of --color-brand, and the old accent text and s
   assert.deepEqual(rgb('accent-soft'), rgb('brand-soft'));
 });
 
-test('the Green Bin colour is unchanged in theme.css (its colour comes from items.json, and changes in U3)', () => {
+test('every bin button: white text reaches 4.5:1 on its colour (SPEC 16.3); Green Bin and Special drop-off were darkened in 0.3.2', () => {
   const items = JSON.parse(readFileSync(new URL('../data/items.json', import.meta.url), 'utf8'));
-  assert.equal(items.bins.find((b) => b.id === 'green').color, '#2E8B3A');
+  assert.equal(items.bins.find((b) => b.id === 'green').color, '#2A8035');
+  assert.equal(items.bins.find((b) => b.id === 'special').color, '#A86400');
+  const hex = (h) => { const x = h.slice(1); return [0, 2, 4].map((i) => parseInt(x.slice(i, i + 2), 16)); };
+  for (const b of items.bins) {
+    const ratio = contrast(hex('#ffffff'), hex(b.color));
+    assert.ok(ratio >= 4.5, `${b.id} ${b.color}: ${ratio.toFixed(2)}:1`);
+  }
 });

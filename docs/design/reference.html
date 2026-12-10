@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sortify: U3 design reference</title>
+<!--
+  U3 design reference. This page is a picture of the target, not code to copy.
+  Build the real screens with the existing modules and css/theme.css tokens.
+  SPEC 15.3, 16.3, 16.4 and 17.x are the rules; this page shows what they look like.
+  Where this page and SPEC disagree, ask before building.
+-->
+<style>
+@font-face { font-family: "Baloo 2"; font-weight: 600; font-display: swap;
+  src: url("../../assets/fonts/baloo-2-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Baloo 2"; font-weight: 800; font-display: swap;
+  src: url("../../assets/fonts/baloo-2-latin-800-normal.woff2") format("woff2"); }
+
+:root {
+  /* 15.2 */
+  --color-brand: #006f51; --color-brand-dark: #00563f; --color-brand-soft: #e0f0ea;
+  --color-on-brand: #fff; --color-bg: #f6f7fa; --color-sheet: #f0f2f4;
+  --color-text: #1d1f2c; --color-muted: #5b5d70;
+  --color-good: #1b7a3d; --color-try: #b5502a;
+  /* 16.3 */
+  --color-band: #004d39; --color-gold: #ffd166; --color-gold-shadow: #c99a2e;
+  --color-on-gold: #4a3200; --color-tile-shadow: #cfd5dc; --color-tile-border: #e3e7ec;
+  --color-star-off: #c9cfd6;
+  --font-game: "Baloo 2", system-ui, sans-serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #e4e8ec; color: var(--color-text); font-family: var(--font-body); }
+
+/* ---------- reference page chrome (not part of the game) ---------- */
+.doc { max-width: 1420px; margin: 0 auto; padding: 32px 24px 80px; }
+.doc > header h1 { font-family: var(--font-game); font-weight: 800; font-size: 34px; margin: 0; }
+.doc > header p { max-width: 70ch; color: var(--color-muted); line-height: 1.5; }
+.doc h2 { font-family: var(--font-game); font-weight: 800; font-size: 24px; margin: 56px 0 4px; }
+.doc h2 + p { margin: 0 0 20px; color: var(--color-muted); max-width: 72ch; line-height: 1.5; }
+.row { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+.shot { display: flex; flex-direction: column; gap: 10px; }
+.shot > .cap { font-weight: 700; font-size: 14px; }
+.notes { width: 390px; font-size: 13.5px; line-height: 1.45; color: #33364a; margin: 0; padding-left: 18px; }
+.notes li { margin: 3px 0; }
+.notes code { font-size: 12.5px; background: #fff; padding: 0 4px; border-radius: 4px; }
+.tokens { border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; font-size: 14px; }
+.tokens td, .tokens th { padding: 8px 14px; border-bottom: 1px solid #eef0f3; text-align: left; }
+.sw { display: inline-block; width: 22px; height: 22px; border-radius: 6px; vertical-align: middle; border: 1px solid #0002; }
+
+/* ---------- phone frame ---------- */
+.phone { width: 390px; height: 844px; background: var(--color-bg); border-radius: 30px; overflow: hidden;
+  box-shadow: 0 0 0 10px #1d1f2c, 0 20px 40px #0003; position: relative; display: flex; flex-direction: column; margin: 10px; }
+.phone.small { width: 300px; height: 420px; border-radius: 18px; box-shadow: 0 0 0 8px #1d1f2c, 0 14px 30px #0003; }
+.phone.auto { height: auto; }
+.scroll { flex: 1; overflow: hidden; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.small .scroll { padding: 10px; gap: 8px; }
+
+/* ---------- 16.4 top band ---------- */
+.band { background: var(--color-band); color: #fff; padding: 14px 16px 12px; }
+.small .band { padding: 8px 10px; }
+.band-row { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+.band h1 { font-family: var(--font-game); font-weight: 800; font-size: 26px; margin: 0; line-height: 1; flex: 1; }
+.band .title { font-family: var(--font-game); font-weight: 800; font-size: 19px; flex: 1; white-space: nowrap; }
+.small .band h1 { font-size: 21px; } .small .band .title { font-size: 16px; }
+.band .tag { font-size: 13px; color: #cfe8de; margin: 2px 0 0; }
+.iconbtn { width: 44px; height: 44px; margin: -6px; border: 0; background: none; color: #fff; display: grid; place-items: center; }
+.iconbtn svg { width: 22px; height: 22px; }
+.pill { display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-game); font-weight: 800;
+  font-size: 14px; padding: 3px 10px; border-radius: 999px; background: #ffffff1f; color: #fff; white-space: nowrap; }
+.pill svg { width: 15px; height: 15px; }
+.pill.gold { background: var(--color-gold); color: var(--color-on-gold); }
+.small .pill { font-size: 12px; padding: 2px 8px; }
+.seg { display: flex; gap: 3px; margin-top: 10px; }
+.seg i { flex: 1; height: 8px; border-radius: 4px; background: #ffffff40; }
+.seg i.done { background: var(--color-gold); } .seg i.now { background: #fff; }
+.seg-label { font-size: 12px; color: #cfe8de; margin-top: 5px; display: flex; justify-content: space-between; }
+
+/* ---------- 16.3 tiles & buttons ---------- */
+.tile { background: #fff; border: 1.5px solid var(--color-tile-border); border-radius: 16px;
+  box-shadow: 0 4px 0 var(--color-tile-shadow); padding: 14px; }
+.tile.lead { border: 2px solid var(--color-brand); box-shadow: 0 4px 0 var(--color-band); }
+.small .tile { padding: 10px; border-radius: 12px; }
+.game { font-family: var(--font-game); }
+h3.game { font-weight: 800; font-size: 22px; margin: 0; line-height: 1.1; }
+.small h3.game { font-size: 18px; }
+.meta { font-size: 14px; color: var(--color-muted); margin: 4px 0 0; }
+.small .meta { font-size: 12.5px; margin-top: 2px; }
+.btn { font-family: var(--font-game); font-weight: 800; font-size: 18px; min-height: 48px; border-radius: 16px;
+  border: 0; padding: 0 20px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
+.btn.gold { background: var(--color-gold); color: var(--color-on-gold); box-shadow: 0 5px 0 var(--color-gold-shadow); font-size: 22px; min-height: 56px; }
+.small .btn.gold { min-height: 46px; font-size: 19px; box-shadow: 0 4px 0 var(--color-gold-shadow); }
+.btn.primary { background: var(--color-brand); color: #fff; box-shadow: 0 4px 0 var(--color-band); }
+.btn.outline { background: #fff; color: var(--color-brand); border: 2px solid var(--color-brand); }
+.btn.neutral { background: #fff; color: var(--color-text); border: 1.5px solid #c9cfd6; box-shadow: 0 3px 0 var(--color-tile-shadow); font-size: 19px; }
+.btn.sm { min-height: 44px; font-size: 16px; width: auto; padding: 0 14px; border-radius: 12px; }
+.btn svg { width: 18px; height: 18px; }
+.link { color: var(--color-brand); font-weight: 700; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; background: none; border: 0; padding: 12px 0; min-height: 44px; }
+.section-label { font-family: var(--font-game); font-weight: 800; font-size: 17px; margin: 4px 0 -4px; color: var(--color-text); }
+.small .section-label { font-size: 14px; margin: 0 0 -4px; }
+
+/* ---------- Home: step rows (17.5) ---------- */
+.steps { display: flex; flex-direction: column; gap: 12px; }
+.step { display: grid; grid-template-columns: 36px 1fr auto; gap: 10px; align-items: center; padding: 14px 12px 14px 14px; }
+.badge { width: 36px; height: 36px; border-radius: 10px; background: var(--color-brand-soft); color: var(--color-brand);
+  font-family: var(--font-game); font-weight: 800; font-size: 20px; display: grid; place-items: center; }
+.step .name { font-family: var(--font-game); font-weight: 800; font-size: 17px; line-height: 1.1; display: flex; gap: 8px; align-items: baseline; }
+.step .name small { font-family: var(--font-body); font-weight: 600; font-size: 12.5px; color: var(--color-muted); }
+.step .next { font-size: 13px; color: var(--color-muted); margin-top: 3px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.bar { height: 5px; border-radius: 3px; background: #e6eaee; margin-top: 6px; overflow: hidden; }
+.bar b { display: block; height: 100%; background: var(--color-brand); }
+.play-sm { width: 44px; height: 44px; border-radius: 12px; border: 0; background: var(--color-brand); color: #fff;
+  display: grid; place-items: center; box-shadow: 0 3px 0 var(--color-band); }
+.play-sm svg { width: 18px; height: 18px; }
+.small .step { grid-template-columns: 28px 1fr auto; gap: 8px; padding: 6px 6px 6px 8px; }
+.small .badge { width: 28px; height: 28px; font-size: 16px; border-radius: 8px; }
+.small .step .name { font-size: 14.5px; } .small .step .next { font-size: 11.5px; margin-top: 1px; }
+.small .bar { display: none; }
+.small .play-sm { width: 44px; height: 40px; }
+.links { display: flex; justify-content: space-around; margin-top: auto; border-top: 1px solid #e3e7ec; padding-top: 2px; }
+.links .link { font-size: 14.5px; text-decoration: none; display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; }
+.links svg { width: 22px; height: 22px; }
+.small .links .link { font-size: 12px; flex-direction: row; gap: 4px; padding: 4px 2px; min-height: 40px; }
+.small .links svg { width: 16px; height: 16px; }
+
+/* stars */
+.stars { display: inline-flex; gap: 2px; vertical-align: middle; }
+.stars svg { display: block; }
+
+/* ---------- game screen ---------- */
+.item { text-align: center; padding: 18px 14px 14px; }
+.item .pic { height: 200px; display: grid; place-items: center; }
+.item .pic svg { height: 100%; }
+.item .nm { font-family: var(--font-game); font-weight: 800; font-size: 26px; margin: 6px 0 0; line-height: 1.1; }
+.item .state { font-size: 14px; color: var(--color-muted); margin: 2px 0 0; }
+.item-row { display: grid; grid-template-columns: 76px 1fr auto; gap: 12px; align-items: center; padding: 10px 12px; }
+.item-row .pic { height: 64px; } .item-row .pic svg { height: 100%; }
+.item-row .nm { font-family: var(--font-game); font-weight: 800; font-size: 21px; line-height: 1.1; }
+.q { font-family: var(--font-game); font-weight: 800; font-size: 21px; text-align: center; margin: 2px 0 -2px; }
+.tray { background: var(--color-sheet); border-radius: 22px 22px 0 0; padding: 14px 14px 18px; margin: auto -16px -16px; }
+.bins { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+.bins button { grid-column: span 2; --bin: #888; background: var(--bin); color: #fff; border: 0; border-radius: 16px;
+  min-height: 84px; padding: 8px 4px 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  font-family: var(--font-game); font-weight: 800; font-size: 15px; line-height: 1.05;
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--bin) 65%, #000); }
+.bins button:nth-child(4) { grid-column: 2 / span 2; }
+.bins button:nth-child(5) { grid-column: 4 / span 2; }
+.bins svg { width: 30px; height: 30px; --bin-color: var(--bin); }
+.bins.dim button { opacity: .35; box-shadow: none; }
+
+/* feedback card (U3 item 1: shorter) */
+.feedback { border-left: 6px solid var(--color-good); padding: 14px 14px 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.feedback .hd { display: flex; align-items: center; gap: 10px; }
+.feedback .hd b { font-family: var(--font-game); font-weight: 800; font-size: 24px; color: var(--color-good); line-height: 1; }
+.binchip { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 6px; border-radius: 999px;
+  color: #fff; font-family: var(--font-game); font-weight: 800; font-size: 15px; --bin: #888; background: var(--bin); }
+.binchip svg { width: 20px; height: 20px; --bin-color: var(--bin); }
+.feedback p { margin: 0; font-size: 15.5px; line-height: 1.4; }
+.why { font-size: 14px; color: var(--color-brand); font-weight: 700; display: flex; align-items: center; gap: 4px; }
+.feedback.try { border-left-color: var(--color-try); } .feedback.try .hd b { color: var(--color-try); }
+
+/* Learn the Rules */
+.answered { display: flex; flex-direction: column; gap: 6px; }
+.answered div { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; color: var(--color-muted);
+  background: #fff; border: 1px solid var(--color-tile-border); border-radius: 10px; padding: 7px 10px; }
+.answered b { color: var(--color-brand); white-space: nowrap; }
+.qcard { text-align: left; }
+.qcard .n { font-size: 12.5px; font-weight: 700; color: var(--color-muted); letter-spacing: .02em; }
+.qcard h4 { font-family: var(--font-game); font-weight: 800; font-size: 22px; line-height: 1.15; margin: 2px 0 4px; }
+.qcard p { margin: 0; font-size: 14px; color: var(--color-muted); }
+.yn { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+/* Bin Day scene (U3 item 2: Tilt clear of the title) */
+.scene { position: relative; height: 230px; background: #fff; border: 1.5px solid var(--color-tile-border); border-radius: 16px; box-shadow: 0 4px 0 var(--color-tile-shadow); }
+.scene svg.art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tilt { position: absolute; width: 56px; height: 56px; border-radius: 50%; background: #fff; border: 2.5px solid var(--color-brand);
+  color: var(--color-brand); display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: var(--font-game); font-weight: 800; font-size: 12px; line-height: 1;
+  box-shadow: 0 3px 0 var(--color-tile-shadow); }
+.tilt svg { width: 20px; height: 20px; }
+.hint { font-size: 15px; text-align: center; margin: 0; color: var(--color-text); }
+.hint b { color: var(--color-brand); }
+.tools { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+/* level list */
+.lv { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; padding: 12px 14px; }
+.lv .t { font-family: var(--font-game); font-weight: 800; font-size: 19px; line-height: 1.1; }
+.lv .s { font-size: 13.5px; color: var(--color-muted); grid-column: 1 / -1; }
+.lv .rec { display: inline-block; font-family: var(--font-body); font-size: 12px; font-weight: 700; color: var(--color-brand);
+  background: var(--color-brand-soft); border-radius: 999px; padding: 2px 8px; margin-left: 6px; vertical-align: 2px; }
+.lv.recd { border-color: var(--color-brand); border-width: 2px; }
+
+/* summary */
+.sum { text-align: center; padding: 22px 16px; display: flex; flex-direction: column; gap: 4px; align-items: center; }
+.big { font-family: var(--font-game); font-weight: 800; font-size: 54px; line-height: 1; }
+.lines { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+.line { display: flex; align-items: center; gap: 10px; background: #fff; border: 1.5px solid var(--color-tile-border); border-radius: 12px; padding: 10px 12px; font-size: 15.5px; }
+.line svg { width: 22px; height: 22px; flex: none; }
+.line .r { margin-left: auto; font-family: var(--font-game); font-weight: 800; }
+.line.pts { background: #fff8e5; border-color: #f3dc9c; }
+
+/* sorting book */
+.bookbar { height: 10px; border-radius: 5px; background: #e6eaee; overflow: hidden; } .bookbar b { display: block; height: 100%; background: var(--color-gold); }
+.binhead { display: flex; align-items: center; gap: 8px; font-family: var(--font-game); font-weight: 800; font-size: 16px; }
+.binhead i { width: 14px; height: 14px; border-radius: 4px; background: var(--bin); }
+.binhead span { font-family: var(--font-body); font-weight: 600; font-size: 12.5px; color: var(--color-muted); margin-left: auto; }
+.bk { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.bk div { background: #fff; border: 1.5px solid var(--color-tile-border); border-radius: 12px; padding: 8px 6px 6px; text-align: center; min-height: 92px;
+  display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12.5px; font-weight: 600; line-height: 1.15; position: relative; }
+.bk svg.it { width: 32px; height: 40px; }
+.bk .marks { display: flex; gap: 3px; margin-top: auto; }
+.bk .marks i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--color-gold-shadow); }
+.bk .marks i.on { background: var(--color-gold); }
+.bk .hidden { background: #eef1f4; border-style: dashed; color: #8a8d9e; font-family: var(--font-game); font-size: 28px; justify-content: center; }
+.bk .mastered { border-color: var(--color-gold-shadow); }
+.bk .again { position: absolute; top: -7px; right: -4px; background: var(--color-try); color: #fff; font-size: 10.5px; padding: 1px 6px; border-radius: 999px; }
+.bk .hl { outline: 3px solid var(--color-gold); outline-offset: 1px; }
+
+/* profile */
+.ptsbox { display: flex; align-items: center; gap: 14px; }
+.coin { width: 52px; height: 52px; border-radius: 50%; background: var(--color-gold); box-shadow: 0 4px 0 var(--color-gold-shadow); display: grid; place-items: center; color: var(--color-on-gold); }
+.coin svg { width: 28px; height: 28px; }
+.hist { font-size: 14px; display: flex; flex-direction: column; }
+.hist div { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #eef0f3; }
+.hist div:last-child { border: 0; }
+.hist b { font-family: var(--font-game); color: var(--color-brand); }
+.soon { display: flex; align-items: center; gap: 10px; color: var(--color-muted); font-size: 14px; background: var(--color-sheet); border-radius: 12px; padding: 10px 12px; }
+.soon svg { width: 20px; height: 20px; flex: none; }
+
+/* coach bubble */
+.dim { position: absolute; inset: 0; background: #1d1f2c99; }
+.bubble { position: absolute; left: 10px; right: 10px; background: #fff; border-radius: 14px; padding: 8px 12px; box-shadow: 0 8px 24px #0004;
+  display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.bubble .link { padding: 0; min-height: 40px; font-size: 13.5px; margin-left: auto; text-decoration: none; }
+.hilite { position: relative; z-index: 2; outline: 4px solid var(--color-gold); outline-offset: 2px; border-radius: 14px; }
+
+/* host mock (entry points, E1/E2) */
+.host { background: #eceef1; }
+.host .hbar { background: #fff; padding: 14px 16px; font-weight: 700; font-size: 16px; border-bottom: 1px solid #dde1e6; display: flex; justify-content: space-between; }
+.host .hbar span { font-weight: 500; font-size: 12px; color: #8a8d9e; }
+.ph { background: #fff; border-radius: 14px; height: 70px; border: 1px solid #dde1e6; }
+.ep { background: #fff; border-radius: 16px; padding: 14px; box-shadow: 0 2px 8px #0001; }
+.ep .x { float: right; color: var(--color-muted); font-size: 18px; line-height: 1; }
+.ep.dark { background: var(--color-band); color: #fff; }
+.ep.dark .meta { color: #cfe8de; }
+.minibins { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.minibins button { --bin: #888; background: var(--bin); color: #fff; border: 0; border-radius: 12px; min-height: 52px; font-family: var(--font-game); font-weight: 800; font-size: 13px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; box-shadow: 0 4px 0 color-mix(in srgb, var(--bin) 65%, #000); }
+.minibins svg { width: 20px; height: 20px; --bin-color: var(--bin); }
+.center-card { position: absolute; left: 24px; right: 24px; top: 250px; background: #fff; border-radius: 22px; padding: 22px 18px 16px; text-align: center; box-shadow: 0 20px 40px #0005; }
+</style>
+</head>
+<body>
+<div class="doc">
+<header>
+  <h1>Sortify: U3 design reference</h1>
+  <p>The target look for U3, drawn at 390×844 (and 300×420 where size matters). It follows SPEC 15.3, 16.3, 16.4 and 17.x and the U3 list from the U2 review. Text and numbers are sample content. The notes under each screen are the rules that matter. Everything not mentioned keeps working as it does today.</p>
+</header>
+
+<h2>Tokens and type</h2>
+<p>Add the 16.3 tokens to <code>css/theme.css</code>. Baloo 2 (600, 800) is bundled in <code>assets/fonts/</code> with <code>OFL.txt</code>, so there are no font requests. Use Baloo 2 for headings, item names, buttons, numbers and scores, and <code>system-ui</code> for reasons, body text and small print.</p>
+<table class="tokens">
+  <tr><th></th><th>Token</th><th>Value</th><th>Use</th></tr>
+  <tr><td><span class="sw" style="background:#004d39"></span></td><td>--color-band</td><td>#004d39</td><td>Top band; the edge under brand tiles</td></tr>
+  <tr><td><span class="sw" style="background:#006f51"></span></td><td>--color-brand</td><td>#006f51</td><td>Primary buttons, links, outlines, progress</td></tr>
+  <tr><td><span class="sw" style="background:#ffd166"></span></td><td>--color-gold</td><td>#ffd166</td><td>The Play button, done segments, stars, book marks. Nothing else.</td></tr>
+  <tr><td><span class="sw" style="background:#c99a2e"></span></td><td>--color-gold-shadow</td><td>#c99a2e</td><td>Edge under gold; star outline</td></tr>
+  <tr><td><span class="sw" style="background:#4a3200"></span></td><td>--color-on-gold</td><td>#4a3200</td><td>Text on gold</td></tr>
+  <tr><td><span class="sw" style="background:#cfd5dc"></span></td><td>--color-tile-shadow</td><td>#cfd5dc</td><td>Flat bottom edge of white tiles</td></tr>
+  <tr><td><span class="sw" style="background:#2A8035"></span></td><td>Green Bin</td><td>#2E8B3A → #2A8035</td><td>items.json bins[] (white text 5.0:1)</td></tr>
+  <tr><td><span class="sw" style="background:#A86400"></span></td><td>Special drop-off</td><td>#C77700 → #A86400</td><td>items.json bins[] (white text 4.7:1). Bump the patch version to 0.3.2.</td></tr>
+</table>
+
+<!-- ======================================================= HOME -->
+<h2>Home</h2>
+<p>One lead card with the only gold button, then the three steps, then links. No separate Recommended card.</p>
+<div class="row">
+  <div class="shot">
+    <div class="cap">Home: Today's sort not played yet</div>
+    <div class="phone">
+      <div class="band">
+        <div class="band-row"><h1>Sortify</h1>
+          <span class="pill" aria-label="4-day streak"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2c1 4 5 5.5 5 11a5 5 0 0 1-10 0c0-2.5 1.2-4 2.5-5 .2 2 1 3 2 3.2C11 8 11 5 12 2z"/></svg>4 days</span>
+          <span class="pill gold" aria-label="85 Sortify points"><svg viewBox="0 0 24 24"><path d="M12 3.5l2 6.5 6.5 2-6.5 2-2 6.5-2-6.5-6.5-2 6.5-2z" fill="currentColor"/></svg>85</span>
+        </div>
+        <p class="tag">Learn where your stuff goes in Toronto.</p>
+      </div>
+      <div class="scroll">
+        <div class="tile lead">
+          <h3 class="game">Today's sort</h3>
+          <p class="meta">5 items · about 1 min · keeps your streak</p>
+          <div style="height:14px"></div>
+          <button class="btn gold"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.5v15l12-7.5z"/></svg>Play</button>
+        </div>
+
+        <div class="section-label">Practice</div>
+        <div class="steps">
+          <div class="tile step">
+            <div class="badge">1</div>
+            <div><div class="name">Learn the Rules <small>1 of 4</small></div>
+              <div class="next">Next: Ch. 2, What is it mostly? <span data-stars="0" data-size="14"></span></div>
+              <div class="bar"><b style="width:25%"></b></div></div>
+            <button class="play-sm" aria-label="Play Chapter 2"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.5v15l12-7.5z"/></svg></button>
+          </div>
+          <div class="tile step">
+            <div class="badge">2</div>
+            <div><div class="name">Which Bin? <small>2 of 4</small></div>
+              <div class="next">Next: Toronto surprises <span data-stars="1" data-size="14"></span></div>
+              <div class="bar"><b style="width:50%"></b></div></div>
+            <button class="play-sm" aria-label="Play Toronto surprises"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.5v15l12-7.5z"/></svg></button>
+          </div>
+          <div class="tile step">
+            <div class="badge">3</div>
+            <div><div class="name">Bin Day <small>0 of 4</small></div>
+              <div class="next">Next: Basics <span data-stars="0" data-size="14"></span></div>
+              <div class="bar"><b style="width:0"></b></div></div>
+            <button class="play-sm" aria-label="Play Basics"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.5v15l12-7.5z"/></svg></button>
+          </div>
+        </div>
+
+        <div class="tile" style="display:flex;gap:12px;align-items:center;padding:12px 14px">
+          <svg viewBox="0 0 24 24" width="28" height="28"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z" fill="var(--color-brand-soft)" stroke="var(--color-brand)" stroke-width="2"/><path d="M4 21.5A2.5 2.5 0 0 1 6.5 19H20" fill="none" stroke="var(--color-brand)" stroke-width="2"/></svg>
+          <div style="flex:1"><div class="game" style="font-weight:800;font-size:17px">Sorting book</div><div class="meta" style="margin:0">31 of 45 mastered</div></div>
+          <div class="bookbar" style="width:80px"><b style="width:69%"></b></div>
+        </div>
+
+        <div class="links">
+          <button class="link"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Leaderboards</button>
+          <button class="link"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M4 21a8 8 0 0 1 16 0" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>Profile</button>
+          <button class="link"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>How to play</button>
+        </div>
+      </div>
+    </div>
+    <ul class="notes">
+      <li>The gold <b>Play</b> is the only gold button in Sortify (host entry points B and C reuse it to open Sortify). Its edge is 5 px of <code>--color-gold-shadow</code>. Pressed, it moves down 3 px.</li>
+      <li>The band holds the streak pill and the <b>points pill</b> (gold, a sparkle coin, the balance only; never a $ or ¢ sign, since points are not money, and never a leaf, which is the Green Bin's icon). The score never appears on Home.</li>
+      <li>Step rows: number badge, name, "1 of 4", <b>Next:</b> line with that level's stars, a thin progress bar, and a 44 px play button that starts the recommended level. Tapping the rest of the row opens the level list. When a step is all cleared: "All cleared" with total stars, and no play button.</li>
+      <li>Rows are stacked, not a row of three: three side by side can't fit the Next line at 390 px.</li>
+      <li>The Sorting book is its own row (it's a goal, not a link). Leaderboards, Profile and How to play are bottom links with icons.</li>
+      <li>"Practice" is a plain heading in sentence case, not an all-caps label.</li>
+    </ul>
+  </div>
+
+  <div class="shot">
+    <div class="cap">Lead card variants</div>
+    <div class="phone auto" style="padding:16px;gap:16px;display:flex;flex-direction:column">
+      <div class="tile lead">
+        <h3 class="game">Resume</h3>
+        <p class="meta">Toronto surprises, item 5 of 11</p>
+        <div style="height:14px"></div>
+        <button class="btn gold"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.5v15l12-7.5z"/></svg>Resume</button>
+        <button class="link" style="width:100%">Start over</button>
+      </div>
+      <div class="tile">
+        <div style="display:flex;align-items:center;gap:10px">
+          <svg viewBox="0 0 24 24" width="30" height="30"><circle cx="12" cy="12" r="10" fill="var(--color-good)"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <h3 class="game">Done for today</h3>
+        </div>
+        <p class="meta" style="font-size:15px;color:var(--color-text);margin-top:8px">4 of 5 right · score 40</p>
+        <p class="meta">Next one in 4 h 18 min</p>
+        <button class="link">Replay today's items</button>
+      </div>
+    </div>
+    <ul class="notes">
+      <li>Resume beats Today's sort: only one lead card shows. "Start over" is a link under the button.</li>
+      <li>"Done for today" is a plain white tile with <b>no gold button</b> and no Practice button. The countdown updates every minute.</li>
+      <li>The streak stays in the band, not on this card.</li>
+    </ul>
+
+    <div class="cap" style="margin-top:20px">Home at pop-up size, 300×420</div>
+    <div class="phone small">
+      <div class="band">
+        <div class="band-row"><h1>Sortify</h1><span class="pill">4 days</span><span class="pill gold">85</span>
+          <button class="iconbtn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>
+      </div>
+      <div class="scroll">
+        <div class="tile lead" style="display:flex;gap:10px;align-items:center">
+          <div style="flex:1"><h3 class="game">Today's sort</h3><p class="meta">5 items · about 1 min</p></div>
+          <button class="btn gold" style="width:auto;padding:0 16px"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.5v15l12-7.5z"/></svg>Play</button>
+        </div>
+        <div class="steps" style="gap:6px">
+          <div class="tile step"><div class="badge">1</div><div><div class="name">Learn the Rules <small>1/4</small></div><div class="next">Next: Ch. 2</div></div><button class="play-sm" aria-label="Play"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.5v15l12-7.5z"/></svg></button></div>
+          <div class="tile step"><div class="badge">2</div><div><div class="name">Which Bin? <small>2/4</small></div><div class="next">Next: Toronto surprises</div></div><button class="play-sm" aria-label="Play"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.5v15l12-7.5z"/></svg></button></div>
+          <div class="tile step"><div class="badge">3</div><div><div class="name">Bin Day <small>0/4</small></div><div class="next">Next: Basics</div></div><button class="play-sm" aria-label="Play"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.5v15l12-7.5z"/></svg></button></div>
+        </div>
+        <div class="links">
+          <button class="link"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>Book</button>
+          <button class="link"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Boards</button>
+          <button class="link"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M4 21a8 8 0 0 1 16 0" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>Profile</button>
+        </div>
+      </div>
+    </div>
+    <ul class="notes">
+      <li>At ≤ 460 px tall: the tagline hides, the lead card goes to one row with Play on the right, step rows drop the bar and stars, and links use short names (Book, Boards, Profile). Everything fits with no scrolling (16.4).</li>
+      <li>✕ close is in the band in embed mode only (E1). Its touch area is 44 px.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ======================================================= WHICH BIN -->
+<h2>Playing: Which Bin? and Today's sort</h2>
+<p>The item is the hero. The bins sit on a sheet at the bottom in a 3 + 2 grid. After an answer, a short result card takes the bins' place.</p>
+<div class="row">
+  <div class="shot">
+    <div class="cap">Question</div>
+    <div class="phone">
+      <div class="band">
+        <div class="band-row">
+          <button class="iconbtn" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <span class="title">Which Bin? · Basics</span>
+          <span class="pill">Score 30</span>
+        </div>
+        <div class="seg"><i class="done"></i><i class="done"></i><i class="done"></i><i class="now"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="seg-label"><span>Item 4 of 12</span></div>
+      </div>
+      <div class="scroll">
+        <div class="tile item">
+          <div class="pic" data-art="banana"></div>
+          <p class="nm">Banana peel</p>
+        </div>
+        <button class="btn outline sm" style="align-self:center">Read label</button>
+        <div class="tray">
+          <p class="q" style="margin-bottom:12px">Which bin?</p>
+          <div class="bins" data-bins></div>
+        </div>
+      </div>
+    </div>
+    <ul class="notes">
+      <li>Band title is short and <b>never truncated</b>: "Which Bin? · Basics", "Learn · Ch. 4", "Bin Day · Basics", "Today's sort". If it still won't fit, shrink the font to 16 px before cutting anything.</li>
+      <li>Segmented bar: one segment per item. Done = gold, current = white, upcoming = 25% white. "Item 4 of 12" underneath replaces the "4 / 12" chip.</li>
+      <li>"Score 30", never "pts" or "points". In Today's sort the title is "Today's sort" and the bar has 5 segments.</li>
+      <li>Bins: bin colour, icon above label, 5 px darker edge, min 84 px tall. Row 1: Blue, Green, Garbage. Row 2, centred: Special drop-off, Return for deposit. Never one row of five.</li>
+    </ul>
+  </div>
+
+  <div class="shot">
+    <div class="cap">Result (short card; U3 list item 1)</div>
+    <div class="phone">
+      <div class="band">
+        <div class="band-row">
+          <button class="iconbtn" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <span class="title">Which Bin? · Basics</span>
+          <span class="pill">Score 40</span>
+        </div>
+        <div class="seg"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="seg-label"><span>Item 4 of 12</span></div>
+      </div>
+      <div class="scroll">
+        <div class="tile item">
+          <div class="pic" data-art="banana"></div>
+          <p class="nm">Banana peel</p>
+        </div>
+        <div class="tray" style="display:flex;flex-direction:column;gap:12px">
+          <div class="tile feedback">
+            <div class="hd"><b>✓ Right!</b><span class="binchip" style="--bin:#2A8035" data-icon="green">Green Bin</span></div>
+            <p>Food scraps go in the Green Bin.</p>
+          </div>
+          <button class="btn primary">Next item</button>
+        </div>
+      </div>
+    </div>
+    <ul class="notes">
+      <li>One heading ("✓ Right!" / "↺ Not quite"), the bin <b>once</b> as a chip on the same line, the reason, then one primary button. "Right! It goes to: Blue Bin" plus a separate bin row is gone.</li>
+      <li>The card replaces the bins inside the same sheet, so the screen doesn't jump and the item stays visible.</li>
+      <li>Reason: at most 3 lines at 390 px.</li>
+    </ul>
+  </div>
+
+  <div class="shot">
+    <div class="cap">Wrong answer, with a tip</div>
+    <div class="phone auto" style="padding:16px;display:flex;flex-direction:column;gap:12px;background:var(--color-sheet)">
+      <div class="tile feedback try">
+        <div class="hd"><b>↺ Not quite</b><span class="binchip" style="--bin:#1E6FD9" data-icon="blue">Blue Bin</span></div>
+        <p>Toronto has accepted paper hot and cold drink cups in the Blue Bin since 2024. Pour out the coffee first.</p>
+        <div class="why"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Good to know</div>
+      </div>
+      <button class="btn primary">Next item</button>
+      <div class="tile feedback try" style="margin-top:8px">
+        <div class="hd"><b>↺ Not quite</b><span class="binchip" style="--bin:#1E6FD9" data-icon="blue">Blue Bin</span></div>
+        <p>Toronto has accepted paper hot and cold drink cups in the Blue Bin since 2024. Pour out the coffee first.</p>
+        <div class="why"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Good to know</div>
+        <p style="font-size:14.5px;color:var(--color-muted);background:var(--color-sheet);border-radius:10px;padding:8px 10px">The lid is plastic and goes in the Blue Bin too. Keep it on.</p>
+      </div>
+    </div>
+    <ul class="notes">
+      <li>The extra tip box is <b>closed by default</b> behind a "Good to know" toggle (a real <code>&lt;button aria-expanded&gt;</code>), and appears <b>only when the tip applies to this item</b>. A paper cup never gets a glass-jar tip.</li>
+      <li>Tip open is shown under it, for reference. Closed, the card is 3–4 lines, so the card and a one-line coach bubble fit at 300×420 (U3 item 1).</li>
+      <li>"Not quite" uses <code>--color-try</code> plus the ↺ symbol and words. Colour is never the only signal.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ======================================================= LEARN -->
+<h2>Playing: Learn the Rules and Bin Day</h2>
+<p>Same band and sheet. Learn shows the item small with the answers so far; Bin Day gives the scene room and keeps the Tilt handle inside it.</p>
+<div class="row">
+  <div class="shot">
+    <div class="cap">Learn the Rules: a question</div>
+    <div class="phone">
+      <div class="band">
+        <div class="band-row">
+          <button class="iconbtn" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <span class="title">Learn · Ch. 4</span>
+          <span class="pill">Score 20</span>
+        </div>
+        <div class="seg"><i class="done"></i><i class="done"></i><i class="now"></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="seg-label"><span>Item 3 of 8</span></div>
+      </div>
+      <div class="scroll">
+        <div class="tile item-row">
+          <div class="pic" data-art="cup"></div>
+          <div class="nm">Paper coffee cup</div>
+          <button class="btn outline sm">Read label</button>
+        </div>
+        <div class="answered">
+          <div>Battery, electronic or hazardous? <b>No ✓</b></div>
+          <div>A container for alcohol? <b>No ✓</b></div>
+          <div>What is it mostly? <b>Packaging ✓</b></div>
+        </div>
+        <div class="tray" style="display:flex;flex-direction:column;gap:12px">
+          <div class="qcard">
+            <div class="n">Question 4</div>
+            <h4>Is it empty, with no food or liquid left?</h4>
+            <p>Look inside before you sort it.</p>
+          </div>
+          <div class="yn"><button class="btn neutral">Yes</button><button class="btn neutral">No</button></div>
+        </div>
+      </div>
+    </div>
+    <ul class="notes">
+      <li>The item shrinks to a row so the answers so far and the question fit without scrolling.</li>
+      <li>Answers so far: short versions of each question, one line each, with the answer on the right.</li>
+      <li>Yes/No and the four "What is it mostly?" options stay <b>neutral</b> (white, grey border), never green or gold, so colour never hints at an answer.</li>
+      <li>"Question 4" in sentence case, small and muted.</li>
+    </ul>
+  </div>
+
+  <div class="shot">
+    <div class="cap">Bin Day (U3 list item 2: Tilt clear of the title)</div>
+    <div class="phone">
+      <div class="band">
+        <div class="band-row">
+          <button class="iconbtn" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <span class="title">Bin Day · Basics</span>
+          <span class="pill">Score 0</span>
+        </div>
+        <div class="seg"><i class="now"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="seg-label"><span>Item 1 of 10</span></div>
+      </div>
+      <div class="scroll">
+        <div style="text-align:center">
+          <p class="game" style="font-weight:800;font-size:24px;margin:0;line-height:1.1">Plastic water bottle</p>
+          <p class="meta" style="margin:0">Has water in it · lid off</p>
+        </div>
+        <div class="scene">
+          <svg class="art" viewBox="0 0 358 230" aria-hidden="true" data-art="scene"></svg>
+          <div class="tilt" style="left:100px;top:30px"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M19.5 3.5v5h-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Tilt</div>
+        </div>
+        <p class="hint">Next: <b>turn the Tilt handle</b> around the bottle to pour it out.</p>
+        <div class="tools">
+          <button class="btn outline sm">Pour out</button>
+          <button class="btn outline sm">Lid on</button>
+          <button class="btn outline sm">Can't empty it now</button>
+        </div>
+        <div class="tray"><div class="bins" data-bins></div></div>
+      </div>
+    </div>
+    <ul class="notes">
+      <li>The item name sits <b>above</b> the scene with a state line under it. The Tilt handle lives <b>inside</b> the scene tile, beside the bottle, so it can never touch the title.</li>
+      <li>Tilt: 56 px circle, icon + "Tilt" label. It turns with the bottle.</li>
+      <li>The hint line always says the <b>next</b> thing for this item and updates after each step (15.3). The sink shows "Pour here" while the bottle is being dragged.</li>
+      <li>"Can't empty it now" is a real outline button.</li>
+      <li>The bins stay visible but are not the focus until the item is ready.</li>
+    </ul>
+  </div>
+
+  <div class="shot">
+    <div class="cap">Tutorial last step at 300×420 (no overlap)</div>
+    <div class="phone small">
+      <div class="band">
+        <div class="band-row">
+          <button class="iconbtn" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <span class="title">Learn: example</span>
+        </div>
+      </div>
+      <div class="scroll" style="position:relative">
+        <div class="dim"></div>
+        <div class="bubble" style="top:8px;z-index:3"><span>Tap <b>Finish tutorial</b>.</span><button class="link">Skip</button></div>
+        <div style="height:48px"></div>
+        <div class="tile feedback" style="position:relative;z-index:2">
+          <div class="hd"><b style="font-size:20px">✓ Right!</b><span class="binchip" style="--bin:#1E6FD9" data-icon="blue">Blue Bin</span></div>
+          <p style="font-size:14px">Toronto has accepted paper hot and cold drink cups in the Blue Bin since 2024.</p>
+          <div class="why" style="font-size:13px"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Good to know</div>
+        </div>
+        <button class="btn primary hilite" style="z-index:2">Finish tutorial</button>
+      </div>
+    </div>
+    <ul class="notes">
+      <li>Tutorial band: "Learn: example", "Which Bin?: example", "Bin Day: example". <b>No item counter</b> (no "1 / 1") and no score.</li>
+      <li>With the tip closed, the card is short enough that the one-row bubble sits above it with a gap. The 16 px overlap from U2 is gone.</li>
+      <li>The bubble's "Skip tutorial" shortens to "Skip" only in the one-row bubble.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ======================================================= LEVEL LIST / SUMMARY -->
+<h2>Level list and summaries</h2>
+<p>Every level is open. Stars are filled gold when earned. The summary keeps score and Sortify points visibly apart.</p>
+<div class="row">
+  <div class="shot">
+    <div class="cap">Which Bin? level list</div>
+    <div class="phone">
+      <div class="band">
+        <div class="band-row">
+          <button class="iconbtn" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <span class="title">Which Bin?</span>
+          <span class="pill">4 of 12 ★</span>
+        </div>
+        <p class="tag" style="margin-top:6px">Tap the right bin, fast. 2 of 4 cleared.</p>
+      </div>
+      <div class="scroll">
+        <div class="tile lv"><span class="t">Basics</span><span data-stars="3" data-size="20"></span><span class="s">12 items · best 100%</span></div>
+        <div class="tile lv"><span class="t">Everyday mix-ups</span><span data-stars="1" data-size="20"></span><span class="s">12 items · best 75%</span></div>
+        <div class="tile lv recd"><span class="t">Toronto surprises <span class="rec">Recommended</span></span><span data-stars="0" data-size="20"></span><span class="s">11 items · not played yet</span></div>
+        <div class="tile lv"><span class="t">Details matter</span><span data-stars="0" data-size="20"></span><span class="s">Tip: play <i>Toronto surprises</i> first. This one builds on it.</span></div>
+        <button class="link" style="align-self:center">How to play</button>
+      </div>
+    </div>
+    <ul class="notes">
+      <li>No locks: every row starts its level straight away, with no confirmation (17.5).</li>
+      <li>The recommended row gets a 2 px brand border and a "Recommended" chip. Only one per step.</li>
+      <li>Stars: inline SVG, 20 px here, filled <code>--color-gold</code> with a <code>#c99a2e</code> edge when earned, pale outline <code>#c9cfd6</code> when not. Screen readers hear "1 of 3 stars".</li>
+      <li>"How to play" replays the tutorial.</li>
+    </ul>
+  </div>
+
+  <div class="shot">
+    <div class="cap">Today's sort summary</div>
+    <div class="phone">
+      <div class="band">
+        <div class="band-row"><span class="title">Today's sort</span></div>
+      </div>
+      <div class="scroll">
+        <div class="sum">
+          <div class="meta" style="font-size:15px">4 of 5 right</div>
+          <div class="big">Score 40</div>
+        </div>
+        <div class="lines">
+          <div class="line pts"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="#ffd166" stroke="#c99a2e" stroke-width="1.5"/><path d="M12 6l1.5 4.5 4.5 1.5-4.5 1.5-1.5 4.5-1.5-4.5-4.5-1.5 4.5-1.5z" fill="#4a3200"/></svg>Sortify points<span class="r">+10</span></div>
+          <div class="line"><svg viewBox="0 0 24 24"><path fill="#e0702a" d="M12 2c1 4 5 5.5 5 11a5 5 0 0 1-10 0c0-2.5 1.2-4 2.5-5 .2 2 1 3 2 3.2C11 8 11 5 12 2z"/></svg>Daily streak<span class="r">5 days</span></div>
+          <div class="line"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7" stroke="var(--color-brand)" stroke-width="2.6" stroke-linecap="round"/></svg>Rank<span class="r">#2 this week · #4 all time</span></div>
+        </div>
+        <button class="link" style="align-self:flex-start">Review the one you missed</button>
+        <div style="margin-top:auto;display:flex;flex-direction:column;gap:4px">
+          <button class="btn primary">Home</button>
+          <button class="link">Replay today's items</button>
+        </div>
+      </div>
+    </div>
+    <ul class="notes">
+      <li>The big number is the <b>score</b>, labelled "Score". Sortify points are a separate line on a pale gold background with the sparkle coin, always written "Sortify points".</li>
+      <li>Lines as in 17.1. Show "Add a nickname to appear on the boards" in place of Rank when there's no nickname.</li>
+      <li>One primary button (Home). Replay is a link. A small celebration on first show (confetti of 12 bin-coloured squares, under 800 ms), off under reduced motion.</li>
+    </ul>
+  </div>
+
+  <div class="shot">
+    <div class="cap">Level summary</div>
+    <div class="phone auto" style="padding:16px;display:flex;flex-direction:column;gap:12px">
+      <div class="tile sum">
+        <span data-stars="2" data-size="40"></span>
+        <div class="game" style="font-weight:800;font-size:22px;margin-top:6px">Everyday mix-ups cleared</div>
+        <div class="meta" style="font-size:15px">10 of 12 right · Score 110</div>
+      </div>
+      <div class="line pts"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="#ffd166" stroke="#c99a2e" stroke-width="1.5"/><path d="M12 6l1.5 4.5 4.5 1.5-4.5 1.5-1.5 4.5-1.5-4.5-4.5-1.5 4.5-1.5z" fill="#4a3200"/></svg>First clear<span class="r">+5 Sortify points</span></div>
+      <button class="link" style="align-self:flex-start;padding:4px 0">Review the items you missed</button>
+      <button class="btn primary">Next: Toronto surprises</button>
+      <button class="btn outline">Play again</button>
+    </div>
+    <ul class="notes">
+      <li>Stars at 40 px (≥ 32 px, 17.6), filled one by one, 150 ms apart (instant under reduced motion).</li>
+      <li>Under 70%: "Not cleared yet", no stars filled, "Try again" as the primary button.</li>
+      <li>The points line shows only when points were awarded.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ======================================================= BOOK / PROFILE -->
+<h2>Sorting book and Profile</h2>
+<p>The book is the long-term goal. Profile is where Sortify points are explained.</p>
+<div class="row">
+  <div class="shot">
+    <div class="cap">Sorting book (opened from a summary)</div>
+    <div class="phone">
+      <div class="band">
+        <div class="band-row">
+          <button class="iconbtn" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <span class="title">Sorting book</span>
+        </div>
+        <div class="seg-label" style="font-size:14px;color:#fff;margin-top:8px"><span>31 of 45 mastered</span></div>
+        <div class="bookbar" style="background:#ffffff40;margin-top:4px"><b style="width:69%"></b></div>
+      </div>
+      <div class="scroll" style="gap:10px">
+        <div class="binhead" style="--bin:#1E6FD9"><i></i>Blue Bin<span>9 of 14 mastered</span></div>
+        <div class="bk">
+          <div class="hl"><span class="again">Try again</span><svg class="it" viewBox="0 0 40 50" data-art="cupmini"></svg>Paper coffee cup<span class="marks"><i class="on"></i><i></i><i></i></span></div>
+          <div class="mastered"><svg class="it" viewBox="0 0 40 50" data-art="bottlemini"></svg>Plastic water bottle<span class="marks"><i class="on"></i><i class="on"></i><i class="on"></i></span></div>
+          <div class="mastered"><svg class="it" viewBox="0 0 40 50" data-art="boxmini"></svg>Cereal box<span class="marks"><i class="on"></i><i class="on"></i><i class="on"></i></span></div>
+          <div class="hidden" aria-label="Not found yet">?</div>
+          <div class="hidden" aria-label="Not found yet">?</div>
+          <div class="hidden" aria-label="Not found yet">?</div>
+        </div>
+        <div class="binhead" style="--bin:#2A8035"><i></i>Green Bin<span>6 of 9 mastered</span></div>
+        <div class="bk">
+          <div class="mastered"><svg class="it" viewBox="0 0 40 50" data-art="bananamini"></svg>Banana peel<span class="marks"><i class="on"></i><i class="on"></i><i class="on"></i></span></div>
+          <div><svg class="it" viewBox="0 0 40 50" data-art="tissuemini"></svg>Used tissue<span class="marks"><i class="on"></i><i class="on"></i><i></i></span></div>
+          <div class="hidden" aria-label="Not found yet">?</div>
+        </div>
+      </div>
+    </div>
+    <ul class="notes">
+      <li>Sections by bin (from <code>data.bins</code>) with a colour square and "9 of 14 mastered".</li>
+      <li>Three marks per item: gold dots. Mastered tiles get a gold border.</li>
+      <li>Hidden items: a dashed tile with "?" only, no name or picture. Screen readers hear "Not found yet".</li>
+      <li>"Try again" is a small tag on the corner. Opened from a summary, missed items get a gold outline and the book scrolls to the first one.</li>
+      <li>Tapping a seen tile opens a sheet with the picture, bin and reason.</li>
+    </ul>
+  </div>
+
+  <div class="shot">
+    <div class="cap">Profile</div>
+    <div class="phone">
+      <div class="band">
+        <div class="band-row">
+          <button class="iconbtn" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <span class="title">Profile</span>
+        </div>
+      </div>
+      <div class="scroll">
+        <div class="tile ptsbox">
+          <div class="coin"><svg viewBox="0 0 24 24"><path d="M12 3.5l2 6.5 6.5 2-6.5 2-2 6.5-2-6.5-6.5-2 6.5-2z" fill="currentColor"/></svg></div>
+          <div><div class="big" style="font-size:38px">85</div><div class="meta" style="margin:0">Sortify points</div></div>
+        </div>
+        <div class="soon"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Redeem at mobility hubs: <b>coming soon</b></span></div>
+        <div class="tile hist">
+          <div class="game" style="font-weight:800;font-size:17px;border:0;padding-bottom:4px">Recent points</div>
+          <div><span>Today's sort · Dec 9</span><b>+10</b></div>
+          <div><span>Perfect day · Dec 9</span><b>+5</b></div>
+          <div><span>First clear: Everyday mix-ups</span><b>+5</b></div>
+          <div><span>7-day streak · Dec 8</span><b>+20</b></div>
+        </div>
+        <div class="tile" style="display:flex;justify-content:space-between;align-items:center">
+          <div><div class="game" style="font-weight:800;font-size:17px">Nickname</div><div class="meta" style="margin:0">GreenCommuter</div></div>
+          <button class="btn outline sm">Change</button>
+        </div>
+        <button class="link" style="align-self:flex-start;color:var(--color-try)">Delete my data</button>
+      </div>
+    </div>
+    <ul class="notes">
+      <li>Points live here with the sparkle coin, and a locked "coming soon" row. No button looks like it could redeem anything.</li>
+      <li>History: the last 10 entries from <code>/api/players/me</code>, in plain words.</li>
+      <li>Score never appears on Profile. Rank lives on Leaderboards.</li>
+    </ul>
+  </div>
+
+  <div class="shot">
+    <div class="cap">Score vs Sortify points</div>
+    <div class="phone auto" style="padding:18px;gap:14px;display:flex;flex-direction:column">
+      <div class="tile">
+        <div class="game" style="font-weight:800;font-size:18px">Score</div>
+        <p class="meta" style="color:var(--color-text)">Per run. Shown while playing and on summaries. Ranked on the Score board. White pill in the band during play.</p>
+        <span class="pill" style="background:var(--color-band);margin-top:8px">Score 40</span>
+      </div>
+      <div class="tile">
+        <div class="game" style="font-weight:800;font-size:18px">Sortify points</div>
+        <p class="meta" style="color:var(--color-text)">A slow balance from the server. Shown on Home, summaries and Profile. Never ranked. Always gold with the sparkle coin.</p>
+        <span class="pill gold" style="margin-top:8px">85</span>
+      </div>
+    </div>
+    <ul class="notes">
+      <li>Never call the score "points" or "pts". Never show the points balance during a run.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ======================================================= ENTRY POINTS -->
+<h2>Later, for E1 and E2: entry points in a host app</h2>
+<p>Not part of U3. Shown so U3's components can be reused for them. The host is a generic "Parking app (demo)" with no partner logo or name.</p>
+<div class="row">
+  <div class="shot">
+    <div class="cap">A: Item of the day, B: After you park, C: While charging</div>
+    <div class="row" style="gap:24px">
+      <div class="phone host" style="height:640px">
+        <div class="hbar">Parking app (demo)<span>Home</span></div>
+        <div class="scroll">
+          <div class="ph"></div>
+          <div class="ep">
+            <span class="x">✕</span>
+            <div class="game" style="font-weight:800;font-size:17px">Item of the day</div>
+            <div style="display:flex;align-items:center;gap:10px;margin-top:6px"><svg viewBox="0 0 40 50" width="34" height="42" data-art="cupmini"></svg><b>Paper coffee cup</b></div>
+            <div class="minibins">
+              <button style="--bin:#1E6FD9" data-icon="blue">Blue Bin</button>
+              <button style="--bin:#5F5E5A" data-icon="garbage">Garbage</button>
+              <button style="--bin:#2A8035" data-icon="green">Green Bin</button>
+            </div>
+          </div>
+          <div class="ph"></div><div class="ph"></div>
+        </div>
+      </div>
+      <div class="phone host" style="height:640px">
+        <div class="hbar">Parking app (demo)<span>Session started</span></div>
+        <div class="scroll"><div class="ph"></div><div class="ph"></div><div class="ph"></div></div>
+        <div class="dim"></div>
+        <div class="center-card">
+          <div class="game" style="font-weight:800;font-size:22px">You're parked. Got a minute?</div>
+          <p class="meta">Keep your 4-day streak with today's sort.</p>
+          <div style="height:12px"></div>
+          <button class="btn gold">Play Sortify</button>
+          <button class="link">Not now</button>
+        </div>
+      </div>
+      <div class="phone host" style="height:640px">
+        <div class="hbar">Parking app (demo)<span>Charging</span></div>
+        <div class="scroll">
+          <div class="ep"><div class="game" style="font-weight:800;font-size:28px">62%</div><div class="meta">24 min left</div><div class="bar" style="height:8px"><b style="width:62%"></b></div></div>
+          <div class="ep dark">
+            <div class="game" style="font-weight:800;font-size:18px">24 minutes to fill</div>
+            <p class="meta">Up next: Toronto surprises, about 3 min</p>
+            <div style="height:10px"></div>
+            <button class="btn gold">Play Sortify</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <ul class="notes" style="width:auto;max-width:720px">
+      <li>A reuses the bin button style at a smaller size (3 options, 52 px tall). B is a centred card over the dimmed host with the same gold Play. C uses the band colour so it stands apart from host content.</li>
+    </ul>
+  </div>
+</div>
+</div>
+
+<script>
+// Small helpers so the page stays readable: stars, bin icons, item art. Not game code.
+const STAR = 'M12 2.6l2.85 5.9 6.5.85-4.75 4.5 1.2 6.45L12 17.2l-5.8 3.1 1.2-6.45-4.75-4.5 6.5-.85z';
+document.querySelectorAll('[data-stars]').forEach(el => {
+  const n = +el.dataset.stars, s = +(el.dataset.size || 18);
+  el.className = 'stars'; el.setAttribute('role', 'img'); el.setAttribute('aria-label', n + ' of 3 stars');
+  el.innerHTML = [0,1,2].map(i => i < n
+    ? `<svg width="${s}" height="${s}" viewBox="0 0 24 24"><path d="${STAR}" fill="#ffd166" stroke="#c99a2e" stroke-width="1.6" stroke-linejoin="round"/></svg>`
+    : `<svg width="${s}" height="${s}" viewBox="0 0 24 24"><path d="${STAR}" fill="none" stroke="#c9cfd6" stroke-width="1.8" stroke-linejoin="round"/></svg>`).join('');
+});
+
+// Icons copied from js/art/bins.js.
+const ICONS = {
+  blue: `<path d="M12.2 17.5A13.5 13.5 0 0 1 33.5 13" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/><path d="M38.5 7.5l-1 12-10.5-4z" fill="currentColor"/><path d="M35.8 30.5A13.5 13.5 0 0 1 14.5 35" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/><path d="M9.5 40.5l1-12 10.5 4z" fill="currentColor"/>`,
+  green: `<path d="M10 38C9 21 20 10 39 9c1 19-10 30-27 29z" fill="currentColor"/><path d="M12 36L29 19" stroke="var(--bin-color)" stroke-width="3" stroke-linecap="round"/>`,
+  garbage: `<rect x="10" y="11" width="28" height="4.5" rx="1.5" fill="currentColor"/><rect x="19" y="6" width="10" height="5" rx="1.5" fill="currentColor"/><path d="M13 18h22l-2.2 22H15.2z" fill="currentColor"/>`,
+  special: `<path d="M24 6l19 33H5z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><rect x="21.75" y="16" width="4.5" height="12" rx="1.5" fill="var(--bin-color)"/><circle cx="24" cy="33" r="2.6" fill="var(--bin-color)"/>`,
+  deposit: `<circle cx="24" cy="24" r="16" fill="none" stroke="currentColor" stroke-width="4"/><text x="24" y="31.5" text-anchor="middle" font-size="22" font-weight="700" font-family="system-ui, sans-serif" fill="currentColor">¢</text>`
+};
+const icon = id => `<svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[id]}</svg>`;
+const BINS = [['blue','Blue Bin','#1E6FD9'],['green','Green Bin','#2A8035'],['garbage','Garbage','#5F5E5A'],['special','Special drop-off','#A86400'],['deposit','Return for deposit','#7A4FB5']];
+document.querySelectorAll('[data-bins]').forEach(el => {
+  el.innerHTML = BINS.map(([id, label, c]) => `<button style="--bin:${c}">${icon(id)}<span>${label}</span></button>`).join('');
+});
+document.querySelectorAll('[data-icon]').forEach(el => el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon)));
+
+// Simple stand-in item art.
+const ART = {
+  banana: `<svg viewBox="0 0 160 150"><path d="M40 118c34 6 74-10 88-56 2-7 10-8 11 0 4 52-46 84-99 70-9-2-9-15 0-14z" fill="#f5c842" stroke="#1d1f2c" stroke-width="4" stroke-linejoin="round"/><path d="M58 112c-10 10-26 12-34 6M88 104c-2 16-14 26-26 30" fill="none" stroke="#1d1f2c" stroke-width="4" stroke-linecap="round"/><path d="M134 58l6-12" stroke="#5b4a2a" stroke-width="6" stroke-linecap="round"/><path d="M60 122c30 0 56-16 68-44" fill="none" stroke="#d9a520" stroke-width="4" stroke-linecap="round"/></svg>`,
+  cup: `<svg viewBox="0 0 60 70"><rect x="10" y="6" width="40" height="8" rx="3" fill="#e9e3d8" stroke="#1d1f2c" stroke-width="3"/><path d="M13 14h34l-5 50H18z" fill="#3e302c" stroke="#1d1f2c" stroke-width="3" stroke-linejoin="round"/><path d="M15 32h30l-1.5 14h-27z" fill="#c9a679"/></svg>`
+};
+document.querySelectorAll('.pic[data-art]').forEach(el => el.innerHTML = ART[el.dataset.art]);
+
+const MINI = {
+  cupmini: `<rect x="7" y="5" width="26" height="6" rx="2" fill="#e9e3d8" stroke="#1d1f2c" stroke-width="2"/><path d="M9 11h22l-3 34H12z" fill="#3e302c" stroke="#1d1f2c" stroke-width="2"/><path d="M10.5 24h19l-1 10h-17z" fill="#c9a679"/>`,
+  bottlemini: `<rect x="16" y="3" width="8" height="6" rx="1" fill="#1e6fd9" stroke="#1d1f2c" stroke-width="2"/><path d="M15 9h10l3 7v30H12V16z" fill="#bcd8f5" stroke="#1d1f2c" stroke-width="2"/><rect x="12" y="24" width="16" height="7" fill="#7fb2ea"/>`,
+  boxmini: `<rect x="9" y="6" width="22" height="40" rx="2" fill="#f2b84b" stroke="#1d1f2c" stroke-width="2"/><circle cx="20" cy="24" r="6" fill="#fff6dd"/>`,
+  bananamini: `<path d="M8 38c14 4 28-4 24-26 0-4 5-4 6 0 3 22-12 34-30 31-4-1-4-6 0-5z" fill="#f5c842" stroke="#1d1f2c" stroke-width="2"/>`,
+  tissuemini: `<path d="M8 18c4-8 20-10 24 0l-2 26H10z" fill="#fff" stroke="#1d1f2c" stroke-width="2"/><path d="M14 22c4 3 8 3 12 0" fill="none" stroke="#c9cfd6" stroke-width="2"/>`
+};
+document.querySelectorAll('svg[data-art]').forEach(el => { if (MINI[el.dataset.art]) el.innerHTML = MINI[el.dataset.art]; });
+
+// Bin Day scene: bottle on the left of the sink, room on the right for the Tilt handle.
+const scene = document.querySelector('svg[data-art="scene"]');
+if (scene) scene.innerHTML = `
+  <path d="M232 66V48a8 8 0 0 1 8-8h40a8 8 0 0 1 8 8v8" fill="none" stroke="#5b5d70" stroke-width="10" stroke-linecap="round"/>
+  <path d="M288 56v14" stroke="#5b5d70" stroke-width="8" stroke-linecap="round"/>
+  <text x="262" y="130" text-anchor="middle" font-family="system-ui" font-size="13" font-weight="700" fill="#5b5d70">Pour here</text>
+  <rect x="180" y="142" width="166" height="12" rx="3" fill="#dfe4ea" stroke="#1d1f2c" stroke-width="3"/>
+  <path d="M190 154h146l-12 54H202z" fill="#e8ecf0" stroke="#1d1f2c" stroke-width="3" stroke-linejoin="round"/>
+  <ellipse cx="263" cy="184" rx="11" ry="4" fill="#5b5d70"/>
+  <g transform="translate(30 50)">
+    <rect x="22" y="0" width="22" height="12" rx="3" fill="#bcd8f5" stroke="#1d1f2c" stroke-width="3"/>
+    <path d="M20 12h26l10 20v110a8 8 0 0 1-8 8H18a8 8 0 0 1-8-8V32z" fill="#bcd8f5" stroke="#1d1f2c" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M12 60h42v80a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6z" fill="#3d7fd1"/>
+    <rect x="10" y="78" width="46" height="18" fill="#ffffff66"/>
+  </g>
+  <g transform="translate(130 190)"><circle cx="0" cy="0" r="16" fill="#f0f2f4"/><rect x="-10" y="-6" width="20" height="12" rx="3" fill="#1e6fd9" stroke="#1d1f2c" stroke-width="2.5"/></g>
+  <text x="130" y="221" text-anchor="middle" font-family="system-ui" font-size="11" font-weight="600" fill="#5b5d70">Cap</text>`;
+</script>
+</body>
+</html>

@@ -7,7 +7,6 @@ import { record, currentItem } from '../round.js';
 import { createFlow, nodeById, startWalk, answerWalk, currentPrompt, destinationOf } from '../flow.js';
 import { scoreQuestions } from '../scoring.js';
 import { askHeading, missedQuestionText, emptyFact, prepDoneText, labelReadText, noLabelText } from '../text.js';
-import { binIconSvg } from '../art/bins.js';
 import { drawPrepItem, drawWithLabelShowing, labelCaption } from '../art/prep-art.js';
 import { createItemState } from '../state.js';
 import { createRoundFrame } from './round-screen.js';
@@ -141,17 +140,17 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
     const noteLeaf = walk.outcome === 'missed' ? nodeById(flow, item.exitNode) : walk.outcome === 'exception' ? null : walk.leaf;
     const note = noteLeaf?.note ?? '';
 
+    // The later-chapter, exception and Garbage notes say more than the chip: they go under the reason.
+    const explain = ['later-chapter', 'exception', 'gave-up'].includes(walk.outcome) ? heading : '';
     frame.showFeedback({
       correct: r.correct,
       heading,
+      short: r.correct ? '✓ Right!' : '↻ Not quite',
+      chip: bin ? { id: destId, label: bin.label, color: bin.color } : null,
       reason: item.reason,
-      top: [
-        el('div', { class: 'dest' },
-          el('span', { class: 'bin-icon', style: { '--bin-color': bin?.color ?? '#5f6b7a' }, html: binIconSvg(destId) }),
-          el('span', { class: 'dest-label' }, bin?.label ?? destId)),
-        missed ? el('p', { class: 'feedback-extra' }, missed) : null,
-      ],
-      bottom: [note ? el('p', { class: 'feedback-prep' }, note) : null],
+      top: [missed ? el('p', { class: 'feedback-extra' }, missed) : null],
+      bottom: [explain ? el('p', { class: 'feedback-extra' }, explain) : null],
+      tip: note || null,
       speech: `${heading} ${missed} ${item.reason} ${note}`,
     });
     qCard.hidden = true;

@@ -15,6 +15,7 @@ const HINT = 'Which bin does it go in? Tap a bin.';
 // ordered: keep the items in the order given (Today's sort, SPEC.md 17.1); otherwise shuffled.
 export function startQuickSort(root, { bins, items, level, title, practice = false, tutorial = false, ordered = false, resume = null, onAnswer = null, onExit, onFinish }) {
   const binLabel = (id) => bins.find((b) => b.id === id)?.label ?? id;
+  const binOf = (id) => bins.find((b) => b.id === id) ?? null;
   const itemEl = el('div', { class: 'item', 'aria-hidden': 'true' });
   const nameEl = el('p', { class: 'item-name' });
   const hintEl = el('p', { class: 'hint' });
@@ -75,6 +76,8 @@ export function startQuickSort(root, { bins, items, level, title, practice = fal
     frame.showFeedback({
       correct: r.correct,
       heading,
+      short: r.correct ? '✓ Right!' : '↻ Not quite',
+      chip: binOf(r.correctBin),
       reason: r.reason,
       bottom: [prep ? el('p', { class: 'feedback-prep' }, prep) : null],
       speech: `${heading} ${r.reason} ${prep}`,

@@ -1,7 +1,14 @@
 /* All colours, fonts and radii live here so a host app can reskin the game
    by overriding these variables. Bin colours come from items.json. */
+/* Baloo 2 is bundled (OFL, assets/fonts/OFL.txt): no font requests (SPEC 15.3, 16.3). */
+@font-face { font-family: "Baloo 2"; font-weight: 600; font-display: swap;
+  src: url("../assets/fonts/baloo-2-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Baloo 2"; font-weight: 800; font-display: swap;
+  src: url("../assets/fonts/baloo-2-latin-800-normal.woff2") format("woff2"); }
+
 :root {
-  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; /* body text, reasons, small print */
+  --font-game: "Baloo 2", system-ui, sans-serif; /* headings, item names, buttons, numbers, scores */
 
   /* Partner-style brand (SPEC.md 15.2). No partner logo, mark or name. Contrast is checked by tests/theme-contrast.test.mjs. */
   --color-brand: #006f51;       /* header, primary buttons, links, progress; white on it 6.2:1 */
@@ -23,6 +30,15 @@
 
   --color-good: #1d7a46;        /* 5.4:1 on surface */
   --color-try: #8a5300;         /* 6:1 on surface; warm, not alarming */
+
+  /* 16.3 game style: the top band, gold for Play, stars and marks only, tile edges. */
+  --color-band: #004d39;        /* top band; the edge under brand tiles; white text 9.9:1 */
+  --color-gold-shadow: #c99a2e; /* edge under gold; star outline */
+  --color-on-gold: #4a3200;     /* text on gold, 8.3:1 */
+  --color-tile-shadow: #cfd5dc; /* flat bottom edge of white tiles */
+  --color-tile-border: #e3e7ec;
+  --color-on-band: #ffffff;
+  --color-band-text-soft: #cfe8de;    /* secondary text on the band, 7.7:1 */
 
   /* Stars (SPEC.md 17.6) */
   --color-gold: #ffd166;

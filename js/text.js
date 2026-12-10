@@ -245,6 +245,24 @@ export function yesNo(answer) {
   return answer === 'yes' ? 'Yes' : 'No';
 }
 
+// The hint line for Bin Day: the next thing to do for this item (SPEC 15.3), in plain words.
+const NEXT_STEP = {
+  pour: 'turn the handle to pour',
+  scrape: 'scrape the food out',
+  rinse: 'give it a quick rinse',
+  lid: 'put the lid on',
+  'remove-lid': 'take the lid off',
+  tape: 'tape the ends',
+  flip: 'check the label',
+};
+
+/** "Next: put the lid on." or, when it's ready, what to do with it. */
+export function nextStepText(pendingActions) {
+  const first = pendingActions[0];
+  if (!first) return 'Ready: drag it to a bin, or tap one.';
+  return `Next: ${NEXT_STEP[first] ?? first}.`;
+}
+
 export function nothingToDoText(action) {
   return NOTHING_TO_DO[action] ?? 'Nothing to do.';
 }
@@ -326,11 +344,13 @@ export function dayLabel(day, today) {
   return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 }
 
-export function summaryHeading(accuracy) {
-  if (accuracy >= 0.9) return 'Excellent sorting!';
-  if (accuracy >= 0.7) return 'Great work!';
-  return 'Good practice!';
+// A level's heading (U3b): cleared at 70% or more, otherwise "Not cleared yet" (never "Good practice!").
+export function levelHeading(accuracy, levelName) {
+  return accuracy >= CLEARED_FRACTION ? `${levelName} cleared` : 'Not cleared yet';
 }
+
+const CLEARED_FRACTION = 0.7;
+
 
 export function percent(fraction) {
   return `${Math.round(fraction * 100)}%`;

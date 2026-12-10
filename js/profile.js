@@ -1,5 +1,7 @@
 // Profile screen (SPEC.md 14.4, 14.8): nickname, streak, privacy note, delete my data.
 // Plain and functional for now (design comes later). Player text only via textContent.
+import { band } from './band.js';
+import { pointsCoinSvg, sparkleSvg } from './icons.js';
 import { el, mount, announce } from './dom.js';
 import { PRIVACY_NOTE } from './privacy.js';
 import { nicknameLine, streakLine, pointKindText, dayLabel, REDEEM_TEXT } from './text.js';
@@ -11,7 +13,7 @@ const COULD_NOT_REACH = 'Couldn’t reach the server. Check your connection and 
 /** online: js/online.js client. onDeleted: clear this device, after the server deleted the player. */
 export function showProfile(root, { online, onHome, onDeleted }) {
   const status = el('p', { class: 'profile-status', role: 'status' });
-  const name = el('p', { class: 'profile-name' });
+  const name = el('span', { class: 'profile-name' });
   const streak = el('p', { class: 'streak-line', hidden: true });
   const pointsBalance = el('p', { class: 'points-balance', 'aria-label': 'Sortify points balance' });
   const pointsEmpty = el('p', { class: 'card-sub', hidden: true }, "No points yet. Finish Today’s sort to earn some.");
@@ -25,6 +27,8 @@ export function showProfile(root, { online, onHome, onDeleted }) {
   const form = el('form', { class: 'profile-form', onsubmit: (e) => { e.preventDefault(); saveNickname(input.value); } },
     el('label', { for: 'nickname' }, 'Nickname (optional)'),
     input,
+    // The no-nickname note: a plain muted line under the field (U3b review).
+    el('p', { class: 'profile-note card-sub' }, name),
     el('p', { id: 'nickname-hint', class: 'card-sub' }, '3 to 16 letters, numbers, spaces, _ or -. Not your real name.'),
     el('div', { class: 'row-actions' }, save, clear));
 
@@ -36,21 +40,20 @@ export function showProfile(root, { online, onHome, onDeleted }) {
       el('button', { class: 'btn', type: 'button', onclick: () => toggleConfirm(false) }, 'Cancel')));
   const askDelete = el('button', { class: 'btn', type: 'button', onclick: () => toggleConfirm(true) }, 'Delete my data');
 
-  const home = el('button', { class: 'btn btn-ghost', type: 'button', onclick: onHome }, '‹ Home');
   mount(root, el('div', { class: 'screen menu profile' },
-    el('header', { class: 'topbar' }, home,
-      el('h1', { class: 'topbar-title', tabindex: '-1', 'data-autofocus': true }, 'Your profile')),
-    el('section', { class: 'profile-section' }, name, streak),
+    band({ title: 'Your profile', back: { label: 'Back to home', onClick: onHome } }),
+    // Order (U3b review): Sortify points, then the nickname, then your data.
     el('section', { class: 'profile-section', 'aria-labelledby': 'points-title' },
       el('h2', { id: 'points-title' }, 'Sortify points'),
-      pointsBalance,
+      el('div', { class: 'points-box' }, el('span', { class: 'coin', html: pointsCoinSvg(44) }), pointsBalance),
       pointsEmpty,
       pointsList,
       el('div', { class: 'redeem-row' },
         el('p', {}, REDEEM_TEXT.title),
         el('p', { class: 'card-sub' }, REDEEM_TEXT.note))),
-    form,
-    status,
+    // The streak on its own line, not inside the points card (U3 follow-up).
+    el('p', { class: 'profile-streak' }, streak),
+    el('section', { class: 'profile-section profile-nick' }, form, status),
     el('section', { class: 'profile-section' },
       el('h2', {}, 'Your data'),
       el('p', { class: 'card-sub' }, PRIVACY_NOTE),
@@ -76,7 +79,7 @@ export function showProfile(root, { online, onHome, onDeleted }) {
     pointsList.replaceChildren(...points.history.map((e) => el('li', {},
       el('span', { class: 'points-kind' }, pointKindText(e.kind)),
       el('span', { class: 'points-day' }, dayLabel(e.day, torontoDay(new Date()))),
-      el('span', { class: 'points-amount' }, `+${e.amount}`))));
+      el('span', { class: 'points-amount' }, el('span', { class: 'coin-mini', html: sparkleSvg(14) }), ` +${e.amount}`))));
   }
 
   function toggleConfirm(open) {

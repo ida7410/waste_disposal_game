@@ -1,0 +1,13 @@
+// Icons drawn in code (SPEC.md 16.3). Points always use the sparkle, in gold: never a $,
+// a ¢ or a leaf (the Green Bin's icon). DOM-free: they are SVG strings.
+const SPARKLE = 'M12 3.5l2 6.5 6.5 2-6.5 2-2 6.5-2-6.5-6.5-2 6.5-2z';
+
+/** The sparkle glyph, currentColor. */
+export function sparkleSvg(size = 16) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${SPARKLE}" fill="currentColor"/></svg>`;
+}
+
+/** The points coin: a gold disc with the sparkle in on-gold. */
+export function pointsCoinSvg(size = 28) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="11" fill="var(--color-gold)" stroke="var(--color-gold-shadow)" stroke-width="1.2"/><path d="${SPARKLE}" fill="var(--color-on-gold)" transform="translate(12 12) scale(.62) translate(-12 -12)"/></svg>`;
+}

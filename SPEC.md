@@ -395,7 +395,7 @@ All responses are JSON. Errors: `{ "error": { "code": "snake_case", "message": "
 | G1–G4 | done | The daily game: all levels open with recommendations, stars, save and resume, Today's sort, Sortify points, the weekly score board, the sorting book (section 17.9). |
 | C1 | done | Cleanup: unused code and data removed (`items.json` 0.3.1), one shared frame for the three modes, the jar lid in its own module, SPEC brought up to date. |
 | U1 | done on `ui-u1` | The Sortify rename, `js/host.js`, theme tokens and the contrast check (section 15.1, 15.2). |
-| U2–U3 | not started | Guided tutorials, and the UI pass with the Green Bin colour (section 15.4, 15.3, 16.3). |
+| U2–U3 | done (merged to `main`) | Guided tutorials, and the UI pass with the Green Bin colour (section 15.4, 15.3, 16.3, 16.4). |
 | E1–E2, G5 | not started | Embed mode, the daily item view, the demo host page and the demo reset (sections 16 and 17.8, 17.9). |
 
 Each milestone: tests pass with no network and no database (14.11), then stop for review.
@@ -495,11 +495,15 @@ The tutorial intro text stays short (2–3 lines). The real teaching happens **i
 |---|---|---|
 | U1 | done (branch `ui-u1`, not merged yet) | 15.1 rename + 15.2 theme tokens (sampled colours) + contrast check |
 | U2 | done on `ui-u2` | 15.4 guided tutorials (coach-mark layer, `data-guide` targets, game events), coffee-cup example |
-| U3 | not started, with these from the U2 review: (1) a shorter result card at pop-up size (the tip box only when it applies, or behind a "Why?" toggle), so the card and the bubble fit at 300×420 with no overlap; (2) the Tilt handle clear of the item title (at 300 it overlaps "Plastic water b…", at 390 it touches "bottle"); (3) truncated header titles and the "1/1" tutorial counter | 15.3 UI/UX pass in the 16.3 game style and 16.4 sheet layout, screen by screen, with before/after screenshots at 390×844 in the summary; the Green Bin colour change (16.3) |
-| E1 | not started | 16.5 embed mode + 16.6 daily item view |
+| U3 | done, merged to `main` (design pass, sections 16.3 and 16.4; the U2 review list is done) |
+| E1 | not started (waiting for the owner's plan review) | 16.5 embed mode + 16.6 daily item view |
 | E2 | not started | 16.7 demo host page with all three entry points (16.2) |
 
 Each: tests pass (`node --test "tests/*.test.mjs"`, `node scripts/validate.mjs`), no console errors at 390×844 and desktop, then stop for review.
+
+**U3 leftovers** (known, not fixed in U3):
+- **Bin Day tilt handle over the item (≤ 600 px tall):** the 56 px handle sits on the item's top-right corner at 300×420, because the item's square box fills the holder. The fix needs a layout change (handle beside the item, not on it), so it is a follow-up. The Tilt label and the sticky tray are kept.
+- **Summary at ≤ 460 px tall** shows one missed item, not three (done in U3; listed here as a rule).
 
 ## 16. Inside a host app: entry points, game style, embed mode, demo
 
@@ -548,14 +552,24 @@ Chosen direction: chunky, tactile game tiles on the host's light background, wit
 - Stars: 0–3 per level/chapter (≥70% = 1, ≥85% = 2, 100% = 3), stored with progress. Locked levels show a lock icon.
 
 ### 16.4 Sheet layout (every screen)
-- **Top band** (`--color-band`, white text): back ‹ when inside a game; title (short, never truncated); score or streak/stars pills; **✕ close** on the right, always present in embed mode.
-- **Home** (replaces the stacked step cards):
-  1. The **lead card** (brand-outlined tile) with the gold **Play** button, only for things that aren't a step: **Resume** a run left half-way (17.4), else **Today's sort** if not yet done today ("5 items · about 1 min · keeps your streak"). When neither applies (Today's sort done, nothing to resume), there is **no lead card**: Home shows "Done for today" in its place (17.1). **Never** a separate card for a recommended practice level: that lives inside the step cards.
-  1b. A **points pill** in the band next to the streak: the Sortify points balance (17.2).
-  2. **Your steps**: a compact row of three small tiles (step number, short name, "2 of 4"). Tapping opens that step's level list.
-  3. Bottom links: **Leaderboards**, **Profile**.
-  On a 300×420 container everything above fits without scrolling (smaller type on the Continue card is allowed).
-- **Game screen**: band with segmented progress; the item as a large tile (picture, name, one-line state such as "emptied"); the question; bins in the 3 + 2 grid.
+- **Top band** (`--color-band`, white text, `js/band.js`): back ‹ (a 44 px icon button with a name) when inside a game; a short title that never truncates (`Which Bin? · Basics`, `Learn · Ch. 4`, `Bin Day · Basics`, `Today's sort`; a tutorial example reads `Learn: example`, `Which Bin?: example`, `Bin Day: example`); score or streak/points pills; on game screens a segmented progress bar and `Item 4 of 12`. Tutorial examples show no counter and no score. **✕ close** on the right, always present in embed mode (E1).
+- **Home** (U3 design):
+  1. The **lead card** (brand-outlined tile) with the only **gold** **Play** button, only for things that aren't a step: **Resume** a run left half-way (17.4), else **Today's sort** if not yet done today ("5 items · about 1 min · keeps your streak"). When neither applies (Today's sort done, nothing to resume), there is **no lead card**: Home shows "Done for today" in its place (17.1), a plain tile with no gold button. **Never** a separate card for a recommended practice level: that lives inside the step rows.
+  1b. The band holds the **streak** pill (flame, "4 days") and the **points** pill: gold, with the sparkle glyph and the balance. Points never use $, ¢ or a leaf, and the score never appears on Home.
+  2. **Your steps**: three stacked tiles, one per step: a number badge, the name (with a "Start here" chip on Step 1 for new players), "1 of 4" (levels cleared), a **Next:** line with that level's stars, a thin progress bar, and a 44 px play button inside the tile, on the right, for the recommended level (tapping the rest of the tile opens the level list). When a step is cleared: "All cleared" with the total stars and no play button.
+  3. **Sorting book**: its own row ("31 of 45 mastered", 17.7).
+  4. Bottom links: **Leaderboards**, **Profile**. No "How to play" on Home: it is in each level list.
+  On a 300×420 screen (or any screen 460 px tall or less) everything above fits without scrolling: the tagline hides, the lead card goes to one row, the step rows drop their bar and stars, and the links are smaller.
+- **Points glyph (U3b):** every points amount uses the sparkle, in gold (`js/icons.js`): the Home pill, the summary's "+N Sortify points" lines (a pale gold line with the coin), Profile's balance coin and history. Never $, ¢ or a leaf. The score is never called points.
+- **Level list (U3b):** every level is open; each row has its stars at the right of the title (filled gold with the gold edge when earned), and the recommended level has a brand border and a "Recommended" chip. The band shows the step's job and "n of m cleared", and earned stars out of the maximum.
+- **Summaries (U3b):** the band, then the stars (level only), the heading, "You sorted N of M right", the Score line, the points line, the rank, the missed items, then the buttons. Sortify points are shown only as a coin line, never as the big number.
+  - **Headings:** a level at 70% or more reads "<Level> cleared" (Next is the primary button). Under 70%: "Not cleared yet", and **Try again** is the primary button. Today's sort reads "Done for today" (Home is primary). Never "Good practice!" under 70%.
+  - **Worth another look:** at most three missed items, each with its reason. More than three: the link "Review all N in your sorting book". At 460 px tall or less: one item, so the buttons stay on screen (the same link).
+  - The primary and secondary buttons are on screen at 390×844 and at 300×420 without scrolling.
+- **Sorting book and Profile (U3b):** the book's tiles show the picture, name, three marks and a "Try again" tag only; the reason opens in a sheet when a tile is tapped. Profile order: Sortify points (coin, balance, history, redeem note), then the daily streak on its own line, then the nickname (with a plain muted note when there is none), then Your data.
+- **Leaderboards:** "You're #N" is shown only to a player with a nickname and a score (or streak) above 0.
+- **Game screen** (U3 design): the band, then the item (picture, name, one line of state such as "Has water in it · lid off"), then the question or prep. The bins are a bottom sheet in a **3 + 2 grid**, each a full-colour tile with its icon and label. After an answer the **result card** replaces the bins in that sheet: the heading ("✓ Right!" or "↻ Not quite") and the bin as a chip on one line, the reason, and one primary button. A longer explanation (a later chapter, an exception, "Garbage is OK") sits under the reason. **Good to know**: a toggle, closed by default, that shows the exit leaf's note (the data's note, never new copy). It is shown only when that leaf has a note; the card has no other note box. Only the Learn the Rules result uses it.
+- **Bin Day scene**: the bottle, the sink and the **Tilt** handle sit in one white tile. The handle has the word "Tilt", never covers the item name, and turns the bottle with a circular turn of more than 100° (pour.js). The hint line names the next step for this item. At 600 px tall or less the bin tray is sticky to the bottom, with compact bins (56 px, still 44 px targets, icon and label), so the item and a bin can be on screen together while the scene scrolls.
 
 ### 16.5 Embed mode (E1, not built yet)
 `index.html?embed=1` (any other existing parameters still work):
