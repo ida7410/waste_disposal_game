@@ -90,7 +90,7 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
     qNote.hidden = !prompt.examples;
     answersEl.className = `answers${prompt.kind === 'choice' ? ' is-choice' : ''}`;
     answersEl.replaceChildren(...prompt.options.map((o, i) => el('button', {
-      class: 'btn btn-primary answer', type: 'button', 'data-answer': o.answer, onclick: () => respond(o.answer),
+      class: 'btn answer', type: 'button', 'data-answer': o.answer, onclick: () => respond(o.answer),
     }, prompt.kind === 'choice' ? el('span', { class: 'answer-key', 'aria-hidden': 'true' }, `${i + 1}`) : null,
     el('span', { class: 'answer-label' }, o.label),
     o.examples ? el('span', { class: 'answer-examples' }, o.examples) : null)));
