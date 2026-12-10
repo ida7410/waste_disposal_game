@@ -7,6 +7,14 @@
   src: url("../assets/fonts/baloo-2-latin-800-normal.woff2") format("woff2"); }
 
 :root {
+  /* Spacing (SPEC 16.3 "Spacing"): the only padding, margin and gap values in style.css (plus 0 and border widths). */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --gutter: var(--space-4); /* the left and right edge of every screen's content */
   --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; /* body text, reasons, small print */
   --font-game: "Baloo 2", system-ui, sans-serif; /* headings, item names, buttons, numbers, scores */
 
@@ -52,4 +60,8 @@
   --shadow: 0 2px 8px rgb(20 30 50 / 0.08);
   --color-backdrop: rgb(20 30 50 / 0.55);
   --shadow-lift: 0 10px 24px rgb(20 30 50 / 0.22);
+}
+/* On narrow screens the gutter and the tile padding step down to 12 px (SPEC 16.3 "Spacing"). */
+@media (max-width: 340px) {
+  :root { --gutter: var(--space-3); }
 }

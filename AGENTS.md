@@ -65,6 +65,19 @@ js/leaderboard-screen.js # leaderboard screen for one step and level (plain; tex
 js/recommend.js        # cleared levels, stars, recommended level and tips - no DOM
 js/run-save.js         # the run in progress, saved after every answer (sortright.run.v1) - no DOM
 js/stars.js            # filled and outline stars (inline SVG)
+js/band.js             # the top band (16.4): back, title, pills, progress bar - DOM
+js/screens.js          # menu screens: Home, tutorial, level list, summaries, load error - DOM
+js/book-screen.js      # the sorting book (17.7) - DOM
+js/profile.js          # the profile screen (14.4, 14.8, 16.4) - DOM
+js/icons.js            # icons drawn in code (16.3); points use the sparkle - no DOM
+js/dom.js              # small DOM helpers: data text is always set as text, never as HTML
+js/debug-layout.js     # ?debug=layout: gutter lines and icon outlines (dev aid) - DOM
+js/text.js             # player-facing copy built from data - no DOM
+js/book.js             # sorting book marks, shared by the device and the server - no DOM
+js/progress.js         # best accuracy per mode and level; storage wrapped - no DOM
+js/rewards.js          # Sortify points rules (17.2) from data/rewards.json - no DOM
+js/boot-check.js       # plain script: says so when the modules can't load
+js/modes/feedback-parts.js # the result card's non-empty parts - no DOM
 js/daily.js            # Today's sort: the same five for a Toronto date, the done-today marker, the embed hook - no DOM
 js/dialogs.js          # pop-ups (<dialog>): privacy note, first nickname
 js/guide/bus.js         # guide events with their target, target names, the gate (no DOM)
@@ -135,7 +148,7 @@ tests/
 - **CORS:** the API's own website is always allowed; other origins only if listed in `ALLOWED_ORIGINS` (e.g. the partner app later).
 - **Tests run with no network and no database:** API logic lives in `api/_lib/` and takes a `db` argument; tests pass an in-memory fake.
 - **Dates:** streak days and leaderboard weeks use `America/Toronto`, computed on the server for anything stored.
-- **Design comes later:** online screens are plain and functional (text, numbers, simple lists) using existing CSS variables. Don't spend time on visuals unless asked.
+- **Design:** the look is set by the U3 design pass (SPEC 16.3 and 16.4) and the layout rules (SPEC 16.3, "Spacing"). Colours, fonts, radii and spacing come from `css/theme.css` variables only: `--space-1`..`--space-6` and `--gutter` for every padding, margin and gap in `css/style.css`. Icons are 16, 20 or 24 px. Check a layout change with `?debug=layout` and the measurements in SPEC 16.3.
 
 ## Workflow
 - Work milestone by milestone (SPEC.md section 12, then section 14.10 for online features). Stop at the end of each milestone and summarize what was built, what is left, and anything you were unsure about.

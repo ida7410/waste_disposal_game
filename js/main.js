@@ -28,6 +28,7 @@ import { createConsent, clearLocalData } from './privacy.js';
 import { showProfile } from './profile.js';
 import { renderLeaderboard } from './leaderboard-screen.js';
 import { showPrivacyDialog, showNicknameDialog } from './dialogs.js';
+import { applyDebugLayout } from './debug-layout.js';
 
 // The one online client (SPEC.md 14). With no API configured it never makes a request.
 const online = createOnline();
@@ -59,6 +60,7 @@ let active = null; // Running mode, so it can be stopped when we leave.
 
 
 async function boot() {
+  applyDebugLayout(); // ?debug=layout: gutter lines and icon outlines (dev aid)
   root.setAttribute('aria-busy', 'true');
 
   try {

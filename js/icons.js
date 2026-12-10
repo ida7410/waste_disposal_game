@@ -15,6 +15,6 @@ export function sparkleSvg(size = 16) {
 }
 
 /** The points coin: a gold disc with the sparkle in on-gold. */
-export function pointsCoinSvg(size = 28) {
+export function pointsCoinSvg(size = 24) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="11" fill="var(--color-gold)" stroke="var(--color-gold-shadow)" stroke-width="1.2"/><path d="${SPARKLE}" fill="var(--color-on-gold)" transform="translate(12 12) scale(.62) translate(-12 -12)"/></svg>`;
 }

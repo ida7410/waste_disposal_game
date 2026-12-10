@@ -18,11 +18,11 @@ export function showProfile(root, { online, onHome, onDeleted }) {
   const status = el('p', { class: 'profile-status', role: 'status' });
   // The balance reads "–" until it loads, so the tile never looks empty.
   const balance = el('p', { class: 'pts-big', 'aria-label': 'Sortify points balance' }, '–');
-  const pointsEmpty = el('p', { class: 'card-sub', hidden: true }, 'No points yet. Finish Today’s sort to earn some.');
+  const pointsEmpty = el('p', { class: 'card-sub pts-empty', hidden: true }, 'No points yet. Finish Today’s sort to earn some.');
   const histList = el('ol', { class: 'points-history', 'aria-label': 'Recent points' });
   const hist = el('section', { class: 'tile hist', hidden: true }, el('h2', {}, 'Recent points'), histList);
   const streakText = el('span', {});
-  const streak = el('p', { class: 'daily-line line-icon-row profile-streak', hidden: true },
+  const streak = el('p', { class: 'tile daily-line line-icon-row profile-streak', hidden: true },
     el('span', { class: 'line-icon', html: flameSvg(24) }), streakText);
 
   // Nickname: a row with the name (or "None yet") and a Change / Add button; the editor opens inline.
@@ -70,13 +70,13 @@ export function showProfile(root, { online, onHome, onDeleted }) {
       el('span', { class: 'coin', html: pointsCoinSvg(56) }),
       el('div', {},
         balance,
-        el('p', { class: 'pts-label', id: 'points-title' }, 'Sortify points'))),
+        el('p', { class: 'pts-label', id: 'points-title' }, 'Sortify points'),
+        pointsEmpty)),
     el('div', { class: 'soon-row' },
       el('span', { class: 'soon-icon', html: LOCK }),
       el('div', {},
         el('p', { class: 'soon-title' }, REDEEM_TEXT.title),
         el('p', { class: 'soon-note' }, REDEEM_TEXT.note))),
-    pointsEmpty,
     hist,
     streak,
     nickTile,
@@ -119,7 +119,7 @@ export function showProfile(root, { online, onHome, onDeleted }) {
     histList.replaceChildren(...points.history.map((e) => el('li', { class: 'hist-row' },
       el('span', { class: 'points-kind' }, pointKindText(e.kind)),
       el('span', { class: 'points-day' }, dayLabel(e.day, torontoDay(new Date()))),
-      el('span', { class: 'points-amount' }, el('span', { class: 'coin-mini', html: sparkleSvg(14) }), ` +${e.amount}`))));
+      el('span', { class: 'points-amount' }, el('span', { class: 'coin-mini', html: sparkleSvg(16) }), ` +${e.amount}`))));
   }
 
   function toggleConfirm(open) {
