@@ -601,28 +601,32 @@ Separate from **score**: score is the per-item number shown while playing and us
 |---|---|---|---|
 | `daily` | Today's sort finished | 10 | once per day |
 | `dailyPerfect` | Today's sort, 5 of 5 right | 5 | once per day |
-| `streak7` | Streak reaches 7, 14, 21, … | 20 | each multiple of 7 |
-| `streak30` | Streak reaches 30, 60, … | 50 | each multiple of 30 |
-| `levelFirst` | A level or chapter cleared (≥70%) for the first time | 5 | once per level/chapter (12 in total) |
-| `stepFirst` | Every level/chapter in a step cleared | 15 | once per step (3) |
+| `streak7` | Streak reaches a multiple of 7 (7, 14, 21, …) | 20 | each time it's reached, once a day at most (a rebuilt streak pays again) |
+| `streak30` | Streak reaches a multiple of 30 (30, 60, …) | 50 | each time it's reached, once a day at most (a rebuilt streak pays again) |
+| `levelFirst` | A level or chapter cleared (≥70%) for the first time | 5 | **once ever** per level/chapter (12 in total) |
+| `stepFirst` | Every level/chapter in a step cleared | 15 | **once ever** per step (3) |
 | `course` | All three steps cleared | 50 | **once ever** |
-| `replay` | Any other full practice run | 1 | 3 per day |
+| `replay` | A full level run that earns none of `levelFirst`, `stepFirst` or `course` | 1 | 3 per day |
 | `dailyCap` | Most points per day from `daily`, `dailyPerfect` and `replay` together | 20 | |
 
-One-time and streak bonuses are outside `dailyCap` but can only happen a fixed number of times. Expected: a casual player (Today's sort ~12 days a month) earns about 150 a month; a dedicated player about 640 a month, plus 155 once for the course. The exchange value is the partner's decision.
+One-time and streak bonuses are outside `dailyCap`. The streak bonuses repeat only as the streak reaches each multiple, which the calendar limits to once a day. With today's values `dailyCap` can't be reached (10 + 5 + 3 replays = 18), so it's a safety net until the values change. Expected: a casual player (Today's sort ~12 days a month) earns about 150 a month; a dedicated player about 640 a month, plus 155 once for the course. The exchange value is the partner's decision.
 
 **Ledger** (new collection `points`): `{ _id: "<playerId>:<key>", playerId, kind, amount, day, createdAt }`. The `_id` is the uniqueness rule, so the same award can never be paid twice even if a request is retried. Keys:
 - `daily:<day>`, `dailyPerfect:<day>`, `streak7:<day>`, `streak30:<day>`
 - `levelFirst:<mode>:<level>`, `stepFirst:<mode>`, `course`
 - `replay:<day>:<1|2|3>`
 
-Not tied to the data version: re-clearing a level after a level redesign doesn't pay again.
+Not tied to the data version: re-clearing a level after a level redesign doesn't pay again. `levelFirst`, `stepFirst` and `course` are kept across data versions too (a cleared level stays cleared for points).
 
-**Awarding:** inside `POST /api/results`, after re-scoring, the server works out which keys this run earns, inserts them (duplicates are ignored), applies `dailyCap`, and returns `points: { awarded: [{ kind, amount }], balance }`. `GET /api/players/me` returns `points: { balance, today }`. `DELETE /api/players/me` also deletes the player's ledger.
+**Awarding:** inside `POST /api/results`, after re-scoring, the server works out which keys this run earns, inserts them (duplicates are ignored), applies `dailyCap`, and returns `points: { awarded: [{ kind, amount }], balance }`. `GET /api/players/me` returns `points: { balance, today, history }`, where `history` is the last 10 entries (`{ kind, amount, day }`, newest first). `DELETE /api/players/me` also deletes the player's ledger.
 
 **What points are for, in the prototype:** shown in the band pill, on the summary ("+15 Sortify points"), and on Profile with a short history. A **"Redeem at mobility hubs: coming soon"** row explains that spending needs a partner account. **Nothing can be redeemed in this project.** Players are anonymous, so new players could farm one-time bonuses; real redemption must wait for the partner's sign-in (section 14.4).
 
 **Points on the leaderboard:** none. Sortify points are never ranked (ranking a spendable balance invites farming).
+
+### Before points can be redeemed
+- **Anonymous players:** a new player per device means one-time bonuses can be farmed on new devices. Real redemption waits for the partner's sign-in (14.4).
+- **Atomic day cap:** `dailyCap` is checked against the ledger when an award is inserted. Two runs racing for the same player and day could together go one award over the cap. The fix is an atomic per-player-per-day counter (e.g. a `points_day` document updated with a conditional increment). It is left for later; add it before redemption.
 
 ### 17.3 Leaderboards (changes 14.7)
 - **This week:** the sum of each player's **Today's sort scores** for the current Toronto week (Monday–Sunday). Everyone plays the same items, so it's fair, and new players can compete from their first day. Replaces O5's "points = sum of level bests".
