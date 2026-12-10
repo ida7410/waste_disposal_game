@@ -136,7 +136,7 @@ export function createRoundFrame(root, cfg) {
      * The feedback card: title, the mode's `top` nodes, the reason, the mode's `bottom` nodes, Next.
      * `speech` is what screen readers say.
      */
-    showFeedback({ correct, heading, short = null, chip = null, reason, top = [], bottom = [], speech }) {
+    showFeedback({ correct, heading, short = null, chip = null, reason, top = [], bottom = [], tip = null, speech }) {
       feedback.className = `feedback ${correct ? 'is-good' : 'is-try'}`;
       // The short heading and the bin once, as a chip, on one line (SPEC 16.4, the reference).
       const head = el('div', { class: 'feedback-hd' },
@@ -147,6 +147,7 @@ export function createRoundFrame(root, cfg) {
         ...top.filter(Boolean),
         el('p', { class: 'feedback-reason' }, reason),
         ...bottom.filter(Boolean),
+        tip ? tipBlock(tip) : null,
         nextBtn);
       feedback.hidden = false;
       sheetEl?.classList.add('is-result');
@@ -165,4 +166,16 @@ export function createRoundFrame(root, cfg) {
 function binChip({ id, label, color }) {
   return el('span', { class: 'binchip', style: { '--bin-color': color ?? '#5f6b7a' } },
     el('span', { class: 'binchip-icon', html: binIconSvg(id) }), el('span', {}, label));
+}
+
+// "Good to know": the exit leaf's note, closed by default (SPEC 16.4). Only shown when there is a note.
+function tipBlock(text) {
+  const panel = el('p', { class: 'tip-text', hidden: true }, text);
+  const btn = el('button', { class: 'tip-toggle', type: 'button', 'aria-expanded': 'false' }, 'Good to know');
+  btn.addEventListener('click', () => {
+    const open = btn.getAttribute('aria-expanded') !== 'true';
+    btn.setAttribute('aria-expanded', String(open));
+    panel.hidden = !open;
+  });
+  return el('div', { class: 'tip' }, btn, panel);
 }

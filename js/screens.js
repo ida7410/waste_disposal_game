@@ -57,21 +57,22 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
           ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: lead.link.onClick }, lead.link.label)
           : null)) : null,
     el('h2', { class: 'home-label' }, 'Practice'),
-    el('ul', { class: 'step-list', role: 'list' }, steps.map((s, i) => el('li', { class: 'step-row' },
+    el('ul', { class: 'step-list', role: 'list' }, steps.map((s, i) => el('li', { class: 'tile step-row' },
       // The row's own tap target opens the step's level list (SPEC.md 16.4, 17.5).
       el('button', {
-        class: 'tile step-main', type: 'button', disabled: !s.ready,
+        class: 'step-main', type: 'button', disabled: !s.ready,
         onclick: s.ready ? () => onOpen(s.id) : null,
       },
       el('span', { class: 'step-badge' }, String(i + 1)),
       el('span', { class: 'step-body' },
-        el('span', { class: 'step-name' }, s.name.replace(/^Step \d: /, ''), el('small', {}, `${s.done} of ${s.total}`)),
+        el('span', { class: 'step-name' }, s.name.replace(/^Step \d: /, ''),
+          startHere && i === 0 ? el('span', { class: 'start-chip' }, 'Start here') : null,
+          el('small', {}, `${s.done} of ${s.total}`)),
         el('span', { class: 'step-line' },
-          startHere && i === 0 ? el('span', { class: 'start-tag' }, 'Start here · ') : null,
           s.next ? el('span', {}, s.next.text) : el('span', {}, s.allClearedText),
           s.next ? starsEl(s.next.stars, 14) : starsEl(s.totalStars, 14)),
         el('span', { class: 'bar' }, el('b', { style: { width: `${s.total ? Math.round((100 * s.done) / s.total) : 0}%` } })))),
-      // The recommended level's play button sits beside the row, not inside it.
+      // The recommended level's play button sits inside the row, on the right.
       s.next
         ? el('button', {
           class: 'play-sm', type: 'button', 'aria-label': `Play ${s.next.label}`,

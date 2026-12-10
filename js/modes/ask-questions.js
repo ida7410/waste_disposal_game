@@ -149,7 +149,8 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
       chip: bin ? { id: destId, label: bin.label, color: bin.color } : null,
       reason: item.reason,
       top: [missed ? el('p', { class: 'feedback-extra' }, missed) : null],
-      bottom: [explain ? el('p', { class: 'feedback-extra' }, explain) : null, note ? el('p', { class: 'feedback-prep' }, note) : null],
+      bottom: [explain ? el('p', { class: 'feedback-extra' }, explain) : null],
+      tip: note || null,
       speech: `${heading} ${missed} ${item.reason} ${note}`,
     });
     qCard.hidden = true;

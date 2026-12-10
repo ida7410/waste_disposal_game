@@ -15,7 +15,7 @@ export function band({ title, tag = null, back = null, pills = [], progress = nu
     back ? el('button', { class: 'iconbtn', type: 'button', 'aria-label': back.label, onclick: back.onClick, html: BACK_ICON }) : null,
     el('h1', { class: 'band-title', tabindex: '-1', 'data-autofocus': true }, title),
     ...pills);
-  return el('header', { class: 'band' }, row, tag ? el('p', { class: 'band-tag' }, tag) : null, progress?.el ?? null);
+  return el('header', { class: back ? 'band has-back' : 'band' }, row, tag ? el('p', { class: 'band-tag' }, tag) : null, progress?.el ?? null);
 }
 
 /** The segmented bar: one segment per item. Done = gold, the current item = white, the rest = translucent. */
