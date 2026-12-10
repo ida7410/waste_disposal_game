@@ -330,10 +330,12 @@ export function dailyLines(data, nickname) {
   if (paid > 0) lines.push(`+${paid} ${pointsLabel(paid)}`);
   const days = data.streak?.current ?? 0;
   lines.push(`Daily streak: ${days} ${days === 1 ? 'day' : 'days'}`);
-  const rank = rankLine(data.rank);
-  if (rank) lines.push(rank);
-  // Only a player we know has no nickname is asked to add one.
+  // The rank line, or (only for a player we know has no nickname) the note in its place: still three lines.
   if (nickname === null) lines.push(NICKNAME_NOTE);
+  else {
+    const rank = rankLine(data.rank);
+    if (rank) lines.push(rank);
+  }
   return lines;
 }
 

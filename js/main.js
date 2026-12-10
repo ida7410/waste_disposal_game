@@ -180,9 +180,11 @@ function homeLead() {
   const result = dailyResult(now);
   return {
     title: 'Done for today',
-    subtitle: result ? `${result.correct} of ${result.total} right · score ${result.score}` : 'Counted on another device',
+    subtitle: result ? `${result.correct} of ${result.total} right · Score ${result.score}` : 'Counted on another device',
+    marks: result?.marks ?? null,
+    streak: true,
     detail: `Next one in ${countdownText(msUntilTorontoMidnight(now))}`,
-    link: { label: "Replay today's items", onClick: () => startDaily({ practice: true }) },
+    secondary: { label: "Replay today's items", onClick: () => startDaily({ practice: true }) },
   };
 }
 
@@ -241,7 +243,7 @@ function startDaily({ items = dailyItems(data.items, torontoDay(new Date())), pr
       active = null;
       if (!practice) {
         clearRun();
-        markDailyDone(new Date(), undefined, { score: summary.score, correct: summary.correct, total: summary.total });
+        markDailyDone(new Date(), undefined, { score: summary.score, correct: summary.correct, total: summary.total, marks: summary.marks });
       }
       if (practice) {
         renderSummary(root, {
@@ -332,6 +334,8 @@ function rememberBalance(data) {
 function sendDaily(summary, day) {
   if (!onlineOn()) return;
   const body = { runId: newRunId(), mode: 'daily', day, dataVersion: data.version, answers: summary.answers };
+  // The nickname is asked for at the same time as the run, not after it (no extra wait on the summary).
+  const meAsked = online.me();
   void online.submitRun(body).then(async (res) => {
     // Counted already (here or on another device): Home shows it as done too.
     if (res.code === 'already_played') markDailyDone(new Date());
@@ -340,7 +344,7 @@ function sendDaily(summary, day) {
       return;
     }
     // The nickname decides whether the summary asks for one.
-    const me = await online.me();
+    const me = await meAsked;
     const lines = dailyLines(res.data, me.ok ? (me.data?.nickname ?? null) : undefined)
       .map((line) => (line === NICKNAME_NOTE ? { text: line, onClick: openProfile } : line));
     showDailyLines(root, lines);
@@ -619,13 +623,15 @@ async function showLeaderboard(board = 'score', period = 'week') {
     onBoard: (b) => showLeaderboard(b, period),
     onPeriod: (p) => showLeaderboard(board, p),
     onBack: showHome,
+    onAddNickname: openProfile,
   });
 
   draw({ status: 'loading' });
-  const res = await online.leaderboard({ board, period });
+  // The board and the player's own nickname are asked for together.
+  const [res, meRes] = await Promise.all([online.leaderboard({ board, period }), online.me()]);
   if (run !== leaderboardRun) return;
   // "You're #N" only for a player with a nickname and a place (a score or streak above 0).
-  const named = res.ok ? Boolean((await online.me())?.data?.nickname) : false;
+  const named = meRes.ok ? Boolean(meRes.data?.nickname) : false;
   const placed = res.ok && res.data.me && (board === 'score' ? res.data.me.score > 0 : res.data.me.current > 0);
   draw(res.ok
     ? { status: 'ready', entries: res.data.entries, me: named && placed ? res.data.me : null }

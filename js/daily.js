@@ -82,7 +82,7 @@ export function markDailyDone(now = new Date(), store = defaultStore(), result =
   const prior = dailyResult(now, store);
   const kept = result ?? prior;
   try {
-    store?.setItem(DAILY_KEY, JSON.stringify({ day, ...(kept ? { score: kept.score, correct: kept.correct, total: kept.total } : {}) }));
+    store?.setItem(DAILY_KEY, JSON.stringify({ day, ...(kept ? { score: kept.score, correct: kept.correct, total: kept.total, marks: kept.marks ?? null } : {}) }));
   } catch {
     // Storage blocked: Home offers the sort again; the server still counts it once.
   }
@@ -93,7 +93,7 @@ export function dailyResult(now = new Date(), store = defaultStore()) {
   try {
     const m = JSON.parse(store?.getItem(DAILY_KEY) ?? 'null');
     if (m?.day !== torontoDay(now) || typeof m.score !== 'number') return null;
-    return { score: m.score, correct: m.correct, total: m.total };
+    return { score: m.score, correct: m.correct, total: m.total, marks: Array.isArray(m.marks) ? m.marks : null };
   } catch {
     return null;
   }

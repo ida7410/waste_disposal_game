@@ -85,6 +85,8 @@ export function summarize(round) {
     practice: round.practice,
     total: round.results.length,
     correct: round.results.filter((r) => r.correct).length,
+    // One tick per item, in order (Home's "Done for today" shows them).
+    marks: round.results.map((r) => Boolean(r.correct)),
     accuracy: accuracy(round.results),
     score: totalScore(round.results),
     missed: round.items.filter((it) => missedIds.has(it.id)),
