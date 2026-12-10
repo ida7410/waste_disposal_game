@@ -15,9 +15,7 @@
   --color-focus: #1a73e8;
 
   --color-good: #1d7a46;        /* 5.4:1 on surface */
-  --color-good-soft: #e5f4ea;
   --color-try: #8a5300;         /* 6:1 on surface; warm, not alarming */
-  --color-try-soft: #fdf1df;
 
   /* Stars (SPEC.md 17.6) */
   --color-gold: #ffd166;

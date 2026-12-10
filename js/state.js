@@ -51,10 +51,6 @@ export function pendingSteps(item, state) {
   return (item.steps ?? []).filter((s) => !(ACTIONS[s]?.done(state) ?? true));
 }
 
-export function isReady(item, state) {
-  return pendingSteps(item, state).length === 0;
-}
-
 export function contaminants(state) {
   return CONTAMINANT_FLAGS.filter((f) => state[f] === true);
 }

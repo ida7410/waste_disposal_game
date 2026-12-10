@@ -2,10 +2,6 @@
 // Rounds are plain objects; every function returns a new round.
 import { scoreSort, accuracy, totalScore } from './scoring.js';
 
-export function itemsForLevel(items, level) {
-  return items.filter((it) => it.level === level);
-}
-
 export function shuffled(list, rng = Math.random) {
   const out = [...list];
   for (let i = out.length - 1; i > 0; i--) {

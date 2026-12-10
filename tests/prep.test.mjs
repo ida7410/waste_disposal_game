@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  createItemState, applyAction, canApply, pendingSteps, isReady, contaminants, needsEmptying, blockedReason,
+  createItemState, applyAction, canApply, pendingSteps, contaminants, needsEmptying, blockedReason,
 } from '../js/state.js';
 import { scorePrep, POINTS, STRAIGHT_IN_BONUS } from '../js/scoring.js';
 import { createRound, currentItem, defer, answer, next, remaining } from '../js/round.js';
@@ -43,7 +43,7 @@ test('pending steps follow the data, in order, until done', () => {
   s = applyAction(s, 'pour').state;
   assert.deepEqual(pendingSteps(bottle, s), ['lid']);
   s = applyAction(s, 'lid').state;
-  assert.equal(isReady(bottle, s), true);
+  assert.deepEqual(pendingSteps(bottle, s), []);
 });
 
 test('plastic bottle lid is attached after emptying and glass jar lid is removed before scraping', () => {
@@ -80,11 +80,11 @@ test('plastic bottle lid is attached after emptying and glass jar lid is removed
     const scrapedJar = applyAction(openedJar, 'scrape').state;
 
     assert.equal(scrapedJar.food, false);
-    assert.equal(isReady(jarItem, scrapedJar), true);
+    assert.deepEqual(pendingSteps(jarItem, scrapedJar), []);
 });
 
 test('every item in the data can be made ready using its own steps', () => {
-  for (const item of real.items) assert.equal(isReady(item, doAll(item)), true, item.id);
+  for (const item of real.items) assert.deepEqual(pendingSteps(item, doAll(item)), [], item.id);
 });
 
 test('contaminants and the "can\'t empty" option', () => {
