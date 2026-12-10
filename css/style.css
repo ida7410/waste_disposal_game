@@ -161,8 +161,9 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .tilt.is-turning { transition: none; }
 .tilt svg { width: 100%; height: 100%; display: block; pointer-events: none; }
 .tilt-handle {
-  position: absolute; top: -10px; right: -14px; z-index: 12; width: 44px; height: 44px;
-  display: grid; place-items: center; border-radius: 50%; font-size: 1.4rem; font-weight: 700;
+  position: absolute; top: -10px; right: -14px; z-index: 12; width: 56px; height: 56px; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+  border-radius: 50%; font-size: 1.4rem; font-weight: 700;
   background: var(--color-surface); color: var(--color-accent); border: 2px solid var(--color-accent);
   box-shadow: var(--shadow); touch-action: none; cursor: grab; user-select: none;
 }
@@ -524,3 +525,8 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 /* During a guide the stage stays at the top, so room for a pinned bubble doesn't move the item (SPEC 15.4). */
 .screen.coach-on .stage { justify-content: flex-start; }
 .coach-room { height: 0; }
+.tilt-handle .tilt-label { font-size: .72rem; margin-top: 2px; }
+/* The one-row bubble (SPEC 15.4): used at the top when the result card needs the screen. */
+.coach-bubble.is-line { display: flex; align-items: center; gap: 8px; padding: 6px 10px; }
+.coach-bubble.is-line .coach-text { margin: 0; font-size: .95rem; }
+.coach-bubble.is-line .actions { margin: 0; flex: none; }

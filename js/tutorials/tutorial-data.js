@@ -15,7 +15,7 @@ export const TUTORIALS = {
     guide: [
       { text: 'Look at the item.', targets: [], wait: { type: 'timer', ms: 2000 } },
       { text: 'Food scraps go in the Green Bin. Tap **Green Bin**.', targets: ['bin-green'], wait: { type: 'event', event: 'answered' } },
-      { text: 'Read why, then tap **Next**.', targets: ['next'], wait: { type: 'event', event: 'next' } },
+      { text: 'Read why, then tap **{label}**.', short: 'Tap **{label}**.', targets: ['next'], wait: { type: 'event', event: 'next' } },
     ],
   },
 
@@ -37,11 +37,11 @@ export const TUTORIALS = {
         showMe: { kind: 'drag', from: 'item', to: 'sink' },
       },
       {
-        text: 'Now tilt it to pour: drag the **Tilt** handle, or tap **Pour out**.',
+        text: 'Turn the handle around the bottle to pour it out, or tap **Pour out**.',
         targets: ['tilt', 'tool-pour'],
         wait: { type: 'event', event: 'poured' },
         doneIf: { event: 'poured' },
-        showMe: { kind: 'tilt', from: 'tilt' },
+        showMe: { kind: 'arc', from: 'tilt', around: 'bottle' },
       },
       {
         text: 'Drag the **cap** onto the bottle, or tap **Lid on**.',
@@ -50,7 +50,7 @@ export const TUTORIALS = {
         showMe: { kind: 'drag', from: 'cap', to: 'item' },
       },
       { text: 'Ready! Drag it into the **Blue Bin**.', targets: ['item', 'bin-blue'], wait: { type: 'event', event: 'binned' } },
-      { text: 'Keep lids on plastic bottles. Tap **Next**.', targets: ['next'], wait: { type: 'event', event: 'next' } },
+      { text: 'Keep lids on plastic bottles. Tap **{label}**.', short: 'Tap **{label}**.', targets: ['next'], wait: { type: 'event', event: 'next' } },
     ],
   },
 
@@ -72,7 +72,8 @@ export const TUTORIALS = {
       { text: 'Pour it out first. Tap **Yes**.', targets: ['answer-yes'], wait: { type: 'event', event: 'answered' } },
       { text: 'This one isn’t labelled compostable. Tap **No**.', targets: ['answer-no'], wait: { type: 'event', event: 'answered' } },
       {
-        text: 'Paper coffee cups go in the Blue Bin in Toronto. In the real game, earlier chapters stop sooner; you’ll meet these questions one chapter at a time. Tap **Next**.',
+        text: 'Paper coffee cups go in the Blue Bin in Toronto. In the real game, earlier chapters stop sooner; you’ll meet these questions one chapter at a time. Tap **{label}**.',
+        short: 'Tap **{label}**.',
         targets: ['next'],
         wait: { type: 'event', event: 'next' },
       },
