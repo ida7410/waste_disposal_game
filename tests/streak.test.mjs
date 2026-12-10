@@ -90,11 +90,11 @@ test('alive rule: today or yesterday; otherwise shown as 0 straight away', () =>
 });
 
 test('Home streak line, from the streak the server sends', () => {
-  assert.equal(streakLine({ current: 0, best: 0, lastDay: null }), 'Finish a level today to start a daily streak.');
+  assert.equal(streakLine({ current: 0, best: 0, lastDay: null }), 'Finish Today’s sort to start a daily streak.');
   assert.equal(streakLine({ current: 2, best: 4, lastDay: '2026-12-03' }), 'Daily streak: 2 days (best 4 days)');
   assert.equal(streakLine({ current: 1, best: 1, played: true }), 'Daily streak: 1 day (best 1 day)');
   assert.equal(streakLine({ current: 3, best: 5, played: true }), 'Daily streak: 3 days (best 5 days)');
   assert.equal(streakLine({ current: 0, best: 5, played: true }),
-    'Daily streak: 0 days (best 5 days). Finish a level today to start again.');
+    'Daily streak: 0 days (best 5 days). Finish Today’s sort to start again.');
 });
 

@@ -2,28 +2,37 @@
 // server re-scores it with the game's own modules and never trusts a score.
 import { randomUUID } from 'node:crypto';
 import { ApiError } from './http.js';
-import { gameData, levelItems, levelNumbers, MODES, DATA_VERSION } from './game-data.js';
+import { gameData, levelItems, levelNumbers, dailyItemsFor, MODES, DATA_VERSION } from './game-data.js';
 import { layoutOf } from '../../js/levels.js';
 import { rankFor } from './leaderboard.js';
 import { createItemState, applyAction, needsEmptying } from '../../js/state.js';
 import { scoreSort, scorePrep, scoreQuestions, accuracy, totalScore } from '../../js/scoring.js';
 import { startWalk, answerWalk, currentPrompt } from '../../js/flow.js';
-import { recordPlayDay, torontoDay, isoWeek } from '../../js/streak.js';
+import { recordPlayDay, torontoDay, isoWeek, emptyStreak } from '../../js/streak.js';
 
 export const RUNS_PER_PLAYER_PER_HOUR = 30;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// Level modes, plus Today's sort (mode 'daily', no level).
+const SUBMIT_MODES = [...MODES, 'daily'];
 const MAX_ACTIONS = 20;
 const MAX_WALK = 30;
 
 const invalid = (message) => new ApiError(422, 'invalid_run', message);
+
+// Today's sort is for today only (SPEC.md 17.1): anything else is stale.
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Shape checks: 400 for a malformed body, 409 if the game data has changed. */
 function checkBody(body) {
   const bad = (message) => new ApiError(400, 'invalid_body', message);
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw bad('Body must be a JSON object.');
   if (typeof body.runId !== 'string' || !UUID.test(body.runId)) throw bad('runId must be a UUID.');
-  if (!MODES.includes(body.mode)) throw bad(`mode must be one of ${MODES.join(', ')}.`);
-  if (!Number.isInteger(body.level) || !levelNumbers(body.mode).includes(body.level)) throw bad('Unknown level.');
+  if (!SUBMIT_MODES.includes(body.mode)) throw bad(`mode must be one of ${SUBMIT_MODES.join(', ')}.`);
+  if (body.mode === 'daily') {
+    if (typeof body.day !== 'string' || !DAY.test(body.day)) throw bad('day must be a YYYY-MM-DD date.');
+  } else if (!Number.isInteger(body.level) || !levelNumbers(body.mode).includes(body.level)) {
+    throw bad('Unknown level.');
+  }
   if (body.dataVersion !== DATA_VERSION) {
     throw new ApiError(409, 'stale_data', `This server scores data version ${DATA_VERSION}.`);
   }
@@ -34,16 +43,21 @@ function checkBody(body) {
   }
 }
 
-/** Every item of the level exactly once (carried items still appear once). */
-function checkCoverage(mode, level, answers) {
-  const expected = new Set(levelItems(mode, level).map((it) => it.id));
+/** Every item of the run exactly once (carried items still appear once). */
+function checkCoverage(expected, label, answers) {
+  const ids = new Set(expected.map((it) => it.id));
   const seen = new Set();
   for (const a of answers) {
-    if (!expected.has(a.itemId)) throw invalid(`"${a.itemId}" is not in level ${level}.`);
+    if (!ids.has(a.itemId)) throw invalid(`"${a.itemId}" is not in ${label}.`);
     if (seen.has(a.itemId)) throw invalid(`"${a.itemId}" is answered twice.`);
     seen.add(a.itemId);
   }
-  if (seen.size !== expected.size) throw invalid(`Level ${level} has ${expected.size} items; ${seen.size} answered.`);
+  if (seen.size !== ids.size) throw invalid(`${label} has ${ids.size} items; ${seen.size} answered.`);
+}
+
+/** The items a run must cover: today's five for a daily run, else the level's items. */
+function expectedItems(body) {
+  return body.mode === 'daily' ? dailyItemsFor(body.day) : levelItems(body.mode, body.level);
 }
 
 function scoreQuick(item, a) {
@@ -89,11 +103,12 @@ function scoreAskAnswer(item, a, chapter) {
   return scoreQuestions(walk);
 }
 
-const SCORERS = { 'quick-sort': scoreQuick, 'prep-sort': scorePrepAnswer, 'ask-questions': scoreAskAnswer };
+// Today's sort is answered like Which Bin? (17.1).
+const SCORERS = { 'quick-sort': scoreQuick, daily: scoreQuick, 'prep-sort': scorePrepAnswer, 'ask-questions': scoreAskAnswer };
 
 /** Re-score a run. Pure apart from reading the bundled game data. Throws 422 on anything off. */
 function rescoreRun(body) {
-  checkCoverage(body.mode, body.level, body.answers);
+  checkCoverage(expectedItems(body), body.mode === 'daily' ? "Today's sort" : `Level ${body.level}`, body.answers);
   // No time limit (owner's decision): ms is only stored, to see where people hesitate.
   const results = body.answers.map((a) => {
     const item = gameData.itemById.get(a.itemId);
@@ -115,6 +130,13 @@ const better = (a, b) => a.score > b.score
     || (a.accuracy === b.accuracy && a.at < b.at)));
 
 /** Store the run, update streak and best, and return the response (SPEC.md 14.5 step 6). */
+/** Today's sort is for today only (17.1). Checked after the runId lookup, so a retry still gets its stored result. */
+function checkDay(body, now) {
+  if (body.mode === 'daily' && body.day !== torontoDay(now)) {
+    throw new ApiError(409, 'stale_day', "That was yesterday's sort. Today's is ready.");
+  }
+}
+
 export async function submitRun(db, player, body, now) {
   checkBody(body);
   const results = db.collection('results');
@@ -122,6 +144,7 @@ export async function submitRun(db, player, body, now) {
   // Same runId again: the stored answer, counted once.
   const existing = await results.findOne({ playerId: player._id, runId: body.runId });
   if (existing) return existing.response;
+  checkDay(body, now);
 
   const limits = db.collection('limits');
   const limitId = `runs:${player._id}:${now.toISOString().slice(0, 13)}`;
@@ -129,31 +152,36 @@ export async function submitRun(db, player, body, now) {
   if (used >= RUNS_PER_PLAYER_PER_HOUR) throw new ApiError(429, 'rate_limited', 'Too many runs this hour. Try again later.');
 
   const run = rescoreRun(body);
-  const day = torontoDay(now);
-  const week = isoWeek(day); // stored now for weekly leaderboards later (O5)
+  const daily = body.mode === 'daily';
+  // Today's sort counts the streak for its own day; a level run leaves the streak alone (14.3).
+  const day = daily ? body.day : torontoDay(now);
+  const week = isoWeek(day);
+  const streak = daily ? recordPlayDay(player.streak ?? emptyStreak(), body.day) : (player.streak ?? emptyStreak());
 
-  const streak = recordPlayDay(player.streak, day);
-  await db.collection('players').updateOne({ _id: player._id }, { $set: { streak, lastSeenAt: now } });
-
-  const best = await updateBest(db, player, body, run, now);
-
-  const response = {
-    score: run.score, accuracy: run.accuracy, correct: run.correct, total: run.total,
-    streak: { current: streak.current, best: streak.best, lastDay: streak.lastDay },
-    best,
-  };
+  // One Today's sort a day is enforced by the _id itself: a second run for the same
+  // player and day is a duplicate key, whatever the timing (SPEC.md 17.1).
   const doc = {
-    _id: randomUUID(), playerId: player._id, runId: body.runId, mode: body.mode, level: body.level,
-    dataVersion: body.dataVersion, score: run.score, accuracy: run.accuracy, correct: run.correct,
-    total: run.total, items: run.items, group: player.group ?? null, day, week, createdAt: now, response,
+    _id: daily ? `${player._id}:daily:${day}` : randomUUID(),
+    playerId: player._id, runId: body.runId, mode: body.mode, level: daily ? null : body.level,
+    day, dataVersion: body.dataVersion, score: run.score, accuracy: run.accuracy, correct: run.correct,
+    total: run.total, items: run.items, group: player.group ?? null, week, createdAt: now,
+    response: { score: run.score, accuracy: run.accuracy, correct: run.correct, total: run.total, streak, best: null },
   };
   try {
     await results.insertOne(doc);
   } catch (e) {
-    // Two copies of the same run at once: the first one stored wins.
-    if (e?.code === 11000) return (await results.findOne({ playerId: player._id, runId: body.runId })).response;
+    if (e?.code !== 11000) throw e;
+    // The same run sent twice at once: the first one stored wins.
+    const same = await results.findOne({ playerId: player._id, runId: body.runId });
+    if (same) return same.response;
+    // Another run for this day got there first.
+    if (daily) throw new ApiError(409, 'already_played', "Today's sort is already counted.");
     throw e;
   }
+
+  await db.collection('players').updateOne({ _id: player._id }, { $set: daily ? { streak, lastSeenAt: now } : { lastSeenAt: now } });
+  // Today's sort is one run a day, so it has no best of its own; the boards sum the days (17.3).
+  const best = daily ? null : await updateBest(db, player, body, run, now);
   await limits.updateOne(
     { _id: limitId },
     { $inc: { count: 1 }, $setOnInsert: { expiresAt: new Date(now.getTime() + 2 * 60 * 60 * 1000) } },
@@ -167,7 +195,7 @@ export async function submitRun(db, player, body, now) {
     },
     streak: await rankFor(db, { board: 'streaks', period: 'now' }, player._id, now),
   };
-  const full = { ...response, rank };
+  const full = { ...doc.response, best, rank };
   await results.updateOne({ _id: doc._id }, { $set: { response: full } });
   return full;
 }

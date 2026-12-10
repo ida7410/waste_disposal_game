@@ -282,7 +282,7 @@ MongoDB Atlas free cluster (database "sortright")
 
 ### 14.3 Daily streak (on the server)
 - **Day:** the calendar date in `America/Toronto`, as `YYYY-MM-DD`, via `Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' })`, from the **server's** clock. Changing the phone's date does nothing.
-- **Counts as playing:** the server accepting a full, non-practice, non-tutorial level in any mode. Accuracy doesn't matter.
+- **Counts as playing:** the server accepting Today's sort (17.1). Practice levels no longer count. Accuracy doesn't matter. Existing streaks carry on; they just need Today's sort from now on.
 - **Rules** (`recordPlayDay(streak, day)` in `js/streak.js`, pure; the server calls it):
   - same day as `lastDay`: no change
   - the day after `lastDay`: `current + 1`
@@ -589,8 +589,8 @@ The three steps feel like a course: finish them and you're done. Sortify's main 
 - **5 items, about a minute, the same for everyone** on a given Toronto date, so scores can be compared fairly.
 - **Pick** (DOM-free, deterministic, tested): from verified items with no prep steps, seeded by the date: item 1 is the "item of the day" (16.6); items 2–5 follow, with **at least 3 different bins** among the 5 and **at least one Level 3 or 4 item**. The same date always gives the same 5, in the same order.
 - **Play:** tap a bin (Which Bin? style), feedback and `reason` after each item, the same per-item score as Which Bin?. A short summary at the end: score, streak, points earned.
-- **Once per day counts.** After finishing, Home shows "Done for today: come back tomorrow" with the time until midnight Toronto time, plus a "Practice" button. Replaying today's items is allowed but earns nothing and doesn't change today's score.
-- **Results:** sent to `POST /api/results` with `mode: "daily"` and `day: "YYYY-MM-DD"`. The server rebuilds that day's 5 items itself, rejects a `day` that isn't today or yesterday on the server's Toronto clock, and re-scores. One accepted daily run per player per day (a second gets `409 already_played`).
+- **Once per day counts.** One accepted Today's sort per player per Toronto day, enforced by the database (the daily result's id is `<playerId>:daily:<day>`, so two runs racing for the same day can't both count; the second gets `409 already_played`). After finishing, the Home card reads **"Done for today"**, with today's result from this device ("4 of 5 right · 40 pts"), the countdown to midnight Toronto ("Next one in 4 h 18 min"), and a small **"Replay today's items"** link. The streak is shown in the header, not on this card. The done card has no Practice button: the step cards below cover practice. Replays are never sent to the server: no score, no streak, no leaderboard.
+- **Results:** sent to `POST /api/results` with `mode: "daily"` and `day: "YYYY-MM-DD"`. The server rebuilds that day's 5 items itself and re-scores. **Today only:** a `day` that isn't today on the server's Toronto clock gets `409 stale_day`, and the game says "That was yesterday's sort. Today's is ready." and discards the run. One accepted daily run per player per day (a second gets `409 already_played`); a retry with the same `runId` returns the stored result.
 - **Streak (changes 14.3/14.6):** a day counts for the streak when **Today's sort is finished** that day. Practice levels no longer move the streak. The local-only fallback for players who haven't said yes to saving also follows this rule.
 
 ### 17.2 Sortify points

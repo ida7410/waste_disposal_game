@@ -79,3 +79,32 @@ export function streakForDisplay(streak, today) {
   const s = streak ?? emptyStreak();
   return { current: isAlive(s, today) ? s.current : 0, best: s.best ?? 0, played: Boolean(s.lastDay) };
 }
+
+// Toronto's clock reading for an instant, as UTC milliseconds of that wall-clock time.
+const TORONTO_CLOCK = new Intl.DateTimeFormat('en-US', {
+  timeZone: TIME_ZONE, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric',
+  hour: 'numeric', minute: 'numeric', second: 'numeric',
+});
+
+function torontoOffsetMs(instant) {
+  const p = Object.fromEntries(TORONTO_CLOCK.formatToParts(new Date(instant)).map((x) => [x.type, Number(x.value)]));
+  const wall = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+  return wall - Math.floor(instant / 1000) * 1000;
+}
+
+/** The instant (UTC ms) at which a Toronto day key starts (00:00 Toronto). */
+function torontoMidnightMs(day) {
+  const wall = toUtcMs(day);
+  let t = wall;
+  for (let i = 0; i < 2; i++) t = wall - torontoOffsetMs(t); // the offset changes on clock-change days
+  return t;
+}
+
+/**
+ * Milliseconds from `now` until the next Toronto midnight (SPEC.md 17.1, for the
+ * "Done for today" countdown). Clock-change days are 23 or 25 hours long.
+ */
+export function msUntilTorontoMidnight(now = new Date()) {
+  const tomorrow = addDays(torontoDay(now), 1);
+  return torontoMidnightMs(tomorrow) - now.getTime();
+}

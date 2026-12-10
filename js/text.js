@@ -103,7 +103,11 @@ export function askHeading(outcome, destinationLabel, later = null) {
 export function serverResultText(res) {
   if (res.pending) return 'Saving your result online…';
   if (res.reason === 'disabled') return '';
-  if (!res.ok) return 'Couldn’t save online.';
+  if (!res.ok) {
+    if (res.code === 'stale_day') return 'That was yesterday’s sort. Today’s is ready.';
+    if (res.code === 'already_played') return 'Today’s sort is already counted, on this device or another.';
+    return 'Couldn’t save online.';
+  }
   const n = res.data?.streak?.current ?? 0;
   const best = res.data?.best?.isNew ? ' New best!' : '';
   return `Saved online. Daily streak: ${n} ${n === 1 ? 'day' : 'days'}.${best}${rankText(res.data?.rank)}`;
@@ -116,6 +120,15 @@ export function rankText(rank) {
   if (rank?.points?.all?.rank) parts.push(`#${rank.points.all.rank} all time for points`);
   if (rank?.streak?.rank) parts.push(`#${rank.streak.rank} on the streak board`);
   return parts.length ? ` You’re ${parts.join(', ')}.` : '';
+}
+
+/** "Next one in 5 h 12 min": a countdown in whole minutes, rounded up (SPEC.md 17.1). */
+export function countdownText(ms) {
+  const mins = Math.max(1, Math.ceil(ms / 60000));
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  if (h === 0) return `${m} min`;
+  return m === 0 ? `${h} h` : `${h} h ${m} min`;
 }
 
 /** The tip under a later level (SPEC.md 17.5): it names the step's recommended level. */
@@ -149,9 +162,9 @@ export function resumeSubtitle(answered, total) {
 
 /** Home screen streak line, from the server's streak: { current, best, lastDay }. */
 export function streakLine({ current = 0, best = 0, lastDay = null, played = lastDay != null }) {
-  if (!played) return 'Finish a level today to start a daily streak.';
+  if (!played) return 'Finish Today’s sort to start a daily streak.';
   const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
-  if (current === 0) return `Daily streak: 0 days (best ${days(best)}). Finish a level today to start again.`;
+  if (current === 0) return `Daily streak: 0 days (best ${days(best)}). Finish Today’s sort to start again.`;
   return `Daily streak: ${days(current)} (best ${days(best)})`;
 }
 

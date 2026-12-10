@@ -64,6 +64,7 @@ js/leaderboard-screen.js # leaderboard screen for one step and level (plain; tex
 js/recommend.js        # cleared levels, stars, recommended level and tips - no DOM
 js/run-save.js         # the run in progress, saved after every answer (sortright.run.v1) - no DOM
 js/stars.js            # filled and outline stars (inline SVG)
+js/daily.js            # Today's sort: the same five for a Toronto date, the done-today marker, the embed hook - no DOM
 js/dialogs.js          # pop-ups (<dialog>): privacy note, first nickname
 js/modes/quick-sort.js
 js/modes/prep-sort.js

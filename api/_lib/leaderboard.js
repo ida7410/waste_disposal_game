@@ -55,42 +55,34 @@ export function parseQuery(query = {}) {
   return { board, period: board === 'points' ? period : 'now', limit };
 }
 
-// Points, all time: the sum of the player's bests (one per level) in this layout.
+// Points, all time: the sum of every Today's sort score (SPEC.md 17.3).
 async function pointsAll(db) {
-  const bests = (await db.collection('bests').find({}).toArray()).filter(inLayout);
-  const by = new Map();
-  for (const b of bests) {
-    const cur = by.get(b.playerId) ?? { playerId: b.playerId, nickname: null, points: 0, at: 0 };
-    cur.points += b.score;
-    cur.at = Math.max(cur.at, ms(b.achievedAt));
-    cur.nickname = cur.nickname ?? b.nickname ?? null;
-    by.set(b.playerId, cur);
-  }
-  return [...by.values()];
+  const runs = (await db.collection('results').find({ mode: 'daily' }).toArray()).filter(inLayout);
+  return withNicknames(db, sumByPlayer(runs));
 }
 
-// Points, this week: each level's best run this week, summed per player.
+// Points, this week: the sum of this week's Today's sort scores (SPEC.md 17.3).
 async function pointsWeek(db, week) {
-  const runs = (await db.collection('results').find({ week }).toArray()).filter(inLayout);
-  const best = new Map(); // playerId -> level key -> run
+  const runs = (await db.collection('results').find({ mode: 'daily', week }).toArray()).filter(inLayout);
+  return withNicknames(db, sumByPlayer(runs));
+}
+
+// The player's nickname, from their player record (runs don't carry it).
+async function withNicknames(db, sums) {
+  const players = await Promise.all(sums.map((p) => db.collection('players').findOne({ _id: p.playerId })));
+  return sums.map((p, i) => ({ ...p, nickname: players[i]?.nickname ?? null }));
+}
+
+// Each player's total score, and when their latest run was (ties go to whoever got there first).
+function sumByPlayer(runs) {
+  const by = new Map();
   for (const r of runs) {
-    const levels = best.get(r.playerId) ?? new Map();
-    const key = `${r.mode}:${r.level}`;
-    const prev = levels.get(key);
-    if (!prev || r.score > prev.score) levels.set(key, r);
-    best.set(r.playerId, levels);
+    const cur = by.get(r.playerId) ?? { playerId: r.playerId, nickname: null, points: 0, at: 0 };
+    cur.points += r.score;
+    cur.at = Math.max(cur.at, ms(r.createdAt));
+    by.set(r.playerId, cur);
   }
-  const ids = [...best.keys()];
-  const players = await Promise.all(ids.map((id) => db.collection('players').findOne({ _id: id })));
-  return ids.map((id, i) => {
-    const levels = [...best.get(id).values()];
-    return {
-      playerId: id,
-      nickname: players[i]?.nickname ?? null,
-      points: levels.reduce((n, r) => n + r.score, 0),
-      at: Math.max(...levels.map((r) => ms(r.createdAt))),
-    };
-  });
+  return [...by.values()];
 }
 
 // Streaks: every player's streak as it shows today (a streak not kept alive shows 0).

@@ -26,13 +26,19 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
       el('p', { class: 'hero-sub' }, 'Practise sorting household waste the Toronto way.'),
       // Plain text for now (SPEC.md 14: design comes later).
       el('p', { class: 'streak-line', hidden: true })),
-    lead ? el('section', { class: 'lead-card', 'aria-label': 'Resume' },
+    lead ? el('section', { class: 'lead-card', 'aria-label': 'Next up' },
       el('p', { class: 'lead-text' }, lead.title),
       el('p', { class: 'lead-sub' }, lead.subtitle),
+      lead.detail ? el('p', { class: 'lead-sub' }, lead.detail) : null,
       el('div', { class: 'actions' },
-        el('button', { class: 'btn btn-primary', type: 'button', onclick: lead.primary.onClick }, lead.primary.label),
+        lead.primary
+          ? el('button', { class: 'btn btn-primary', type: 'button', onclick: lead.primary.onClick }, lead.primary.label)
+          : null,
         lead.secondary
           ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: lead.secondary.onClick }, lead.secondary.label)
+          : null,
+        lead.link
+          ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: lead.link.onClick }, lead.link.label)
           : null)) : null,
     el('ul', { class: 'card-list step-list', role: 'list' }, steps.map((s) => el('li', { class: 'step-card' },
       // The card's own tap target opens the step's level list (SPEC.md 16.4, 17.5).
@@ -65,9 +71,10 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
 /** Fill in the daily streak on Home, if it is still showing. */
 export function showStreakLine(root, text) {
   const line = root.querySelector('.streak-line');
-  if (!line) return;
-  line.textContent = text;
-  line.hidden = !text;
+  if (line) {
+    line.textContent = text;
+    line.hidden = !text;
+  }
 }
 
 /** Fill in the server's result on the level summary, if it is still showing. */
@@ -265,6 +272,8 @@ export function renderSummary(root, {
   title,
   binLabel,
   stars = null,
+  replayLabel = 'Play level again',
+  levelsLabel = 'Choose another level',
   onPractice,
   onReplay,
   onLevels
@@ -320,13 +329,13 @@ export function renderSummary(root, {
         class: missed.length ? 'btn' : 'btn btn-primary',
         type: 'button',
         onclick: onReplay
-      }, 'Play level again'),
+      }, replayLabel),
 
       el('button', {
         class: 'btn btn-ghost',
         type: 'button',
         onclick: onLevels
-      }, 'Choose another level')
+      }, levelsLabel)
     )
   ));
 }
