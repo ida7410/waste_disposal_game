@@ -213,3 +213,28 @@ test('the server\'s answers about Today\'s sort read plainly', async () => {
   assert.equal(serverResultText({ ok: false, code: 'already_played' }), 'Today’s sort is already counted, on this device or another.');
   assert.equal(serverResultText({ ok: false, code: 'offline' }), 'Couldn’t save online.');
 });
+
+test('two different runs for the same day racing: one counts, the other is already_played', async () => {
+  const { db, player } = await setup();
+  const day = torontoDay(NOW);
+  const outcomes = await Promise.allSettled([
+    submitRun(db, player, body(day, dayAnswers(day)), NOW),
+    submitRun(db, player, body(day, dayAnswers(day, false)), NOW),
+  ]);
+  const won = outcomes.filter((o) => o.status === 'fulfilled');
+  const lost = outcomes.filter((o) => o.status === 'rejected');
+  assert.equal(won.length, 1);
+  assert.equal(lost.length, 1);
+  assert.equal(lost[0].reason.code, 'already_played');
+  assert.equal(db.collection('results')._all().length, 1, 'stored once');
+});
+
+test('the same run sent twice at once is counted once; both get its result', async () => {
+  const { db, player } = await setup();
+  const day = torontoDay(NOW);
+  const b = body(day, dayAnswers(day));
+  const outcomes = await Promise.allSettled([submitRun(db, player, b, NOW), submitRun(db, player, b, NOW)]);
+  assert.ok(outcomes.every((o) => o.status === 'fulfilled'), 'a retry is not an error');
+  assert.equal(outcomes[0].value.score, outcomes[1].value.score);
+  assert.equal(db.collection('results')._all().length, 1);
+});

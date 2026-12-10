@@ -4,7 +4,7 @@ import { levelsFor, levelItemsFor, chapterOfItem, layoutOf } from './levels.js';
 import { bestAccuracy, recordLevel, setProgressLayout } from './progress.js';
 import { recommendedLevel, tipFor, starsFor, isCleared } from './recommend.js';
 import { saveRun, loadRun, clearRun } from './run-save.js';
-import { dailyItems, markDailyDone, isDailyDone } from './daily.js';
+import { dailyItems, markDailyDone, isDailyDone, dailyResult } from './daily.js';
 import { msUntilTorontoMidnight, torontoDay } from './streak.js';
 
 import {
@@ -151,11 +151,14 @@ function homeLead() {
       primary: { label: 'Play', onClick: () => startDaily() },
     };
   }
+  // Today's result (from this device) and the server's streak; the practice cards are below.
+  const result = dailyResult(now);
   return {
-    title: 'Done for today: come back tomorrow',
-    subtitle: `Next one in ${countdownText(msUntilTorontoMidnight(now))}`,
-    primary: { label: 'Practice', onClick: practiceNext },
-    secondary: { label: 'Play again for practice', onClick: () => startDaily({ practice: true }) },
+    title: 'Done for today',
+    subtitle: result ? `${result.correct} of ${result.total} right · ${result.score} pts` : 'Counted on another device',
+    detail: `Next one in ${countdownText(msUntilTorontoMidnight(now))}`,
+    streak: true,
+    link: { label: "Replay today's items", onClick: () => startDaily({ practice: true }) },
   };
 }
 
@@ -209,7 +212,7 @@ function startDaily({ items = dailyItems(data.items, torontoDay(new Date())), pr
       active = null;
       if (!practice) {
         clearRun();
-        markDailyDone(new Date());
+        markDailyDone(new Date(), undefined, { score: summary.score, correct: summary.correct, total: summary.total });
       }
       renderSummary(root, {
         summary,
@@ -225,17 +228,6 @@ function startDaily({ items = dailyItems(data.items, torontoDay(new Date())), pr
       if (!practice) sendDaily(summary, day);
     },
   });
-}
-
-/** The Practice button on "Done for today": the first step, in order, not fully cleared (17.1). */
-function practiceNext() {
-  for (const m of MODES) {
-    const rec = recommendedLevel(levelsFor(data, m.id), (lv) => bestAccuracy(m.id, lv));
-    if (rec !== null) return play(m.id, rec);
-  }
-  // Everything is cleared: the step cards are where to go.
-  root.querySelector('.step-list')?.scrollIntoView?.({ block: 'start' });
-  root.querySelector('.step-main')?.focus({ preventScroll: true });
 }
 
 function acceptPrivacy() {

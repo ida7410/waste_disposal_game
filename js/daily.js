@@ -72,12 +72,30 @@ function defaultStore() {
   }
 }
 
-/** Remember that today's sort is done on this device (set when it finishes, or the server says it was counted). */
-export function markDailyDone(now = new Date(), store = defaultStore()) {
+/**
+ * Remember that today's sort is done on this device: set when it finishes, or when the
+ * server says it was counted. `result` ({ score, correct, total }) is shown on the Home
+ * card; it's a display copy only (the server keeps the score).
+ */
+export function markDailyDone(now = new Date(), store = defaultStore(), result = null) {
+  const day = torontoDay(now);
+  const prior = dailyResult(now, store);
+  const kept = result ?? prior;
   try {
-    store?.setItem(DAILY_KEY, JSON.stringify({ day: torontoDay(now) }));
+    store?.setItem(DAILY_KEY, JSON.stringify({ day, ...(kept ? { score: kept.score, correct: kept.correct, total: kept.total } : {}) }));
   } catch {
     // Storage blocked: Home offers the sort again; the server still counts it once.
+  }
+}
+
+/** Today's result on this device ({ score, correct, total }), or null if not known. */
+export function dailyResult(now = new Date(), store = defaultStore()) {
+  try {
+    const m = JSON.parse(store?.getItem(DAILY_KEY) ?? 'null');
+    if (m?.day !== torontoDay(now) || typeof m.score !== 'number') return null;
+    return { score: m.score, correct: m.correct, total: m.total };
+  } catch {
+    return null;
   }
 }
 

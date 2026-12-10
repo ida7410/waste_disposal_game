@@ -146,11 +146,6 @@ export async function submitRun(db, player, body, now) {
   if (existing) return existing.response;
   checkDay(body, now);
 
-  // One accepted Today's sort per player per day (17.1).
-  if (body.mode === 'daily' && await results.findOne({ playerId: player._id, mode: 'daily', day: body.day })) {
-    throw new ApiError(409, 'already_played', "Today's sort is already counted.");
-  }
-
   const limits = db.collection('limits');
   const limitId = `runs:${player._id}:${now.toISOString().slice(0, 13)}`;
   const used = (await limits.findOne({ _id: limitId }))?.count ?? 0;
@@ -161,35 +156,32 @@ export async function submitRun(db, player, body, now) {
   // Today's sort counts the streak for its own day; a level run leaves the streak alone (14.3).
   const day = daily ? body.day : torontoDay(now);
   const week = isoWeek(day);
+  const streak = daily ? recordPlayDay(player.streak ?? emptyStreak(), body.day) : (player.streak ?? emptyStreak());
 
-  let streak = player.streak ?? emptyStreak();
-  if (daily) {
-    streak = recordPlayDay(streak, body.day);
-    await db.collection('players').updateOne({ _id: player._id }, { $set: { streak, lastSeenAt: now } });
-  } else {
-    await db.collection('players').updateOne({ _id: player._id }, { $set: { lastSeenAt: now } });
-  }
-
-  // Today's sort is one run a day, so it has no best of its own; the boards sum the days (17.3).
-  const best = daily ? null : await updateBest(db, player, body, run, now);
-
-  const response = {
-    score: run.score, accuracy: run.accuracy, correct: run.correct, total: run.total,
-    streak: { current: streak.current, best: streak.best, lastDay: streak.lastDay },
-    best,
-  };
+  // One Today's sort a day is enforced by the _id itself: a second run for the same
+  // player and day is a duplicate key, whatever the timing (SPEC.md 17.1).
   const doc = {
-    _id: randomUUID(), playerId: player._id, runId: body.runId, mode: body.mode, level: daily ? null : body.level,
-    dataVersion: body.dataVersion, score: run.score, accuracy: run.accuracy, correct: run.correct,
-    total: run.total, items: run.items, group: player.group ?? null, day, week, createdAt: now, response,
+    _id: daily ? `${player._id}:daily:${day}` : randomUUID(),
+    playerId: player._id, runId: body.runId, mode: body.mode, level: daily ? null : body.level,
+    day, dataVersion: body.dataVersion, score: run.score, accuracy: run.accuracy, correct: run.correct,
+    total: run.total, items: run.items, group: player.group ?? null, week, createdAt: now,
+    response: { score: run.score, accuracy: run.accuracy, correct: run.correct, total: run.total, streak, best: null },
   };
   try {
     await results.insertOne(doc);
   } catch (e) {
-    // Two copies of the same run at once: the first one stored wins.
-    if (e?.code === 11000) return (await results.findOne({ playerId: player._id, runId: body.runId })).response;
+    if (e?.code !== 11000) throw e;
+    // The same run sent twice at once: the first one stored wins.
+    const same = await results.findOne({ playerId: player._id, runId: body.runId });
+    if (same) return same.response;
+    // Another run for this day got there first.
+    if (daily) throw new ApiError(409, 'already_played', "Today's sort is already counted.");
     throw e;
   }
+
+  await db.collection('players').updateOne({ _id: player._id }, { $set: daily ? { streak, lastSeenAt: now } : { lastSeenAt: now } });
+  // Today's sort is one run a day, so it has no best of its own; the boards sum the days (17.3).
+  const best = daily ? null : await updateBest(db, player, body, run, now);
   await limits.updateOne(
     { _id: limitId },
     { $inc: { count: 1 }, $setOnInsert: { expiresAt: new Date(now.getTime() + 2 * 60 * 60 * 1000) } },
@@ -203,7 +195,7 @@ export async function submitRun(db, player, body, now) {
     },
     streak: await rankFor(db, { board: 'streaks', period: 'now' }, player._id, now),
   };
-  const full = { ...response, rank };
+  const full = { ...doc.response, best, rank };
   await results.updateOne({ _id: doc._id }, { $set: { response: full } });
   return full;
 }
