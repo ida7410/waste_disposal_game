@@ -1,5 +1,5 @@
 {
-  "version": "0.3.1",
+  "version": "0.3.2",
   "region": "Toronto, ON",
   "rulesCheckedOn": "2026-12-04",
   "sourceNote": "All 40 items checked in the City of Toronto Waste Wizard on 2026-11-26. Flow claims (tissues/paper towels and food-soiled paper plates to Green Bin; all light bulb types are household hazardous waste) checked the same day. Recycling is run by Circular Materials since Jan 1, 2026; re-check before a pilot. v0.3.0 added five paper items (paper napkin, food-soiled and clean paper plates, paper towel roll, tissue box), all checked in Waste Wizard on 2026-12-04, along with the light bulb rule.",
@@ -12,7 +12,7 @@
     {
       "id": "green",
       "label": "Green Bin",
-      "color": "#2E8B3A"
+      "color": "#2A8035"
     },
     {
       "id": "garbage",
@@ -22,7 +22,7 @@
     {
       "id": "special",
       "label": "Special drop-off",
-      "color": "#C77700"
+      "color": "#A86400"
     },
     {
       "id": "deposit",

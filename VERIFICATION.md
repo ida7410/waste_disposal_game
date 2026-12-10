@@ -3,6 +3,13 @@
 **Checked:** 2026-11-26, City of Toronto Waste Wizard (toronto.ca/WasteWizard)
 **Result:** 40/40 items match Waste Wizard after the fixes below.
 
+## Bin colours (version 0.3.2, 2026-12-10, colours only)
+No rule changed. Only the colours of two bin buttons, so white text on them reaches 4.5:1 (SPEC 16.3).
+| Bin | Before | After | White text |
+|---|---|---|---|
+| Green Bin (`green`) | `#2E8B3A` | `#2A8035` | 5.0:1 |
+| Special drop-off (`special`) | `#C77700` | `#A86400` | 4.7:1 |
+
 ## Lids (checked 2026-12-03, Toronto Waste Wizard)
 | Rule | Before | Waste Wizard says | Change |
 |---|---|---|---|
