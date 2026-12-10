@@ -123,9 +123,14 @@ export function tipText(recommendedName) {
   return `Tip: play ${recommendedName} first. This one builds on it.`;
 }
 
-/** Home, inside a step's card (SPEC.md 17.5): the next level and how many of the step are cleared. */
-export function nextText(label, cleared, total) {
-  return `Next: ${label} · ${cleared} of ${total} cleared`;
+/** Home, inside a step's card (SPEC.md 17.5): the step's next level. */
+export function nextText(label) {
+  return `Next: ${label}`;
+}
+
+/** Home, inside a step's card, beside its stars (SPEC.md 17.5): how many levels are cleared. */
+export function clearedText(cleared, total) {
+  return `${cleared} of ${total} cleared`;
 }
 
 /** Home, inside a step's card once every level in it is cleared: its total stars. */
@@ -133,9 +138,13 @@ export function allClearedText(totalStars) {
   return `All cleared · ${totalStars} ${totalStars === 1 ? 'star' : 'stars'}`;
 }
 
-/** Lead card line for a run left half-way (SPEC.md 17.4). */
-export function resumeText(levelName, answered, total) {
-  return `Resume: ${levelName}, item ${answered + 1} of ${total}`;
+/** The resume card (SPEC.md 17.4): the step and level, then the item. */
+export function resumeTitle(stepName, levelName) {
+  return `${stepName} · ${levelName}`;
+}
+
+export function resumeSubtitle(answered, total) {
+  return `Item ${answered + 1} of ${total}`;
 }
 
 /** Home screen streak line, from the server's streak: { current, best, lastDay }. */

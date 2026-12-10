@@ -26,9 +26,9 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
       el('p', { class: 'hero-sub' }, 'Practise sorting household waste the Toronto way.'),
       // Plain text for now (SPEC.md 14: design comes later).
       el('p', { class: 'streak-line', hidden: true })),
-    lead ? el('section', { class: 'lead-card', 'aria-label': 'Next up' },
-      el('p', { class: 'card-kicker' }, lead.kicker),
-      el('p', { class: 'lead-text' }, lead.text),
+    lead ? el('section', { class: 'lead-card', 'aria-label': 'Resume' },
+      el('p', { class: 'lead-text' }, lead.title),
+      el('p', { class: 'lead-sub' }, lead.subtitle),
       el('div', { class: 'actions' },
         el('button', { class: 'btn btn-primary', type: 'button', onclick: lead.primary.onClick }, lead.primary.label),
         lead.secondary
@@ -48,6 +48,7 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
         ? el('div', { class: 'step-next' },
           el('span', { class: 'step-next-text' }, s.next.text),
           starsEl(s.next.stars, 18),
+          el('span', { class: 'step-count' }, s.next.cleared),
           el('button', {
             class: 'btn btn-small btn-primary', type: 'button',
             'aria-label': `Play ${s.next.label}`,

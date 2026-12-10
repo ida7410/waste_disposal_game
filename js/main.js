@@ -1,7 +1,7 @@
 // Boot and routing between screens.
 import { loadGameData, resolveDataUrl } from './data.js';
 import { levelsFor, levelItemsFor, chapterOfItem, layoutOf } from './levels.js';
-import { bestAccuracy, recordLevel, setProgressLayout, hasProgress } from './progress.js';
+import { bestAccuracy, recordLevel, setProgressLayout } from './progress.js';
 import { recommendedLevel, tipFor, starsFor, isCleared } from './recommend.js';
 import { saveRun, loadRun, clearRun } from './run-save.js';
 
@@ -35,7 +35,7 @@ let privacyAsked = false;
 
 import { TUTORIALS } from './tutorials/tutorial-data.js';
 
-import { serverResultText, streakLine, tipText, resumeText, nextText, allClearedText } from './text.js';
+import { serverResultText, streakLine, tipText, resumeTitle, resumeSubtitle, nextText, clearedText, allClearedText } from './text.js';
 
 import { startQuickSort } from './modes/quick-sort.js';
 import { startPrepSort } from './modes/prep-sort.js';
@@ -98,7 +98,7 @@ function showHome() {
     onPlay: (mode, level) => play(mode, level),
     onProfile: onlineOn() ? openProfile : null,
     onLeaderboard: online.enabled ? () => showLeaderboard() : null,
-    startHere: !hasProgress(),
+    startHere: !anyLevelCleared(),
     lead: resumeLead(),
   });
   if (onlineOn() && online.loadPlayer()) showStreak();
@@ -122,11 +122,16 @@ function homeSteps() {
       name: m.name,
       blurb: m.blurb,
       ready: m.ready,
-      next: rec === null ? null : { level: rec, label, text: nextText(label, cleared, list.length), stars: starsFor(bestOf(rec)) },
+      next: rec === null ? null : { level: rec, label, text: nextText(label), cleared: clearedText(cleared, list.length), stars: starsFor(bestOf(rec)) },
       allCleared: rec === null,
       allClearedText: allClearedText(totalStars),
     };
   });
+}
+
+/** "Start here" stays until any level in any step is cleared. */
+function anyLevelCleared() {
+  return MODES.some((m) => levelsFor(data, m.id).some((l) => isCleared(bestAccuracy(m.id, l.level))));
 }
 
 /** The lead card (SPEC.md 16.4, 17.4): only a run left half-way. Nothing to resume, no card. */
@@ -134,8 +139,8 @@ function resumeLead() {
   const saved = loadRun({ layout: layoutOf(data.version) });
   if (!saved) return null;
   return {
-    kicker: 'Pick up where you left off',
-    text: resumeText(levelName(saved.mode, saved.level), saved.results.length, saved.itemIds.length),
+    title: resumeTitle(MODES.find((m) => m.id === saved.mode)?.name.replace(/^Step d: /, '') ?? '', levelName(saved.mode, saved.level)),
+    subtitle: resumeSubtitle(saved.results.length, saved.itemIds.length),
     primary: { label: 'Resume', onClick: () => resumeRun(saved) },
     secondary: { label: 'Start over', onClick: () => { clearRun(); showHome(); } },
   };

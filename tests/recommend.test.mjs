@@ -43,8 +43,9 @@ test('no tip once the whole step is cleared', () => {
 });
 
 test('the step card line counts the cleared levels, or the stars once all are cleared', async () => {
-  const { nextText, allClearedText } = await import('../js/text.js');
-  assert.equal(nextText('Chapter 3, Paper', 2, 4), 'Next: Chapter 3, Paper · 2 of 4 cleared');
+  const { nextText, clearedText, allClearedText } = await import('../js/text.js');
+  assert.equal(nextText('Chapter 3, Paper'), 'Next: Chapter 3, Paper');
+  assert.equal(clearedText(2, 4), '2 of 4 cleared');
   assert.equal(allClearedText(9), 'All cleared · 9 stars');
   assert.equal(allClearedText(1), 'All cleared · 1 star');
 });
