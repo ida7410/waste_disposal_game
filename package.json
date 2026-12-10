@@ -1,7 +1,7 @@
 {
-  "name": "sortright",
+  "name": "sortify",
   "private": true,
-  "description": "The game has no dependencies and no build step. The API (/api, Vercel) uses only the official MongoDB driver.",
+  "description": "Sortify: a Toronto waste-sorting game. The game has no dependencies and no build step. The API (/api, Vercel) uses only the official MongoDB driver.",
   "type": "module",
   "engines": {
     "node": "22.x"

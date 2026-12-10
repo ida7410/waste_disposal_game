@@ -19,7 +19,7 @@ export async function loadGameData(url = resolveDataUrl(), { fetchFn = globalThi
     return await loadFrom(url, fetchFn, logger);
   } catch (e) {
     if (url === DEFAULT_DATA_URL) throw e;
-    logger.warn(`SortRight: could not use ${url} (${e.message}). Falling back to ${DEFAULT_DATA_URL}.`);
+    logger.warn(`Sortify: could not use ${url} (${e.message}). Falling back to ${DEFAULT_DATA_URL}.`);
     return loadFrom(DEFAULT_DATA_URL, fetchFn, logger);
   }
 }
@@ -30,12 +30,12 @@ async function loadFrom(url, fetchFn, logger) {
   const raw = await res.json();
 
   const { errors, warnings, fatal, validItems } = validateData(raw);
-  for (const w of warnings) logger.warn(`SortRight data warning: ${w}`);
-  for (const e of errors) logger.error(`SortRight data error: ${e}`);
+  for (const w of warnings) logger.warn(`Sortify data warning: ${w}`);
+  for (const e of errors) logger.error(`Sortify data error: ${e}`);
   if (fatal) throw new Error('data file is not usable');
   if (!validItems.length) throw new Error('no valid items');
   if (validItems.length < raw.items.length) {
-    logger.warn(`SortRight: skipped ${raw.items.length - validItems.length} invalid item(s) from ${url}.`);
+    logger.warn(`Sortify: skipped ${raw.items.length - validItems.length} invalid item(s) from ${url}.`);
   }
 
   return { ...raw, items: validItems, source: url };

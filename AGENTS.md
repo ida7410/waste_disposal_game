@@ -3,13 +3,13 @@
 Instructions for AI coding agents working on this repository. Read `SPEC.md` first; it is the source of truth for features. This file covers how to work.
 
 ## Project summary
-SortRight is a static web game that teaches Toronto waste sorting by having players act out real disposal steps (pour, scrape, rinse, lid on) before choosing a bin. It is a prototype that will later be embedded in a partner mobile app's WebView.
+Sortify is a static web game that teaches Toronto waste sorting by having players act out real disposal steps (pour, scrape, rinse, lid on) before choosing a bin. It is a prototype that will later be embedded in a partner mobile app's WebView.
 
 ## Stack and hard constraints
 - **The game (browser code):** plain HTML, CSS, JavaScript (ES modules). **No frameworks, no bundler, no build step, no runtime npm packages.**
 - **Hosted on Vercel:** the game (static files) and the API (`/api`) are one website, redeployed from `main`. Use **relative paths only** for game files: a host (e.g. the partner app) may serve the game under a sub-path.
 - **The API (`/api`)** is the only backend: serverless functions on Vercel (Node 22) with MongoDB Atlas (SPEC.md section 14). Its one allowed dependency is the official `mongodb` driver. No other backend, database, framework or service.
-- The browser makes no network calls except loading the site's own files and calling its own `/api` (or an address a host sets in `window.SortRight.apiUrl`) through `js/online.js`. No analytics SDKs, no ML/camera features.
+- The browser makes no network calls except loading the site's own files and calling its own `/api` (or an address a host sets in `window.Sortify.apiUrl`) through `js/online.js`. No analytics SDKs, no ML/camera features.
 - **Secrets never go in the repo or the browser.** `MONGODB_URI` lives only in the API host's environment variables. The repo is public.
 - No partner names, logos or brand colors in the UI. Theme only via `css/theme.css` variables.
 
@@ -49,8 +49,9 @@ js/validate-core.js    # data rules shared by browser and scripts/validate.mjs -
 js/state.js            # item state model (liquid, food, dirty, lid, ...) - no DOM
 js/scoring.js          # scoring rules - no DOM
 js/flow.js             # walks flowNodes tree; routeTo(leafId), next(nodeId, answer) - no DOM
-js/events.js           # emits window.SortRight.onEvent hook
-js/config.js           # API_URL ('' = this website); window.SortRight.apiUrl overrides (null = off)
+js/host.js             # host settings: window.Sortify first, then window.SortRight (SPEC 15.1)
+js/events.js           # emits window.Sortify.onEvent hook
+js/config.js           # API_URL ('' = this website); window.Sortify.apiUrl overrides (null = off)
 js/streak.js           # daily streak rules, Toronto day keys - no DOM, used by the server
 js/chapters.js         # Learn the Rules chapters: membership, the stop at a later chapter - no DOM, used by the server
 js/levels.js           # each step's levels (chapters for Learn the Rules) - no DOM, used by the server
@@ -110,7 +111,7 @@ tests/
 
 ## Data loading and validation
 - All data loading goes through `loadGameData(url)` in `js/data.js`. No other module fetches data.
-- URL is `window.SortRight?.dataUrl ?? 'data/items.json'`. If a custom URL fails, fall back to `data/items.json`.
+- URL is `hostSetting('dataUrl') ?? 'data/items.json'` (js/host.js: window.Sortify, else window.SortRight). If a custom URL fails, fall back to `data/items.json`.
 - Validate in the browser with the same rules as `scripts/validate.mjs`. Put the shared rules in a DOM-free module (e.g. `js/validate-core.js`) and import it from both the browser loader and the Node script, so the rules never drift apart.
 - Invalid items are logged to the console and skipped; the game must not crash on bad data.
 - Do not build a write API or admin backend. New items are added by pull request (SPEC.md 8.1).

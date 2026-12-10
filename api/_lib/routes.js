@@ -25,7 +25,7 @@ export async function healthRoute(req, deps) {
     deps.log?.(`health: database unreachable (${e?.name ?? 'Error'})`);
     throw new ApiError(503, 'db_unavailable', 'The database is not reachable.');
   }
-  return json(200, { ok: true, dataVersion: DATA_VERSION });
+  return json(200, { ok: true, name: 'Sortify', dataVersion: DATA_VERSION });
 }
 
 /** POST /api/players: create an anonymous player; the token is returned only here. */

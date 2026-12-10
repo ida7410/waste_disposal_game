@@ -1,4 +1,4 @@
-// The ONLY module that calls the SortRight API (SPEC.md 14.1, 14.4, 14.5). No DOM.
+// The ONLY module that calls the Sortify API (SPEC.md 14.1, 14.4, 14.5). No DOM.
 // Offline first: every call has a timeout and never throws; the game carries on.
 // Player storage: localStorage 'sortright.player.v1' = { playerId, token }.
 import { apiUrl } from './config.js';

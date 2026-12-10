@@ -23,7 +23,7 @@ export const MODES = [
 export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLeaderboard = null, onBook = null, startHere = false, lead = null }) {
   mount(root, el('div', { class: 'screen menu' },
     el('header', { class: 'hero' },
-      el('h1', { class: 'hero-title', tabindex: '-1', 'data-autofocus': true }, 'SortRight'),
+      el('h1', { class: 'hero-title', tabindex: '-1', 'data-autofocus': true }, 'Sortify'),
       el('p', { class: 'hero-sub' }, 'Practise sorting household waste the Toronto way.'),
       // Plain text for now (SPEC.md 14: design comes later).
       el('p', { class: 'streak-line', hidden: true }),

@@ -206,7 +206,7 @@ Process:
 ### 8.2 Data source is swappable (future API)
 All loading goes through one function: `loadGameData(url)` in `js/data.js`.
 - Default URL: `data/items.json`.
-- Override: if the host sets `window.SortRight = { dataUrl: '<url>' }` before the game loads, use that URL instead.
+- Override: if the host sets `window.Sortify = { dataUrl: '<url>' }` before the game loads, use that URL instead (`window.SortRight` works too, section 15.1).
 - The response must match the `items.json` schema exactly, and is validated in the browser with the same rules (errors logged to console; invalid items skipped, not crashing the game).
 - If the remote URL fails, fall back to the bundled `data/items.json`.
 
@@ -224,12 +224,12 @@ This makes `items.json`'s schema the contract with the partner: later, their bac
 ## 10. Partner-app readiness
 The prototype should drop into a mobile app WebView later with minimal changes:
 - Fully self-contained static files, relative paths only.
-- Item data can come from the partner's own endpoint via `window.SortRight.dataUrl` (section 8.2).
-- The API address can be set by the host via `window.SortRight.apiUrl` (or `null` to switch online features off), and the partner's website added to `ALLOWED_ORIGINS` (section 14.2).
+- Item data can come from the partner's own endpoint via `window.Sortify.dataUrl` (section 8.2).
+- The API address can be set by the host via `window.Sortify.apiUrl` (or `null` to switch online features off), and the partner's website added to `ALLOWED_ORIGINS` (section 14.2).
 - Theme through CSS custom properties in one place (`css/theme.css`) so the partner can reskin it.
 - Safe-area insets respected (`env(safe-area-inset-*)`).
 - An optional event hook so the host app can listen to game events without changing game code:
-  `window.SortRight?.onEvent?.({ type: 'item_result', itemId, correct, bin, ms })`
+  `window.Sortify?.onEvent?.({ type: 'item_result', itemId, correct, bin, ms })`
   Events: `level_start`, `item_result`, `level_end`. No personal data in events.
 - No pop-ups, `alert()` or new windows.
 
@@ -275,7 +275,7 @@ Vercel: one website (https://wastedisposalgame.vercel.app)
 MongoDB Atlas free cluster (database "sortright")
 ```
 - **Hosting:** Vercel serves both the game and the API, so they're the same website and the game needs no API address. It redeploys from `main` on every push. GitHub Pages is not used.
-- **Client config:** `js/config.js` exports `API_URL = ''`, meaning "this website". A host page or app can set `window.SortRight.apiUrl` to another address (e.g. a partner WebView), or to `null` to switch online features off.
+- **Client config:** `js/config.js` exports `API_URL = ''`, meaning "this website". A host page or app can set `window.Sortify.apiUrl` to another address (e.g. a partner WebView), or to `null` to switch online features off.
 - **Server env vars:** `MONGODB_URI`, `DB_NAME` (default `sortright`), and optional `ALLOWED_ORIGINS`: only needed for a game served from a different website (e.g. the partner app later). The API's own website never needs listing.
 - **Local development:** `node scripts/dev-api.mjs --memory` serves the game and the API together on `http://localhost:8787`, like Vercel, with an in-memory database. `node --env-file=.env scripts/dev-api.mjs` uses the real database.
 - **Database client:** create one `MongoClient` per function instance and reuse it across requests (cache it in module scope). The free cluster has a low connection limit.

@@ -66,7 +66,7 @@ async function boot() {
     showHome();
     connect();
   } catch (e) {
-    console.error('SortRight: could not load game data.', e);
+    console.error('Sortify: could not load game data.', e);
     renderError(root, { onRetry: boot });
   } finally {
     root.removeAttribute('aria-busy');
@@ -372,7 +372,7 @@ function tutorialExample(mode) {
   const tutorial = TUTORIALS[mode];
 
   if (!tutorial) {
-    console.error(`SortRight: no tutorial found for mode "${mode}".`);
+    console.error(`Sortify: no tutorial found for mode "${mode}".`);
     return null;
   }
 
@@ -382,7 +382,7 @@ function tutorialExample(mode) {
 
   if (!example) {
     console.error(
-      `SortRight: tutorial example "${tutorial.exampleItemId}" was not found.`
+      `Sortify: tutorial example "${tutorial.exampleItemId}" was not found.`
     );
     return null;
   }
@@ -466,7 +466,7 @@ function startTutorial(mode) {
   const starter = STARTERS[mode];
 
   if (!starter) {
-    console.error(`SortRight: unknown game mode "${mode}".`);
+    console.error(`Sortify: unknown game mode "${mode}".`);
     showLevels(mode);
     return;
   }
