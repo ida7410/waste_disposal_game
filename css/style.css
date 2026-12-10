@@ -186,7 +186,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .tilt.is-turning { transition: none; }
 .tilt svg { width: 100%; height: 100%; display: block; pointer-events: none; }
 .tilt-handle {
-  position: absolute; top: -12px; right: -44px; z-index: 12; width: 56px; height: 56px; box-sizing: border-box;
+  position: absolute; top: 0; right: 0; z-index: 12; width: 56px; height: 56px; box-sizing: border-box;
   display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
   border-radius: 50%; font-size: 1.4rem; font-weight: 700;
   background: var(--color-surface); color: var(--color-accent); border: 2px solid var(--color-accent);
@@ -645,4 +645,16 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   .screen.prep .bin-icon { width: 28px; height: 28px; }
   .screen.prep .bin-icon svg { width: 20px; height: 20px; }
   .screen.prep .bin-label { font-size: .72rem; }
+  .screen.prep .hint { white-space: nowrap; font-size: .9rem; }
+  .screen.prep > .band { padding: 4px 10px 4px 6px; }
+  .screen.prep > .band .band-row { min-height: 36px; }
+  .screen.prep > .band .band-title { font-size: 1.05rem; }
+  .screen.prep > .band .seg-wrap { margin-top: 5px; }
+  .screen.prep > .band .seg-label { margin-top: 2px; font-size: .74rem; }
+  .screen.prep .item-name { font-size: 1.05rem; }
+  .screen.prep .item-state { margin: 0; font-size: .8rem; }
+  .screen.prep .station { padding: 6px 8px; }
+  .screen.prep .stage { gap: 4px; }
+  .screen.prep .sheet .tools { gap: 6px; margin: 0; }
+  .screen.prep .sheet .tool { min-height: 44px; padding: 6px 10px; font-size: .9rem; }
 }

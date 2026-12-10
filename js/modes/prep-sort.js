@@ -97,7 +97,9 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     stageClass: 'stage',
     stageLabel: 'Workstation',
     stage: [nameEl, stateEl, station.rootEl, hintEl, resultArt, sayEl, carryEl],
-    after: [station.toolsEl, cantPanel],
+    after: [cantPanel],
+    // The prep tools sit in the bottom sheet, above the bins: every control is in one place (SPEC 16.4).
+    sheetTop: [station.toolsEl],
     bins: el('nav', { class: 'bins', 'aria-label': 'Bins', style: { '--bin-count': String(bins.length) } }, binEls),
   });
   frame.start(showItem);

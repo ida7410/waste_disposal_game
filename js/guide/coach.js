@@ -123,7 +123,7 @@ export function startCoach({ steps, onSkip, reducedMotion = false, root = docume
     }
     // Still over the question, the item, the result card or a target: the one-line text,
     // then the one-line row at the top (the page is scrolled so the result card sits below it).
-    if ((!clearOf(bubble, [...holes, ...keepRects(root)]) || resultCut()) && s.short && depth < MAX_ARRANGE) {
+    if ((!clearOf(bubble, [...holes, ...keepRects(root)]) || resultCut()) && depth < MAX_ARRANGE) {
       if (!shortText) {
         shortText = true;
         bubble = bubbleFor(s, found);
@@ -338,6 +338,9 @@ function placeLine(node, screen, allowScroll) {
 function place(node, holes, keep, screen, allowScroll) {
   const vw = innerWidth;
   const vh = innerHeight;
+  // A sticky bottom sheet (Bin Day's tray at short heights) covers what is under it: the visible area ends at its top.
+  const sheet = document.querySelector('.screen.prep > .sheet');
+  const visibleBottom = sheet && getComputedStyle(sheet).position === 'sticky' ? Math.min(vh, sheet.getBoundingClientRect().top) : vh;
   const w = Math.min(340, vw - GAP * 2);
   node.style.width = `${w}px`;
   node.style.left = `${Math.max(GAP, (vw - w) / 2)}px`;
@@ -355,18 +358,21 @@ function place(node, holes, keep, screen, allowScroll) {
     ['bottom', pinnedBottom],
     ['top', GAP],
   ];
+  // When the targets cannot all be seen at once, the first one (the step's main control) decides the scroll.
+  const span = holes.length ? Math.max(...holes.map((r) => r.bottom)) - Math.min(...holes.map((r) => r.top)) : 0;
+  const focus = span > visibleBottom - GAP * 2 ? holes.slice(0, 1) : holes;
   // A target cut off at the bottom (the bins sit below the fold at 300x420) is scrolled up into view.
-  if (allowScroll && screen && holes.length) {
-    const lowest = Math.max(...holes.map((r) => r.bottom));
-    if (lowest > vh - GAP / 2) {
+  if (allowScroll && screen && focus.length) {
+    const lowest = Math.max(...focus.map((r) => r.bottom));
+    if (lowest > visibleBottom - GAP / 2) {
       const before = window.scrollY;
-      window.scrollBy(0, lowest - (vh - GAP));
+      window.scrollBy(0, lowest - (visibleBottom - GAP));
       if (window.scrollY !== before) return 'top';
     }
   }
   // A target above the top of the screen (the page scrolled, or a docked bottle rose) comes back first.
-  if (screen && holes.length && window.scrollY > 0) {
-    const top = Math.min(...holes.map((r) => r.top));
+  if (screen && focus.length && window.scrollY > 0) {
+    const top = Math.min(...focus.map((r) => r.top));
     if (top < GAP) {
       const before = window.scrollY;
       window.scrollBy(0, top - GAP);
@@ -388,10 +394,10 @@ function place(node, holes, keep, screen, allowScroll) {
   node.dataset.placement = 'bottom';
   if (!allowScroll || !holes.length || !screen) return null;
   // Lift what matters above the bubble, but never scroll the target off the top.
-  const targetTop = Math.min(...holes.map((r) => r.top));
+  const targetTop = Math.min(...focus.map((r) => r.top));
   const limit = vh - h - GAP;
   const bottom = Math.max(...avoid.map((r) => r.bottom));
-  const targetBottom = Math.max(...holes.map((r) => r.bottom));
+  const targetBottom = Math.max(...focus.map((r) => r.bottom));
   const scroll = Math.min(Math.max(bottom - limit, targetBottom - limit), Math.max(0, targetTop - GAP));
   if (scroll <= 0) return null;
   window.scrollBy(0, scroll);

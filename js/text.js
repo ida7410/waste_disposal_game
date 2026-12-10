@@ -247,7 +247,7 @@ export function yesNo(answer) {
 
 // The hint line for Bin Day: the next thing to do for this item (SPEC 15.3), in plain words.
 const NEXT_STEP = {
-  pour: 'turn the handle around the bottle to pour it out',
+  pour: 'turn the handle to pour',
   scrape: 'scrape the food out',
   rinse: 'give it a quick rinse',
   lid: 'put the lid on',
@@ -259,7 +259,7 @@ const NEXT_STEP = {
 /** "Next: put the lid on." or, when it's ready, what to do with it. */
 export function nextStepText(pendingActions) {
   const first = pendingActions[0];
-  if (!first) return 'Ready. Drag it into a bin, or tap a bin.';
+  if (!first) return 'Ready: drag it to a bin, or tap one.';
   return `Next: ${NEXT_STEP[first] ?? first}.`;
 }
 

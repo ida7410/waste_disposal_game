@@ -71,7 +71,7 @@ export function createRoundFrame(root, cfg) {
     },
 
     /** Builds the top bar and the stage. `stage` holds the mode's nodes (include frame.feedback). */
-    mountScreen({ className, stageClass, stageLabel, stage, after = [], bins = null }) {
+    mountScreen({ className, stageClass, stageLabel, stage, after = [], bins = null, sheetTop = [] }) {
       const header = band({
         title,
         tag: practice && !tutorial ? 'Practice, not counted' : null,
@@ -81,7 +81,7 @@ export function createRoundFrame(root, cfg) {
       });
       const section = el('section', { class: stageClass, 'aria-label': stageLabel }, ...stage);
       // The bottom sheet: the bins, and where the result card takes their place (SPEC 15.3, U3 item 5).
-      if (bins) sheetEl = el('div', { class: 'sheet' }, bins, feedback);
+      if (bins) sheetEl = el('div', { class: 'sheet' }, ...sheetTop, bins, feedback);
       mount(root, el('div', { class: className }, header, section, ...after, sheetEl ?? bins));
     },
 
