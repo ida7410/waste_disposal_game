@@ -1192,3 +1192,65 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .screen.prep .station.has-sink .item-holder { width: var(--item-size); height: var(--item-size); aspect-ratio: auto; }
 .screen.prep .station.has-sink .item-holder .item { width: 100%; height: 100%; }
 .screen.prep .station.has-sink .sink { width: 124px; }
+
+/* ---- Bin Day, round 5 (ui-fixes-2) ---- */
+/* The loose cap rests beside the bottle, on the counter line (the item's bottom edge), a small gap away. */
+.cap.is-loose { left: 88%; top: 96%; }
+/* The scene scales as one: the item and the sink keep their proportions, and fill the free height of the card. */
+.screen.prep .station { container-type: size; }
+.screen.prep .station.has-sink .bench { height: 100cqh; align-items: flex-end; }
+.screen.prep .station.has-sink .item-holder {
+  width: min(100cqh, 46cqw, 300px); height: min(100cqh, 46cqw, 300px); flex: none;
+}
+.screen.prep .station.has-sink .sink { width: calc(min(100cqh, 46cqw, 300px) * 0.66); }
+/* Compact (460 px tall or less): a small tray, so the scene keeps most of the card. */
+@media (max-height: 460px) {
+  .screen.prep > .stage { padding: var(--space-2) var(--space-3); gap: var(--space-1); }
+  .screen.prep .item-name { font-size: 1rem; line-height: 1.1; }
+  .screen.prep .item-state { font-size: .8rem; margin: 0; }
+  .screen.prep .hint-slot { min-height: 0; }
+  .screen.prep .hint, .screen.prep .say { font-size: .8rem; line-height: 1.2; margin: 0; white-space: normal; }
+  .screen.prep .station { flex: 1 1 0; min-height: 0; }
+  .screen.prep > .sheet { padding: var(--space-1) var(--space-2) var(--space-2); }
+  .screen.prep .sheet .tools { flex-wrap: nowrap; gap: var(--space-1); }
+  .screen.prep .sheet .tool { min-height: 44px; padding: 0 var(--space-1); font-size: .75rem; white-space: nowrap; }
+  .screen.prep .bins { gap: var(--space-1); }
+  .screen.prep .bin { min-height: 52px; padding: var(--space-1) var(--space-1); }
+  .screen.prep .bin-icon { width: 22px; height: 22px; }
+  .screen.prep .bin-icon svg { width: 16px; height: 16px; }
+  .screen.prep .bin-label { font-size: .72rem; }
+}
+/* The scene takes the free height of the card (never less than 140 px). */
+.screen.prep .station { flex: 1 1 0; min-height: 140px; }
+/* The scene is centred in the card's free space; the item is up to 64% of the scene's height and 56% of its width. */
+.screen.prep .station.has-sink { justify-content: center; }
+.screen.prep .station.has-sink .bench { height: auto; }
+.screen.prep .station.has-sink .item-holder { width: min(64cqh, 56cqw, 300px); height: min(64cqh, 56cqw, 300px); }
+.screen.prep .station.has-sink .sink { width: calc(min(64cqh, 56cqw, 300px) * 0.66); }
+/* Bin Day at compact height: the progress segments and the state line are hidden (the count stays in the band and the
+   state is in the drawing and for screen readers), so the scene keeps its room above the tray. */
+@media (max-height: 460px) {
+  .screen.prep > .band .seg-wrap { display: none; }
+  .screen.prep .item-state { display: none; }
+  .screen.prep .sheet .tool { min-height: 44px; }
+  .screen.prep .bin { min-height: 50px; }
+}
+/* Bin Day at compact height: the card's padding and gaps are tight, so the scene (at least 140 px) fits above the tray. */
+@media (max-height: 460px) {
+  .screen.prep > .stage { padding: var(--space-1) var(--space-3); gap: 0; }
+  .screen.prep .station { min-height: 140px; }
+  .screen.prep .hint-slot > * { line-height: 1.2; }
+}
+/* Bin Day at compact height (300×420): the item's name is not printed (the picture shows the item, and the name is
+   still announced to screen readers), so the scene keeps at least 140 px above the tray. */
+@media (max-height: 460px) {
+  .screen.prep > .stage > .item-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+@media (max-height: 460px) {
+  .app { padding-bottom: 0; }
+  .screen.prep > .sheet { padding-bottom: var(--space-1); }
+  .screen.prep > .stage { padding-bottom: 0; }
+}
+@media (max-height: 460px) { .screen.prep { gap: var(--space-1); } }
+/* The loose cap rests on the counter line (the item's bottom edge), a small gap to the right of the bottle. */
+.cap.is-loose { left: 76%; top: 97%; }
