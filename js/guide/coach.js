@@ -7,7 +7,7 @@
 // Targets can move (a bottle tilts while it pours): the highlights follow them.
 import { el, announce } from '../dom.js';
 import { onGuide, setGate } from './bus.js';
-import { judge, firstOpen, gateFor } from './steps.js';
+import { judge, firstOpen, gateFor, fillLabel } from './steps.js';
 import { playGhost } from './ghost.js';
 
 const PAD = 6; // space around a highlighted target
@@ -17,6 +17,8 @@ const MAX_RETRIES = 30;
 const MAX_PINNED_SCROLLS = 2; // per step: lifting the question and target above a pinned bubble
 const MAX_ARRANGE = 6; // per step: placing again after a scroll
 const ROOM_PX = 240; // room under the screen for a pinned bubble: fixed, so the page never changes height with it
+// TODO: replace the polling below (WATCH_MS, RETRY_MS, MAX_ARRANGE) with a "screen ready"
+// event from round-screen.js, plus ResizeObserver / requestAnimationFrame for repositioning.
 const WATCH_MS = 100; // how often the targets are checked (layout can settle after the page opens)
 
 /**
@@ -34,6 +36,9 @@ export function startCoach({ steps, onSkip, reducedMotion = false, root = docume
   let watchKey = '';
   let pinnedScrolls = 0; // pinned scrolls made for the open step (at most MAX_PINNED_SCROLLS)
   let bubble = null;
+  let shortText = false; // the one-line text, for a last step whose full text would cover the result
+  let lineMode = false; // a single row at the top, when the result card needs the rest of the screen
+  let currentText = '';
   let ghost = null;
   const unsubscribe = onGuide(onEvent);
   const layer = el('div', { class: 'coach' });
@@ -96,10 +101,12 @@ export function startCoach({ steps, onSkip, reducedMotion = false, root = docume
     ghost?.stop();
     ghost = null;
     pinnedScrolls = 0;
+    shortText = false;
+    lineMode = false;
     bubble = bubbleFor(s, found);
     arrange(s, found, 0);
     watchKey = '';
-    announce(s.text.replace(/\*\*/g, ''));
+    announce(currentText.replace(/\*\*/g, ''));
     if (s.wait.type === 'timer') timer = setTimeout(() => { if (!stopped) advance(); }, s.wait.ms);
   }
 
@@ -107,11 +114,28 @@ export function startCoach({ steps, onSkip, reducedMotion = false, root = docume
   function arrange(s, found, depth) {
     const holes = found.map((e) => pad(e.getBoundingClientRect()));
     layer.replaceChildren(...blockers(holes, repeat), ...holes.map(ring), bubble);
-    const moved = place(bubble, holes, keepRects(root), screen, pinnedScrolls < MAX_PINNED_SCROLLS);
-    if (moved === 'pinned') pinnedScrolls += 1;
+    // The one-row bubble's scroll is the last resort, so it is not budgeted.
+    const moved = place(bubble, holes, keepRects(root), screen, lineMode || pinnedScrolls < MAX_PINNED_SCROLLS);
+    if (moved === 'pinned' && !lineMode) pinnedScrolls += 1;
     if (moved && depth < MAX_ARRANGE) {
       arrange(s, resolve(s.targets), depth + 1);
       return;
+    }
+    // Still over the question, the item, the result card or a target: the one-line text,
+    // then the one-line row at the top (the page is scrolled so the result card sits below it).
+    if ((!clearOf(bubble, [...holes, ...keepRects(root)]) || resultCut()) && s.short && depth < MAX_ARRANGE) {
+      if (!shortText) {
+        shortText = true;
+        bubble = bubbleFor(s, found);
+        arrange(s, found, depth + 1);
+        return;
+      }
+      if (!lineMode) {
+        lineMode = true;
+        bubble = bubbleFor(s, found);
+        arrange(s, found, depth + 1);
+        return;
+      }
     }
     focusTarget(found);
   }
@@ -127,10 +151,10 @@ export function startCoach({ steps, onSkip, reducedMotion = false, root = docume
         watchKey = key;
         const holes = found.map((e) => pad(e.getBoundingClientRect()));
         layer.replaceChildren(...blockers(holes, repeat), ...holes.map(ring), bubble);
-        const moved = place(bubble, holes, keepRects(root), screen, pinnedScrolls < MAX_PINNED_SCROLLS);
+        const moved = place(bubble, holes, keepRects(root), screen, lineMode || pinnedScrolls < MAX_PINNED_SCROLLS);
         if (moved) {
           // The page moved (a docking bottle rose above the screen): place again at the next check.
-          if (moved === 'pinned') pinnedScrolls += 1;
+          if (moved === 'pinned' && !lineMode) pinnedScrolls += 1;
           watchKey = '';
         }
       }
@@ -159,7 +183,10 @@ export function startCoach({ steps, onSkip, reducedMotion = false, root = docume
   }
 
   function bubbleFor(s, found) {
-    const text = el('p', { class: 'coach-text', role: 'status', 'aria-live': 'polite' }, ...richText(s.text));
+    // {label} is the control's own label (e.g. "Finish tutorial"), read from the control.
+    currentText = fillLabel(shortText && s.short ? s.short : s.text, labelOf(found));
+    const text = el('p', { class: 'coach-text', role: 'status', 'aria-live': 'polite' }, ...richText(currentText));
+    const cls = lineMode ? 'coach-bubble is-line' : 'coach-bubble';
     const actions = [];
     if (s.showMe) {
       actions.push(el('button', {
@@ -167,7 +194,7 @@ export function startCoach({ steps, onSkip, reducedMotion = false, root = docume
       }, 'Show me'));
     }
     actions.push(el('button', { class: 'btn btn-small btn-ghost', type: 'button', onclick: skip }, 'Skip tutorial'));
-    return el('div', { class: 'coach-bubble', role: 'group', 'aria-label': 'Tutorial step' }, text, el('div', { class: 'actions' }, ...actions));
+    return el('div', { class: cls, role: 'group', 'aria-label': 'Tutorial step' }, text, el('div', { class: 'actions' }, ...actions));
   }
 
   function showMe(s) {
@@ -175,13 +202,14 @@ export function startCoach({ steps, onSkip, reducedMotion = false, root = docume
     ghost?.stop();
     const from = resolve([s.showMe.from])[0] ?? null;
     const to = s.showMe.to ? resolve([s.showMe.to])[0] ?? null : null;
-    ghost = playGhost({ kind: s.showMe.kind, from, to, reduced: reducedMotion });
+    const around = s.showMe.around ? resolve([s.showMe.around])[0] ?? null : null;
+    ghost = playGhost({ kind: s.showMe.kind, from, to, around, reduced: reducedMotion });
   }
 
   // A tap on the dimmed area (or a wrong tap) says the instruction again.
   function repeat() {
     if (stopped || !step()) return;
-    announce(step().text.replace(/\*\*/g, ''));
+    announce(currentText.replace(/\*\*/g, ''));
     bubble?.classList.add('is-repeat');
     setTimeout(() => bubble?.classList.remove('is-repeat'), 300);
   }
@@ -208,6 +236,25 @@ export function startCoach({ steps, onSkip, reducedMotion = false, root = docume
 
   watchTimer = setInterval(watch, WATCH_MS);
   return { stop };
+}
+
+// The label of the control a step waits for: its own text, read from the element.
+function labelOf(found) {
+  return found.find((e) => e.tagName === 'BUTTON')?.textContent.trim() || 'Next';
+}
+
+// The result card must be fully on screen: a card cut off the top or bottom is not allowed.
+function resultCut() {
+  const card = document.querySelector('.feedback');
+  if (!card || card.getClientRects().length === 0) return false;
+  const r = card.getBoundingClientRect();
+  return r.top < 0 || r.bottom > innerHeight;
+}
+
+// Whether a rectangle (the bubble) clears every rectangle in the list.
+function clearOf(node, rects) {
+  const b = node.getBoundingClientRect();
+  return rects.every((r) => b.bottom <= r.top || b.top >= r.bottom || b.right <= r.left || b.left >= r.right);
 }
 
 function rectKey(r) {
@@ -257,9 +304,27 @@ function edges(limit, values) {
 // The question or item (what the player is looking at) must stay above a pinned bubble too.
 function keepRects(root) {
   // The question or item, and the drop zones (the sink, the neck), stay clear too.
-  return [...root.querySelectorAll('.question, .ask-item, .item-name, .item, .station, .sink, .neck-target')]
+  return [...root.querySelectorAll('.question, .ask-item, .item-name, .item, .station, .sink, .neck-target, .feedback, [data-guide="next"]')]
     .filter((e) => e.getClientRects().length > 0)
     .map((e) => e.getBoundingClientRect());
+}
+
+// The one-row bubble at the top. The result card (the feedback) is scrolled to sit below it.
+// The Finish button (the target) must stay on screen even when the card is taller than the screen.
+function placeLine(node, screen, allowScroll) {
+  node.style.top = `${GAP / 2}px`;
+  node.dataset.placement = 'line';
+  const bottom = node.getBoundingClientRect().bottom;
+  const card = document.querySelector('.feedback');
+  const next = document.querySelector('[data-guide="next"]');
+  if (!allowScroll || !card || !screen) return null;
+  const want = card.getBoundingClientRect().top - (bottom + GAP / 2); // card just under the row (may scroll up)
+  const nextBottom = next ? next.getBoundingClientRect().bottom - want : 0;
+  const extra = next ? Math.max(0, nextBottom - (innerHeight - GAP / 2)) : 0; // Finish fully on screen
+  const scroll = Math.round(want + extra);
+  if (Math.abs(scroll) < 1) return null;
+  window.scrollBy(0, scroll);
+  return 'pinned';
 }
 
 /**
@@ -277,6 +342,7 @@ function place(node, holes, keep, screen, allowScroll) {
   node.style.width = `${w}px`;
   node.style.left = `${Math.max(GAP, (vw - w) / 2)}px`;
   node.classList.remove('is-pinned');
+  if (node.classList.contains('is-line')) return placeLine(node, screen, allowScroll);
   let h = node.offsetHeight;
   const avoid = [...holes, ...keep];
   const hits = (top) => avoid.some((r) => top < r.bottom + GAP && top + h > r.top - GAP);

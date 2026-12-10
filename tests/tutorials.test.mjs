@@ -72,3 +72,29 @@ test('the Which Bin? example is still the banana peel, and Bin Day is still the 
   assert.equal(TUTORIALS['quick-sort'].exampleItemId, 'banana-peel');
   assert.equal(TUTORIALS['prep-sort'].exampleItemId, 'water-bottle');
 });
+
+test('the copy names the real button: a step that waits for Next says {label}, filled from the control', async () => {
+  const { fillLabel } = await import('../js/guide/steps.js');
+  for (const [mode, t] of Object.entries(TUTORIALS)) {
+    for (const s of t.guide) {
+      if (!s.targets.includes('next')) continue;
+      assert.ok(s.text.includes('{label}'), `${mode}: "${s.text}" should use {label}`);
+      assert.ok(!/Tap \*\*Next\*\*|tap \*\*Next\*\*/.test(s.text), `${mode}: hard-coded Next`);
+      if (s.short) assert.ok(s.short.includes('{label}'), `${mode}: short text uses {label}`);
+    }
+  }
+  assert.equal(fillLabel('Tap **{label}**.', 'Finish tutorial'), 'Tap **Finish tutorial**.');
+});
+
+test('Bin Day tilt: a circular turn is the copy, the handle is labelled Tilt, and Show me goes round the bottle', () => {
+  const tilt = TUTORIALS['prep-sort'].guide[1];
+  assert.equal(tilt.text, 'Turn the handle around the bottle to pour it out, or tap **Pour out**.');
+  assert.deepEqual(tilt.showMe, { kind: 'arc', from: 'tilt', around: 'bottle' });
+  assert.ok(tilt.targets.includes('tilt') && tilt.targets.includes('tool-pour'));
+});
+
+test('the tilt handle shows the word Tilt (SPEC 15.3: no icon-only controls)', () => {
+  const station = readFileSync(new URL('../js/modes/station.js', import.meta.url), 'utf8');
+  assert.ok(/class: 'tilt-label' \}, 'Tilt'/.test(station), 'a visible Tilt label on the handle');
+  assert.ok(/data-guide': 'bottle'|'data-guide': 'bottle'/.test(station), 'the bottle is named for Show me');
+});

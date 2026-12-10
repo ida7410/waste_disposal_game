@@ -35,6 +35,14 @@ export function gateFor(step) {
   return (target) => step.wait.type === 'event' && step.targets.includes(target);
 }
 
+/**
+ * Fills {label} in a step's text with the control's own label, so the copy names the
+ * real button (e.g. "Finish tutorial") and can't drift from it.
+ */
+export function fillLabel(text, label) {
+  return text.replace(/\{label\}/g, label);
+}
+
 /** Checks a guide's data: every wait names a real event, and targets are strings. */
 export function checkSteps(steps) {
   const errors = [];

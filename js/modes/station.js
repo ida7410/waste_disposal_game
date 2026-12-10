@@ -37,9 +37,10 @@ const reducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: re
  */
 export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBin, onCantEmpty, say }) {
   const canPour = tools.includes('pour');
-  const tilt = el('div', { class: 'tilt' });
+  const tilt = el('div', { class: 'tilt', 'data-guide': 'bottle' });
   const itemEl = el('div', { class: 'item draggable', 'data-guide': 'item' }, tilt);
-  const handle = el('div', { class: 'tilt-handle', 'aria-hidden': 'true', title: 'Turn to pour', 'data-guide': 'tilt' }, '↻');
+  const handle = el('div', { class: 'tilt-handle', 'aria-hidden': 'true', title: 'Turn to pour', 'data-guide': 'tilt' },
+    el('span', { class: 'tilt-arrow' }, '↻'), el('span', { class: 'tilt-label' }, 'Tilt'));
   const holder = el('div', { class: 'item-holder', 'aria-hidden': 'true' }, itemEl, handle);
   const sink = canPour || tools.includes('rinse') ? el('div', { class: 'sink', 'aria-hidden': 'true', 'data-guide': 'sink', html: sinkSvg() }) : null;
   // State is shown in the drawing only, so the player has to notice it.

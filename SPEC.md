@@ -483,7 +483,9 @@ The tutorial intro text stays short (2–3 lines). The real teaching happens **i
 - **The bubble never covers its target, the question or item, or a drop zone** (the sink, the neck). It sits below the target, then above, then pinned to the bottom, then the top: the first place that clears them. Pinned, it leaves room under the screen (a fixed-height spacer, so the layout doesn't move) and scrolls the question or item and the target above it; a target above the screen is brought back into view first. At 300×420 it is often pinned.
 - **A step opens to its tutorial the first time** (the seen flag), then straight to its level list. "How to play" always replays it.
 - **Skip tutorial** (in the bubble and on the intro) marks the tutorial seen and goes to that step's level list. Finishing the example marks it seen too. The seen flag is the only thing a first open depends on.
-- **The steps as written** (the texts are in `tutorial-data.js`): Learn the Rules uses the coffee cup (chapter 4), with the answers from the 15.4 list and the last step about chapters. Which Bin? uses the banana peel: look (2 s), tap Green Bin, then Next. Bin Day uses the water bottle: drag over the sink or tap Pour out; tilt or tap Pour out; drag the cap or tap Lid on; drag into the Blue Bin; then Next.
+- **The steps as written** (the texts are in `tutorial-data.js`): Learn the Rules uses the coffee cup (chapter 4), with the answers from the 15.4 list and a last step about chapters. Which Bin? uses the banana peel: look (2 s), tap Green Bin, then the last step. Bin Day uses the water bottle: drag over the sink or tap Pour out; turn the handle around the bottle (a circular turn, past the threshold in pour.js) or tap Pour out; drag the cap or tap Lid on; drag into the Blue Bin; then the last step.
+- **The last step names the real button:** `{label}` in a step's text is the label of the control it waits for ("Finish tutorial" in a tutorial), read from the element, not typed in. The tilt handle is labelled "Tilt" (no icon-only controls, 15.3). "Show me" turns the ghost round the bottle.
+- **The result card stays on screen** on the last step. The bubble never covers it or its Finish button. If the full text won't fit beside it, the one-line text is used, and then the one-row bubble at the top, with the card scrolled below it.
 - **Only the target works** during a guided step. The dimmed area blocks clicks (a tap there repeats the instruction), and keys go through the same gate.
 
 ### 15.5 Milestone
@@ -493,7 +495,7 @@ The tutorial intro text stays short (2–3 lines). The real teaching happens **i
 |---|---|---|
 | U1 | done (branch `ui-u1`, not merged yet) | 15.1 rename + 15.2 theme tokens (sampled colours) + contrast check |
 | U2 | done on `ui-u2` | 15.4 guided tutorials (coach-mark layer, `data-guide` targets, game events), coffee-cup example |
-| U3 | not started | 15.3 UI/UX pass in the 16.3 game style and 16.4 sheet layout, screen by screen, with before/after screenshots at 390×844 in the summary; the Green Bin colour change (16.3) |
+| U3 | not started, with these from the U2 review: (1) a shorter result card at pop-up size (the tip box only when it applies, or behind a "Why?" toggle), so the card and the bubble fit at 300×420 with no overlap; (2) the Tilt handle clear of the item title (at 300 it overlaps "Plastic water b…", at 390 it touches "bottle"); (3) truncated header titles and the "1/1" tutorial counter | 15.3 UI/UX pass in the 16.3 game style and 16.4 sheet layout, screen by screen, with before/after screenshots at 390×844 in the summary; the Green Bin colour change (16.3) |
 | E1 | not started | 16.5 embed mode + 16.6 daily item view |
 | E2 | not started | 16.7 demo host page with all three entry points (16.2) |
 
