@@ -24,3 +24,8 @@ function readSeen(store) {
     return {};
   }
 }
+
+/** Where a step opens (SPEC 15.4): its tutorial the first time, then straight to its levels. */
+export function stepOpensTo(mode, store = globalThis.localStorage) {
+  return tutorialSeen(mode, store) ? 'levels' : 'tutorial';
+}

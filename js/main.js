@@ -47,7 +47,7 @@ import { startQuickSort } from './modes/quick-sort.js';
 import { startPrepSort, toolsForLevel } from './modes/prep-sort.js';
 import { startAskQuestions } from './modes/ask-questions.js';
 import { startCoach } from './guide/coach.js';
-import { markTutorialSeen } from './guide/seen.js';
+import { markTutorialSeen, stepOpensTo } from './guide/seen.js';
 
 // Every import loaded: tell js/boot-check.js not to show its "couldn't start" screen.
 document.documentElement.dataset.booted = 'true';
@@ -105,7 +105,7 @@ function showHome() {
 
   renderHome(root, {
     steps: homeSteps(),
-    onOpen: showLevels,
+    onOpen: openStep,
     onPlay: (mode, level) => play(mode, level),
     onProfile: onlineOn() ? openProfile : null,
     onLeaderboard: online.enabled ? () => showLeaderboard() : null,
@@ -482,16 +482,18 @@ function startTutorial(mode) {
 
   // The guided steps (SPEC 15.4) run on top of the example. Skip and the end both mark it seen.
   const reducedMotion = Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  // The example is drawn first: the coach then finds its controls and its screen.
+  const game = starter(options);
   coach = startCoach({
     steps: tutorial.guide,
     reducedMotion,
+    root,
     onSkip: () => {
       markTutorialSeen(mode);
       showLevels(mode);
     },
   });
-  const game = starter(options);
-  active = { stop() { coach.stop(); game.stop(); } };
+  active = { stop() { coach?.stop(); game.stop(); } };
 }
 
 
@@ -534,6 +536,12 @@ const STARTERS = {
     }),
 };
 
+
+// A step opens to its tutorial the first time, then straight to its levels (SPEC 15.4).
+function openStep(mode) {
+  if (stepOpensTo(mode) === 'levels') showLevels(mode);
+  else showTutorial(mode);
+}
 
 function showLevels(mode) {
   leaveMode();

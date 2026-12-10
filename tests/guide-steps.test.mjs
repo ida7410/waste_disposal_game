@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { emitGuide, onGuide, setGate, guideAllows, targetOf, GUIDE_EVENTS } from '../js/guide/bus.js';
 import { judge, alreadyDone, firstOpen, gateFor, checkSteps } from '../js/guide/steps.js';
-import { markTutorialSeen, tutorialSeen, SEEN_KEY } from '../js/guide/seen.js';
+import { markTutorialSeen, tutorialSeen, stepOpensTo, SEEN_KEY } from '../js/guide/seen.js';
 
 const answerStep = { text: 'Tap No.', targets: ['answer-no'], wait: { type: 'event', event: 'answered' } };
 const timerStep = { text: 'Look.', targets: [], wait: { type: 'timer', ms: 2000 } };
@@ -97,4 +97,13 @@ test('the seen flag: set by Skip or by finishing, per mode, and tolerant of bloc
   const blocked = { getItem: () => { throw new Error('denied'); }, setItem: () => { throw new Error('denied'); } };
   assert.doesNotThrow(() => markTutorialSeen('quick-sort', blocked));
   assert.equal(tutorialSeen('quick-sort', blocked), false);
+});
+
+test('a step opens to its tutorial the first time, then straight to its levels; "How to play" is always there', () => {
+  const data = new Map();
+  const store = { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, v) };
+  assert.equal(stepOpensTo('ask-questions', store), 'tutorial', 'first time: the tutorial');
+  markTutorialSeen('ask-questions', store);
+  assert.equal(stepOpensTo('ask-questions', store), 'levels', 'seen: straight to the level list');
+  assert.equal(stepOpensTo('quick-sort', store), 'tutorial', 'another step is still new');
 });
