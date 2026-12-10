@@ -107,17 +107,22 @@ const POINT_KIND_TEXT = {
   levelFirst: 'First time clearing a level',
   stepFirst: 'First time clearing a step',
   course: 'Course complete',
-  replay: 'Replay',
+  replay: 'Replayed a level',
 };
 
 export function pointKindText(kind) {
   return POINT_KIND_TEXT[kind] ?? kind;
 }
 
+/** "Sortify point" for 1, "Sortify points" otherwise. */
+export function pointsLabel(n) {
+  return n === 1 ? 'Sortify point' : 'Sortify points';
+}
+
 /** "+15 Sortify points." for the points paid by a run; '' if none. */
 export function pointsSentence(awarded) {
   const total = (awarded ?? []).reduce((n, a) => n + a.amount, 0);
-  return total > 0 ? `+${total} Sortify points.` : '';
+  return total > 0 ? `+${total} ${pointsLabel(total)}.` : '';
 }
 
 /** The balance, as shown in the band next to the streak. */
@@ -293,7 +298,7 @@ export function reviewLabel(missedCount) {
 export function levelLines(data) {
   const lines = [`Score ${data.score}${data.best?.isNew ? ' · New best score!' : ''}`];
   const paid = (data.points?.awarded ?? []).reduce((n, a) => n + a.amount, 0);
-  if (paid > 0) lines.push(`+${paid} Sortify points`);
+  if (paid > 0) lines.push(`+${paid} ${pointsLabel(paid)}`);
   const rank = rankLine(data.rank);
   if (rank) lines.push(rank);
   return lines;
@@ -303,7 +308,7 @@ export function levelLines(data) {
 export function dailyLines(data, nickname) {
   const lines = [`Score ${data.score}`];
   const paid = (data.points?.awarded ?? []).reduce((n, a) => n + a.amount, 0);
-  if (paid > 0) lines.push(`+${paid} Sortify points`);
+  if (paid > 0) lines.push(`+${paid} ${pointsLabel(paid)}`);
   const days = data.streak?.current ?? 0;
   lines.push(`Daily streak: ${days} ${days === 1 ? 'day' : 'days'}`);
   const rank = rankLine(data.rank);

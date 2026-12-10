@@ -46,3 +46,24 @@ test('the done card gives the score in words, never as "pts"', async () => {
   assert.match(src, /right · score \$\{result\.score\}/);
   assert.doesNotMatch(src, /\bpts\b/);
 });
+
+test('"Sortify point" for 1, "Sortify points" for any other amount, everywhere points are written', async () => {
+  const { pointsLabel, pointsSentence, levelLines } = await import('../js/text.js');
+  assert.equal(pointsLabel(1), 'Sortify point');
+  assert.equal(pointsLabel(5), 'Sortify points');
+  assert.equal(pointsSentence([{ kind: 'replay', amount: 1 }]), '+1 Sortify point.');
+  assert.equal(pointsSentence([{ kind: 'daily', amount: 10 }, { kind: 'dailyPerfect', amount: 5 }]), '+15 Sortify points.');
+  assert.ok(levelLines({ score: 40, points: { awarded: [{ kind: 'replay', amount: 1 }] } }).includes('+1 Sortify point'));
+  assert.ok(levelLines({ score: 40, points: { awarded: [{ kind: 'levelFirst', amount: 5 }] } }).includes('+5 Sortify points'));
+});
+
+test('the history label for a replay says what happened', async () => {
+  const { pointKindText } = await import('../js/text.js');
+  assert.equal(pointKindText('replay'), 'Replayed a level');
+});
+
+test('"New best score!" shows only for a run that beats an earlier best', async () => {
+  const { levelLines } = await import('../js/text.js');
+  assert.equal(levelLines({ score: 90, best: { isNew: true } })[0], 'Score 90 · New best score!');
+  assert.equal(levelLines({ score: 90, best: { isNew: false } })[0], 'Score 90');
+});
