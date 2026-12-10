@@ -51,7 +51,7 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
       el('div', { class: 'actions' },
         lead.primary
           ? el('button', { class: 'btn gold', type: 'button', onclick: lead.primary.onClick },
-            el('span', { html: PLAY }), lead.primary.label)
+            el('span', { html: PLAY }), el('span', { class: 'btn-label' }, lead.primary.label))
           : null,
         lead.secondary
           ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: lead.secondary.onClick }, lead.secondary.label)
@@ -73,7 +73,7 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
           el('small', {}, `${s.done} of ${s.total}`)),
         el('span', { class: 'step-line' },
           s.next ? el('span', {}, s.next.text) : el('span', {}, s.allClearedText),
-          s.next ? starsEl(s.next.stars, 14) : starsEl(s.totalStars, 14)),
+          s.next ? starsEl(s.next.stars, 16) : starsEl(s.totalStars, 16)),
         el('span', { class: 'bar' }, el('b', { style: { width: `${s.total ? Math.round((100 * s.done) / s.total) : 0}%` } })))),
       // The recommended level's play button sits inside the row, on the right.
       s.next
@@ -249,7 +249,7 @@ export function renderLevels(root, {
         el('span', { class: 'card-sub' },
           `${l.count} items · ${l.best == null ? 'not played yet' : `best ${percent(l.best)}`}`),
 
-        el('span', { class: 'card-stars' }, starsEl(l.stars, 18)),
+        el('span', { class: 'card-stars' }, starsEl(l.stars, 20)),
 
         l.tip ? el('span', { class: 'card-tip' }, l.tip) : null
         )

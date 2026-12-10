@@ -22,7 +22,8 @@ const ICONS = {
             <circle cx="24" cy="33" r="2.6" fill="#fff"/>`,
   // Coin with a cent sign: return for deposit.
   deposit: `<circle cx="24" cy="24" r="16" fill="none" stroke="currentColor" stroke-width="4"/>
-            <text x="24" y="31.5" text-anchor="middle" font-size="22" font-weight="700" font-family="system-ui, sans-serif" fill="currentColor">¢</text>`,
+            <path d="M29.5 19.2A6.6 6.6 0 1 0 29.5 28.8" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>
+            <path d="M24 15.5v17" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>`,
 };
 
 const GENERIC = `<rect x="11" y="11" width="26" height="26" rx="5" fill="none" stroke="currentColor" stroke-width="4"/>`;

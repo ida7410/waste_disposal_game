@@ -119,7 +119,7 @@ export function showProfile(root, { online, onHome, onDeleted }) {
     histList.replaceChildren(...points.history.map((e) => el('li', { class: 'hist-row' },
       el('span', { class: 'points-kind' }, pointKindText(e.kind)),
       el('span', { class: 'points-day' }, dayLabel(e.day, torontoDay(new Date()))),
-      el('span', { class: 'points-amount' }, el('span', { class: 'coin-mini', html: sparkleSvg(14) }), ` +${e.amount}`))));
+      el('span', { class: 'points-amount' }, el('span', { class: 'coin-mini', html: sparkleSvg(16) }), ` +${e.amount}`))));
   }
 
   function toggleConfirm(open) {
