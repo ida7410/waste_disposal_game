@@ -118,7 +118,7 @@ test('unexpected errors: generic 500, and the log never holds secrets', async ()
 test('health: ok with the data version; database problems are 503', async () => {
   const { deps } = await setup();
   const res = await call(healthRoute, ['GET'], req(), deps);
-  assert.deepEqual(res.body, { ok: true, dataVersion: DATA_VERSION });
+  assert.deepEqual(res.body, { ok: true, name: 'Sortify', dataVersion: DATA_VERSION });
   const items = JSON.parse(readFileSync(new URL('../data/items.json', import.meta.url), 'utf8'));
   assert.equal(DATA_VERSION, items.version);
 

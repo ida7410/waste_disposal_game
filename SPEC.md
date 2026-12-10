@@ -206,7 +206,7 @@ Process:
 ### 8.2 Data source is swappable (future API)
 All loading goes through one function: `loadGameData(url)` in `js/data.js`.
 - Default URL: `data/items.json`.
-- Override: if the host sets `window.SortRight = { dataUrl: '<url>' }` before the game loads, use that URL instead.
+- Override: if the host sets `window.Sortify = { dataUrl: '<url>' }` before the game loads, use that URL instead (`window.SortRight` works too, section 15.1).
 - The response must match the `items.json` schema exactly, and is validated in the browser with the same rules (errors logged to console; invalid items skipped, not crashing the game).
 - If the remote URL fails, fall back to the bundled `data/items.json`.
 
@@ -224,12 +224,12 @@ This makes `items.json`'s schema the contract with the partner: later, their bac
 ## 10. Partner-app readiness
 The prototype should drop into a mobile app WebView later with minimal changes:
 - Fully self-contained static files, relative paths only.
-- Item data can come from the partner's own endpoint via `window.SortRight.dataUrl` (section 8.2).
-- The API address can be set by the host via `window.SortRight.apiUrl` (or `null` to switch online features off), and the partner's website added to `ALLOWED_ORIGINS` (section 14.2).
+- Item data can come from the partner's own endpoint via `window.Sortify.dataUrl` (section 8.2).
+- The API address can be set by the host via `window.Sortify.apiUrl` (or `null` to switch online features off), and the partner's website added to `ALLOWED_ORIGINS` (section 14.2).
 - Theme through CSS custom properties in one place (`css/theme.css`) so the partner can reskin it.
 - Safe-area insets respected (`env(safe-area-inset-*)`).
 - An optional event hook so the host app can listen to game events without changing game code:
-  `window.SortRight?.onEvent?.({ type: 'item_result', itemId, correct, bin, ms })`
+  `window.Sortify?.onEvent?.({ type: 'item_result', itemId, correct, bin, ms })`
   Events: `level_start`, `item_result`, `level_end`. No personal data in events.
 - No pop-ups, `alert()` or new windows.
 
@@ -275,7 +275,7 @@ Vercel: one website (https://wastedisposalgame.vercel.app)
 MongoDB Atlas free cluster (database "sortright")
 ```
 - **Hosting:** Vercel serves both the game and the API, so they're the same website and the game needs no API address. It redeploys from `main` on every push. GitHub Pages is not used.
-- **Client config:** `js/config.js` exports `API_URL = ''`, meaning "this website". A host page or app can set `window.SortRight.apiUrl` to another address (e.g. a partner WebView), or to `null` to switch online features off.
+- **Client config:** `js/config.js` exports `API_URL = ''`, meaning "this website". A host page or app can set `window.Sortify.apiUrl` to another address (e.g. a partner WebView), or to `null` to switch online features off.
 - **Server env vars:** `MONGODB_URI`, `DB_NAME` (default `sortright`), and optional `ALLOWED_ORIGINS`: only needed for a game served from a different website (e.g. the partner app later). The API's own website never needs listing.
 - **Local development:** `node scripts/dev-api.mjs --memory` serves the game and the API together on `http://localhost:8787`, like Vercel, with an in-memory database. `node --env-file=.env scripts/dev-api.mjs` uses the real database.
 - **Database client:** create one `MongoClient` per function instance and reuse it across requests (cache it in module scope). The free cluster has a low connection limit.
@@ -361,7 +361,7 @@ See 14.3: the streak lives only on the server.
 **Per-item results** (`results.items`) are what tell us which items people get wrong, and `group` lets us compare venues. That's the project's success measure (section 1), so keep them.
 
 **Privacy**
-- In-game note before the first upload: "We save a random player ID, where you scanned the code (if the link says), the nickname you choose (optional), and your answers. No email or real name. Don't use your real name as a nickname."
+- In-game note before the first upload: "We save a random player ID, which QR code you came from, if any (like a poster at an event), the nickname you choose (optional), and your answers. No email or real name. Don't use your real name as a nickname."
 - `DELETE /api/players/me` deletes the player, their results and bests. Only after the server confirms does the client clear every `sortright.*` key on the device (player, level progress, privacy OK), so a failed delete can be tried again.
 - Never log tokens, `Authorization` headers or `MONGODB_URI`.
 
@@ -394,7 +394,8 @@ All responses are JSON. Errors: `{ "error": { "code": "snake_case", "message": "
 | O6 | removed | Host sign-in. Not part of this project (14.4). |
 | G1–G4 | done | The daily game: all levels open with recommendations, stars, save and resume, Today's sort, Sortify points, the weekly score board, the sorting book (section 17.9). |
 | C1 | done | Cleanup: unused code and data removed (`items.json` 0.3.1), one shared frame for the three modes, the jar lid in its own module, SPEC brought up to date. |
-| U1–U3 | not started | The Sortify rename, theme, guided tutorials and the UI pass (section 15.5). |
+| U1 | done on `ui-u1` | The Sortify rename, `js/host.js`, theme tokens and the contrast check (section 15.1, 15.2). |
+| U2–U3 | not started | Guided tutorials, and the UI pass with the Green Bin colour (section 15.4, 15.3, 16.3). |
 | E1–E2, G5 | not started | Embed mode, the daily item view, the demo host page and the demo reset (sections 16 and 17.8, 17.9). |
 
 Each milestone: tests pass with no network and no database (14.11), then stop for review.
@@ -496,7 +497,7 @@ The tutorial intro text stays short (2–3 lines). The real teaching happens **i
 |---|---|
 | # | Status | Deliverable |
 |---|---|---|
-| U1 | not started | 15.1 rename + 15.2 theme tokens (sampled colours) + contrast check |
+| U1 | done (branch `ui-u1`, not merged yet) | 15.1 rename + 15.2 theme tokens (sampled colours) + contrast check |
 | U2 | not started | 15.4 guided tutorials (coach-mark layer, `data-guide` targets, game events), coffee-cup example |
 | U3 | not started | 15.3 UI/UX pass in the 16.3 game style and 16.4 sheet layout, screen by screen, with before/after screenshots at 390×844 in the summary; the Green Bin colour change (16.3) |
 | E1 | not started | 16.5 embed mode + 16.6 daily item view |
@@ -622,7 +623,7 @@ Separate from **score**: score is the per-item number shown while playing and us
 | `levelFirst` | A level or chapter cleared (≥70%) for the first time | 5 | **once ever** per level/chapter (12 in total) |
 | `stepFirst` | Every level/chapter in a step cleared | 15 | **once ever** per step (3) |
 | `course` | All three steps cleared | 50 | **once ever** |
-| `replay` | A full level run that earns none of `levelFirst`, `stepFirst` or `course` | 1 | 3 per day |
+| `replay` | Any other full practice run at 70% or more (one that earns none of `levelFirst`, `stepFirst` or `course`) | 1 | 3 per day |
 | `dailyCap` | Most points per day from `daily`, `dailyPerfect` and `replay` together | 20 | |
 
 One-time and streak bonuses are outside `dailyCap`. The streak bonuses repeat only as the streak reaches each multiple, which the calendar limits to once a day. With today's values `dailyCap` can't be reached (10 + 5 + 3 replays = 18), so it's a safety net until the values change. Expected: a casual player (Today's sort ~12 days a month) earns about 150 a month; a dedicated player about 640 a month, plus 155 once for the course. The exchange value is the partner's decision.

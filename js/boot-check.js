@@ -39,7 +39,7 @@
   }
 
   if (location.protocol === 'file:') {
-    show('Open SortRight through a web server', [
+    show('Open Sortify through a web server', [
       'Browsers block this game when index.html is opened as a file.',
       'In the project folder, run: python -m http.server 8000 (python3 on Mac/Linux), then open http://localhost:8000',
     ], false);
@@ -47,7 +47,7 @@
   }
 
   setTimeout(function () {
-    show('SortRight couldn’t start', [
+    show('Sortify couldn’t start', [
       'Try reloading the page.',
       'If it keeps happening, do a hard refresh (Ctrl+Shift+R, or Cmd+Shift+R on a Mac) to clear old files.',
     ], true);

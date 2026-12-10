@@ -1,4 +1,4 @@
-# SortRight (prototype)
+# Sortify (prototype)
 
 A web game that teaches Toronto waste sorting by acting out the real steps: pour it out, scrape it, put the lid on, then pick the bin.
 
@@ -35,7 +35,7 @@ Merging to `main` updates the live site.
 Item fields: `id` (lowercase-with-dashes), `name`, `level` (1-4), `bin`, `exitNode` (the leaf of the question tree it ends at), `reason` (one sentence), `start` (e.g. `{"liquid": true}`), `steps` (e.g. `["pour", "lid"]`). See SPEC.md section 8.
 
 ## Using a different data source
-A host app can serve the same JSON from its own server by setting `window.SortRight = { dataUrl: "https://..." }` before the game loads. If that URL fails, the game uses the bundled file.
+A host app can serve the same JSON from its own server by setting `window.Sortify = { dataUrl: "https://..." }` before the game loads (the older `window.SortRight` name still works). If that URL fails, the game uses the bundled file.
 
 ## Online features (API)
 The game works fully without a connection. Online, every device gets an anonymous player, finished levels are re-scored and saved by the server, and the daily streak is kept there (SPEC.md section 14). The API lives in `/api` on the same Vercel site, with MongoDB Atlas.

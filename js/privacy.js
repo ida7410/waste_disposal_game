@@ -4,7 +4,7 @@
 
 export const PRIVACY_KEY = 'sortright.privacy.v1';
 
-export const PRIVACY_NOTE = 'We save a random player ID, where you scanned the code (if the link says), '
+export const PRIVACY_NOTE = 'We save a random player ID, which QR code you came from, if any (like a poster at an event), '
   + 'the nickname you choose (optional), and your answers. No email or real name. '
   + 'Don’t use your real name as a nickname.';
 

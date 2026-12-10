@@ -216,9 +216,11 @@ async function updateBest(db, player, body, run, now) {
   const id = `${player._id}:${body.mode}:${body.level}`;
   const prev = await bests.findOne({ _id: id });
   const sameLayout = prev && layoutOf(prev.dataVersion) === layoutOf(body.dataVersion);
-  const isNew = !prev || !sameLayout
-    || better({ ...run, at: now }, { score: prev.score, accuracy: prev.accuracy, at: prev.achievedAt });
-  if (isNew) {
+  // A new best only beats an earlier best for this layout; a first play is not a "new best".
+  const beatEarlier = Boolean(prev) && sameLayout
+    && better({ ...run, at: now }, { score: prev.score, accuracy: prev.accuracy, at: prev.achievedAt });
+  const stored = !prev || !sameLayout || beatEarlier;
+  if (stored) {
     await bests.updateOne({ _id: id }, {
       $set: {
         playerId: player._id, nickname: player.nickname ?? null, mode: body.mode, level: body.level,
@@ -226,6 +228,6 @@ async function updateBest(db, player, body, run, now) {
       },
     }, { upsert: true });
   }
-  return { score: isNew ? run.score : prev.score, isNew };
+  return { score: stored ? run.score : prev.score, isNew: beatEarlier };
 }
 

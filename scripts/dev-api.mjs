@@ -75,5 +75,5 @@ createServer((req, res) => {
   }
   return serveFile(path, res);
 }).listen(PORT, () => {
-  console.log(`SortRight (game + API) on http://localhost:${PORT}${memory ? ' with an in-memory database (nothing is saved)' : ''}`);
+  console.log(`Sortify (game + API) on http://localhost:${PORT}${memory ? ' with an in-memory database (nothing is saved)' : ''}`);
 });
