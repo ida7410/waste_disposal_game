@@ -986,3 +986,5 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .sum .daily-lines > :last-child { height: 52px; min-height: 0; }
 /* Compact book row: the title and the count share one line, so no spacing between them above the line. */
 @media (max-height: 460px) { .book-text .meta { margin-top: 0; } }
+/* The chosen option (radio groups use aria-checked). */
+.seg-btn[aria-checked="true"] { background: var(--color-brand); color: var(--color-on-brand); }
