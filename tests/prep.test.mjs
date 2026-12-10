@@ -212,3 +212,22 @@ test('scorePrep: glass jar with removed lid and scraped food gets full marks', (
   assert.equal(r.points, POINTS.correct);
   assert.deepEqual(r.pending, []);
 });
+
+test('the glass jar is finished by the button actions alone: Remove lid, then Scrape (the buttons and the drag reach the same state)', () => {
+  const jar = byId('sauce-jar');
+  let s = createItemState(jar);
+  assert.deepEqual(pendingSteps(jar, s), ['remove-lid', 'scrape']);
+  s = applyAction(s, 'remove-lid').state;
+  assert.equal(s.lid, false, 'the lid is off');
+  assert.deepEqual(pendingSteps(jar, s), ['scrape']);
+  s = applyAction(s, 'scrape').state;
+  assert.deepEqual(pendingSteps(jar, s), []);
+  const r = scorePrep(jar, s, jar.bin);
+  assert.equal(r.correct, true);
+});
+
+test('the lid can only come off once: Remove lid does nothing when the lid is already off', () => {
+  const jar = byId('sauce-jar');
+  const off = applyAction(createItemState(jar), 'remove-lid').state;
+  assert.deepEqual(applyAction(off, 'remove-lid'), { state: off, changed: false });
+});

@@ -49,11 +49,12 @@ export function start(itemEl, state, onDone) {
   });
 }
 
-/** The button alternative: the lid comes off without a drag. */
+/** The button alternative: the lid comes off, the same as a drag that lets go. Returns false if there is no jar lid to take off. */
 export function auto() {
-  if (!ctx) return;
+  if (!ctx) return false;
   ctx.completed = true;
   finish();
+  return true;
 }
 
 export function stop() {

@@ -180,11 +180,9 @@ export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBi
       scrape.auto();
       return true;
     }
-    if ((action === 'lid' || action === 'remove-lid') && holder.querySelector('.cap')) {
-        if (action === 'remove-lid') removeLid.auto();
-        else lid.auto();
-        return true;
-    }
+    // The jar's lid is the drawing's own lid (.prep-cap); the bottle's loose lid is an HTML .cap.
+    if (action === 'remove-lid' && holder.querySelector('.prep-cap')) return removeLid.auto();
+    if (action === 'lid' && holder.querySelector('.cap')) return lid.auto();
     return false;
   }
 

@@ -15,10 +15,11 @@ export function start(itemEl, state, onDone, opts) {
   startAttachment(itemEl, onDone, opts);
 }
 
-/** The button alternative: the lid goes on. */
+/** The button alternative: the lid goes on. Returns false if there is no loose lid to put on. */
 export function auto() {
-  if (!ctx) return;
+  if (!ctx) return false;
   putOn();
+  return true;
 }
 
 export function stop() {
