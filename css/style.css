@@ -1254,3 +1254,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 @media (max-height: 460px) { .screen.prep { gap: var(--space-1); } }
 /* The loose cap rests on the counter line (the item's bottom edge), a small gap to the right of the bottle. */
 .cap.is-loose { left: 76%; top: 97%; }
+/* Scene size (390×844 and 375×667): the item is up to 80% of the scene's height, so it reads at the size of Which Bin?'s item. */
+.screen.prep .station.has-sink .item-holder { width: min(80cqh, 58cqw, 300px); height: min(80cqh, 58cqw, 300px); }
+.screen.prep .station.has-sink .sink { width: calc(min(80cqh, 58cqw, 300px) * 0.66); }
