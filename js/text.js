@@ -100,6 +100,38 @@ export function askHeading(outcome, destinationLabel, later = null) {
  * The level summary's online line (SPEC.md 14.5), from online.submitRun():
  * { pending } | { ok, data } | { ok: false } | { reason: 'disabled' }.
  */
+// Sortify points (SPEC.md 17.2). Plain text for now.
+const POINT_KIND_TEXT = {
+  daily: "Today's sort",
+  dailyPerfect: "Today's sort, all right",
+  streak7: '7-day streak',
+  streak30: '30-day streak',
+  levelFirst: 'First time clearing a level',
+  stepFirst: 'First time clearing a step',
+  course: 'Course complete',
+  replay: 'Replay',
+};
+
+export function pointKindText(kind) {
+  return POINT_KIND_TEXT[kind] ?? kind;
+}
+
+/** "+15 Sortify points." for the points paid by a run; '' if none. */
+export function pointsSentence(awarded) {
+  const total = (awarded ?? []).reduce((n, a) => n + a.amount, 0);
+  return total > 0 ? `+${total} Sortify points.` : '';
+}
+
+/** The balance, as shown in the band next to the streak. */
+export function balanceText(balance) {
+  return `${balance} Sortify ${balance === 1 ? 'point' : 'points'}`;
+}
+
+export const REDEEM_TEXT = {
+  title: 'Redeem at mobility hubs: coming soon',
+  note: 'Spending needs a partner account. Nothing can be redeemed yet.',
+};
+
 export function serverResultText(res) {
   if (res.pending) return 'Saving your result online…';
   if (res.reason === 'disabled') return '';
@@ -110,7 +142,8 @@ export function serverResultText(res) {
   }
   const n = res.data?.streak?.current ?? 0;
   const best = res.data?.best?.isNew ? ' New best!' : '';
-  return `Saved online. Daily streak: ${n} ${n === 1 ? 'day' : 'days'}.${best}${rankText(res.data?.rank)}`;
+  const points = pointsSentence(res.data?.points?.awarded);
+  return `Saved online. Daily streak: ${n} ${n === 1 ? 'day' : 'days'}.${best}${rankText(res.data?.rank)}${points ? ` ${points}` : ''}`;
 }
 
 /** "You’re #2 this week for points and #3 on the streak board." From the server's ranks (SPEC.md 14.7). */

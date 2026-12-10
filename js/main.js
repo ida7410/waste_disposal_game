@@ -16,6 +16,7 @@ import {
   renderSummary,
   renderError,
   showStreakLine,
+  showPoints,
   showServerResult
 } from './screens.js';
 import { createOnline, newRunId } from './online.js';
@@ -259,6 +260,7 @@ function openProfile() {
 function showStreak() {
   void online.me().then((res) => {
     if (res.ok && res.data?.streak) showStreakLine(root, streakLine(res.data.streak));
+    if (res.ok && res.data?.points) showPoints(root, res.data.points.balance);
   });
 }
 

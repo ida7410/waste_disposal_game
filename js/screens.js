@@ -2,6 +2,7 @@
 import { el, mount } from './dom.js';
 import { percent, summaryHeading } from './text.js';
 import { starsEl } from './stars.js';
+import { balanceText } from './text.js';
 
 // The three steps, in the order Home shows them (SPEC.md 4). Only the names are for
 // players; the ids are stored in results and progress.
@@ -25,7 +26,8 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
       el('h1', { class: 'hero-title', tabindex: '-1', 'data-autofocus': true }, 'SortRight'),
       el('p', { class: 'hero-sub' }, 'Practise sorting household waste the Toronto way.'),
       // Plain text for now (SPEC.md 14: design comes later).
-      el('p', { class: 'streak-line', hidden: true })),
+      el('p', { class: 'streak-line', hidden: true }),
+      el('p', { class: 'points-pill', hidden: true })),
     lead ? el('section', { class: 'lead-card', 'aria-label': 'Next up' },
       el('p', { class: 'lead-text' }, lead.title),
       el('p', { class: 'lead-sub' }, lead.subtitle),
@@ -66,6 +68,14 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
     el('div', { class: 'actions' },
       onLeaderboard ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: onLeaderboard }, 'Leaderboards') : null,
       onProfile ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: onProfile }, 'Your profile') : null)));
+}
+
+/** The Sortify points balance, next to the streak on Home (SPEC.md 17.2). */
+export function showPoints(root, balance) {
+  const pill = root.querySelector('.points-pill');
+  if (!pill) return;
+  pill.textContent = balanceText(balance);
+  pill.hidden = typeof balance !== 'number';
 }
 
 /** Fill in the daily streak on Home, if it is still showing. */
