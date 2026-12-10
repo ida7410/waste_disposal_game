@@ -38,23 +38,31 @@ const BOOK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.
 export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLeaderboard = null, onBook = null, startHere = false, lead = null, book = null }) {
   const streakPill = el('span', { class: 'pill streak-pill', hidden: true }, el('span', { html: FLAME }), el('span', { class: 'streak-text' }));
   const pointsPill = el('span', { class: 'pill gold points-pill', hidden: true }, el('span', { html: SPARKLE }), el('span', { class: 'points-text' }));
-  mount(root, el('div', { class: 'screen menu' },
+  mount(root, el('div', { class: 'screen menu home' },
     band({
       title: 'Sortify',
       tag: 'Practise sorting household waste the Toronto way.',
       pills: [streakPill, pointsPill],
     }),
-    lead ? el('section', { class: 'tile lead-card', 'aria-label': 'Next up' },
-      el('h3', { class: 'lead-text' }, lead.title),
+    lead ? el('section', { class: `tile lead-card${lead.marks ? ' is-done' : ''}`, 'aria-label': 'Next up' },
+      el('h3', { class: 'lead-text' }, lead.title, lead.short ? el('span', { class: 'done-short' }, ` · ${lead.short}`) : null),
       el('p', { class: 'lead-sub' }, lead.subtitle),
-      lead.detail ? el('p', { class: 'lead-sub' }, lead.detail) : null,
+      lead.marks ? el('div', { class: 'done-marks' }, marksRow(lead.marks)) : null,
+      // The streak and the countdown share one line ("Daily streak: 1 day · Next one in 8 h 43 min").
+      lead.streak || lead.detail ? el('p', { class: 'lead-sub done-foot' },
+        lead.streak ? el('span', { class: 'done-streak', hidden: true }) : null,
+        lead.detail ? el('span', {}, lead.detail) : null) : null,
       el('div', { class: 'actions' },
         lead.primary
           ? el('button', { class: 'btn gold', type: 'button', onclick: lead.primary.onClick },
             el('span', { html: PLAY }), el('span', { class: 'btn-label' }, lead.primary.label))
           : null,
+        // The secondary action is an outline button (a real button shape, not a lone text link).
         lead.secondary
-          ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: lead.secondary.onClick }, lead.secondary.label)
+          ? el('button', { class: 'btn', type: 'button', onclick: lead.secondary.onClick },
+            ...(lead.secondary.short
+              ? [el('span', { class: 'btn-long' }, lead.secondary.label), el('span', { class: 'btn-short' }, lead.secondary.short)]
+              : [lead.secondary.label]))
           : null,
         lead.link
           ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: lead.link.onClick }, lead.link.label)
@@ -92,6 +100,16 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
       onProfile ? el('button', { class: 'link', type: 'button', onclick: onProfile }, el('span', { html: PERSON }), el('span', {}, 'Profile')) : null)));
 }
 
+// Today's five items on the done card: a tick for right, an arrow for try again (project icons, 24 px).
+const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const RETRY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.1-5M5 4v4h4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+function marksRow(marks) {
+  const right = marks.filter(Boolean).length;
+  return el('ol', { class: 'marks-row', 'aria-label': `${right} of ${marks.length} right` },
+    marks.map((ok) => el('li', { class: `mark ${ok ? 'is-right' : 'is-try'}`, html: ok ? TICK : RETRY })));
+}
+
 /** The Sortify points balance, next to the streak on Home (SPEC.md 17.2). */
 export function showPoints(root, balance) {
   const pill = root.querySelector('.points-pill');
@@ -108,6 +126,12 @@ export function showStreakLine(root, streak) {
   const n = streak?.current ?? 0;
   pill.querySelector('.streak-text').textContent = `${n} ${n === 1 ? 'day' : 'days'}`;
   pill.hidden = n === 0;
+  // The done card shows the same streak, as a line (SPEC 17.1).
+  const line = root.querySelector('.done-streak');
+  if (line) {
+    line.textContent = `Daily streak: ${n} ${n === 1 ? 'day' : 'days'} · `;
+    line.hidden = n === 0;
+  }
 }
 
 
@@ -301,7 +325,7 @@ export function renderSummary(root, {
       el('p', { class: 'sum-meta' }, `${correct} of ${total} right · Score ${score}`),
       missed.length ? null : el('p', { class: 'sum-nice' }, 'Every item in the right bin. Nice!'),
       // The server's lines (points, streak, rank) follow when it has answered (showDailyLines).
-      el('div', { class: 'daily-lines', role: 'status' })
+      dailyLinesBox()
     ),
 
     worthAnotherLook(missed, binLabel, onReview),
@@ -332,7 +356,7 @@ export function renderDailySummary(root, { summary, binLabel, onHome, onReplay, 
       el('p', { class: 'sum-meta' }, `${correct} of ${total} right · Score ${score}`),
       missed.length ? null : el('p', { class: 'sum-nice' }, 'Every item in the right bin. Nice!'),
       // The other lines follow when the server has answered.
-      el('div', { class: 'daily-lines', role: 'status' })),
+      dailyLinesBox()),
 
     worthAnotherLook(missed, binLabel, onReview),
 
@@ -364,8 +388,19 @@ function worthAnotherLook(missed, binLabel, onReview) {
 export function showDailyLines(root, lines) {
   const box = root.querySelector('.daily-lines');
   if (!box) return;
-  box.replaceChildren(...lines.map((line) => (typeof line === 'string' ? dailyLine(line)
-    : el('p', { class: 'daily-line' }, el('button', { class: 'btn-link', type: 'button', onclick: line.onClick }, line.text)))));
+  const rows = lines.map((line) => (typeof line === 'string' ? dailyLine(line)
+    : el('p', { class: 'daily-line' }, el('button', { class: 'btn-link', type: 'button', onclick: line.onClick }, line.text))));
+  // Always three rows (points, streak, rank or nickname): empty ones keep the height, so nothing moves.
+  while (rows.length < SUMMARY_ROWS) rows.push(el('p', { class: 'daily-line is-empty', 'aria-hidden': 'true' }));
+  box.replaceChildren(...rows);
+  box.removeAttribute('aria-busy');
+}
+
+const SUMMARY_ROWS = 3;
+// The summary's line box, filled with skeleton rows until the server answers (loaders: layout-matched).
+function dailyLinesBox() {
+  return el('div', { class: 'daily-lines', role: 'status', 'aria-busy': 'true', 'aria-label': 'Loading your result' },
+    Array.from({ length: SUMMARY_ROWS }, () => el('p', { class: 'daily-line is-skeleton', 'aria-hidden': 'true' }, el('span', { class: 'skel-bar' }))));
 }
 
 // A "+N Sortify points" line gets the coin (SPEC 16.3: points use the sparkle, in gold).

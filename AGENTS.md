@@ -160,3 +160,8 @@ tests/
 - No console errors; `node --test "tests/*.test.mjs"` passes.
 - Looks right at 360 px and desktop widths.
 - Reads all rules from `items.json`.
+## UI/UX skills
+- The UX rules are in `.ux-profile.md` (Sortify's settings and overrides) and `.claude/skills/` (VectorLab UI/UX skills, MIT; the licence is `.claude/skills/LICENSE-vectorlab-ux-skills`).
+- Before any UI, CSS or copy change, read `.ux-profile.md` and the skill that matches the task. The profile's "Agent rules" list says which: `page-patterns` for a new screen, `spacing` and `viewports` for layout, `typography`, `colour-palette`, `loaders` for anything async, `empty-states`, `verbs`, `errors` and `labels` for copy, `surfaces` for overlays, `motion`, `reduced-motion` and `transitions` for motion.
+- Before calling UI work done, run `ux-audit` on the screens you changed, with screenshots at the profile's five viewports (300×420, 360×640, 375×667, 390×844, 1280×800). Include the audit report in the UI summary.
+- Where the profile's overrides and a skill's default disagree, the profile wins.

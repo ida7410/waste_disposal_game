@@ -43,7 +43,7 @@ test('history dates read as Today, Yesterday, or a short date', async () => {
 
 test('the done card gives the score in words, never as "pts"', async () => {
   const src = (await import('node:fs')).readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
-  assert.match(src, /right · score \$\{result\.score\}/);
+  assert.match(src, /right · Score \$\{result\.score\}/);
   assert.doesNotMatch(src, /\bpts\b/);
 });
 

@@ -540,7 +540,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 
 /* The top band (SPEC 16.4): full width, the title never truncates. */
 .screen > .band:first-child { margin: calc(-1 * var(--space-3)) calc(-1 * var(--gutter)) 0; }
-.band { background: var(--color-band); color: var(--color-on-band); padding: var(--space-2) var(--gutter); }
+.band { background: var(--color-brand); color: var(--color-on-band); padding: var(--space-2) var(--gutter); }
 .band-row { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; }
 .band-title { flex: 1; min-width: 0; font-size: 1.2rem; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: clip; }
 .band-tag { font-size: .85rem; color: var(--color-band-text-soft); margin: 0; }
@@ -828,3 +828,161 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .btn svg, .pill svg, .book-row svg, .line-icon svg { display: block; }
 /* A play triangle's visual centre is left of its box centre: nudge it 1 px right. */
 .play-sm svg, .lead-card .btn.gold svg { transform: translateX(1px); }
+
+/* ---- UX rules (ui-ux-rules, .ux-profile.md): one green band, Home at every height, summary skeletons,
+   the done card, the leaderboard as a list. ---- */
+
+/* Home at the medium height band (461-720 px tall): no tagline, tighter lead card, step rows without the bar. */
+@media (min-height: 461px) and (max-height: 720px) {
+  .home .band .band-tag { display: none; }
+  .home .lead-card { padding: var(--space-3) var(--space-4); gap: var(--space-1); }
+  .home .lead-card .lead-sub { font-size: .9rem; }
+  .home .lead-card .actions { margin-top: var(--space-1); }
+  .home .step-body .bar { display: none; }
+  .home .step-row { padding-right: var(--space-2); }
+  .home .book-row { padding: var(--space-2) var(--space-4); }
+}
+/* Compact Home (460 px tall or less): the Play button sits on the right of the lead card. */
+@media (max-height: 460px) {
+  .lead-card .actions { margin: 0 0 0 auto; }
+}
+
+/* The band title sits a touch lower so it reads as level with the chevron (checked by eye at 4x). */
+.band-title { position: relative; top: 2px; }
+
+/* The done card (Home, after today's sort): five marks, the streak line, the countdown, then Replay. */
+.marks-row { display: flex; gap: var(--space-2); list-style: none; margin: var(--space-1) 0 0; padding: 0; }
+.mark { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+.mark svg { width: 20px; height: 20px; display: block; }
+.mark.is-right { color: var(--color-good); background: var(--color-brand-soft); }
+.mark.is-try { color: var(--color-try); background: #fff6dd; }
+
+/* Summaries: the three lines are skeleton rows until the server answers; the same height, so nothing moves. */
+.sum .daily-lines { min-height: calc(3 * 36px + 2 * var(--space-1)); }
+.sum .daily-line { min-height: 36px; font-size: 1rem; font-weight: 600; }
+.sum .daily-line.line-pts { font-size: 1rem; }
+.daily-line.is-empty { min-height: 36px; margin: 0; }
+.daily-line.is-skeleton { min-height: 36px; align-items: center; background: var(--color-bg); }
+.skel-bar { display: block; height: 12px; width: 55%; border-radius: 6px; background: var(--color-border); }
+.is-skeleton .skel-bar { width: 45%; }
+
+/* Skeleton bars for every loader (layout-matched; no spinner, no shimmer). */
+.skel-sm { width: 28px !important; flex: none; }
+
+/* Leaderboards (List / Index): segmented controls, one tile of rows, the player's own row highlighted. */
+.leaderboard { gap: var(--space-3); }
+.segmented { display: flex; border: 1.5px solid var(--color-brand); border-radius: 12px; overflow: hidden; background: var(--color-surface); }
+.seg-btn { flex: 1; min-height: 44px; border: 0; background: transparent; color: var(--color-brand); font-family: var(--font-game); font-weight: 800; font-size: 1rem; cursor: pointer; }
+.seg-btn + .seg-btn { border-left: 1.5px solid var(--color-brand); }
+.seg-btn[aria-pressed="true"] { background: var(--color-brand); color: var(--color-on-brand); }
+.lb-tile { padding: 0; overflow: hidden; }
+.lb-list { list-style: none; margin: 0; padding: 0; }
+.lb-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: var(--space-2); align-items: center; min-height: 44px; padding: var(--space-2) var(--space-4); border-top: 1px solid var(--color-tile-border); }
+.lb-list > li:first-child { border-top: 0; }
+.lb-row.is-skeleton { grid-template-columns: 28px minmax(0, 1fr) 60px; }
+.lb-row.is-me { background: var(--color-brand-soft); box-shadow: inset 4px 0 0 var(--color-brand); }
+.lb-rank { font-family: var(--font-game); font-weight: 800; color: var(--color-muted); }
+.lb-name { overflow-wrap: anywhere; font-weight: 600; }
+.lb-value { font-weight: 700; color: var(--color-text); white-space: nowrap; }
+.empty-state { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4); }
+.empty-state h2 { font-size: 1.15rem; }
+.empty-state .actions { margin-top: var(--space-2); padding-top: 0; }
+
+/* Profile nickname: the same gap between the label and the name as the step rows. */
+.nick-value { margin-top: var(--space-1); }
+/* Medium Home (461-720 px tall) fits 375x667 and 360x640: smaller section gaps, shorter rows and play button,
+   and the links on one line (icon beside the label). */
+@media (min-height: 461px) and (max-height: 720px) {
+  .home { gap: var(--space-4); }
+  .home .step-main { padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); }
+  .home .lead-card .btn.gold { min-height: 48px; }
+  .home .links .link { flex-direction: row; gap: var(--space-1); }
+  .home .links .link svg { width: 20px; height: 20px; }
+}
+/* Home between 721 and 820 px tall (1280x800): 16 px between sections, so the page does not scroll. */
+@media (min-height: 721px) and (max-height: 820px) { .home { gap: var(--space-4); } }
+@media (min-height: 461px) and (max-height: 720px) { .home .book-row { padding: var(--space-1) var(--space-4); } }
+/* Profile while it loads: skeleton bars sized like the balance and the name. */
+.skel-balance { width: 64px; height: 28px; border-radius: 10px; }
+.skel-name { width: 110px; height: 14px; display: inline-block; margin-top: var(--space-1); }
+/* The level-list star sits inline in its pill's text (the block rule above is for flex icons). */
+.pill .pill-star svg { display: inline-block; vertical-align: middle; }
+/* The done card (Home after today's sort): the gap between sections drops to 16 px so it fits, and on
+   compact screens the card stacks (its marks row would not fit beside the button). */
+.home:has(.lead-card.is-done) { gap: var(--space-4); }
+.home .lead-card.is-done .lead-text { font-size: 1.35rem; }
+.home .lead-card .done-foot { margin: 0; }
+@media (min-height: 461px) and (max-height: 720px) { .home .lead-card.is-done .btn { min-height: 48px; } }
+@media (max-height: 460px) { .lead-card.is-done { flex-direction: column; align-items: stretch; } }
+/* Home fit, tuned (the done card is the tallest state): medium heights take 12 px between sections,
+   tighter bands and step rows; 721-820 px (1280x800) takes shorter step rows. Replay is 48 px everywhere. */
+@media (min-height: 461px) and (max-height: 720px) {
+  .home { gap: var(--space-3); }
+  .app { padding-bottom: var(--space-2); }
+  .band { padding: var(--space-1) var(--gutter); }
+  .home .step-main { padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4); }
+}
+@media (min-height: 721px) and (max-height: 820px) {
+  .home .step-main { padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); }
+}
+.home .lead-card.is-done .btn { min-height: 48px; }
+@media (min-height: 721px) { .home .step-main { padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); } }
+@media (min-height: 721px) and (max-height: 820px) { .band { padding: var(--space-1) var(--gutter); } }
+@media (min-height: 461px) and (max-height: 720px) {
+  .home .lead-card { padding: var(--space-2) var(--space-4); }
+  .home .lead-card .marks-row { margin-top: 0; }
+  .home .step-line { margin-top: 0; }
+  .home .links .link { min-height: 44px; }
+}
+/* The done card keeps its result, streak and countdown lines at compact heights (they are the content). */
+@media (max-height: 460px) { .lead-card.is-done .lead-sub, .lead-card.is-done .done-foot { display: block; } }
+/* No padding above the lead card's buttons: the card's own gap is the only space above Replay. */
+.lead-card .actions { padding-top: 0; }
+/* ux-audit fixes: body text uses at most 600; the smallest text is 12 px (SPEC typography rules). */
+.sum .sum-meta { font-weight: 600; }
+.lb-value { font-weight: 600; }
+.start-chip { font-size: .75rem; }
+
+/* ---- Pass 2 (ui-ux-rules): pills never wrap; Baloo titles sit --space-2 above the line under them;
+   the done card is one row at compact heights; focus rings are not clipped. ---- */
+.pill, .band .pill { white-space: nowrap; }
+.pill .pill-star svg { display: inline-block; vertical-align: middle; }
+
+.step-line { margin-top: var(--space-2); }
+.book-text .meta { margin-top: var(--space-2); }
+.card .card-title { margin-bottom: var(--space-2); }
+.nick-value { margin-top: var(--space-2); }
+.sum .sum-meta { margin-top: var(--space-2); }
+.lead-card .lead-text { margin-bottom: var(--space-1); }
+/* The summary's three rows: the last one (the nickname link, which can wrap to two lines) is taller, so the
+   skeleton has the same height as the filled rows. */
+.sum .daily-lines > :last-child { min-height: 52px; }
+
+/* The done card's short line (only shown at compact heights). */
+.done-short { display: none; font-weight: 600; color: var(--color-muted); }
+
+.segmented { overflow: visible; }
+.seg-btn:first-child { border-radius: 10px 0 0 10px; }
+.seg-btn:last-child { border-radius: 0 10px 10px 0; }
+.seg-btn:focus-visible { position: relative; z-index: 1; outline: 3px solid var(--color-focus); outline-offset: 2px; }
+
+@media (max-height: 460px) {
+  .lead-card.is-done { flex-direction: row; align-items: center; gap: var(--space-3); }
+  .lead-card.is-done .lead-text { flex: 1; min-width: 0; margin: 0; }
+  .lead-card.is-done .lead-sub, .lead-card.is-done .done-foot, .lead-card.is-done .done-marks { display: none; }
+  .lead-card.is-done .done-short { display: inline; }
+  .lead-card.is-done .actions { margin: 0; flex: none; }
+  .lead-card.is-done .btn { min-height: 36px; width: auto; padding: 0 var(--space-3); font-size: .95rem; white-space: nowrap; }
+}
+.btn-short { display: none; }
+@media (max-height: 460px) {
+  .lead-card.is-done .btn-long { display: none; }
+  .lead-card.is-done .btn-short { display: inline; }
+  .lead-card.is-done .lead-text { font-size: 1rem; }
+}
+@media (min-height: 721px) and (max-height: 820px) { .home .step-main { padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4); } }
+/* Today's sort summary rows have fixed heights, so the skeleton and the filled rows are the same height. */
+.sum .daily-lines > * { height: 36px; }
+.sum .daily-lines > :last-child { height: 52px; min-height: 0; }
+/* Compact book row: the title and the count share one line, so no spacing between them above the line. */
+@media (max-height: 460px) { .book-text .meta { margin-top: 0; } }

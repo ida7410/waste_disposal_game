@@ -11,6 +11,9 @@ import { trimNickname, nicknameFormatOk, NICKNAME_FORMAT_MESSAGE } from './nickn
 
 const COULD_NOT_REACH = 'Couldn’t reach the server. Check your connection and try again.';
 const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+function skelBar(cls) {
+  return el('span', { class: `skel-bar ${cls}`, 'aria-hidden': 'true' });
+}
 const NO_NICKNAME_NOTE = 'No nickname yet. Players without one won’t be shown on leaderboards.';
 
 /** online: js/online.js client. onDeleted: clear this device, after the server deleted the player. */
@@ -130,16 +133,19 @@ export function showProfile(root, { online, onHome, onDeleted }) {
 
   async function load() {
     setBusy(true);
-    status.textContent = 'Loading…';
+    // Loading: layout-matched skeleton bars where the balance and the nickname will be (no "Loading…" text).
+    balance.replaceChildren(skelBar('skel-balance'));
+    nickValue.replaceChildren(skelBar('skel-name'));
     // A player is normally made at boot; make one now if that failed.
     const p = await online.ensurePlayer();
     const res = p.ok ? await online.me() : p;
     if (!root.contains(status)) return; // Left the screen meanwhile.
     setBusy(false);
     if (res.ok) {
-      status.textContent = '';
       show(res.data);
     } else {
+      balance.textContent = '–';
+      nickValue.textContent = 'Not loaded yet';
       status.textContent = COULD_NOT_REACH;
     }
   }
