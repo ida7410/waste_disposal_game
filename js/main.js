@@ -151,13 +151,12 @@ function homeLead() {
       primary: { label: 'Play', onClick: () => startDaily() },
     };
   }
-  // Today's result (from this device) and the server's streak; the practice cards are below.
+  // Today's result (from this device); the streak is in the header. The practice cards are below.
   const result = dailyResult(now);
   return {
     title: 'Done for today',
     subtitle: result ? `${result.correct} of ${result.total} right · ${result.score} pts` : 'Counted on another device',
     detail: `Next one in ${countdownText(msUntilTorontoMidnight(now))}`,
-    streak: true,
     link: { label: "Replay today's items", onClick: () => startDaily({ practice: true }) },
   };
 }

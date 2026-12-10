@@ -30,8 +30,6 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
       el('p', { class: 'lead-text' }, lead.title),
       el('p', { class: 'lead-sub' }, lead.subtitle),
       lead.detail ? el('p', { class: 'lead-sub' }, lead.detail) : null,
-      // Filled in from the server's streak (showStreakLine), like the streak line above.
-      lead.streak ? el('p', { class: 'lead-sub done-streak', hidden: true }) : null,
       el('div', { class: 'actions' },
         lead.primary
           ? el('button', { class: 'btn btn-primary', type: 'button', onclick: lead.primary.onClick }, lead.primary.label)
@@ -76,12 +74,6 @@ export function showStreakLine(root, text) {
   if (line) {
     line.textContent = text;
     line.hidden = !text;
-  }
-  // The "Done for today" card shows the same streak.
-  const done = root.querySelector('.done-streak');
-  if (done) {
-    done.textContent = text;
-    done.hidden = !text;
   }
 }
 
