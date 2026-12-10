@@ -365,7 +365,8 @@ All responses are JSON. Errors: `{ "error": { "code": "snake_case", "message": "
 |---|---|---|---|
 | GET | `/api/health` | – | `{ ok: true, dataVersion }`; checks the DB connection |
 | POST | `/api/players` | – | `{ group? }` → create an anonymous player → `{ playerId, token }` |
-| GET | `/api/players/me` | yes | `{ playerId, kind, group, nickname, streak, bests }` |
+| GET | `/api/players/me` | yes | `{ playerId, kind, group, nickname, streak, bests, points }` |
+| GET | `/api/players/me/book` | yes | **G4.** `{ book: { days, last } }`, the sorting book rebuilt from the player's results (17.7). Called when the book opens and once in the background to catch up; not on every Home visit |
 | PATCH | `/api/players/me` | yes | **O4.** `{ nickname }` (or `null` to clear) |
 | DELETE | `/api/players/me` | yes | **O4.** Delete everything about this player |
 | POST | `/api/results` | yes | Submit a run (14.5) |
@@ -654,13 +655,17 @@ Not tied to the data version: re-clearing a level after a level redesign doesn't
 - **Earned stars are filled** (solid gold `--color-gold` with a darker `#c99a2e` edge); unearned stars are pale outlines (`#c9cfd6`). Draw them as inline SVG, at least 18 px on level lists and 32 px on the summary. Screen readers hear "2 of 3 stars".
 
 ### 17.7 Sorting book
-- One page per item (45 now; new items appear as new empty spots), grouped by bin.
-- **Hidden** until the player has seen the item; then shows its picture, name, bin and `reason`.
-- **Marks:** a correct answer on a new Toronto day adds a mark, up to **3**. A wrong answer doesn't remove marks, but the item shows "Try again" until the next correct answer. **Mastered** = 3 marks.
+- One entry per item (45 now; new items appear as new hidden entries), grouped by bin. Bins come from `data.bins`.
+- **Hidden** until the item has been answered once (on any device). A hidden tile shows only a "?" in its bin's section: no name, picture or reason.
+- Shown once seen: picture, name, bin and `reason`, and three marks.
+- **Marks:** each item stores the set of Toronto days it was answered **right** on. A mark is added for a new day only, up to **3**. A wrong answer never removes marks. **Mastered** = 3 marks.
+- **"Try again"** shows while the item's latest answer (by time) was wrong. Each copy stores the latest answer as `{ at, correct }`; on merge the newer one is kept, so "Try again" is right across devices.
 - Book progress: "31 of 45 mastered". **The whole game is complete** when every item is mastered.
-- Counted from any mode, including Today's sort and Practice; not from tutorials.
-- Stored on the device (`sortright.book.v1`) and, for players who said yes to saving, rebuilt by the server from `results.items` (so it survives a new device only if the same player token is kept, which matches 14.4).
-- Opens from Home ("Sorting book") and from the summary's "Review the one you missed".
+- Counted from Today's sort and from practice levels (including practice on missed items). Today's sort replays count like practice: real answers, never scored and never sent. Tutorials are never counted.
+- **Points:** none. The book doesn't touch Sortify points.
+- Stored on the device (`sortright.book.v1`). For players who said yes to saving, the device merges the server's copy from `GET /api/players/me/book`, which is rebuilt from the player's results. Replays and practice on missed items exist only on the device, so the device copy can hold a few marks the server doesn't; the merge is a union, so nothing is lost or counted twice.
+- **Delete my data** clears the device book too (it's a `sortright.*` key).
+- Opens from Home ("Sorting book") and from the summary: "Review the one you missed" for one missed item, "Review the items you missed" for more. The book opens with those items highlighted.
 
 ### 17.8 Demo reset
 - The demo page (16.7) gets a **Reset demo** button: after an on-screen "Reset everything?" confirmation, it calls `DELETE /api/players/me` for the demo device's player (if any), then clears every `sortright.*` key and the demo's own entry-point frequency keys. Next open shows the first-time privacy note, no streak, no points, all levels open.
