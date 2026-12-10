@@ -452,7 +452,7 @@ Plain, polished mobile game, not a form. Concrete changes (from a review at 390�
 
 **Home**
 - A branded header: "Sortify" + one-line tagline, on `--color-brand`.
-- Each step card shows: step number badge, name, one-line job, and **progress** (levels or chapters cleared, e.g. "2 of 4", with a thin progress bar). "Start here" stays on Step 1 for new players.
+- Each step card shows: the step number, the name, "n of 4" (levels cleared), the recommended level as a line (for example "Chapter 1 · Danger first"), and a play button for that level. Stars and the progress bar are not on Home; they stay in the level lists (17.6). "Start here" stays on Step 1 for new players.
 - Streak and nickname (when online) as a small chip row under the header; the Leaderboards link becomes a visible button, not footer text.
 - No large empty area below the cards on a 844 px tall screen: cards may grow, or show a short "How Sortify works" strip (Learn → Test → Do it for real).
 
@@ -573,7 +573,7 @@ The spacing and layout rules (ui-layout). They apply to every screen.
 - **Home** (U3 design):
   1. The **lead card** (brand-outlined tile) with the only **gold** **Play** button, only for things that aren't a step: **Resume** a run left half-way (17.4), else **Today's sort** if not yet done today ("5 items · about 1 min · keeps your streak"). When neither applies (Today's sort done, nothing to resume), there is **no lead card**: Home shows "Done for today" in its place (17.1), a plain tile with no gold button. **Never** a separate card for a recommended practice level: that lives inside the step rows.
   1b. The band holds the **streak** pill (flame, "4 days") and the **points** pill: gold, with the sparkle glyph and the balance. Points never use $, ¢ or a leaf, and the score never appears on Home.
-  2. **Your steps**: three stacked tiles, one per step: a number badge, the name and "1 of 4" (levels cleared) on one line (a "Start here" chip on Step 1 for new players sits inline after the count, on the name line, vertically centred with the name; at 340 px wide or less there is no room for it there, so it goes on its own line above the name), a **Next:** line with that level's stars, a thin progress bar, and a 44 px play button inside the tile, on the right, for the recommended level (tapping the rest of the tile opens the level list). When a step is cleared: "All cleared" with the total stars and no play button.
+  2. **Your steps**: three tiles, one per step, each a single row: a number badge | the name with "n of 4" (levels cleared) and, on Step 1 for new players, a "Start here" chip after the count (inline; if it does not fit, the chip takes the count's place) / the level it recommends, as a line ("Chapter 1 · Danger first", "Level 1 · Basics") | a 44 px play button. No stars and no progress bar on Home (the stars are in the level lists). All three rows are the same height from 300 to 430 px wide. When a step is cleared the line reads "All cleared · N stars".
   3. **Sorting book**: its own row ("31 of 45 mastered", 17.7).
   4. Bottom links: **Leaderboards**, **Profile**. No "How to play" on Home: it is in each level list.
   On a 300×420 screen (or any screen 460 px tall or less) everything above fits without scrolling: the tagline hides, the lead card goes to one row, the step rows drop their bar and stars, and the links are smaller. The step rows keep their stars at 300×420 too.
@@ -728,3 +728,12 @@ Done before U3 (design pass), since they changed Home and the daily entry point.
 | G5 | not started | 17.8 demo reset (with E2) |
 
 Each: tests pass with no network and no database (14.11), including: the same date gives the same Today's sort; a second daily run the same day is rejected; each award key is paid once even when the request is retried; `dailyCap` holds; replay points stop at 3; the course bonus is paid once; resuming after a reload keeps answers and timings. Then stop for review.
+### 16.4 round 3 (ui-fixes-2): card padding, titles, Bin Day, game screens
+- **Card padding on Home** (lead card, done card, step rows, book row): --space-4 from the text to the white edge, equal top and bottom (not counting the flat bottom edge). Shorter at medium heights (--space-3).
+- **Title to the line under it:** a Baloo title and the line under it have one fixed gap. Step names, book and level titles: 4 px (--space-1) from the title's baseline to the next line's cap height. Lead titles and summary headings: 8 px from the baseline, so their descenders clear the line below (about 4 px visible).
+- **Done card score:** the count, the ticks and the score come from one stored record (score, correct, total, marks), made from one summary. A run with one wrong answer is stored as 4 of 5 with score 35 (+10 for each right answer, −5 for the wrong one). Tested in tests/daily-result.test.mjs.
+- **Bin Day:** the scene sits in the item card. The item and sink stand on one counter line. The Tilt handle shows only while the item is over the sink. Over the sink, the hint line is replaced by the sink's message (one hint line). The docked item sits below the title, so it never covers the name. Pour out, Lid on and Can't empty it now stay on one row at 360 px and wider.
+- **Game screens fill the height** above the bottom sheet; the item is centred in its tile.
+- **Play triangles** are 1 px lower and 1 px right of their box centre.
+- **Redeem line:** "Redeem points: coming soon", on one line at 375 px. The explanation under it is unchanged.
+- **Known, not fixed:** at 300×420 Home scrolls about 18 px in the normal state and about 64 px in the done state (the step names and the chip do not fit beside each other in the narrowest column). At 300 px the "Start here" chip wraps to its own line, so Step 1 is taller there.

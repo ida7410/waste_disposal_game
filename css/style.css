@@ -1084,3 +1084,46 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 }
 /* The chip adds no height to the name line: its padding is cancelled in the line box, so all step rows have one height. */
 .step-name .start-chip { margin: calc(-1 * var(--space-1)) 0; }
+
+/* ---- Round 3 (ui-fixes-2): Home cards with equal, larger padding; one title-to-line gap; game screens fill the
+   height; Bin Day tools on one row; one hint line over the sink; the redeem line on one line. ---- */
+/* Home: the card padding is --space-4 top and bottom (equal), measured to the text. Shorter at medium heights. */
+.home .lead-card, .home .lead-card.is-done { padding: var(--space-4); }
+.home .step-main { padding: var(--space-4) var(--space-3) var(--space-4) var(--space-4); }
+.home .book-row { padding: var(--space-4); }
+@media (min-height: 461px) and (max-height: 720px) {
+  .home .lead-card, .home .lead-card.is-done { padding: var(--space-3) var(--space-4); }
+  .home .step-main { padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4); }
+  .home .book-row { padding: var(--space-3) var(--space-4); }
+}
+@media (max-height: 460px) {
+  .home .lead-card, .home .lead-card.is-done, .home .book-row { padding: var(--space-2) var(--space-3); }
+  .home .step-main { padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3); }
+}
+/* One gap from a title's baseline to the cap height of the line under it: 4 px at every height. */
+.home .lead-card .lead-text { margin: 0 0 var(--space-1); }
+.home .lead-card .lead-sub:first-of-type { margin-top: 0; }
+.step-line { margin-top: var(--space-1); }
+/* Game screens fill the height above the bottom sheet; the item is centred in its tile. */
+.screen.prep > .stage { flex: 1 1 auto; justify-content: center; }
+.ask-stage > .ask-item { flex: 1 1 auto; justify-content: center; }
+/* Bin Day over the sink: the hint line is replaced by the sink's message (one line only). */
+.stage:has(.item-holder.is-docked) .hint { display: none; }
+/* Bin Day tools: one row at 360 px and wider; two rows only below 360. */
+.tools { flex-wrap: nowrap; }
+.tools .tool { font-size: .85rem; padding: var(--space-2) var(--space-2); white-space: nowrap; }
+@media (max-width: 359px) { .tools { flex-wrap: wrap; } }
+/* Play triangles: optically 1 px lower and 1 px right (a triangle's visual centre is left and above its box centre). */
+.play-sm svg, .lead-card .btn.gold svg { transform: translate(1px, 1px); }
+/* The redeem line stays on one line. */
+.soon-title { white-space: nowrap; }
+/* Compact Home (460 px tall or less): the level line stays on one line (a smaller badge and a smaller line). */
+@media (max-height: 460px) {
+  .home .step-main { grid-template-columns: 24px minmax(0, 1fr); gap: var(--space-1); }
+  .home .step-badge { width: 24px; height: 24px; font-size: 13px; border-radius: 7px; }
+  .home .step-line { font-size: .8rem; margin-top: var(--space-1); }
+}
+/* Titles with descenders (lead titles, summary headings): 8 px from the baseline, so the descenders clear the line below
+   (about 4 px visible gap). The other titles keep the 4 px baseline gap. */
+.home .lead-card .lead-text, .sum .sum-heading { margin-bottom: var(--space-2); }
+.sum .sum-heading + .sum-meta { margin-top: 0; }

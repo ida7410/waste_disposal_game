@@ -207,7 +207,8 @@ export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBi
     const h = holder.getBoundingClientRect();
     const s = sink.getBoundingClientRect();
     const dx = s.left + s.width * 0.36 - (h.left + h.width / 2);
-    const dy = s.top - h.height * 0.1 - (h.top + h.height / 2);
+    // Docked: the item sits over the basin, below the name (the drag area is below the title).
+    const dy = s.top + s.height * 0.3 - (h.top + h.height / 2);
     holder.style.transform = `translate(${dx}px, ${dy}px) scale(.8)`;
     holder.classList.add('is-docked');
     docked = true;

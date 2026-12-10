@@ -131,7 +131,7 @@ export function balanceText(balance) {
 }
 
 export const REDEEM_TEXT = {
-  title: 'Redeem at mobility hubs: coming soon',
+  title: 'Redeem points: coming soon',
   note: 'Spending needs a partner account. Nothing can be redeemed yet.',
 };
 

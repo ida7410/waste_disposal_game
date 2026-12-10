@@ -104,6 +104,11 @@ export function dailyResult(now = new Date(), store = defaultStore()) {
   }
 }
 
+/** Today's result as stored: score, count and marks, all from one summary (Home reads them back together). */
+export function dailyRecord(summary) {
+  return { score: summary.score, correct: summary.correct, total: summary.total, marks: summary.marks };
+}
+
 /** True if today's sort is done on this device. The marker is ignored from the next Toronto day. */
 export function isDailyDone(now = new Date(), store = defaultStore()) {
   try {

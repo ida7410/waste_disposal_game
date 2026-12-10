@@ -33,3 +33,25 @@ test('an older marker without marks keeps its stored count', () => {
   assert.equal(r.correct, 3);
   assert.equal(r.marks, null);
 });
+
+// A real run with a wrong answer: four right (+10 each) and one wrong (-5). Score, count and marks come from one summary.
+test('a run with one wrong answer: 4 of 5, score 35, and the ticks agree (one record, one summary)', async () => {
+  const { dailyRecord } = await import('../js/daily.js');
+  const { totalScore } = await import('../js/scoring.js');
+  const results = [
+    { correct: true, points: 10 }, { correct: true, points: 10 }, { correct: false, points: -5 },
+    { correct: true, points: 10 }, { correct: true, points: 10 },
+  ];
+  const summary = {
+    score: totalScore(results),
+    correct: results.filter((r) => r.correct).length,
+    total: results.length,
+    marks: results.map((r) => r.correct),
+  };
+  assert.equal(summary.score, 35);
+  const store = memoryStore();
+  markDailyDone(NOON, store, dailyRecord(summary));
+  const r = dailyResult(NOON, store);
+  assert.deepEqual([r.score, r.correct, r.total], [35, 4, 5]);
+  assert.equal(r.marks.filter(Boolean).length, r.correct, 'the ticks and the count agree');
+});
