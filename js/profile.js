@@ -13,7 +13,7 @@ export function showProfile(root, { online, onHome, onDeleted }) {
   const name = el('p', { class: 'profile-name' });
   const streak = el('p', { class: 'streak-line', hidden: true });
   const pointsBalance = el('p', { class: 'profile-name' });
-  const pointsEmpty = el('p', { class: 'card-sub', hidden: true }, 'No points yet. Finish Today's sort to earn some.');
+  const pointsEmpty = el('p', { class: 'card-sub', hidden: true }, "No points yet. Finish Today’s sort to earn some.");
   const pointsList = el('ol', { class: 'points-history', 'aria-label': 'Recent points' });
   const input = el('input', {
     id: 'nickname', class: 'text-input', type: 'text', maxlength: '16', autocomplete: 'off',
