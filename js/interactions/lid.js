@@ -53,6 +53,7 @@ function startAttachment(itemEl, onDone, opts) {
 
   const target = document.createElement('div');
   target.className = 'neck-target';
+  target.dataset.guide = 'neck';
   target.setAttribute('aria-hidden', 'true');
 
   Object.assign(target.style, {

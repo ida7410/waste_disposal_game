@@ -45,11 +45,11 @@ export const TUTORIALS = {
       },
       {
         text: 'Drag the **cap** onto the bottle, or tap **Lid on**.',
-        targets: ['cap', 'tool-lid'],
+        targets: ['cap', 'neck', 'tool-lid'],
         wait: { type: 'event', event: 'lid-on' },
         showMe: { kind: 'drag', from: 'cap', to: 'item' },
       },
-      { text: 'Ready! Drag it into the **Blue Bin**.', targets: ['bin-blue'], wait: { type: 'event', event: 'binned' } },
+      { text: 'Ready! Drag it into the **Blue Bin**.', targets: ['item', 'bin-blue'], wait: { type: 'event', event: 'binned' } },
       { text: 'Keep lids on plastic bottles. Tap **Next**.', targets: ['next'], wait: { type: 'event', event: 'next' } },
     ],
   },

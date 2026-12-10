@@ -10,7 +10,7 @@ import { createFlow, startWalk, answerWalk } from '../js/flow.js';
 import { chapterOfItem } from '../js/levels.js';
 
 const data = JSON.parse(readFileSync(new URL('../data/items.json', import.meta.url), 'utf8'));
-const FIXED = new Set(['next', 'item', 'sink', 'tilt', 'cap']);
+const FIXED = new Set(['next', 'item', 'sink', 'tilt', 'cap', 'neck']);
 
 // Every target name a mode can put on a control (SPEC 15.4 data-guide).
 function validTargets() {
