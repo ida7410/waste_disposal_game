@@ -198,3 +198,18 @@ test('Today\'s sort counts the streak; a level run leaves it alone', async () =>
   const afterDaily = await submitRun(db, await db.collection('players').findOne({ _id: player._id }), body(day, dayAnswers(day)), NOW);
   assert.equal(afterDaily.streak.current, 1);
 });
+
+test('the countdown reads in hours and minutes, rounded up to the minute', async () => {
+  const { countdownText } = await import('../js/text.js');
+  assert.equal(countdownText(12 * HOUR), '12 h');
+  assert.equal(countdownText(4 * HOUR + 18 * 60000), '4 h 18 min');
+  assert.equal(countdownText(45 * 60000), '45 min');
+  assert.equal(countdownText(1), '1 min', 'never "0 min"');
+});
+
+test('the server\'s answers about Today\'s sort read plainly', async () => {
+  const { serverResultText } = await import('../js/text.js');
+  assert.equal(serverResultText({ ok: false, code: 'stale_day' }), 'That was yesterday’s sort. Today’s is ready.');
+  assert.equal(serverResultText({ ok: false, code: 'already_played' }), 'Today’s sort is already counted, on this device or another.');
+  assert.equal(serverResultText({ ok: false, code: 'offline' }), 'Couldn’t save online.');
+});

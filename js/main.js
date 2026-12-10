@@ -4,6 +4,8 @@ import { levelsFor, levelItemsFor, chapterOfItem, layoutOf } from './levels.js';
 import { bestAccuracy, recordLevel, setProgressLayout } from './progress.js';
 import { recommendedLevel, tipFor, starsFor, isCleared } from './recommend.js';
 import { saveRun, loadRun, clearRun } from './run-save.js';
+import { dailyItems, markDailyDone, isDailyDone } from './daily.js';
+import { msUntilTorontoMidnight, torontoDay } from './streak.js';
 
 import {
   MODES,
@@ -35,7 +37,7 @@ let privacyAsked = false;
 
 import { TUTORIALS } from './tutorials/tutorial-data.js';
 
-import { serverResultText, streakLine, tipText, resumeTitle, resumeSubtitle, nextText, clearedText, allClearedText } from './text.js';
+import { serverResultText, streakLine, tipText, resumeTitle, resumeSubtitle, nextText, clearedText, allClearedText, countdownText } from './text.js';
 
 import { startQuickSort } from './modes/quick-sort.js';
 import { startPrepSort } from './modes/prep-sort.js';
@@ -99,7 +101,7 @@ function showHome() {
     onProfile: onlineOn() ? openProfile : null,
     onLeaderboard: online.enabled ? () => showLeaderboard() : null,
     startHere: !anyLevelCleared(),
-    lead: resumeLead(),
+    lead: homeLead(),
   });
   if (onlineOn() && online.loadPlayer()) showStreak();
   if (online.enabled && !consent.given() && !privacyAsked) {
@@ -134,12 +136,34 @@ function anyLevelCleared() {
   return MODES.some((m) => levelsFor(data, m.id).some((l) => isCleared(bestAccuracy(m.id, l.level))));
 }
 
-/** The lead card (SPEC.md 16.4, 17.4): only a run left half-way. Nothing to resume, no card. */
-function resumeLead() {
+/**
+ * The lead card on Home (SPEC.md 16.4, 17.1, 17.4): a run left half-way to resume first,
+ * then Today's sort, then "Done for today" with a countdown and practice.
+ */
+function homeLead() {
   const saved = loadRun({ layout: layoutOf(data.version) });
-  if (!saved) return null;
+  if (saved) return resumeLead(saved);
+  const now = new Date();
+  if (!isDailyDone(now)) {
+    return {
+      title: "Today's sort",
+      subtitle: '5 items · about 1 min · keeps your streak',
+      primary: { label: 'Play', onClick: () => startDaily() },
+    };
+  }
   return {
-    title: resumeTitle(MODES.find((m) => m.id === saved.mode)?.name.replace(/^Step d: /, '') ?? '', levelName(saved.mode, saved.level)),
+    title: 'Done for today: come back tomorrow',
+    subtitle: `Next one in ${countdownText(msUntilTorontoMidnight(now))}`,
+    primary: { label: 'Practice', onClick: practiceNext },
+    secondary: { label: 'Play again for practice', onClick: () => startDaily({ practice: true }) },
+  };
+}
+
+function resumeLead(saved) {
+  const daily = saved.mode === 'daily';
+  const stepName = (MODES.find((m) => m.id === saved.mode)?.name ?? '').replace(/^Step \d: /, '');
+  return {
+    title: daily ? "Today's sort" : resumeTitle(stepName, levelName(saved.mode, saved.level)),
     subtitle: resumeSubtitle(saved.results.length, saved.itemIds.length),
     primary: { label: 'Resume', onClick: () => resumeRun(saved) },
     secondary: { label: 'Start over', onClick: () => { clearRun(); showHome(); } },
@@ -148,7 +172,70 @@ function resumeLead() {
 
 /** Continue a saved run from where it stopped (SPEC.md 17.4). */
 function resumeRun(saved) {
+  if (saved.mode === 'daily') return startDaily({ resume: saved });
   play(saved.mode, saved.level, levelItemsFor(data, saved.mode, saved.level), false, saved);
+}
+
+/** Today's sort: the five items for today, Which Bin? style. Practice is never saved or sent (17.1). */
+function startDaily({ items = dailyItems(data.items, torontoDay(new Date())), practice = false, resume = null } = {}) {
+  leaveMode();
+  const day = resume?.day ?? torontoDay(new Date());
+  const startedAt = resume?.startedAt ?? new Date().toISOString();
+  if (!practice && !resume) clearRun();
+  const title = "Today's sort";
+
+  active = startQuickSort(root, {
+    bins: data.bins,
+    items,
+    level: null,
+    title,
+    practice,
+    ordered: true,
+    resume,
+
+    // Saved after every answer, so a run can be resumed on its own day (17.4).
+    onAnswer: practice ? null : (round) => saveRun({
+      mode: 'daily',
+      day,
+      dataVersion: data.version,
+      itemIds: round.items.map((it) => it.id),
+      results: round.results,
+      startedAt,
+    }),
+
+    onExit: showHome,
+
+    onFinish: (summary) => {
+      active = null;
+      if (!practice) {
+        clearRun();
+        markDailyDone(new Date());
+      }
+      renderSummary(root, {
+        summary,
+        title,
+        binLabel,
+        stars: null,
+        replayLabel: 'Play again for practice',
+        levelsLabel: 'Home',
+        onPractice: () => startDaily({ items: summary.missed, practice: true }),
+        onReplay: () => startDaily({ practice: true }),
+        onLevels: showHome,
+      });
+      if (!practice) sendDaily(summary, day);
+    },
+  });
+}
+
+/** The Practice button on "Done for today": the first step, in order, not fully cleared (17.1). */
+function practiceNext() {
+  for (const m of MODES) {
+    const rec = recommendedLevel(levelsFor(data, m.id), (lv) => bestAccuracy(m.id, lv));
+    if (rec !== null) return play(m.id, rec);
+  }
+  // Everything is cleared: the step cards are where to go.
+  root.querySelector('.step-list')?.scrollIntoView?.({ block: 'start' });
+  root.querySelector('.step-main')?.focus({ preventScroll: true });
 }
 
 function acceptPrivacy() {
@@ -191,6 +278,18 @@ function sendRun(mode, level, summary) {
   const body = { runId: newRunId(), mode, level, dataVersion: data.version, answers: summary.answers };
   showServerResult(root, serverResultText({ pending: true }));
   void online.submitRun(body).then((res) => showServerResult(root, serverResultText(res)));
+}
+
+/** Today's sort goes to the server as one daily run (SPEC.md 14.5, 17.1). Practice never does. */
+function sendDaily(summary, day) {
+  if (!onlineOn()) return;
+  const body = { runId: newRunId(), mode: 'daily', day, dataVersion: data.version, answers: summary.answers };
+  showServerResult(root, serverResultText({ pending: true }));
+  void online.submitRun(body).then((res) => {
+    // Counted already (here or on another device): Home shows it as done too.
+    if (res.code === 'already_played') markDailyDone(new Date());
+    showServerResult(root, serverResultText(res));
+  });
 }
 
 

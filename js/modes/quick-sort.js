@@ -11,8 +11,9 @@ const MODE = 'quick-sort';
 const HINT = 'Which bin does it go in? Tap a bin.';
 
 // resume: a saved run to continue (17.4). onAnswer(round): called after each answer (full level runs only).
-export function startQuickSort(root, {bins,items,level,title,practice = false,tutorial = false,resume = null,onAnswer = null,onExit,onFinish}) {
-  let round = startRound(createRound(items, { level, practice, rng: resume ? null : undefined }), resume);
+// ordered: keep the items in the order given (Today's sort, SPEC.md 17.1); otherwise shuffled.
+export function startQuickSort(root, {bins,items,level,title,practice = false,tutorial = false,ordered = false,resume = null,onAnswer = null,onExit,onFinish}) {
+  let round = startRound(createRound(items, { level, practice, rng: resume || ordered ? null : undefined }), resume);
   let shownAt = 0;
   let answered = false;
   const binLabel = (id) => bins.find((b) => b.id === id)?.label ?? id;

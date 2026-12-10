@@ -265,6 +265,8 @@ export function renderSummary(root, {
   title,
   binLabel,
   stars = null,
+  replayLabel = 'Play level again',
+  levelsLabel = 'Choose another level',
   onPractice,
   onReplay,
   onLevels
@@ -320,13 +322,13 @@ export function renderSummary(root, {
         class: missed.length ? 'btn' : 'btn btn-primary',
         type: 'button',
         onclick: onReplay
-      }, 'Play level again'),
+      }, replayLabel),
 
       el('button', {
         class: 'btn btn-ghost',
         type: 'button',
         onclick: onLevels
-      }, 'Choose another level')
+      }, levelsLabel)
     )
   ));
 }
