@@ -66,11 +66,15 @@ js/run-save.js         # the run in progress, saved after every answer (sortrigh
 js/stars.js            # filled and outline stars (inline SVG)
 js/daily.js            # Today's sort: the same five for a Toronto date, the done-today marker, the embed hook - no DOM
 js/dialogs.js          # pop-ups (<dialog>): privacy note, first nickname
+js/drag.js              # Pointer Events drag helper (targets, tap, optional SVG hooks)
+js/modes/round-screen.js # the frame all three modes share: top bar, pills, feedback card, Next, events
 js/modes/quick-sort.js
-js/modes/prep-sort.js
+js/modes/prep-sort.js   # also toolsForLevel()
 js/modes/ask-questions.js
+js/modes/station.js     # the Prep & Sort workstation
 js/interactions/pour.js
-js/interactions/lid.js
+js/interactions/lid.js          # loose lid (plastic bottle)
+js/interactions/remove-lid.js   # jar lid removal
 js/interactions/scrape.js
 js/interactions/rinse.js
 js/interactions/fallback.js   # tape, flip
