@@ -103,7 +103,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .draggable.is-dragging { cursor: grabbing; transition: none; filter: drop-shadow(var(--shadow-lift)); }
 .item-name { font-size: 1.3rem; font-weight: 700; text-align: center; }
 .item-state { font-size: .9rem; color: var(--color-muted); text-align: center; margin: calc(-1 * var(--space-1)) 0 0; }
-.hint { color: var(--color-muted); text-align: center; }
 
 .stage.has-feedback { justify-content: center; }
 
@@ -250,7 +249,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 @keyframes pulse { 50% { transform: scale(1.08); } }
 @keyframes shake { 20%, 60% { transform: translateX(-6px) rotate(-4deg); } 40%, 80% { transform: translateX(6px) rotate(4deg); } }
 
-.say { min-height: 1.4em; }
 .carry { font-size: .9rem; font-weight: 600; color: var(--color-accent); background: var(--color-accent-soft); padding: var(--space-1) var(--space-3); border-radius: var(--radius-small); }
 .tools { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: center; }
 .tool { padding-inline: var(--space-4); }
@@ -648,7 +646,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   .screen.prep .bin-icon { width: 28px; height: 28px; }
   .screen.prep .bin-icon svg { width: 20px; height: 20px; }
   .screen.prep .bin-label { font-size: .72rem; }
-  .screen.prep .hint { white-space: nowrap; font-size: .9rem; }
   .screen.prep > .band { padding: var(--space-1) var(--gutter); }
   .screen.prep > .band .band-row { min-height: 36px; }
   .screen.prep > .band .seg-wrap { margin-top: var(--space-1); }
@@ -1107,8 +1104,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 /* Game screens fill the height above the bottom sheet; the item is centred in its tile. */
 .screen.prep > .stage { flex: 1 1 auto; justify-content: center; }
 .ask-stage > .ask-item { flex: 1 1 auto; justify-content: center; }
-/* Bin Day over the sink: the hint line is replaced by the sink's message (one line only). */
-.stage:has(.item-holder.is-docked) .hint { display: none; }
 /* Bin Day tools: one row at 360 px and wider; two rows only below 360. */
 .tools { flex-wrap: nowrap; }
 .tools .tool { font-size: .85rem; padding: var(--space-2) var(--space-2); white-space: nowrap; }
@@ -1130,9 +1125,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 
 /* ---- Round 4 (ui-fixes-2) ---- */
 /* Bin Day: the hint and the sink's message share one slot (two lines tall), so nothing moves when a message changes. */
-.hint-slot { display: grid; min-height: calc(2 * 1.4em); }
-.hint-slot > * { grid-area: 1 / 1; }
-.stage:has(.item-holder.is-docked) .hint { visibility: hidden; }
 /* Bin Day: the scene takes the height the screen gives it, and its content is anchored at the top (no re-centring). */
 .screen.prep > .stage { justify-content: flex-start; }
 .screen.prep .station { flex: 1 1 auto; justify-content: center; }
@@ -1208,8 +1200,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   .screen.prep > .stage { padding: var(--space-2) var(--space-3); gap: var(--space-1); }
   .screen.prep .item-name { font-size: 1rem; line-height: 1.1; }
   .screen.prep .item-state { font-size: .8rem; margin: 0; }
-  .screen.prep .hint-slot { min-height: 0; }
-  .screen.prep .hint, .screen.prep .say { font-size: .8rem; line-height: 1.2; margin: 0; white-space: normal; }
   .screen.prep .station { flex: 1 1 0; min-height: 0; }
   .screen.prep > .sheet { padding: var(--space-1) var(--space-2) var(--space-2); }
   .screen.prep .sheet .tools { flex-wrap: nowrap; gap: var(--space-1); }
@@ -1255,5 +1245,18 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 /* The loose cap rests on the counter line (the item's bottom edge), a small gap to the right of the bottle. */
 .cap.is-loose { left: 76%; top: 97%; }
 /* Scene size (390×844 and 375×667): the item is up to 80% of the scene's height, so it reads at the size of Which Bin?'s item. */
-.screen.prep .station.has-sink .item-holder { width: min(80cqh, 58cqw, 300px); height: min(80cqh, 58cqw, 300px); }
-.screen.prep .station.has-sink .sink { width: calc(min(80cqh, 58cqw, 300px) * 0.66); }
+.screen.prep .station.has-sink .item-holder { width: min(80cqh, 70cqw, 300px); height: min(80cqh, 70cqw, 300px); }
+.screen.prep .station.has-sink .sink { width: calc(min(80cqh, 70cqw, 300px) * 0.42); }
+
+/* ---- Round 6 (Bin Day): one message line under the scene ----
+   One element and one style for every message (the hint, the sink's message, the last action note). Muted and centred.
+   One line at 341 px and wider; two lines at 340 px and below. Its height is reserved (one line, or two at 340 px and
+   below), so the scene never moves when the text changes. */
+.hint { color: var(--color-muted); text-align: center; }
+.screen.prep .hint-slot { display: grid; min-height: 1.225rem; }
+.screen.prep .hint-slot > * { grid-area: 1 / 1; }
+.screen.prep .message { margin: 0; font-size: .875rem; line-height: 1.4; color: var(--color-muted); text-align: center; white-space: nowrap; }
+@media (max-width: 340px) {
+  .screen.prep .hint-slot { min-height: 2.45rem; }
+  .screen.prep .message { white-space: normal; }
+}

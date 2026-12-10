@@ -33,9 +33,10 @@ const reducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: re
 
 /**
  * tools: action ids offered in this level. binEls: drop targets. scrapsBin: bin id scraps go to.
- * Callbacks: onAction(action), onNoop(action), onBin(binId), onCantEmpty(), say(text)
+ * Callbacks: onAction(action), onNoop(action), onBin(binId), onCantEmpty(), say(text),
+ * onSink(text): the message while the item is over the sink ('' once it is not).
  */
-export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBin, onCantEmpty, say }) {
+export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBin, onCantEmpty, say, onSink = () => {} }) {
   const canPour = tools.includes('pour');
   const tilt = el('div', { class: 'tilt', 'data-guide': 'bottle' });
   const itemEl = el('div', { class: 'item draggable', 'data-guide': 'item' }, tilt);
@@ -206,17 +207,26 @@ export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBi
     if (!sink || docked) return;
     const h = holder.getBoundingClientRect();
     const s = sink.getBoundingClientRect();
-    const dx = s.left + s.width * 0.36 - (h.left + h.width / 2);
-    // Docked: the item sits over the basin, below the name (the drag area is below the title).
-    const dy = s.top + s.height * 0.3 - (h.top + h.height / 2);
-    holder.style.transform = `translate(${dx}px, ${dy}px) scale(.8)`;
+    // Docked (scaled .8 about its centre) the item hovers above the sink: its bottom edge sits just above the tap
+    // (top at y 14 of the sink's 122-unit drawing), so it covers neither the tap nor the rim. Its centre is kept
+    // inside the station so the item never runs off the card.
+    const scale = 0.8;
+    const w = h.width * scale;
+    const box = rootEl.getBoundingClientRect();
+    const cx = Math.min(Math.max(s.left + s.width / 2, box.left + w / 2), box.right - w / 2);
+    const cy = s.top + s.height * (14 / 122) - 4 - (h.height * scale) / 2;
+    holder.style.transform = `translate(${cx - (h.left + h.width / 2)}px, ${cy - (h.top + h.height / 2)}px) scale(${scale})`;
     holder.classList.add('is-docked');
     docked = true;
     handle.hidden = !canPour;
     emitGuide('over-sink', fromDrag ? 'sink' : targetOf.tool(buttonAction ?? 'pour'));
-    if (!fromDrag) return;
-    const ways = [canPour && 'turn it with ↻ to pour', tools.includes('rinse') && 'press and hold it to rinse'].filter(Boolean);
-    say(`Over the sink. You can ${ways.join(', or ')}.`);
+    if (fromDrag) onSink(sinkMessage());
+  }
+
+  function sinkMessage() {
+    if (canPour) return 'Over the sink: turn the handle or tap Pour out.';
+    if (tools.includes('rinse')) return 'Over the sink: press and hold to rinse.';
+    return 'Over the sink.';
   }
 
   function undock() {
@@ -224,6 +234,7 @@ export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBi
     holder.classList.remove('is-docked');
     docked = false;
     handle.hidden = true;
+    onSink('');
   }
 
   /** Stop all gestures (after the item is binned). */
