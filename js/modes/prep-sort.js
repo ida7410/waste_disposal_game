@@ -7,8 +7,9 @@ import { currentItem, record, isDone, score, defer, remaining } from '../round.j
 import { createItemState, applyAction } from '../state.js';
 import { scorePrep } from '../scoring.js';
 import {
-  actionDoneText, prepHeading, contaminationText, nextTimeSentence, stateChips,
+  actionDoneText, prepHeading, contaminationText, nextTimeSentence, stateChips, nextStepText,
 } from '../text.js';
+import { pendingSteps } from '../state.js';
 import { binIconSvg } from '../art/bins.js';
 import { drawPrepItem, splashSvg } from '../art/prep-art.js';
 import { createStation } from './station.js';
@@ -18,7 +19,6 @@ import { createRoundFrame } from './round-screen.js';
 import { emitGuide, guideAllows, targetOf } from '../guide/bus.js';
 
 const MODE = 'prep-sort';
-const HINT = 'Get it ready, then drag it into a bin (or tap a bin).';
 
 /** Tools for a level: every action any of its items needs, in the data's action order. */
 export function toolsForLevel(data, level) {
@@ -57,7 +57,10 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
   let state = null;
 
   const nameEl = el('p', { class: 'item-name' });
-  const sayEl = el('p', { class: 'hint say' });
+  // The state, in words, under the name (SPEC 15.3). The hint says the next step for this item.
+  const stateEl = el('p', { class: 'item-state' });
+  const sayEl = el('p', { class: 'say' });
+  const hintEl = el('p', { class: 'hint' });
   const carryEl = el('p', { class: 'carry', hidden: true });
   const resultArt = el('div', { class: 'item result-art', 'aria-hidden': 'true', hidden: true });
 
@@ -93,7 +96,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     className: 'screen play prep',
     stageClass: 'stage',
     stageLabel: 'Workstation',
-    stage: [nameEl, station.rootEl, resultArt, sayEl, carryEl, frame.feedback],
+    stage: [nameEl, stateEl, station.rootEl, hintEl, resultArt, sayEl, carryEl],
     after: [station.toolsEl, cantPanel],
     bins: el('nav', { class: 'bins', 'aria-label': 'Bins', style: { '--bin-count': String(bins.length) } }, binEls),
   });
@@ -110,13 +113,16 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     carried.delete(item.id);
     state = states.get(item.id) ?? createItemState(item);
     nameEl.textContent = item.name;
+    stateEl.textContent = stateChips(state).join(' · ');
+    hintEl.textContent = nextStepText(pendingSteps(item, state));
     station.rootEl.hidden = false;
     station.toolsEl.hidden = false;
     station.show(item, state);
     resultArt.hidden = true;
     closeCantPanel();
     sayEl.hidden = false;
-    sayEl.textContent = HINT;
+    sayEl.textContent = '';
+    hintEl.hidden = false;
     for (const b of binEls) {
       b.classList.remove('is-correct', 'is-chosen', 'is-dim');
       b.querySelector('.splash')?.remove();
@@ -140,6 +146,8 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     const done = actionDoneText(action, { scrapsLabel: scrapsTo ? binLabel(scrapsTo) : null });
     say(note ? `${done} ${note}` : done);
     station.render(state);
+    stateEl.textContent = stateChips(state).join(' · ');
+    hintEl.textContent = nextStepText(pendingSteps(item, state));
   }
 
   function openCantPanel() {
@@ -163,7 +171,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     frame.setRound(defer(frame.round, 2));
     station.freeze();
     showItem();
-    say(`You’re carrying it. It comes back soon. ${HINT}`);
+    say('You’re carrying it. It comes back soon.');
   }
 
   function choose(binId, gaveUp = false) {
@@ -210,9 +218,12 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     station.toolsEl.hidden = true;
     cantPanel.hidden = true;
     sayEl.hidden = true;
+    hintEl.hidden = true;
     frame.showFeedback({
       correct: r.correct,
       heading,
+      short: r.correct ? '✓ Right!' : '↻ Not quite',
+      chip: bins.find((b) => b.id === r.correctBin) ?? null,
       reason: r.reason,
       bottom: [
         extra ? el('p', { class: 'feedback-extra' }, extra) : null,

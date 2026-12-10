@@ -6,6 +6,8 @@ import { el, mount, announce } from '../dom.js';
 import { createRound, next, isDone, summarize, score, startRound } from '../round.js';
 import { emit } from '../events.js';
 import { emitGuide, guideAllows } from '../guide/bus.js';
+import { band, segmentBar } from '../band.js';
+import { binIconSvg } from '../art/bins.js';
 
 /**
  * cfg: { mode, level, title, items, practice, tutorial, ordered, resume,
@@ -23,10 +25,12 @@ export function createRoundFrame(root, cfg) {
   let shownAt = 0;
   let showItem = () => {};
 
-  const progressEl = el('span', { class: 'pill' });
+  // Game screens show a segmented bar; tutorial examples show neither a counter nor a score (SPEC 15.3).
+  const seg = tutorial ? null : segmentBar(cfg.items.length);
   const scoreEl = el('span', { class: 'pill' });
   const nextBtn = el('button', { class: 'btn btn-primary', type: 'button', 'data-guide': 'next', onclick: nextClicked }, 'Next');
   const feedback = el('div', { class: 'feedback', hidden: true });
+  let sheetEl = null; // the bottom sheet, when the screen has bins
 
   const elapsed = () => Math.round(performance.now() - shownAt);
 
@@ -68,13 +72,17 @@ export function createRoundFrame(root, cfg) {
 
     /** Builds the top bar and the stage. `stage` holds the mode's nodes (include frame.feedback). */
     mountScreen({ className, stageClass, stageLabel, stage, after = [], bins = null }) {
-      const header = el('header', { class: 'topbar' },
-        el('button', { class: 'btn btn-ghost', type: 'button', onclick: exit }, tutorial ? '‹ Tutorial' : '‹ Levels'),
-        el('h1', { class: 'topbar-title', tabindex: '-1', 'data-autofocus': true },
-          tutorial ? `${title}: tutorial` : practice ? `${title}: practice` : title),
-        progressEl, scoreEl);
+      const header = band({
+        title,
+        tag: practice && !tutorial ? 'Practice, not counted' : null,
+        back: { label: tutorial ? 'Back to the tutorial' : 'Back to levels', onClick: exit },
+        pills: tutorial ? [] : [scoreEl],
+        progress: seg,
+      });
       const section = el('section', { class: stageClass, 'aria-label': stageLabel }, ...stage);
-      mount(root, el('div', { class: className }, header, section, ...after, bins));
+      // The bottom sheet: the bins, and where the result card takes their place (SPEC 15.3, U3 item 5).
+      if (bins) sheetEl = el('div', { class: 'sheet' }, bins, feedback);
+      mount(root, el('div', { class: className }, header, section, ...after, sheetEl ?? bins));
     },
 
     /** Emits level_start and shows the first item. */
@@ -88,8 +96,9 @@ export function createRoundFrame(root, cfg) {
     beginItem() {
       answered = false;
       feedback.hidden = true;
+      sheetEl?.classList.remove('is-result');
       if (markStageFeedback) root.querySelector('.stage')?.classList.remove('has-feedback');
-      progressEl.textContent = `${round.index + 1} / ${round.items.length}`;
+      seg?.mark(round.index);
       scoreEl.textContent = `Score ${score(round)}`;
       shownAt = performance.now();
     },
@@ -127,15 +136,20 @@ export function createRoundFrame(root, cfg) {
      * The feedback card: title, the mode's `top` nodes, the reason, the mode's `bottom` nodes, Next.
      * `speech` is what screen readers say.
      */
-    showFeedback({ correct, heading, reason, top = [], bottom = [], speech }) {
+    showFeedback({ correct, heading, short = null, chip = null, reason, top = [], bottom = [], speech }) {
       feedback.className = `feedback ${correct ? 'is-good' : 'is-try'}`;
+      // The short heading and the bin once, as a chip, on one line (SPEC 16.4, the reference).
+      const head = el('div', { class: 'feedback-hd' },
+        el('h2', { class: 'feedback-title' }, short ?? `${correct ? '✓' : '↻'} ${heading}`),
+        chip ? binChip(chip) : null);
       feedback.replaceChildren(
-        el('h2', { class: 'feedback-title' }, `${correct ? '✓' : '↻'} ${heading}`),
+        head,
         ...top.filter(Boolean),
         el('p', { class: 'feedback-reason' }, reason),
         ...bottom.filter(Boolean),
         nextBtn);
       feedback.hidden = false;
+      sheetEl?.classList.add('is-result');
       if (markStageFeedback) root.querySelector('.stage')?.classList.add('has-feedback');
       scoreEl.textContent = `Score ${score(round)}`;
       nextBtn.textContent = nextLabel();
@@ -145,4 +159,10 @@ export function createRoundFrame(root, cfg) {
   };
 
   return frame;
+}
+
+// The bin chip on a result card: the bin's icon and name on its colour.
+function binChip({ id, label, color }) {
+  return el('span', { class: 'binchip', style: { '--bin-color': color ?? '#5f6b7a' } },
+    el('span', { class: 'binchip-icon', html: binIconSvg(id) }), el('span', {}, label));
 }

@@ -1,5 +1,6 @@
 // Menu screens: home, tutorial, level picker, end-of-level summary, load error.
 import { el, mount } from './dom.js';
+import { band } from './band.js';
 import { percent, summaryHeading } from './text.js';
 import { starsEl } from './stars.js';
 import { balanceText, reviewLabel } from './text.js';
@@ -20,24 +21,34 @@ export const MODES = [
  * startHere: label Step 1 "Start here" (no progress yet). Nothing is locked.
  * lead: the card at the top, { kicker, text, primary: { label, onClick }, secondary?: { label, onClick } } or null.
  */
-export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLeaderboard = null, onBook = null, startHere = false, lead = null }) {
+const SPARKLE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2 6.5 6.5 2-6.5 2-2 6.5-2-6.5-6.5-2 6.5-2z" fill="currentColor"/></svg>';
+const FLAME = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 5 5.5 5 11a5 5 0 0 1-10 0c0-2.5 1.2-4 2.5-5 .2 2 1 3 2 3.2C11 8 11 5 12 2z" fill="currentColor"/></svg>';
+const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>';
+const BOOK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z" fill="var(--color-brand-soft)" stroke="var(--color-brand)" stroke-width="2"/><path d="M4 21.5A2.5 2.5 0 0 1 6.5 19H20" fill="none" stroke="var(--color-brand)" stroke-width="2"/></svg>';
+
+/**
+ * Home as drawn in the U3 reference (SPEC 16.4): the band with the streak and points pills,
+ * one lead card with the only gold button, the three steps as stacked rows, the Sorting
+ * book row, and the links. Its rows show numbers; the progress bar and the play button
+ * for the recommended level are part of each row.
+ */
+export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLeaderboard = null, onBook = null, startHere = false, lead = null, book = null }) {
+  const streakPill = el('span', { class: 'pill streak-pill', hidden: true }, el('span', { html: FLAME }), el('span', { class: 'streak-text' }));
+  const pointsPill = el('span', { class: 'pill gold points-pill', hidden: true }, el('span', { html: SPARKLE }), el('span', { class: 'points-text' }));
   mount(root, el('div', { class: 'screen menu' },
-    el('header', { class: 'hero' },
-      el('h1', { class: 'hero-title', tabindex: '-1', 'data-autofocus': true }, 'Sortify'),
-      el('p', { class: 'hero-sub' }, 'Practise sorting household waste the Toronto way.'),
-      // Plain text for now (SPEC.md 14: design comes later).
-      el('p', { class: 'streak-line', hidden: true }),
-      // The points balance and the book entry share a row, so the book is visible without scrolling.
-      el('div', { class: 'hero-row' },
-        el('p', { class: 'points-pill', hidden: true }),
-        onBook ? el('button', { class: 'btn btn-small', type: 'button', onclick: onBook }, 'Sorting book') : null)),
-    lead ? el('section', { class: 'lead-card', 'aria-label': 'Next up' },
-      el('p', { class: 'lead-text' }, lead.title),
+    band({
+      title: 'Sortify',
+      tag: 'Practise sorting household waste the Toronto way.',
+      pills: [streakPill, pointsPill],
+    }),
+    lead ? el('section', { class: 'tile lead-card', 'aria-label': 'Next up' },
+      el('h3', { class: 'lead-text' }, lead.title),
       el('p', { class: 'lead-sub' }, lead.subtitle),
       lead.detail ? el('p', { class: 'lead-sub' }, lead.detail) : null,
       el('div', { class: 'actions' },
         lead.primary
-          ? el('button', { class: 'btn btn-primary', type: 'button', onclick: lead.primary.onClick }, lead.primary.label)
+          ? el('button', { class: 'btn gold', type: 'button', onclick: lead.primary.onClick },
+            el('span', { html: PLAY }), lead.primary.label)
           : null,
         lead.secondary
           ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: lead.secondary.onClick }, lead.secondary.label)
@@ -45,49 +56,52 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
         lead.link
           ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: lead.link.onClick }, lead.link.label)
           : null)) : null,
-    el('ul', { class: 'card-list step-list', role: 'list' }, steps.map((s) => el('li', { class: 'step-card' },
-      // The card's own tap target opens the step's level list (SPEC.md 16.4, 17.5).
+    el('h2', { class: 'home-label' }, 'Practice'),
+    el('ul', { class: 'step-list', role: 'list' }, steps.map((s, i) => el('li', { class: 'step-row' },
+      // The row's own tap target opens the step's level list (SPEC.md 16.4, 17.5).
       el('button', {
-        class: 'card step-main', type: 'button', disabled: !s.ready,
+        class: 'tile step-main', type: 'button', disabled: !s.ready,
         onclick: s.ready ? () => onOpen(s.id) : null,
       },
-      startHere && s.id === 'ask-questions' ? el('span', { class: 'card-kicker' }, 'Start here') : null,
-      el('span', { class: 'card-title' }, s.name),
-      el('span', { class: 'card-sub' }, s.ready ? s.blurb : `${s.blurb} Coming soon.`)),
-      // The recommendation, with its own Play button (a button inside a button is not allowed).
+      el('span', { class: 'step-badge' }, String(i + 1)),
+      el('span', { class: 'step-body' },
+        el('span', { class: 'step-name' }, s.name.replace(/^Step \d: /, ''), el('small', {}, `${s.done} of ${s.total}`)),
+        el('span', { class: 'step-line' },
+          startHere && i === 0 ? el('span', { class: 'start-tag' }, 'Start here · ') : null,
+          s.next ? el('span', {}, s.next.text) : el('span', {}, s.allClearedText),
+          s.next ? starsEl(s.next.stars, 14) : starsEl(s.totalStars, 14)),
+        el('span', { class: 'bar' }, el('b', { style: { width: `${s.total ? Math.round((100 * s.done) / s.total) : 0}%` } })))),
+      // The recommended level's play button sits beside the row, not inside it.
       s.next
-        ? el('div', { class: 'step-next' },
-          el('span', { class: 'step-next-text' }, s.next.text),
-          starsEl(s.next.stars, 18),
-          el('span', { class: 'step-count' }, s.next.cleared),
-          el('button', {
-            class: 'btn btn-small btn-primary', type: 'button',
-            'aria-label': `Play ${s.next.label}`,
-            onclick: () => onPlay(s.id, s.next.level),
-          }, 'Play'))
-        : s.allCleared
-          ? el('div', { class: 'step-next' }, el('span', { class: 'step-next-text' }, s.allClearedText))
-          : null))),
-    el('div', { class: 'actions' },
-      onLeaderboard ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: onLeaderboard }, 'Leaderboards') : null,
-      onProfile ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: onProfile }, 'Your profile') : null)));
+        ? el('button', {
+          class: 'play-sm', type: 'button', 'aria-label': `Play ${s.next.label}`,
+          onclick: () => onPlay(s.id, s.next.level),
+        }, el('span', { html: PLAY }))
+        : null))),
+    book ? el('button', { class: 'tile book-row', type: 'button', onclick: onBook },
+      el('span', { html: BOOK }),
+      el('span', { class: 'book-text' }, el('span', { class: 'book-title' }, 'Sorting book'), el('span', { class: 'meta' }, book.text)),
+      el('span', { class: 'bookbar' }, el('b', { style: { width: `${book.percent}%` } }))) : null,
+    el('div', { class: 'links' },
+      onLeaderboard ? el('button', { class: 'link', type: 'button', onclick: onLeaderboard }, 'Leaderboards') : null,
+      onProfile ? el('button', { class: 'link', type: 'button', onclick: onProfile }, 'Profile') : null)));
 }
 
 /** The Sortify points balance, next to the streak on Home (SPEC.md 17.2). */
 export function showPoints(root, balance) {
   const pill = root.querySelector('.points-pill');
   if (!pill) return;
-  pill.textContent = balanceText(balance);
+  pill.querySelector('.points-text').textContent = balanceText(balance);
   pill.hidden = typeof balance !== 'number';
 }
 
 /** Fill in the daily streak on Home, if it is still showing. */
-export function showStreakLine(root, text) {
-  const line = root.querySelector('.streak-line');
-  if (line) {
-    line.textContent = text;
-    line.hidden = !text;
-  }
+export function showStreakLine(root, streak) {
+  const pill = root.querySelector('.streak-pill');
+  if (!pill) return;
+  const n = streak?.current ?? 0;
+  pill.querySelector('.streak-text').textContent = `${n} ${n === 1 ? 'day' : 'days'}`;
+  pill.hidden = n === 0;
 }
 
 

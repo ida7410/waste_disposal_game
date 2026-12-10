@@ -548,14 +548,16 @@ Chosen direction: chunky, tactile game tiles on the host's light background, wit
 - Stars: 0–3 per level/chapter (≥70% = 1, ≥85% = 2, 100% = 3), stored with progress. Locked levels show a lock icon.
 
 ### 16.4 Sheet layout (every screen)
-- **Top band** (`--color-band`, white text): back ‹ when inside a game; title (short, never truncated); score or streak/stars pills; **✕ close** on the right, always present in embed mode.
-- **Home** (replaces the stacked step cards):
-  1. The **lead card** (brand-outlined tile) with the gold **Play** button, only for things that aren't a step: **Resume** a run left half-way (17.4), else **Today's sort** if not yet done today ("5 items · about 1 min · keeps your streak"). When neither applies (Today's sort done, nothing to resume), there is **no lead card**: Home shows "Done for today" in its place (17.1). **Never** a separate card for a recommended practice level: that lives inside the step cards.
-  1b. A **points pill** in the band next to the streak: the Sortify points balance (17.2).
-  2. **Your steps**: a compact row of three small tiles (step number, short name, "2 of 4"). Tapping opens that step's level list.
-  3. Bottom links: **Leaderboards**, **Profile**.
-  On a 300×420 container everything above fits without scrolling (smaller type on the Continue card is allowed).
-- **Game screen**: band with segmented progress; the item as a large tile (picture, name, one-line state such as "emptied"); the question; bins in the 3 + 2 grid.
+- **Top band** (`--color-band`, white text, `js/band.js`): back ‹ (a 44 px icon button with a name) when inside a game; a short title that never truncates (`Which Bin? · Basics`, `Learn · Ch. 4`, `Bin Day · Basics`, `Today's sort`; a tutorial example reads `Learn: example`, `Which Bin?: example`, `Bin Day: example`); score or streak/points pills; on game screens a segmented progress bar and `Item 4 of 12`. Tutorial examples show no counter and no score. **✕ close** on the right, always present in embed mode (E1).
+- **Home** (U3 design):
+  1. The **lead card** (brand-outlined tile) with the only **gold** **Play** button, only for things that aren't a step: **Resume** a run left half-way (17.4), else **Today's sort** if not yet done today ("5 items · about 1 min · keeps your streak"). When neither applies (Today's sort done, nothing to resume), there is **no lead card**: Home shows "Done for today" in its place (17.1), a plain tile with no gold button. **Never** a separate card for a recommended practice level: that lives inside the step rows.
+  1b. The band holds the **streak** pill (flame, "4 days") and the **points** pill: gold, with the sparkle glyph and the balance. Points never use $, ¢ or a leaf, and the score never appears on Home.
+  2. **Your steps**: three stacked rows, one per step: a number badge, the name, "1 of 4" (levels cleared), a **Next:** line with that level's stars, a thin progress bar, and a 44 px play button for the recommended level (tapping the rest of the row opens the level list). When a step is cleared: "All cleared" with the total stars and no play button. "Start here" marks Step 1 for new players.
+  3. **Sorting book**: its own row ("31 of 45 mastered", 17.7).
+  4. Bottom links: **Leaderboards**, **Profile**.
+  On a 300×420 screen (or any screen 460 px tall or less) everything above fits without scrolling: the tagline hides, the lead card goes to one row, the step rows drop their bar and stars, and the links are smaller.
+- **Game screen** (U3 design): the band, then the item (picture, name, one line of state such as "Has water in it · lid off"), then the question or prep. The bins are a bottom sheet in a **3 + 2 grid**, each a full-colour tile with its icon and label. After an answer the **result card** replaces the bins in that sheet: the heading ("✓ Right!" or "↻ Not quite") and the bin as a chip on one line, the reason, and one primary button. A longer explanation (a later chapter, an exception, "Garbage is OK") sits under the reason. The "Why it's tricky" tip toggle is not built yet (U3, awaiting a decision on which tips apply).
+- **Bin Day scene**: the bottle, the sink and the **Tilt** handle sit in one white tile. The handle has the word "Tilt", never covers the item name, and turns the bottle with a circular turn of more than 100° (pour.js). The hint line names the next step for this item.
 
 ### 16.5 Embed mode (E1, not built yet)
 `index.html?embed=1` (any other existing parameters still work):

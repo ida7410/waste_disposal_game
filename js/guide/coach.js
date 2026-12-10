@@ -355,6 +355,15 @@ function place(node, holes, keep, screen, allowScroll) {
     ['bottom', pinnedBottom],
     ['top', GAP],
   ];
+  // A target cut off at the bottom (the bins sit below the fold at 300x420) is scrolled up into view.
+  if (allowScroll && screen && holes.length) {
+    const lowest = Math.max(...holes.map((r) => r.bottom));
+    if (lowest > vh - GAP / 2) {
+      const before = window.scrollY;
+      window.scrollBy(0, lowest - (vh - GAP));
+      if (window.scrollY !== before) return 'top';
+    }
+  }
   // A target above the top of the screen (the page scrolled, or a docked bottle rose) comes back first.
   if (screen && holes.length && window.scrollY > 0) {
     const top = Math.min(...holes.map((r) => r.top));

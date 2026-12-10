@@ -48,7 +48,7 @@ export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBi
   const stateDesc = el('p', { class: 'sr-only state-desc' });
   const toolBtns = tools.map((a) => el('button', { class: 'btn tool', type: 'button', 'data-action': a, 'data-guide': targetOf.tool(a), onclick: () => useTool(a) }, toolLabel(a)));
   // Always shown (not only for full items), so it doesn't give the answer away.
-  const cantBtn = el('button', { class: 'btn btn-ghost tool-cant', type: 'button', onclick: cantEmpty }, 'Can’t empty it now');
+  const cantBtn = el('button', { class: 'btn tool tool-cant', type: 'button', onclick: cantEmpty }, 'Can’t empty it now');
 
   const rootEl = el('div', { class: `station${sink ? ' has-sink' : ''}` }, stateDesc, el('div', { class: 'bench' }, holder, sink));
   const toolsEl = el('div', { class: 'tools', role: 'group', 'aria-label': 'Prep tools' }, toolBtns, cantBtn);

@@ -3,6 +3,7 @@
 // names (js/guide/bus.js); `wait` names the event that completes the step.
 export const TUTORIALS = {
   'quick-sort': {
+    band: 'Which Bin?',
     name: 'Which Bin?',
     description: 'Pick the right bin for each item.',
     rules: [
@@ -20,6 +21,7 @@ export const TUTORIALS = {
   },
 
   'prep-sort': {
+    band: 'Bin Day',
     name: 'Bin Day',
     description: 'Pour it out, put the lid on, then sort.',
     rules: [
@@ -55,6 +57,7 @@ export const TUTORIALS = {
   },
 
   'ask-questions': {
+    band: 'Learn',
     name: 'Learn the Rules',
     description: 'Learn the questions that sort anything.',
     rules: [
