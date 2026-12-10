@@ -344,11 +344,13 @@ export function dayLabel(day, today) {
   return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 }
 
-export function summaryHeading(accuracy) {
-  if (accuracy >= 0.9) return 'Excellent sorting!';
-  if (accuracy >= 0.7) return 'Great work!';
-  return 'Good practice!';
+// A level's heading (U3b): cleared at 70% or more, otherwise "Not cleared yet" (never "Good practice!").
+export function levelHeading(accuracy, levelName) {
+  return accuracy >= CLEARED_FRACTION ? `${levelName} cleared` : 'Not cleared yet';
 }
+
+const CLEARED_FRACTION = 0.7;
+
 
 export function percent(fraction) {
   return `${Math.round(fraction * 100)}%`;

@@ -12,7 +12,7 @@ export const TUTORIALS = {
       'Read the feedback to understand why.',
     ],
     exampleItemId: 'banana-peel',
-    exampleIntro: 'Let’s try sorting a banana peel.',
+    exampleIntro: 'Sort a banana peel.',
     guide: [
       { text: 'Look at the item.', targets: [], wait: { type: 'timer', ms: 2000 } },
       { text: 'Food scraps go in the Green Bin. Tap **Green Bin**.', targets: ['bin-green'], wait: { type: 'event', event: 'answered' } },
@@ -30,7 +30,7 @@ export const TUTORIALS = {
       'Once it is ready, put it in the correct bin.',
     ],
     exampleItemId: 'water-bottle',
-    exampleIntro: 'Let’s prepare a plastic water bottle.',
+    exampleIntro: 'Prepare a plastic water bottle, then sort it.',
     guide: [
       {
         text: 'This bottle still has water in it. Drag it over the **sink**, or tap **Pour out**.',
@@ -66,7 +66,7 @@ export const TUTORIALS = {
       'If an item isn’t hazardous or alcohol, you’ll move on. That’s still correct.',
     ],
     exampleItemId: 'coffee-cup',
-    exampleIntro: 'Let’s follow the questions to sort a paper coffee cup.',
+    exampleIntro: 'Follow the questions to sort a paper coffee cup.',
     guide: [
       { text: 'It’s not a battery, electronic or hazardous. Tap **No**.', targets: ['answer-no'], wait: { type: 'event', event: 'answered' } },
       { text: 'Not an alcohol container. Tap **No**.', targets: ['answer-no'], wait: { type: 'event', event: 'answered' } },

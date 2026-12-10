@@ -13,7 +13,7 @@ const COULD_NOT_REACH = 'Couldn’t reach the server. Check your connection and 
 /** online: js/online.js client. onDeleted: clear this device, after the server deleted the player. */
 export function showProfile(root, { online, onHome, onDeleted }) {
   const status = el('p', { class: 'profile-status', role: 'status' });
-  const name = el('p', { class: 'profile-name' });
+  const name = el('span', { class: 'profile-name' });
   const streak = el('p', { class: 'streak-line', hidden: true });
   const pointsBalance = el('p', { class: 'points-balance', 'aria-label': 'Sortify points balance' });
   const pointsEmpty = el('p', { class: 'card-sub', hidden: true }, "No points yet. Finish Today’s sort to earn some.");
@@ -27,6 +27,8 @@ export function showProfile(root, { online, onHome, onDeleted }) {
   const form = el('form', { class: 'profile-form', onsubmit: (e) => { e.preventDefault(); saveNickname(input.value); } },
     el('label', { for: 'nickname' }, 'Nickname (optional)'),
     input,
+    // The no-nickname note: a plain muted line under the field (U3b review).
+    el('p', { class: 'profile-note' }, name),
     el('p', { id: 'nickname-hint', class: 'card-sub' }, '3 to 16 letters, numbers, spaces, _ or -. Not your real name.'),
     el('div', { class: 'row-actions' }, save, clear));
 
@@ -40,7 +42,7 @@ export function showProfile(root, { online, onHome, onDeleted }) {
 
   mount(root, el('div', { class: 'screen menu profile' },
     band({ title: 'Your profile', back: { label: 'Back to home', onClick: onHome } }),
-    el('section', { class: 'profile-section' }, name, streak),
+    // Order (U3b review): Sortify points, then the nickname, then your data.
     el('section', { class: 'profile-section', 'aria-labelledby': 'points-title' },
       el('h2', { id: 'points-title' }, 'Sortify points'),
       el('div', { class: 'points-box' }, el('span', { class: 'coin', html: pointsCoinSvg(44) }), pointsBalance),
@@ -48,9 +50,9 @@ export function showProfile(root, { online, onHome, onDeleted }) {
       pointsList,
       el('div', { class: 'redeem-row' },
         el('p', {}, REDEEM_TEXT.title),
-        el('p', { class: 'card-sub' }, REDEEM_TEXT.note))),
-    form,
-    status,
+        el('p', { class: 'card-sub' }, REDEEM_TEXT.note)),
+      streak),
+    el('section', { class: 'profile-section profile-nick' }, form, status),
     el('section', { class: 'profile-section' },
       el('h2', {}, 'Your data'),
       el('p', { class: 'card-sub' }, PRIVACY_NOTE),

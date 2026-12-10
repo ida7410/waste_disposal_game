@@ -622,8 +622,11 @@ async function showLeaderboard(board = 'score', period = 'week') {
   draw({ status: 'loading' });
   const res = await online.leaderboard({ board, period });
   if (run !== leaderboardRun) return;
+  // "You're #N" only for a player with a nickname and a place (a score or streak above 0).
+  const named = res.ok ? Boolean((await online.me())?.data?.nickname) : false;
+  const placed = res.ok && res.data.me && (board === 'score' ? res.data.me.score > 0 : res.data.me.current > 0);
   draw(res.ok
-    ? { status: 'ready', entries: res.data.entries, me: res.data.me }
+    ? { status: 'ready', entries: res.data.entries, me: named && placed ? res.data.me : null }
     : { status: res.reason === 'disabled' ? 'disabled' : 'error' });
 }
 
@@ -676,6 +679,7 @@ function play(mode, level, items = levelItemsFor(data, mode, level), practice = 
       renderSummary(root, {
         summary,
         title,
+        levelName: levelName(mode, level),
         binLabel,
         stars: practice ? null : starsFor(bestAccuracy(mode, level)),
         next: rec === null ? null : { label: `Next: ${levelName(mode, rec)}`, onClick: () => play(mode, rec) },

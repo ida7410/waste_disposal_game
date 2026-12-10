@@ -14,12 +14,25 @@ export function renderBook(root, { items, bins, book, highlight = [], onBack }) 
   const total = items.length;
   const mastered = masteredCount(book, items);
 
+  let sheet = null;
+  // A seen tile opens its reason in a sheet (SPEC 17.7, U3b review); the tile itself shows the picture, name, marks and "Try again".
+  const openSheet = (item) => {
+    sheet?.remove();
+    sheet = el('div', { class: 'book-sheet', role: 'dialog', 'aria-label': item.name },
+      el('div', { class: 'book-sheet-art', 'aria-hidden': 'true', html: drawPrepItem(item, createItemState(item)).svg }),
+      el('p', { class: 'book-sheet-name' }, item.name),
+      el('p', { class: 'book-sheet-bin' }, bins.find((b) => b.id === item.bin)?.label ?? item.bin),
+      el('p', { class: 'book-sheet-reason' }, item.reason),
+      el('button', { class: 'btn', type: 'button', onclick: () => { sheet?.remove(); sheet = null; } }, 'Close'));
+    root.append(sheet);
+    sheet.querySelector('button')?.focus({ preventScroll: true });
+  };
   const sections = bins.map((bin) => {
     const list = items.filter((it) => it.bin === bin.id);
     if (list.length === 0) return null;
     return el('section', { class: 'book-bin', 'aria-label': bin.label },
       el('h2', { class: 'book-bin-title' }, bin.label),
-      el('ul', { class: 'book-grid', role: 'list' }, list.map((it) => tile(it, itemView(book, it.id), highlight.includes(it.id)))));
+      el('ul', { class: 'book-grid', role: 'list' }, list.map((it) => tile(it, itemView(book, it.id), highlight.includes(it.id), openSheet))));
   });
 
   const percent = total ? Math.round((100 * mastered) / total) : 0;
@@ -34,7 +47,7 @@ export function renderBook(root, { items, bins, book, highlight = [], onBack }) 
   root.querySelector('.is-highlight')?.scrollIntoView?.({ block: 'center' });
 }
 
-function tile(item, v, highlighted) {
+function tile(item, v, highlighted, onOpen) {
   if (!v.seen) {
     return el('li', { class: 'book-tile is-hidden', 'aria-label': 'Not seen yet' },
       el('span', { class: 'book-q', 'aria-hidden': 'true' }, '?'));
@@ -43,10 +56,9 @@ function tile(item, v, highlighted) {
     el('span', { class: `book-dot${i < v.marks ? ' is-earned' : ''}`, 'aria-hidden': 'true' }));
   const classes = ['book-tile', highlighted ? 'is-highlight' : '', v.mastered ? 'is-mastered' : ''].filter(Boolean).join(' ');
   return el('li', { class: classes },
-    el('span', { class: 'book-art', 'aria-hidden': 'true', html: drawPrepItem(item, createItemState(item)).svg }),
-    el('span', { class: 'book-name' }, item.name),
-    el('span', { class: 'book-reason' }, item.reason),
-    el('span', { class: 'book-marks', 'aria-label': `${v.marks} of ${MARKS_TO_MASTER} marks` }, dots),
-    v.mastered ? el('span', { class: 'book-badge' }, 'Mastered') : null,
-    v.tryAgain ? el('span', { class: 'book-try' }, 'Try again') : null);
+    el('button', { class: 'book-open', type: 'button', onclick: () => onOpen(item), 'aria-label': `${item.name}: ${v.marks} of ${MARKS_TO_MASTER} marks` },
+      el('span', { class: 'book-art', 'aria-hidden': 'true', html: drawPrepItem(item, createItemState(item)).svg }),
+      el('span', { class: 'book-name' }, item.name),
+      el('span', { class: 'book-marks', 'aria-hidden': 'true' }, dots),
+      v.tryAgain ? el('span', { class: 'book-try' }, 'Try again') : null));
 }

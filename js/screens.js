@@ -2,7 +2,7 @@
 import { el, mount } from './dom.js';
 import { band, segmentBar } from './band.js';
 import { pointsCoinSvg } from './icons.js';
-import { percent, summaryHeading } from './text.js';
+import { percent, levelHeading } from './text.js';
 import { starsEl } from './stars.js';
 import { balanceText, reviewLabel } from './text.js';
 
@@ -122,8 +122,7 @@ export function renderTutorial(root, { tutorial, onStart, onSkip, onBack }) {
       el('p', { class: 'hero-sub tutorial-description' }, tutorial.description),
 
       el('section', { class: 'tutorial-panel' },
-        el('p', { class: 'tutorial-kicker' }, 'THE RULES'),
-        el('h2', {}, 'How it works'),
+        el('h2', {}, 'The rules'),
 
         el('ul', { class: 'tutorial-rule-list', role: 'list' },
           tutorial.rules.map((rule) =>
@@ -139,12 +138,8 @@ export function renderTutorial(root, { tutorial, onStart, onSkip, onBack }) {
       ),
 
       el('section', { class: 'tutorial-panel tutorial-example' },
-        el('p', { class: 'tutorial-kicker' }, 'YOUR FIRST TRY'),
-        el('h2', {}, 'Let’s practise!'),
-        el('p', {}, tutorial.exampleIntro),
-        el('p', { class: 'tutorial-example-note' },
-          'You will complete one example using the actual game controls.'
-        )
+        el('h2', {}, 'Your first try'),
+        el('p', {}, tutorial.exampleIntro)
       ),
 
       el('div', { class: 'actions tutorial-actions' },
@@ -227,17 +222,10 @@ export function renderLevels(root, {
   onBack,
   onTutorial
 }) {
-  const pills = starsMax === null ? [] : [el('span', { class: 'pill' }, `${starsEarned} of ${starsMax} `, starsEl(1, 14))];
+  // One star icon after the count (SPEC 17.6): "0 of 12 ★".
+  const pills = starsMax === null ? [] : [el('span', { class: 'pill' }, `${starsEarned} of ${starsMax} `, el('span', { class: 'pill-star', html: STAR_SVG }))];
   mount(root, el('div', { class: 'screen menu' },
     band({ title: title ?? modeName, tag, back: { label: 'Back to home', onClick: onBack }, pills }),
-
-    el('div', { class: 'actions tutorial-level-actions' },
-      el('button', {
-        class: 'btn btn-ghost',
-        type: 'button',
-        onclick: onTutorial
-      }, 'How to play')
-    ),
 
     el('ul', { class: 'card-list', role: 'list' }, levels.map((l) => {
       const open = l.count > 0;
@@ -250,12 +238,12 @@ export function renderLevels(root, {
           onclick: open ? () => onPick(l.level) : null,
         },
 
-        el('span', { class: 'card-kicker' },
-          `${unit} ${l.level}`,
-          l.recommended ? el('span', { class: 'recommended-badge' }, 'Recommended') : null
-        ),
+        el('span', { class: 'card-kicker' }, `${unit} ${l.level}`),
 
         el('span', { class: 'card-title' }, l.name),
+
+        // The chip sits under the title, so it never meets the stars (at the right of the row).
+        l.recommended ? el('span', { class: 'recommended-badge' }, 'Recommended') : null,
 
         el('span', { class: 'card-sub' },
           `${l.count} items`, l.best == null ? '' : ` · Best ${percent(l.best)}`),
@@ -265,9 +253,19 @@ export function renderLevels(root, {
         l.tip ? el('span', { class: 'card-tip' }, l.tip) : null
         )
       );
-    }))
+    })),
+
+    el('div', { class: 'actions tutorial-level-actions' },
+      el('button', {
+        class: 'btn btn-ghost',
+        type: 'button',
+        onclick: onTutorial
+      }, 'How to play')
+    )
   ));
 }
+
+const STAR_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 5.9 6.5.85-4.75 4.5 1.2 6.45L12 17.2l-5.8 3.1 1.2-6.45-4.75-4.5 6.5-.85z" fill="#ffd166" stroke="#c99a2e" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 
 
 // A level's summary (SPEC.md 14.5, 17.5): the same lines as Today's sort (score, points, rank),
@@ -275,6 +273,7 @@ export function renderLevels(root, {
 export function renderSummary(root, {
   summary,
   title,
+  levelName = '',
   binLabel,
   stars = null,
   next = null,
@@ -284,47 +283,40 @@ export function renderSummary(root, {
   onReview = null
 }) {
   const { correct, total, accuracy, score, missed, practice } = summary;
-  const primary = next ?? { label: 'All levels', onClick: onLevels };
+  const cleared = accuracy >= 0.7;
+  // Under 70% the primary button is "Try again"; at 70% or more, the next level (or All levels).
+  const primary = practice ? (next ?? { label: 'All levels', onClick: onLevels })
+    : cleared ? (next ?? { label: 'All levels', onClick: onLevels })
+      : { label: 'Try again', onClick: onReplay };
 
   mount(root, el('div', { class: 'screen menu' },
     band({ title, tag: practice ? 'Practice, not counted' : null, back: { label: 'Back to levels', onClick: onLevels } }),
 
     el('section', { class: 'sum' },
       stars === null ? null : el('div', { class: 'summary-stars' }, starsEl(stars, 40)),
-      el('h1', { class: 'sum-heading', tabindex: '-1', 'data-autofocus': true }, summaryHeading(accuracy)),
+      el('h1', { class: 'sum-heading', tabindex: '-1', 'data-autofocus': true },
+        practice ? 'Practice done' : levelHeading(accuracy, levelName)),
       el('p', { class: 'sum-meta' }, `You sorted ${correct} of ${total} right (${percent(accuracy)}).`),
       // Score first; the server's lines (points, rank) follow when it has answered (showDailyLines).
       el('div', { class: 'daily-lines', role: 'status' }, el('p', { class: 'daily-line' }, `Score ${score}`))
     ),
 
-    missed.length
-      ? el('section', { class: 'missed' },
-          el('h2', {}, 'Worth another look'),
-
-          el('ul', { role: 'list' }, missed.map((it) =>
-            el('li', { class: 'missed-item' },
-              el('strong', {}, it.name),
-              el('span', { class: 'missed-bin' }, ` → ${binLabel(it.bin)}`),
-              el('p', {}, it.reason)
-            )
-          ))
-        )
-      : el('p', { class: 'all-right' }, 'Every item in the right bin. Nice!'),
+    worthAnotherLook(missed, binLabel, onReview),
 
     el('div', { class: 'actions' },
       el('button', { class: 'btn btn-primary', type: 'button', onclick: primary.onClick }, primary.label),
 
-      missed.length
+      missed.length && cleared
         ? el('button', { class: 'btn', type: 'button', onclick: onPractice }, 'Practice missed items')
         : null,
 
-      missed.length && onReview
-        ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: onReview }, 'See them in the sorting book')
+      primary.label === 'Try again' && missed.length
+        ? el('button', { class: 'btn', type: 'button', onclick: onPractice }, 'Practice missed items')
         : null,
 
       el('button', { class: 'btn btn-ghost', type: 'button', onclick: onReplay }, 'Play again'),
 
-      next ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: onLevels }, 'All levels') : null)));
+      next && cleared ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: onLevels }, 'All levels') : null)));
 }
 
 
@@ -336,27 +328,31 @@ export function renderDailySummary(root, { summary, binLabel, onHome, onReplay, 
   mount(root, el('div', { class: 'screen menu' },
     band({ title: "Today's sort", back: { label: 'Back to home', onClick: onHome } }),
     el('section', { class: 'sum' },
-      el('h1', { class: 'sum-heading', tabindex: '-1', 'data-autofocus': true }, summaryHeading(accuracy)),
+      el('h1', { class: 'sum-heading', tabindex: '-1', 'data-autofocus': true }, 'Done for today'),
       el('p', { class: 'sum-meta' }, `You sorted ${correct} of ${total} right (${percent(accuracy)}).`),
       // Score first; the other lines follow when the server has answered.
       el('div', { class: 'daily-lines', role: 'status' }, el('p', { class: 'daily-line' }, `Score ${score}`))),
 
-    missed.length
-      ? el('section', { class: 'missed' },
-          el('h2', {}, 'Worth another look'),
-          el('ul', { role: 'list' }, missed.map((it) =>
-            el('li', { class: 'missed-item' },
-              el('strong', {}, it.name),
-              el('span', { class: 'missed-bin' }, ` → ${binLabel(it.bin)}`),
-              el('p', {}, it.reason)))))
-      : el('p', { class: 'all-right' }, 'Every item in the right bin. Nice!'),
+    worthAnotherLook(missed, binLabel, onReview),
 
     el('div', { class: 'actions' },
       el('button', { class: 'btn btn-primary', type: 'button', onclick: onHome }, 'Home'),
-      missed.length && onReview
-        ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: onReview }, reviewLabel(missed.length))
-        : null,
       el('button', { class: 'btn btn-ghost', type: 'button', onclick: onReplay }, "Replay today's items"))));
+}
+
+// "Worth another look": at most three missed items, then a link to the book (SPEC 17.7).
+function worthAnotherLook(missed, binLabel, onReview) {
+  if (!missed.length) return el('p', { class: 'all-right' }, 'Every item in the right bin. Nice!');
+  return el('section', { class: 'missed' },
+    el('h2', {}, 'Worth another look'),
+    el('ul', { role: 'list' }, missed.slice(0, 3).map((it) =>
+      el('li', { class: 'missed-item' },
+        el('strong', {}, it.name),
+        el('span', { class: 'missed-bin' }, ` → ${binLabel(it.bin)}`),
+        el('p', {}, it.reason)))),
+    missed.length > 3 && onReview
+      ? el('button', { class: 'btn-link', type: 'button', onclick: onReview }, `Review all ${missed.length} in your sorting book`)
+      : null);
 }
 
 /** The lines under Today's sort's summary: strings, one line each. */
