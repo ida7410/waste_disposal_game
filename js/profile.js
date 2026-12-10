@@ -2,7 +2,7 @@
 // the streak, the nickname row, "What we save" (closed by default) and "Delete my data".
 // Player text only via textContent.
 import { band } from './band.js';
-import { pointsCoinSvg, sparkleSvg } from './icons.js';
+import { pointsCoinSvg, sparkleSvg, flameSvg } from './icons.js';
 import { el, mount, announce } from './dom.js';
 import { PRIVACY_NOTE } from './privacy.js';
 import { streakLine, pointKindText, dayLabel, REDEEM_TEXT } from './text.js';
@@ -21,7 +21,9 @@ export function showProfile(root, { online, onHome, onDeleted }) {
   const pointsEmpty = el('p', { class: 'card-sub', hidden: true }, 'No points yet. Finish Today’s sort to earn some.');
   const histList = el('ol', { class: 'points-history', 'aria-label': 'Recent points' });
   const hist = el('section', { class: 'tile hist', hidden: true }, el('h2', {}, 'Recent points'), histList);
-  const streak = el('p', { class: 'profile-streak', hidden: true });
+  const streakText = el('span', {});
+  const streak = el('p', { class: 'daily-line line-icon-row profile-streak', hidden: true },
+    el('span', { class: 'line-icon', html: flameSvg(24) }), streakText);
 
   // Nickname: a row with the name (or "None yet") and a Change / Add button; the editor opens inline.
   const nickValue = el('p', { class: 'nick-value' }, 'None yet');
@@ -108,7 +110,7 @@ export function showProfile(root, { online, onHome, onDeleted }) {
     nickValue.textContent = me.nickname ?? 'None yet';
     changeBtn.textContent = me.nickname ? 'Change' : 'Add';
     noteEl.hidden = Boolean(me.nickname);
-    streak.textContent = streakLine(me.streak ?? {});
+    streakText.textContent = streakLine(me.streak ?? {});
     streak.hidden = false;
     const points = me.points ?? { balance: 0, history: [] };
     balance.textContent = String(points.balance);

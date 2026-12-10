@@ -1,7 +1,7 @@
 // Menu screens: home, tutorial, level picker, end-of-level summary, load error.
 import { el, mount } from './dom.js';
 import { band, segmentBar } from './band.js';
-import { pointsCoinSvg } from './icons.js';
+import { pointsCoinSvg, flameSvg } from './icons.js';
 import { percent, levelHeading } from './text.js';
 import { starsEl } from './stars.js';
 import { balanceText, reviewLabel } from './text.js';
@@ -23,7 +23,7 @@ export const MODES = [
  * lead: the card at the top, { kicker, text, primary: { label, onClick }, secondary?: { label, onClick } } or null.
  */
 const SPARKLE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2 6.5 6.5 2-6.5 2-2 6.5-2-6.5-6.5-2 6.5-2z" fill="currentColor"/></svg>';
-const FLAME = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 5 5.5 5 11a5 5 0 0 1-10 0c0-2.5 1.2-4 2.5-5 .2 2 1 3 2 3.2C11 8 11 5 12 2z" fill="currentColor"/></svg>';
+const FLAME = flameSvg();
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>';
 const TROPHY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 13v4M8 20h8M9 17h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const PERSON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
@@ -298,6 +298,7 @@ export function renderSummary(root, {
       el('h1', { class: 'sum-heading', tabindex: '-1', 'data-autofocus': true },
         practice ? 'Practice done' : levelHeading(accuracy, levelName)),
       el('p', { class: 'sum-meta' }, `${correct} of ${total} right · Score ${score}`),
+      missed.length ? null : el('p', { class: 'sum-nice' }, 'Every item in the right bin. Nice!'),
       // The server's lines (points, streak, rank) follow when it has answered (showDailyLines).
       el('div', { class: 'daily-lines', role: 'status' })
     ),
@@ -328,6 +329,7 @@ export function renderDailySummary(root, { summary, binLabel, onHome, onReplay, 
     el('section', { class: 'tile sum' },
       el('h1', { class: 'sum-heading', tabindex: '-1', 'data-autofocus': true }, 'Done for today'),
       el('p', { class: 'sum-meta' }, `${correct} of ${total} right · Score ${score}`),
+      missed.length ? null : el('p', { class: 'sum-nice' }, 'Every item in the right bin. Nice!'),
       // The other lines follow when the server has answered.
       el('div', { class: 'daily-lines', role: 'status' })),
 
@@ -341,7 +343,7 @@ export function renderDailySummary(root, { summary, binLabel, onHome, onReplay, 
 // "Worth another look": at most three missed items, then a link to the book (SPEC 17.7).
 // At 460 px tall or less, one item only, so the buttons stay on screen (U3 follow-up).
 function worthAnotherLook(missed, binLabel, onReview) {
-  if (!missed.length) return el('p', { class: 'all-right' }, 'Every item in the right bin. Nice!');
+  if (!missed.length) return null; // the cleared hero says it (sum-nice)
   const short = typeof window !== 'undefined' && window.matchMedia?.('(max-height: 460px)').matches;
   const shown = short ? 1 : 3;
   return el('section', { class: 'missed' },
