@@ -207,6 +207,7 @@ test('POST /api/players keeps a clean group tag from the QR link; GET /me return
   assert.deepEqual(res.body, {
     playerId: created.body.playerId, kind: 'anonymous', group: 'venue-a', nickname: null,
     streak: { current: 0, best: 0, lastDay: null }, bests: [],
+    points: { balance: 0, today: 0, history: [] },
   });
   for (const group of ['', 'has space', '<script>', 'x'.repeat(40), 42, null]) {
     const r = await call(createPlayerRoute, ['POST'], req({ method: 'POST', body: { group } }), deps);

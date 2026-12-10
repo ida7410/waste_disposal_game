@@ -7,6 +7,7 @@ import { checkNickname } from './nickname.js';
 import { streakForDisplay, torontoDay } from '../../js/streak.js';
 import { DATA_VERSION } from './game-data.js';
 import { submitRun } from './results.js';
+import { pointsSummary } from './points.js';
 import { parseQuery, leaderboardBody } from './leaderboard.js';
 import { bearerToken, hashToken } from './auth.js';
 
@@ -68,6 +69,7 @@ export async function meRoute(req, deps) {
     nickname: player.nickname ?? null,
     streak: { current: shown.current, best: shown.best, lastDay: player.streak?.lastDay ?? null },
     bests: bests.map((b) => ({ mode: b.mode, level: b.level, score: b.score, accuracy: b.accuracy })),
+    points: await pointsSummary(db, player._id, torontoDay(now)),
   });
 }
 

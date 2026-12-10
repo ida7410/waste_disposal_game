@@ -50,5 +50,6 @@ export async function createAnonymousPlayer(db, { now, ipHash, group = null }) {
 export async function deletePlayer(db, playerId) {
   await db.collection('results').deleteMany({ playerId });
   await db.collection('bests').deleteMany({ playerId });
+  await db.collection('points').deleteMany({ playerId });
   await db.collection('players').deleteOne({ _id: playerId });
 }
