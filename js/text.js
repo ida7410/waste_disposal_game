@@ -10,7 +10,6 @@ const ACTION_PHRASES = {
     rinse: 'give it a quick rinse',
     lid: 'put the lid on',
     'remove-lid': 'remove the lid',
-    separate: 'separate the parts',
     tape: 'tape the ends',
     flip: 'check the label',
 };
@@ -41,7 +40,6 @@ const TOOL_LABELS = {
   rinse: 'Rinse',
   lid: 'Lid on',
   'remove-lid': 'Lid off',
-  separate: 'Separate',
   tape: 'Tape ends',
   flip: 'Read label',
 };
@@ -53,7 +51,6 @@ const ACTION_DONE = {
   rinse: 'Rinsed. A quick rinse is enough.',
   lid: 'Lid on.',
   'remove-lid': 'Lid off. Metal lids go in the Blue Bin separately.',
-  separate: 'Separated. Different parts can go to different bins.',
   tape: 'Ends taped. Taped batteries can’t spark and start a fire.',
   flip: 'Label checked. Words like “compostable” and hazard symbols change where things go.',
 };
@@ -64,7 +61,6 @@ const NOTHING_TO_DO = {
   rinse: 'It’s already clean.',
   lid: 'No lid to put on.',
   'remove-lid': 'No lid to take off.',
-  separate: 'Nothing to separate.',
   tape: 'Nothing to tape.',
   flip: 'You’ve already read the label.',
 };

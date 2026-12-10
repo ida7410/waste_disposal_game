@@ -28,7 +28,7 @@ test('state starts from item.start and is never mutated', () => {
 
 test('actions that do not apply change nothing', () => {
   const box = createItemState(byId('cereal-box'));
-  for (const a of ['pour', 'scrape', 'rinse', 'lid', 'remove-lid', 'tape', 'separate']) {
+  for (const a of ['pour', 'scrape', 'rinse', 'lid', 'remove-lid', 'tape']) {
     assert.equal(canApply(box, a), false, a);
     assert.equal(applyAction(box, a).state, box);
   }

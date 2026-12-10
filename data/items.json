@@ -1,5 +1,5 @@
 {
-  "version": "0.3.0",
+  "version": "0.3.1",
   "region": "Toronto, ON",
   "rulesCheckedOn": "2026-12-04",
   "sourceNote": "All 40 items checked in the City of Toronto Waste Wizard on 2026-11-26. Flow claims (tissues/paper towels and food-soiled paper plates to Green Bin; all light bulb types are household hazardous waste) checked the same day. Recycling is run by Circular Materials since Jan 1, 2026; re-check before a pilot. v0.3.0 added five paper items (paper napkin, food-soiled and clean paper plates, paper towel roll, tissue box), all checked in Waste Wizard on 2026-12-04, along with the light bulb rule.",
@@ -246,7 +246,6 @@
     "rinse",
     "lid",
     "remove-lid",
-    "separate",
     "tape",
     "flip"
   ],
@@ -433,7 +432,6 @@
       "name": "Plastic toy",
       "level": 1,
       "bin": "garbage",
-      "altBin": "donate",
       "exitNode": "leaf-other-garbage",
       "reason": "Toys aren't packaging, even if they're plastic. Donate if usable.",
       "start": {},
@@ -512,11 +510,8 @@
       "bin": "green",
       "exitNode": "leaf-paper-green",
       "reason": "Grease ruins paper recycling, so a greasy box goes in the Green Bin. A clean box goes in the Blue Bin.",
-      "start": {
-        "parts": true
-      },
+      "start": {},
       "steps": [],
-      "note": "Advanced: separate the clean lid (Blue) from the greasy base (Green).",
       "verified": true
     },
     {
@@ -546,7 +541,6 @@
       "name": "Old T-shirt",
       "level": 2,
       "bin": "garbage",
-      "altBin": "donate",
       "exitNode": "leaf-other-garbage",
       "reason": "Textiles never go in the Blue Bin. Donate it if it's still wearable.",
       "start": {},

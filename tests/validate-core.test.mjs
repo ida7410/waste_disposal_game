@@ -64,7 +64,8 @@ test('item rules: each one is caught and the item skipped', () => {
   expectItemError((d) => { item(d, 'pop-can').exitNode = 'leaf-moon'; return 'pop-can'; }, 'is not a flow node');
   expectItemError((d) => { item(d, 'pop-can').exitNode = 'q-empty'; return 'pop-can'; }, 'is a question, not a leaf');
   expectItemError((d) => { item(d, 'pop-can').exitNode = 'leaf-organics-green'; return 'pop-can'; }, 'leads to "green" but bin is "blue"');
-  expectItemError((d) => { item(d, 'pop-can').altBin = 'moon'; return 'pop-can'; }, 'unknown altBin');
+  expectItemError((d) => { item(d, 'pop-can').altBin = 'donate'; return 'pop-can'; }, 'altBin" was removed in 0.3.1');
+  expectItemError((d) => { item(d, 'pop-can').start.parts = true; return 'pop-can'; }, 'parts" start state was removed in 0.3.1');
   expectItemError((d) => { item(d, 'pop-can').steps = 'pour'; return 'pop-can'; }, 'steps must be an array');
 });
 

@@ -10,8 +10,7 @@
 // Also exported for js/flow.js: nodeEdges(node), buildRoutes(data).
 import { checkChapters } from './validate-chapters.js';
 
-const STATE_KEYS = ['liquid', 'food', 'dirty', 'lid', 'parts', 'terminals'];
-const EXTRA_DESTINATIONS = ['donate'];
+const STATE_KEYS = ['liquid', 'food', 'dirty', 'lid', 'terminals'];
 const NODE_TYPES = ['question', 'choice', 'prep', 'leaf'];
 // Each action needs a matching starting state (lid needs lid: false).
 const ACTION_NEEDS = {
@@ -243,9 +242,7 @@ function exitLeaf(leafId, field, ctx, err) {
 
 function checkAnswer(it, ctx, err, warn) {
   if (!ctx.binIds.has(it.bin)) err(`: unknown bin "${it.bin}".`);
-  if (it.altBin && !ctx.binIds.has(it.altBin) && !EXTRA_DESTINATIONS.includes(it.altBin)) {
-    err(`: unknown altBin "${it.altBin}".`);
-  }
+  if (it.altBin !== undefined) err(': "altBin" was removed in 0.3.1.');
   if (typeof it.reason !== 'string' || it.reason.trim().length < 10) err(': reason must be a helpful sentence.');
 
   const leaf = it.exitNode !== undefined ? exitLeaf(it.exitNode, 'exitNode', ctx, err) : null;
@@ -273,7 +270,8 @@ function checkAnswer(it, ctx, err, warn) {
 function checkStateAndSteps(it, ctx, err, warn) {
   const start = it.start && typeof it.start === 'object' ? it.start : {};
   for (const [k, v] of Object.entries(start)) {
-    if (!STATE_KEYS.includes(k)) err(`: unknown start state "${k}".`);
+    if (k === 'parts') err(': the "parts" start state was removed in 0.3.1.');
+    else if (!STATE_KEYS.includes(k)) err(`: unknown start state "${k}".`);
     if (typeof v !== 'boolean') err(`: start.${k} must be true or false.`);
   }
 

@@ -73,7 +73,7 @@ js/interactions/pour.js
 js/interactions/lid.js
 js/interactions/scrape.js
 js/interactions/rinse.js
-js/interactions/fallback.js   # separate, tape, flip
+js/interactions/fallback.js   # tape, flip
 js/art/                 # SVG drawing functions for items, bins, sink
 data/items.json
 api/                    # Vercel functions: one file per route, HTTP wiring only
