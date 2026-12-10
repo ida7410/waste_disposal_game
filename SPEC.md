@@ -495,7 +495,7 @@ The tutorial intro text stays short (2–3 lines). The real teaching happens **i
 |---|---|---|
 | U1 | done (branch `ui-u1`, not merged yet) | 15.1 rename + 15.2 theme tokens (sampled colours) + contrast check |
 | U2 | done on `ui-u2` | 15.4 guided tutorials (coach-mark layer, `data-guide` targets, game events), coffee-cup example |
-| U3 | not started | 15.3 UI/UX pass in the 16.3 game style and 16.4 sheet layout, screen by screen, with before/after screenshots at 390×844 in the summary; the Green Bin colour change (16.3) |
+| U3 | not started, with these from the U2 review: (1) a shorter result card at pop-up size (the tip box only when it applies, or behind a "Why?" toggle), so the card and the bubble fit at 300×420 with no overlap; (2) the Tilt handle clear of the item title (at 300 it overlaps "Plastic water b…", at 390 it touches "bottle"); (3) truncated header titles and the "1/1" tutorial counter | 15.3 UI/UX pass in the 16.3 game style and 16.4 sheet layout, screen by screen, with before/after screenshots at 390×844 in the summary; the Green Bin colour change (16.3) |
 | E1 | not started | 16.5 embed mode + 16.6 daily item view |
 | E2 | not started | 16.7 demo host page with all three entry points (16.2) |
 

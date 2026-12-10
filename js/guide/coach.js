@@ -17,6 +17,8 @@ const MAX_RETRIES = 30;
 const MAX_PINNED_SCROLLS = 2; // per step: lifting the question and target above a pinned bubble
 const MAX_ARRANGE = 6; // per step: placing again after a scroll
 const ROOM_PX = 240; // room under the screen for a pinned bubble: fixed, so the page never changes height with it
+// TODO: replace the polling below (WATCH_MS, RETRY_MS, MAX_ARRANGE) with a "screen ready"
+// event from round-screen.js, plus ResizeObserver / requestAnimationFrame for repositioning.
 const WATCH_MS = 100; // how often the targets are checked (layout can settle after the page opens)
 
 /**
