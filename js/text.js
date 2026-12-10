@@ -162,9 +162,9 @@ export function resumeSubtitle(answered, total) {
 
 /** Home screen streak line, from the server's streak: { current, best, lastDay }. */
 export function streakLine({ current = 0, best = 0, lastDay = null, played = lastDay != null }) {
-  if (!played) return 'Finish a level today to start a daily streak.';
+  if (!played) return 'Finish Today’s sort to start a daily streak.';
   const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
-  if (current === 0) return `Daily streak: 0 days (best ${days(best)}). Finish a level today to start again.`;
+  if (current === 0) return `Daily streak: 0 days (best ${days(best)}). Finish Today’s sort to start again.`;
   return `Daily streak: ${days(current)} (best ${days(best)})`;
 }
 
