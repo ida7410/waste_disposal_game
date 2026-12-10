@@ -538,7 +538,7 @@ Chosen direction: chunky, tactile game tiles on the host's light background, wit
 ### 16.4 Sheet layout (every screen)
 - **Top band** (`--color-band`, white text): back ‹ when inside a game; title (short, never truncated); score or streak/stars pills; **✕ close** on the right, always present in embed mode.
 - **Home** (replaces the stacked step cards):
-  1. The **lead card** (brand-outlined tile) with the gold **Play** button, in this order of priority: **Resume** a run left half-way (17.4); else **Today's sort** if not yet done today ("5 items · about 1 min · keeps your streak"); else **Practice**: the recommended next level (17.5) with its stars.
+  1. The **lead card** (brand-outlined tile) with the gold **Play** button, only for things that aren't a step: **Resume** a run left half-way (17.4), else **Today's sort** if not yet done today ("5 items · about 1 min · keeps your streak"). When neither applies (Today's sort done, nothing to resume), there is **no lead card**: Home shows "Done for today" in its place (17.1). **Never** a separate card for a recommended practice level: that lives inside the step cards.
   1b. A **points pill** in the band next to the streak: the Sortify points balance (17.2).
   2. **Your steps**: a compact row of three small tiles (step number, short name, "2 of 4"). Tapping opens that step's level list.
   3. Bottom links: **Leaderboards**, **Profile**.
@@ -637,7 +637,10 @@ Not tied to the data version: re-clearing a level after a level redesign doesn't
 
 ### 17.5 All levels open, with recommendations
 - Every level and chapter in every step is playable at any time.
-- **Recommended:** in each step, the first level/chapter not yet cleared (≥70%) gets a "Recommended" label; it's also what the lead card offers for Practice.
+- **Recommended:** in each step, the first level/chapter not yet cleared (≥70%) is that step's recommended level. It appears in two places only:
+  - **On Home, inside that step's card:** one line "Next: Chapter 3, Paper" with the level's stars, and a small Play button on the card that starts it directly. Tapping the rest of the card opens the step's level list. When every level in the step is cleared, the line reads "All cleared" with the step's total stars.
+  - **In the step's level list:** a "Recommended" label on that level's row.
+  There is no separate "Recommended" card on Home.
 - **Later levels** show a one-line tip under their name: "Tip: play *Everyday mix-ups* first. This one builds on it." Tapping still starts the level immediately, with no extra confirmation.
 - Points for clearing (17.2) still need ≥70%, so skipping ahead doesn't pay more.
 
