@@ -6,7 +6,6 @@ import {
   createFlow, nodeById, next, routeTo, startWalk, answerWalk, currentPrompt, expectedEmptyAnswer, destinationOf,
 } from '../js/flow.js';
 import { scoreQuestions, POINTS } from '../js/scoring.js';
-import { isUnlocked, recordLevel, UNLOCK_ACCURACY } from '../js/progress.js';
 import { askHeading, missedQuestionText, emptyFact, prepDoneText, labelReadText, noLabelText } from '../js/text.js';
 import { labelCaption } from '../js/art/prep-art.js';
 
@@ -174,17 +173,3 @@ function memoryStore() {
   return { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => map.set(k, String(v)) };
 }
 
-test('levels unlock at 70% on the level before, per mode', () => {
-  const store = memoryStore();
-  const order = [1, 2, 3, 4];
-  assert.equal(isUnlocked('quick-sort', 1, order, store), true);
-  assert.equal(isUnlocked('quick-sort', 2, order, store), false);
-  recordLevel('quick-sort', 1, 0.6, store);
-  assert.equal(isUnlocked('quick-sort', 2, order, store), false);
-  recordLevel('quick-sort', 1, UNLOCK_ACCURACY, store);
-  assert.equal(isUnlocked('quick-sort', 2, order, store), true);
-  assert.equal(isUnlocked('quick-sort', 3, order, store), false);
-  assert.equal(isUnlocked('prep-sort', 2, order, store), false, 'other modes keep their own unlocks');
-  assert.equal(isUnlocked('quick-sort', 1, order, null), true, 'works without storage');
-  assert.equal(isUnlocked('quick-sort', 2, order, null), false);
-});

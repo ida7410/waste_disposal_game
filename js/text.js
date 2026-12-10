@@ -118,6 +118,35 @@ export function rankText(rank) {
   return parts.length ? ` You’re ${parts.join(', ')}.` : '';
 }
 
+/** The tip under a later level (SPEC.md 17.5): it names the step's recommended level. */
+export function tipText(recommendedName) {
+  return `Tip: play ${recommendedName} first. This one builds on it.`;
+}
+
+/** Home, inside a step's card (SPEC.md 17.5): the step's next level. */
+export function nextText(label) {
+  return `Next: ${label}`;
+}
+
+/** Home, inside a step's card, beside its stars (SPEC.md 17.5): how many levels are cleared. */
+export function clearedText(cleared, total) {
+  return `${cleared} of ${total} cleared`;
+}
+
+/** Home, inside a step's card once every level in it is cleared: its total stars. */
+export function allClearedText(totalStars) {
+  return `All cleared · ${totalStars} ${totalStars === 1 ? 'star' : 'stars'}`;
+}
+
+/** The resume card (SPEC.md 17.4): the step and level, then the item. */
+export function resumeTitle(stepName, levelName) {
+  return `${stepName} · ${levelName}`;
+}
+
+export function resumeSubtitle(answered, total) {
+  return `Item ${answered + 1} of ${total}`;
+}
+
 /** Home screen streak line, from the server's streak: { current, best, lastDay }. */
 export function streakLine({ current = 0, best = 0, lastDay = null, played = lastDay != null }) {
   if (!played) return 'Finish a level today to start a daily streak.';

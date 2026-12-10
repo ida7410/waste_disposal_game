@@ -3,7 +3,7 @@
 // the item. "Can't empty it now" offers Carry it (comes back 2 items later)
 // or the data's fallback bin for partial points.
 import { el, mount, announce } from '../dom.js';
-import { createRound, currentItem, record, next, isDone, summarize, score, defer, remaining } from '../round.js';
+import { createRound, currentItem, record, next, isDone, summarize, score, defer, remaining, startRound } from '../round.js';
 import { createItemState, applyAction } from '../state.js';
 import { scorePrep } from '../scoring.js';
 import {
@@ -18,7 +18,8 @@ import { createFlow, nodeById } from '../flow.js';
 const MODE = 'prep-sort';
 const HINT = 'Get it ready, then drag it into a bin (or tap a bin).';
 
-export function startPrepSort(root, { data, items, level, title, tools, practice = false, tutorial = false, onExit, onFinish}) {
+// resume and onAnswer: see startQuickSort.
+export function startPrepSort(root, { data, items, level, title, tools, practice = false, tutorial = false, resume = null, onAnswer = null, onExit, onFinish}) {
   const bins = data.bins;
   // Both read from the prep node in flowNodes (SPEC.md 8). cantEmptyTo is a partial leaf.
   const flow = createFlow(data);
@@ -39,7 +40,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
               : [])
       ])
   ];
-  let round = createRound(items, { level, practice });
+  let round = startRound(createRound(items, { level, practice, rng: resume ? null : undefined }), resume);
   const states = new Map(); // item id -> state (kept while an item is carried)
   const used = new Map(); // item id -> tool uses, for the straight-in bonus
   const actionLog = new Map(); // item id -> actions that changed the item, in order (sent to the API)
@@ -182,6 +183,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
       answer: { itemId: item.id, ms, bin: binId, actions, noops: Math.max(0, actionsUsed - actions.length), gaveUp },
     };
     round = record(round, r).round;
+    onAnswer?.(round);
     emit('item_result', { mode: MODE, level, itemId: r.itemId, correct: r.correct, bin: binId, ms, outcome: r.outcome });
     markBins(r, binId);
     showFeedback(r);

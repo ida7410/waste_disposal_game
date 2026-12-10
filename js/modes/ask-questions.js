@@ -3,7 +3,7 @@
 // choice, and the two-part "Is it empty?" prep node. Stops at a leaf, or at
 // the first answer that leaves every fair route. Keys: Y / N, or 1-4.
 import { el, mount, announce } from '../dom.js';
-import { createRound, currentItem, record, next, isDone, summarize, score } from '../round.js';
+import { createRound, currentItem, record, next, isDone, summarize, score, startRound } from '../round.js';
 import { createFlow, nodeById, startWalk, answerWalk, currentPrompt, destinationOf } from '../flow.js';
 import { scoreQuestions } from '../scoring.js';
 import { askHeading, missedQuestionText, emptyFact, prepDoneText, labelReadText, noLabelText } from '../text.js';
@@ -14,12 +14,13 @@ import { createItemState } from '../state.js';
 
 const MODE = 'ask-questions';
 
-export function startAskQuestions(root, { data, items, level, title, practice = false, tutorial = false, onExit, onFinish
+// resume and onAnswer: see startQuickSort.
+export function startAskQuestions(root, { data, items, level, title, practice = false, tutorial = false, resume = null, onAnswer = null, onExit, onFinish
  }) {
   const flow = createFlow(data);
   const binOf = (id) => data.bins.find((b) => b.id === id);
   const scrapsLabel = binOf(flow.prepNode?.scrapsTo)?.label;
-  let round = createRound(items, { level, practice });
+  let round = startRound(createRound(items, { level, practice, rng: resume ? null : undefined }), resume);
   let walk = null;
   let prompt = null;
   let shownAt = 0;
@@ -137,6 +138,7 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
       answer: { itemId: item.id, ms, walk: walk.answers.map((a) => ({ node: a.node, answer: a.answer })) },
     };
     round = record(round, r).round;
+    onAnswer?.(round);
     const destId = destinationOf(walk);
     emit('item_result', { mode: MODE, level, itemId: item.id, correct: r.correct, bin: walk.outcome === 'missed' ? null : destId, ms, outcome: r.outcome, missedNode: r.missedNode });
 
