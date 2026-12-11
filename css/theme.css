@@ -8,13 +8,15 @@
 
 :root {
   /* Spacing (SPEC 16.3 "Spacing"): the only padding, margin and gap values in style.css (plus 0 and border widths). */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 24px;
-  --space-6: 32px;
-  --gutter: var(--space-4); /* the left and right edge of every screen's content */
+  /* Fluid spacing (ui-fluid): each token is clamp(min, fluid, max). min = today's value at 300 px wide; max = 1.15 x
+     that, reached at 448 px. In rem, so the user's font size setting still scales it. */
+  --space-1: clamp(0.25rem, calc(0.25rem + (100vw - 18.75rem) * 0.004054), 0.2875rem);
+  --space-2: clamp(0.5rem, calc(0.5rem + (100vw - 18.75rem) * 0.008108), 0.575rem);
+  --space-3: clamp(0.75rem, calc(0.75rem + (100vw - 18.75rem) * 0.012162), 0.8625rem);
+  --space-4: clamp(1rem, calc(1rem + (100vw - 18.75rem) * 0.016216), 1.15rem);
+  --space-5: clamp(1.5rem, calc(1.5rem + (100vw - 18.75rem) * 0.024324), 1.725rem);
+  --space-6: clamp(2rem, calc(2rem + (100vw - 18.75rem) * 0.032432), 2.3rem);
+  --gutter: clamp(0.75rem, calc(0.75rem + (100vw - 18.75rem) * 0.043243), 1.15rem); /* the left and right edge of every screen's content: 12 px at 300 px wide, 18.4 px at 448 px */
   --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; /* body text, reasons, small print */
   --font-game: "Baloo 2", system-ui, sans-serif; /* headings, item names, buttons, numbers, scores */
 
@@ -60,8 +62,4 @@
   --shadow: 0 2px 8px rgb(20 30 50 / 0.08);
   --color-backdrop: rgb(20 30 50 / 0.55);
   --shadow-lift: 0 10px 24px rgb(20 30 50 / 0.22);
-}
-/* On narrow screens the gutter and the tile padding step down to 12 px (SPEC 16.3 "Spacing"). */
-@media (max-width: 340px) {
-  :root { --gutter: var(--space-3); }
 }

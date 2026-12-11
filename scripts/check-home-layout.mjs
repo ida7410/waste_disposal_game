@@ -87,6 +87,7 @@ const PAGE_CHECK = () => {
   // The level rows are not on Home; they are checked by the caller.
   return {
     scrollW: document.documentElement.scrollWidth, viewportW: document.documentElement.clientWidth,
+    scrollH: document.documentElement.scrollHeight, viewportH: window.innerHeight,
     cardH: Math.round(cr.height * 10) / 10, cardTop: Math.round(cr.top * 10) / 10,
     padT: Math.round((text.top - cr.top - bt) * 10) / 10, padB: Math.round((cr.bottom - bb - act.bottom) * 10) / 10,
     padL: Math.round((text.left - cr.left - bl) * 10) / 10, padR: Math.round((cr.right - br - act.right) * 10) / 10,
@@ -158,6 +159,8 @@ async function run() {
       const tag = `${W}x${H} ${state}`;
       report.push({ tag, v });
       if (v.scrollW !== v.viewportW) failures.push(`${tag}: sideways scroll ${v.scrollW} vs ${v.viewportW}`);
+      // Home fits without scrolling (ui-fluid): the page is no taller than the screen.
+      if (v.scrollH > v.viewportH + 1) failures.push(`${tag}: Home scrolls ${v.scrollH - v.viewportH}px (must fit ${v.viewportH}px)`);
       if (v.overlaps.length) failures.push(`${tag}: text boxes overlap: ${v.overlaps.join('; ')}`);
       if (v.outside.length) failures.push(`${tag}: outside its card: ${v.outside.join('; ')}`);
       if (Math.abs(v.descToActions - 12) > 1) failures.push(`${tag}: description to action row ${v.descToActions}px (12)`);

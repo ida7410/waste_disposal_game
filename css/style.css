@@ -1594,3 +1594,13 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .home .step-main { gap: 14px; }
 .home .step-row { padding: 11px 10px 9px 0; }
 .home .book-row { padding-top: 11px; padding-bottom: 9px; column-gap: 14px; }
+
+/* ---- ui-fluid: Home in the compact height band (460 px tall or less, e.g. 300×420) ----
+   Trimmed so far (SPEC 16.4): the step rows and the book row lose 4 px of vertical padding each, with the content still
+   2 px lower (top padding = bottom padding + 2); the links row is 44 px. The lead card keeps its owner-approved sizes
+   (16 px padding, 12 px gap, 56 px action row). Nothing is removed. */
+@media (max-height: 460px) {
+  .home .step-row { padding: var(--space-1) 10px var(--space-1) 0; padding-top: calc(var(--space-1) + 2px); }
+  .home .book-row { padding-top: calc(var(--space-1) + 2px); padding-bottom: var(--space-1); }
+  .home .links { min-height: 44px; }
+}
