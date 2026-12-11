@@ -19,7 +19,14 @@ const MAX_ARRANGE = 6; // per step: placing again after a scroll
 const ROOM_PX = 240; // room under the screen for a pinned bubble: fixed, so the page never changes height with it
 // TODO: replace the polling below (WATCH_MS, RETRY_MS, MAX_ARRANGE) with a "screen ready"
 // event from round-screen.js, plus ResizeObserver / requestAnimationFrame for repositioning.
-const WATCH_MS = 100; // how often the targets are checked (layout can settle after the page opens)
+const WATCH_MS = 100;
+// Changes smaller than this (in px) do not move the coach (round 8: no jitter from the iOS toolbars).
+const MIN_CHANGE = 2;
+
+// The visible height (round 8): the visual viewport on iOS, where the toolbars cover part of the window.
+function viewportH() {
+  return Math.round(globalThis.visualViewport?.height ?? innerHeight);
+} // how often the targets are checked (layout can settle after the page opens)
 
 /**
  * steps: the guide (js/tutorials/tutorial-data.js). onSkip(): the intro's Skip.
@@ -49,7 +56,20 @@ export function startCoach({ steps, onSkip, reducedMotion = false, root = docume
   screen?.classList.add('coach-on');
   const room = el('div', { class: 'coach-room', 'aria-hidden': 'true', style: { height: `${ROOM_PX}px` } });
   root.append(room);
-  window.addEventListener('resize', onResize);
+  // Resizes (the iOS toolbars, rotation) are batched into one frame and ignored when they are tiny (round 8).
+  let lastSize = { w: innerWidth, h: viewportH() };
+  let frame = 0;
+  const onViewport = () => {
+    if (stopped || frame) return;
+    if (Math.abs(innerWidth - lastSize.w) < MIN_CHANGE && Math.abs(viewportH() - lastSize.h) < MIN_CHANGE) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      lastSize = { w: innerWidth, h: viewportH() };
+      onResize();
+    });
+  };
+  window.addEventListener('resize', onViewport);
+  globalThis.visualViewport?.addEventListener('resize', onViewport);
 
   index = firstOpen(steps, 0, history);
   if (index >= steps.length) stop();
@@ -226,7 +246,9 @@ export function startCoach({ steps, onSkip, reducedMotion = false, root = docume
     clearInterval(watchTimer);
     setGate(null);
     unsubscribe();
-    window.removeEventListener('resize', onResize);
+    window.removeEventListener('resize', onViewport);
+    globalThis.visualViewport?.removeEventListener('resize', onViewport);
+    if (frame) cancelAnimationFrame(frame);
     ghost?.stop();
     ghost = null;
     room.remove();
@@ -248,7 +270,7 @@ function resultCut() {
   const card = document.querySelector('.feedback');
   if (!card || card.getClientRects().length === 0) return false;
   const r = card.getBoundingClientRect();
-  return r.top < 0 || r.bottom > innerHeight;
+  return r.top < 0 || r.bottom > viewportH();
 }
 
 // Whether a rectangle (the bubble) clears every rectangle in the list.
@@ -277,7 +299,7 @@ function ring(h) {
 // A tap on a dimmed cell calls onTap (the instruction is said again).
 function blockers(holes, onTap) {
   const xs = edges(innerWidth, holes.flatMap((h) => [h.left, h.right]));
-  const ys = edges(innerHeight, holes.flatMap((h) => [h.top, h.bottom]));
+  const ys = edges(viewportH(), holes.flatMap((h) => [h.top, h.bottom]));
   const cells = [];
   for (let i = 0; i < xs.length - 1; i++) {
     for (let j = 0; j < ys.length - 1; j++) {
@@ -320,7 +342,7 @@ function placeLine(node, screen, allowScroll) {
   if (!allowScroll || !card || !screen) return null;
   const want = card.getBoundingClientRect().top - (bottom + GAP / 2); // card just under the row (may scroll up)
   const nextBottom = next ? next.getBoundingClientRect().bottom - want : 0;
-  const extra = next ? Math.max(0, nextBottom - (innerHeight - GAP / 2)) : 0; // Finish fully on screen
+  const extra = next ? Math.max(0, nextBottom - (viewportH() - GAP / 2)) : 0; // Finish fully on screen
   const scroll = Math.round(want + extra);
   if (Math.abs(scroll) < 1) return null;
   window.scrollBy(0, scroll);
@@ -337,7 +359,7 @@ function placeLine(node, screen, allowScroll) {
  */
 function place(node, holes, keep, screen, allowScroll) {
   const vw = innerWidth;
-  const vh = innerHeight;
+  const vh = viewportH();
   // A sticky bottom sheet (Bin Day's tray at short heights) covers what is under it: the visible area ends at its top.
   const sheet = document.querySelector('.screen.prep > .sheet');
   const visibleBottom = sheet && getComputedStyle(sheet).position === 'sticky' ? Math.min(vh, sheet.getBoundingClientRect().top) : vh;

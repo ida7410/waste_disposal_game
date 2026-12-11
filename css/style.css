@@ -1692,7 +1692,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   .screen.play .sheet .bins { flex: 1 1 0; min-height: 0; grid-template-rows: 1fr 1fr; gap: var(--space-1); }
   .screen.play .bin { min-height: 0; padding: var(--space-1); }
   /* The result card fills the same 160 px: the heading and Next stay in view; the reason and notes scroll inside. */
-  .screen.play .sheet .feedback { flex: 1 1 0; min-height: 0; justify-content: flex-start; overflow: hidden; padding: var(--space-2) var(--space-3); gap: var(--space-1); }
+  .screen.play .sheet .feedback { flex: 1 1 0; min-height: 0; justify-content: flex-start; overflow: visible; padding: var(--space-2) var(--space-3); gap: var(--space-1); }
   .screen.play .sheet .feedback-body { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-1); }
   .screen.play .sheet .feedback .btn { flex: none; margin-top: 0; min-height: 44px; }
   .screen.play .feedback-hd { flex-wrap: nowrap; min-width: 0; }
@@ -1707,7 +1707,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
    The item tile takes the space left (at least 64 px; "Read label" stays under the name). The question card keeps its
    question and its answer buttons on screen; the examples scroll inside the card. "What is it mostly?" is a 2 x 2 grid. */
 @media (max-height: 460px) {
-  .screen.ask > .stage.ask-stage { flex: 1 1 0; min-height: 0; justify-content: flex-start; gap: var(--space-1); padding: var(--space-1) var(--space-3) var(--space-2); overflow: hidden; }
+  .screen.ask > .stage.ask-stage { flex: 1 1 0; min-height: 0; justify-content: flex-start; gap: var(--space-1); padding: var(--space-1) var(--space-3) var(--space-2); overflow: visible; }
   .screen.ask > .stage.ask-stage > .ask-item { flex: 1 1 0; min-height: auto; padding: var(--space-1) var(--space-2); gap: 2px; justify-content: center; }
   .screen.ask .ask-art { flex: 1 1 0; min-height: 64px; width: 100%; height: auto; aspect-ratio: auto; }
   .screen.ask .ask-art svg { height: 100%; width: auto; margin: 0 auto; }
@@ -1728,7 +1728,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   .screen.ask .answer-examples { font-size: var(--fs-body-min); font-weight: 400; line-height: 1.2; }
   .screen.ask .trail { max-height: 48px; overflow-y: auto; flex: 0 1 auto; min-height: 0; }
   /* The result card: a fixed box under the stage; its heading and Next stay in view, the reason scrolls inside. */
-  .screen.ask > .feedback { flex: none; height: 150px; min-height: 0; overflow: hidden; justify-content: flex-start; padding: var(--space-2) var(--space-3); gap: var(--space-1); }
+  .screen.ask > .feedback { flex: none; min-height: 150px; min-height: 0; overflow: visible; justify-content: flex-start; padding: var(--space-2) var(--space-3); gap: var(--space-1); }
   .screen.ask > .feedback .feedback-body { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-1); }
   .screen.ask > .feedback .btn { flex: none; margin-top: 0; min-height: 44px; }
   .screen.ask > .feedback .feedback-hd { flex-wrap: nowrap; min-width: 0; }
@@ -1788,7 +1788,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 /* Scrolling text: a fade at the bottom edge while there is more to read (js/scroll-fade.js sets the class). */
 .is-more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent 100%); mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent 100%); }
 /* The result card at every size: its heading and Next stay in view; the reason and notes are the scrolling part. */
-.sheet .feedback { overflow: hidden; justify-content: flex-start; }
+.sheet .feedback { overflow: visible; justify-content: flex-start; }
 .sheet .feedback .feedback-body { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; justify-content: safe center; gap: var(--space-2); box-sizing: border-box; }
 .sheet .feedback .btn { flex: none; }
 
@@ -1893,3 +1893,24 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 @media (min-height: 461px) {
   .screen.ask > .stage.ask-stage > .ask-item { min-height: 150px; }
 }
+
+/* ---- ui-fluid, round 8: never lock scrolling ----
+   The game screens are sized to the visible height (100dvh less the safe areas) but nothing is clipped: whatever does not
+   fit is reached by scrolling the page. The result card does not clip either; its reason box scrolls by touch. */
+.app:has(> .screen.play), .app:has(> .screen.prep), .app:has(> .screen.ask) { overflow: visible; }
+.sheet .feedback { overflow: visible; }
+.feedback-body, .question-note, .trail { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.sheet .feedback .feedback-body { touch-action: pan-y; }
+/* Learn the Rules, taller screens: the answer trail shows only the most recent answer, as one line (no scroll box). */
+@media (min-height: 461px) {
+  .screen.ask .trail { max-height: none; overflow: visible; }
+  .screen.ask .trail li { display: none; }
+  .screen.ask .trail li:last-child { display: flex; flex-wrap: nowrap; white-space: nowrap; align-items: center; }
+  .screen.ask .trail li:last-child .trail-q { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .screen.ask .trail li:last-child strong { flex: none; }
+  .screen.ask .trail li:last-child .trail-note { display: none; }
+}
+/* The coach: the dimmed cells and the ring sit under the bubble, so nothing covers the bubble or its buttons (round 8). */
+.coach-block { z-index: 1; }
+.coach-ring { z-index: 1; }
+.coach-bubble { z-index: 2; }

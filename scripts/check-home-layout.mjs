@@ -11,7 +11,7 @@
 // padding on all four sides; Play spans the card's content box; both lead-card states the same height; the visible
 // gap from the title's baseline to the description's cap height is 6 px (step rows, the Sorting Book row, the level rows
 // without a chip); the Start Here chip never overlaps the play button; step rows hold the play button inside them.
-import { chromium } from 'playwright';
+import { chromium, webkit, devices } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -431,6 +431,125 @@ async function checkTallWhichBin(browser, W, H, failures) {
   }
 }
 
+
+// ---- WebKit (round 8): the iPhone profiles, on Safari's engine ----
+// The tutorials' Skip buttons are tapped, the coach's bubble is on screen, Learn the Rules' "What is it mostly?" options
+// are reachable, a long reason scrolls by touch, and nothing is locked. (Playing the three tutorials to their end is not
+// automated here: it is checked by hand on the owner's iPhone.)
+const WK_DEVICES = ['iPhone SE', 'iPhone 13'];
+
+async function wkPage(browser, name, failures) {
+  const context = await browser.newContext({ ...devices[name] });
+  const page = await context.newPage();
+  page.on('pageerror', (e) => failures.push(`${name} WebKit page error: ${e.message}`));
+  await page.goto(APP);
+  await page.evaluate(() => { localStorage.clear(); });
+  await page.reload(); await page.waitForSelector('.step-main', { timeout: 15000 });
+  const ok = page.getByRole('button', { name: 'OK', exact: true });
+  if (await ok.isVisible({ timeout: 2000 }).catch(() => false)) { await ok.click(); await page.getByRole('button', { name: 'Skip', exact: true }).click().catch(() => {}); }
+  return { context, page };
+}
+
+// The coach's Skip: on screen, the element at its centre is the button, and a tap ends the tutorial.
+async function wkCoachSkip(page, name, step, failures) {
+  await page.locator('.step-row').nth(step).locator('.step-main').tap();
+  await page.getByRole('button', { name: 'Try the example' }).tap();
+  await page.waitForTimeout(900);
+  const r = await page.evaluate(() => {
+    const bub = document.querySelector('.coach-bubble'); if (!bub) return null;
+    const b = [...bub.querySelectorAll('button')].find((x) => /Skip/.test(x.textContent));
+    const rc = b.getBoundingClientRect(); const hit = document.elementFromPoint(rc.left + rc.width / 2, rc.top + rc.height / 2);
+    return { onScreen: rc.top >= 0 && rc.bottom <= (visualViewport?.height ?? innerHeight) + 0.5, hit: !!hit && b.contains(hit) };
+  });
+  const tag = `${name} tutorial step ${step + 1}`;
+  if (!r) { failures.push(`${tag}: no coach bubble`); return; }
+  if (!r.onScreen) failures.push(`${tag}: the bubble's Skip is below the screen`);
+  if (!r.hit) failures.push(`${tag}: something covers the bubble's Skip`);
+  await page.getByRole('button', { name: 'Skip tutorial' }).tap().catch(() => failures.push(`${tag}: Skip tutorial could not be tapped`));
+  await page.waitForTimeout(300);
+  if (await page.locator('.coach-bubble').count()) failures.push(`${tag}: Skip did not end the tutorial`);
+}
+
+async function wkRun(browser, failures) {
+  for (const name of WK_DEVICES) {
+    const { context, page } = await wkPage(browser, name, failures);
+    try {
+      // The intro's Skip (the tutorial screen): reachable by scrolling, and a tap leaves it.
+      await page.locator('.step-row').nth(1).locator('.step-main').tap();
+      await page.waitForSelector('.tutorial-screen');
+      const skip = page.getByRole('button', { name: 'Skip Tutorial' });
+      await skip.scrollIntoViewIfNeeded();
+      await skip.tap().catch(() => failures.push(`${name}: Skip Tutorial (intro) could not be tapped`));
+      await page.waitForTimeout(300);
+      if (await page.locator('.tutorial-screen').count()) failures.push(`${name}: Skip Tutorial (intro) did not leave the intro`);
+      // The coach's Skip on each of the three tutorials.
+      for (const step of [0, 1, 2]) {
+        await page.goto(APP); await page.waitForSelector('.step-main');
+        // Each tutorial shows once per step: clear the seen flags so the intro comes back.
+        await page.evaluate(() => localStorage.removeItem('sortright.tutorials.v1'));
+        await page.reload(); await page.waitForSelector('.step-main');
+        await wkCoachSkip(page, name, step, failures);
+      }
+      // Learn the Rules: "What is it mostly?" (Chapter 2, No then No): every option reachable by scrolling and tappable.
+      await page.goto(APP); await page.waitForSelector('.step-main');
+      await page.evaluate(() => localStorage.setItem('sortright.tutorials.v1', JSON.stringify({ 'ask-questions': true, 'quick-sort': true, 'prep-sort': true })));
+        await page.reload(); await page.waitForSelector('.step-main');
+            await page.locator('.step-row').nth(0).locator('.step-main').tap();
+      await page.locator('.level-row').nth(1).tap(); await page.waitForSelector('.answer'); await page.waitForTimeout(300);
+      for (let i = 0; i < 12; i++) {
+        if (await page.locator('.answers.is-choice').count()) break;
+        const r = await page.evaluate(() => {
+          const nx = [...document.querySelectorAll('.feedback button')].find((b) => /Next|See results/.test(b.textContent));
+          if (nx) { nx.click(); return 'next'; }
+          const no = [...document.querySelectorAll('.answer:not([disabled])')].find((b) => b.dataset.answer === 'no');
+          if (no) { no.click(); return 'no'; }
+          return 'none';
+        });
+        if (r === 'none') break;
+        await page.waitForTimeout(250);
+      }
+      if (!(await page.locator('.answers.is-choice').count())) failures.push(`${name}: What is it mostly? was not reached`);
+      else {
+        const opts = await page.locator('.answers.is-choice .answer').all();
+        for (const [k, o] of opts.entries()) {
+          await o.scrollIntoViewIfNeeded();
+          const hit = await o.evaluate((b) => { const r = b.getBoundingClientRect(); const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { inside: r.bottom <= innerHeight + 0.5 && r.top >= 0, hit: !!h && b.contains(h) }; });
+          if (!hit.inside || !hit.hit) failures.push(`${name}: option ${k + 1} is not reachable (${JSON.stringify(hit)})`);
+        }
+        const overflow = await page.evaluate(() => [...document.querySelectorAll('.app, .screen, .stage, .question, .sheet, .feedback')].filter((e) => ['hidden', 'clip'].includes(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1 && !e.classList.contains('band')).map((e) => e.className));
+        if (overflow.length) failures.push(`${name}: clipped content in ${overflow.join(', ')}`);
+      }
+      // A long reason scrolls by touch: the reason box is a scroller with no touch-action that blocks it.
+      await page.goto(APP); await page.waitForSelector('.step-main');
+      await page.evaluate(() => localStorage.setItem('sortright.tutorials.v1', JSON.stringify({ 'ask-questions': true, 'quick-sort': true, 'prep-sort': true })));
+        await page.reload(); await page.waitForSelector('.step-main');
+            await page.locator('.step-row').nth(1).locator('.step-main').tap();
+      await page.locator('.level-row').nth(2).tap(); await page.waitForSelector('.bin'); await page.waitForTimeout(300);
+      await page.locator('.bin:not([disabled])').first().tap(); await page.waitForTimeout(300);
+      await page.evaluate(() => {
+        const r = document.querySelector('.feedback-reason');
+        r.textContent = 'A long reason. '.repeat(40);
+        window.dispatchEvent(new Event('resize'));
+      });
+      await page.waitForTimeout(400);
+      const scroll = await page.evaluate(() => {
+        const b = document.querySelector('.feedback-body');
+        const before = b.scrollTop;
+        b.scrollTop = 30;
+        const chain = []; let e = b; while (e && e !== document.documentElement) { const cs = getComputedStyle(e); if (cs.touchAction === 'none') chain.push(e.className || e.tagName); e = e.parentElement; }
+        const nx = [...document.querySelectorAll('.feedback button')].find((x) => /Next|See results/.test(x.textContent)).getBoundingClientRect();
+        return { before, after: b.scrollTop, boxH: Math.round(b.clientHeight), max: b.style.maxHeight, blocked: chain, nextBottom: Math.round(nx.bottom), vh: innerHeight, fade: b.classList.contains('is-more') };
+      });
+      if (scroll.after <= 0) failures.push(`${name}: the long reason does not scroll`);
+      if (scroll.blocked.length) failures.push(`${name}: touch-action none on ${scroll.blocked.join(', ')} blocks the reason's scroll`);
+      if (scroll.nextBottom > scroll.vh + 0.5) failures.push(`${name}: Next is below the screen with a long reason (${scroll.nextBottom} of ${scroll.vh})`);
+      console.log(`${name} WebKit: long reason box ${scroll.boxH}px, scrolled to ${scroll.after}px by script, Next ends at ${scroll.nextBottom} of ${scroll.vh}, fade ${scroll.fade}`);
+    } finally {
+      await context.close();
+    }
+  }
+}
+
 async function run() {
   let browser;
   try {
@@ -528,6 +647,10 @@ async function run() {
   }
   await checkVisibleHeight(browser, failures);
   await browser.close();
+  // WebKit (the iPhone profiles): its own browser, so a missing install is reported as such.
+  let wk = null;
+  try { wk = await webkit.launch(); } catch (e) { failures.push('WebKit is not installed (run: npx playwright install webkit): ' + e.message.split('\n')[0]); }
+  if (wk) { await wkRun(wk, failures); await wk.close(); }
   for (const { tag, v } of report) {
     console.log(`${tag}: card ${v.cardH}px, padding ${v.padT}/${v.padB}/${v.padL}/${v.padR}, gap ${v.descToActions}, Play ${v.playWidth}/${v.contentW}, title gap ${v.titleGap}, rows ${v.rows.map((r) => `${r.text} ${r.gap} [${r.insets?.left}/${r.insets?.right}]`).join(', ')}, book [${v.book?.insets?.left}/${v.book?.insets?.right}], scroll ${v.scrollW}/${v.viewportW}${v.short && v.compactShort !== undefined && tag.endsWith("done") ? `, one-line ${v.compactShort ? "short" : "full"}` : ""}`);
   }
