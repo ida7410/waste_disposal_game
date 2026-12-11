@@ -1565,3 +1565,8 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .home .step-row > .play-sm { flex: none; margin: 0; }
 /* A description that gets too long stays on one line. */
 .home .step-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The lead cards' title and description use full line boxes (no trimming), so the 4 px between them is real. */
+.home .lead-card .lead-text, .home .lead-card .lead-sub { text-box: normal; }
+/* The 4 px between the lead title's box and the description's box is the title's bottom margin (the description has none). */
+.home .lead-card .lead-text { margin: 0 0 4px; }
+.home .lead-card .lead-sub, .home .lead-card .lead-sub:first-of-type { margin-top: 0; }

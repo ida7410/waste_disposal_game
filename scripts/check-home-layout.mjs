@@ -86,6 +86,7 @@ const PAGE_CHECK = () => {
     playWidth: play && !card.classList.contains('is-plain') ? Math.round(play.getBoundingClientRect().width * 10) / 10 : null,
     contentW: Math.round(contentW * 10) / 10,
     titleGap: visibleGap(card.querySelector('.lead-text'), card.querySelector('.lead-sub')),
+    titleBoxGap: Math.round((sub.top - text.bottom) * 10) / 10,
     replayInside: replay ? inside(R(replay), cr) : null,
     overlaps, outside, rows, book, levelRows,
   };
@@ -157,6 +158,9 @@ async function run() {
       if (Math.max(...pads) - Math.min(...pads) > 1) failures.push(`${tag}: padding ${pads.join('/')} not equal`);
       if (v.playWidth !== null && Math.abs(v.playWidth - v.contentW) > 1) failures.push(`${tag}: Play ${v.playWidth}px, content ${v.contentW}px`);
       if (v.replayInside === false) failures.push(`${tag}: Replay outside the card`);
+      // The lead title and description: 4 px between their text boxes, and no touching (the visible gap is positive).
+      if (Math.abs(v.titleBoxGap - 4) > 0.5) failures.push(`${tag}: lead title to description box gap ${v.titleBoxGap}px (4)`);
+      if (v.titleGap === null || v.titleGap <= 0) failures.push(`${tag}: lead title and description touch (visible gap ${v.titleGap}px)`);
       for (const r of v.rows) if (r.gap !== null && Math.abs(r.gap - 6) > 1) failures.push(`${tag}: visible gap ${r.gap}px (6) in ${r.text}`);
       if (v.book && v.book.gap !== null && Math.abs(v.book.gap - 6) > 1) failures.push(`${tag}: book visible gap ${v.book.gap}px (6)`);
       if (shotsDir) await page.screenshot({ path: join(shotsDir, `home-${state}-${W}x${H}.png`) });
