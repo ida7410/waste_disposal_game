@@ -1526,7 +1526,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .home .lead-card.is-plain .actions .marks-row { margin-right: var(--space-3); }
 .lead-card .btn-replay { flex: 0 0 auto; max-width: none; width: auto; margin-left: auto; }
 /* Step rows and the Sorting Book row: 20 px from the card edge to the badge or icon. */
-.home .step-main, .home .book-row { padding-left: 20px; }
+.home .step-main, .home .book-row { padding-left: 10px; }
 /* One rule for title and description: normal line heights (no trimmed boxes), 4 px between the two text boxes. */
 .home .step-name, .home .step-title, .home .step-line, .home .step-line > span, .home .book-title, .home .book-text .meta {
   text-box: normal; line-height: normal;
@@ -1580,8 +1580,8 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .home .step-line { padding-bottom: 0.2em; margin-bottom: -0.2em; }
 
 /* ---- ui-fixes-3, round 10: symmetric row insets ----
-   The badge (and the book icon) sit 20 px inside the card's border on the left; the play button (and the book's progress
+   The badge (and the book icon) sit 10 px inside the card's border on the left; the play button (and the book's progress
    bar) sit 20 px inside it on the right. The play button is centred: 8 px above it and 8 px below its 4 px bottom edge. */
-.home .step-row { padding: var(--space-2) 20px calc(var(--space-2) + 4px) 0; }
-.home .book-row { padding-right: 20px; }
+.home .step-row { padding: var(--space-2) 10px calc(var(--space-2) + 4px) 0; }
+.home .book-row { padding-right: 10px; }
 .home .book-row .bookbar { display: block; }
