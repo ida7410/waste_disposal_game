@@ -1570,3 +1570,11 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 /* The 4 px between the lead title's box and the description's box is the title's bottom margin (the description has none). */
 .home .lead-card .lead-text { margin: 0 0 4px; }
 .home .lead-card .lead-sub, .home .lead-card .lead-sub:first-of-type { margin-top: 0; }
+
+/* ---- ui-fixes-3, round 9: descenders are not clipped ----
+   The description is 1.25 with a matching negative top margin (-0.125em), so the visible gap to the title stays the same.
+   The title and description keep overflow hidden (for the ellipsis); their boxes reach down past the descenders with a
+   padding that a matching negative margin takes back, so nothing moves and nothing is cut. */
+.home .step-line, .home .book-text .meta, .level-meta { line-height: 1.25; margin-top: -0.125em; }
+.home .step-title, .home .book-title { padding-bottom: 0.25em; margin-bottom: -0.25em; }
+.home .step-line { padding-bottom: 0.2em; margin-bottom: -0.2em; }

@@ -46,7 +46,9 @@ const PAGE_CHECK = () => {
 
   // Text boxes and controls on Home: no two may overlap.
   const boxes = [];
-  const add = (label, el) => { const r = R(el); if (r && r.width > 0 && r.height > 0) boxes.push({ label, r }); };
+  // The content box (without padding): the padding is invisible room for descenders, not text.
+  const content = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return { left: r.left + parseFloat(cs.paddingLeft), right: r.right - parseFloat(cs.paddingRight), top: r.top + parseFloat(cs.paddingTop), bottom: r.bottom - parseFloat(cs.paddingBottom) }; };
+  const add = (label, el) => { const r = content(el); if (r && r.right > r.left && r.bottom > r.top) boxes.push({ label, r }); };
   add('title', card.querySelector('.lead-text')); add('description', card.querySelector('.lead-sub'));
   for (const row of document.querySelectorAll('.step-row')) {
     const name = row.querySelector('.step-title')?.textContent;
@@ -57,7 +59,10 @@ const PAGE_CHECK = () => {
   const bk = document.querySelector('.book-row');
   if (bk) { add('book title', bk.querySelector('.book-title')); add('book description', bk.querySelector('.book-text .meta')); }
   const overlaps = [];
-  for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) if (overlap(boxes[i].r, boxes[j].r)) overlaps.push(`${boxes[i].label} / ${boxes[j].label}`);
+  // A title and its own description are checked by their visible gap (below): their line boxes overlap by the leading
+  // that the 1.25 description gives back with its negative margin, but no glyphs touch.
+  const sameItem = (x, y) => x.label.replace(/ (title|description)$/, "") === y.label.replace(/ (title|description)$/, "");
+  for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) if (!sameItem(boxes[i], boxes[j]) && overlap(boxes[i].r, boxes[j].r)) overlaps.push(`${boxes[i].label} / ${boxes[j].label}`);
 
   // Nothing outside its card: the lead card's controls, and each row's play button and chip inside the row.
   const outside = [];
