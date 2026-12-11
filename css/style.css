@@ -576,7 +576,8 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .step-row { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-3) 0 0; background: var(--color-surface); border: 1.5px solid var(--color-tile-border); border-radius: 16px; box-shadow: 0 4px 0 var(--color-tile-shadow); }
 .step-main { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: var(--space-3); align-items: center; padding: var(--space-3) var(--space-2) var(--space-3) var(--space-4); flex: 1; min-width: 0; text-align: left; font: inherit; color: var(--color-text); background: none; border: 0; cursor: pointer; }
 .step-main:disabled { opacity: .6; cursor: default; }
-.step-badge { width: 36px; height: 36px; border-radius: 10px; background: var(--color-brand-soft); color: var(--color-brand); font-family: var(--font-game); font-weight: 800; font-size: 20px; display: grid; place-items: center; }
+.home { --step-badge: 36px; --step-gap: var(--space-3); }
+.step-badge { width: var(--step-badge); height: var(--step-badge); border-radius: 10px; background: var(--color-brand-soft); color: var(--color-brand); font-family: var(--font-game); font-weight: 800; font-size: 20px; display: grid; place-items: center; }
 .step-body { display: flex; flex-direction: column; align-items: stretch; min-width: 0; }
 .step-name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-2); font-family: var(--font-game); font-weight: 800; font-size: 1.1rem; line-height: 1.1; }
 .step-name small { font-family: var(--font-body); font-weight: 600; font-size: .8rem; color: var(--color-muted); white-space: nowrap; }
@@ -613,7 +614,8 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   .lead-card .lead-sub { display: none; }
   .lead-text { font-size: 1.05rem; }
   .step-main { padding: var(--space-1) var(--space-2) var(--space-1) var(--space-2); gap: var(--space-2); grid-template-columns: 26px minmax(0, 1fr); }
-  .step-badge { width: 26px; height: 26px; font-size: 14px; border-radius: 8px; }
+  .home { --step-badge: 26px; --step-gap: var(--space-2); }
+  .step-badge { width: var(--step-badge); height: var(--step-badge); font-size: 14px; border-radius: 8px; }
   .step-name { font-size: 1rem; }
   .step-line { font-size: .78rem; margin-top: 0; }
   .play-sm { width: 44px; height: 40px; }
@@ -1018,7 +1020,8 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
    the gaps and the name are a little smaller; all three rows keep the same padding and height. */
 @media (min-height: 461px) {
   .step-main { grid-template-columns: 30px minmax(0, 1fr); gap: var(--space-2); padding: var(--space-3) var(--space-2) var(--space-3) var(--space-3); }
-  .step-badge { width: 30px; height: 30px; font-size: 16px; border-radius: 9px; }
+  .home { --step-badge: 30px; --step-gap: var(--space-2); }
+  .step-badge { width: var(--step-badge); height: var(--step-badge); font-size: 16px; border-radius: 9px; }
 }
 .step-name { font-size: 1rem; gap: var(--space-1) var(--space-2); }
 .start-chip { font-size: .7rem; }
@@ -1117,7 +1120,8 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 /* Compact Home (460 px tall or less): the level line stays on one line (a smaller badge and a smaller line). */
 @media (max-height: 460px) {
   .home .step-main { grid-template-columns: 24px minmax(0, 1fr); gap: var(--space-1); }
-  .home .step-badge { width: 24px; height: 24px; font-size: 13px; border-radius: 7px; }
+  .home { --step-badge: 24px; --step-gap: var(--space-1); }
+  .home .step-badge { width: var(--step-badge); height: var(--step-badge); font-size: 13px; border-radius: 7px; }
   .home .step-line { font-size: .8rem; margin-top: var(--space-1); }
 }
 /* Titles with descenders (lead titles, summary headings): 8 px from the baseline, so the descenders clear the line below
@@ -1464,7 +1468,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 /* The band to the first section heading: 24 px, as Home's band to its first card. */
 .book-screen .book-bin:first-of-type .binhead { margin-top: 0; }
 /* The Sorting Book row's text starts on the same line as the step rows' text (the icon column is the badge's width). */
-.home .book-row { grid-template-columns: 26px minmax(0, 1fr) 70px; }
+.home .book-row { grid-template-columns: var(--step-badge) minmax(0, 1fr) 70px; column-gap: var(--step-gap); }
 /* Tile names are Home's item-name size (16 px), two lines at most. */
 .book-name { font-size: 1rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; height: 2.3em; overflow: hidden; white-space: normal; }
 /* The book's tiles are 12 px apart, as Home's cards are. */

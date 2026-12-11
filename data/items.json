@@ -21,7 +21,7 @@
     },
     {
       "id": "special",
-      "label": "Special Drop-off",
+      "label": "Special Drop-Off",
       "color": "#A86400"
     },
     {
@@ -693,7 +693,7 @@
     },
     {
       "id": "compostable-cup",
-      "name": "Cup with a Label",
+      "name": "Cup With a Label",
       "level": 3,
       "bin": "garbage",
       "exitNode": "leaf-compostable-garbage",
@@ -739,7 +739,7 @@
     },
     {
       "id": "paper-plate-soiled",
-      "name": "Paper Plate with Food on It",
+      "name": "Paper Plate With Food On It",
       "level": 4,
       "bin": "green",
       "exitNode": "leaf-paper-green",
@@ -764,7 +764,7 @@
     },
     {
       "id": "chemical-paper-towel",
-      "name": "Paper Towel Used with Cleaning Spray",
+      "name": "Paper Towel Used With Cleaning Spray",
       "level": 4,
       "bin": "garbage",
       "exitNode": "leaf-tissue-garbage",

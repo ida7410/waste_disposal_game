@@ -48,7 +48,7 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
     }),
     // The lead card has one structure for both states: title, one line of detail, one action row (the gold Play, or the
     // marks and the Replay button). Same height in both states.
-    lead ? el('section', { class: 'tile lead-card', 'aria-label': 'Next up' },
+    lead ? el('section', { class: `tile lead-card${lead.marks ? ' is-done' : ''}`, 'aria-label': 'Next up' },
       el('h3', { class: 'lead-text' }, lead.title),
       el('p', { class: 'lead-sub' }, lead.subtitle),
       el('div', { class: `actions${lead.marks ? ' lead-row' : ''}` },
@@ -330,7 +330,7 @@ export function renderSummary(root, {
       : { label: 'Try Again', onClick: onReplay };
 
   mount(root, el('div', { class: 'screen menu' },
-    band({ title, tag: practice ? 'Practice, not counted' : null, back: { label: 'Back to Levels', onClick: onLevels } }),
+    band({ title, tag: practice ? 'Practice, Not Counted' : null, back: { label: 'Back to Levels', onClick: onLevels } }),
 
     el('section', { class: 'tile sum' },
       stars === null ? null : el('div', { class: 'summary-stars' }, starsEl(stars, 40)),

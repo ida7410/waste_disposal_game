@@ -75,7 +75,7 @@ export function createRoundFrame(root, cfg) {
     mountScreen({ className, stageClass, stageLabel, stage, after = [], bins = null, sheetTop = [] }) {
       const header = band({
         title,
-        tag: practice && !tutorial ? 'Practice, not counted' : null,
+        tag: practice && !tutorial ? 'Practice, Not Counted' : null,
         back: { label: tutorial ? 'Back to the tutorial' : 'Back to Levels', onClick: exit },
         pills: tutorial ? [] : [scoreEl],
         progress: seg,
