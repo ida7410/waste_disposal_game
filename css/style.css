@@ -1585,3 +1585,12 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .home .step-row { padding: var(--space-2) 10px calc(var(--space-2) + 4px) 0; }
 .home .book-row { padding-right: 10px; }
 .home .book-row .bookbar { display: block; }
+
+/* ---- ui-fixes-3, round 11: spacing of the step rows and the Sorting Book row ----
+   Insets stay 10 px on both sides. The badge (or icon) and the text column are 14 px apart. The content sits 2 px lower
+   for the card's flat edge and the bold title: top padding = bottom padding + 2 (the row height is unchanged, 20 px of
+   vertical padding in all). */
+.home { --step-gap: 14px; }
+.home .step-main { gap: 14px; }
+.home .step-row { padding: 11px 10px 9px 0; }
+.home .book-row { padding-top: 11px; padding-bottom: 9px; column-gap: 14px; }
