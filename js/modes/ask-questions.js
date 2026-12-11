@@ -33,7 +33,7 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
   const qText = el('h2', { class: 'question-text', id: 'ask-q' });
   const qNote = el('p', { class: 'question-note' });
   const answersEl = el('div', { class: 'answers' });
-  const qCard = el('section', { class: 'question', 'aria-labelledby': 'ask-q' }, qNum, qText, qNote, answersEl);
+  const qCard = el('section', { class: 'question', 'aria-labelledby': 'ask-q', 'data-guide': 'question' }, qNum, qText, qNote, answersEl);
 
   const frame = createRoundFrame(root, { mode: MODE, level, title, items, practice, tutorial, resume, onAnswer, onExit, onFinish, onStop: stop });
 
@@ -41,7 +41,7 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
     className: 'screen play ask',
     stageClass: 'stage ask-stage',
     stageLabel: 'Item',
-    stage: [el('div', { class: 'ask-item' }, artEl, el('div', { class: 'ask-item-info' }, nameEl, labelBtn)), labelText, trailEl, qCard],
+    stage: [el('div', { class: 'ask-item', 'data-guide': 'item' }, artEl, el('div', { class: 'ask-item-info' }, nameEl, labelBtn)), labelText, trailEl, qCard],
     // The result card sits under the stage (round 5), so it is never cut off by the stage's room on short screens.
     after: [frame.feedback],
   });

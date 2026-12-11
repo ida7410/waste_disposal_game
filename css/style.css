@@ -510,19 +510,23 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .hero-row .points-pill { margin: 0; }
 
 /* Guided tutorials (SPEC 15.4): the coach mark. Dimmed cells block the rest of the screen. */
-.coach { position: fixed; inset: 0; z-index: 900; pointer-events: none; }
-.coach-block { position: fixed; pointer-events: none; background: var(--color-backdrop); }
-.coach-ring {
-  position: fixed; pointer-events: none; box-sizing: border-box;
-  border: 3px solid var(--color-gold); border-radius: 14px; box-shadow: 0 0 0 3px rgb(20 30 50 / .35);
-}
+.coach { position: absolute; top: 0; left: 0; z-index: 900; pointer-events: none; overflow: hidden; }
+/* Round 10: the dim is in page coordinates (it scrolls with the page), and the glow is on the target itself. */
+.coach-block { position: absolute; pointer-events: none; background: var(--color-backdrop); }
+.coach-target { outline: 3px solid var(--color-gold) !important; outline-offset: 3px; border-radius: 14px; }
 .coach-bubble {
   position: fixed; pointer-events: auto; box-sizing: border-box;
   background: var(--color-surface); color: var(--color-text); border-radius: var(--radius);
   box-shadow: var(--shadow-lift); padding: var(--space-3) var(--space-4); font-size: clamp(1rem, calc(1rem + (100vw - 18.75rem) * 0.016216), 1.15rem); line-height: 1.35;
 }
 .coach-bubble.is-repeat { outline: 3px solid var(--color-gold); }
-.coach-bubble .actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+.coach-bubble .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); margin-top: var(--space-2); }
+/* Back, the step count and Next (round 10). */
+.coach-nav { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-3); }
+.coach-nav .btn { min-width: 5.5rem; }
+.coach-count { font-size: .875rem; color: var(--color-muted, #5f6b7a); white-space: nowrap; }
+.coach-done { margin: 0 0 var(--space-1); font-size: .875rem; font-weight: 700; color: var(--color-good); }
+.coach-bubble .coach-text { margin: 0; }
 .coach-ghost {
   position: fixed; z-index: 910; pointer-events: none; width: 44px; height: 44px; box-sizing: border-box;
   border-radius: 50%; background: rgb(255 209 102 / .85); border: 2px solid var(--color-gold-edge);
@@ -530,10 +534,14 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 @media (prefers-reduced-motion: reduce) { .coach-ghost { display: none; } }
 /* Pinned to the bottom (SPEC 15.4): a compact bubble, so the question or item can sit above it. */
 .coach-bubble.is-pinned { font-size: clamp(0.95rem, calc(0.95rem + (100vw - 18.75rem) * 0.015405), 1.0925rem); padding: var(--space-2) var(--space-3); line-height: 1.3; }
-.coach-bubble.is-pinned .actions { margin-top: var(--space-2); }
+.coach-bubble.is-pinned .actions { margin-top: var(--space-1); }
+.coach-bubble.is-pinned .coach-nav { margin-top: var(--space-2); }
 /* During a guide the stage stays at the top, so room for a pinned bubble doesn't move the item (SPEC 15.4). */
 .screen.coach-on .stage { justify-content: flex-start; }
-.coach-room { height: 0; pointer-events: none; }
+.coach-room { height: 0; pointer-events: none; flex: none; }
+/* Round 10: during a tutorial the game screen keeps its full height and the room is added below it, so the page can
+   scroll a target up above a pinned bubble (the room used to squeeze the screen instead). */
+.app:has(> .coach-room) { height: auto !important; }
 .tilt-handle .tilt-label { font-size: clamp(0.72rem, calc(0.72rem + (100vw - 18.75rem) * 0.011676), 0.828rem); margin-top: var(--space-1); }
 /* The one-row bubble (SPEC 15.4): used at the top when the result card needs the screen. */
 .coach-bubble.is-line { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); }
@@ -1315,6 +1323,9 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 /* One message line under the scene: one line, height reserved (14 px; 12 px where the width or height is small). */
 .screen.prep .hint-slot { width: 100%; min-height: 20px; }
 .screen.prep .message { width: 100%; font-size: clamp(0.875rem, calc(0.875rem + (100vw - 18.75rem) * 0.014189), 1.00625rem); line-height: 20px; min-height: 20px; white-space: nowrap; }
+/* Round 10: a message longer than the line is cut with "…" instead of widening the page (it pushed the page sideways on
+   320 px phones, and the tutorial bubble off the screen with it). */
+.screen.prep .message { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* Tools: three buttons fill the row, one line each; 44 px tall (36 px visual at compact height, 44 px touch). */
 .screen.prep .sheet .tools { flex-wrap: nowrap; gap: 8px; }
 .screen.prep .sheet .tool {
@@ -1912,7 +1923,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 }
 /* The coach: the dimmed cells and the ring sit under the bubble, so nothing covers the bubble or its buttons (round 8). */
 .coach-block { z-index: 1; }
-.coach-ring { z-index: 1; }
 .coach-bubble { z-index: 2; }
 
 /* ---- ui-fluid, round 9: the tutorial intro ----

@@ -16,7 +16,7 @@ const HINT = 'Which bin does it go in? Tap a bin.';
 export function startQuickSort(root, { bins, items, level, title, practice = false, tutorial = false, ordered = false, resume = null, onAnswer = null, onExit, onFinish }) {
   const binLabel = (id) => bins.find((b) => b.id === id)?.label ?? id;
   const binOf = (id) => bins.find((b) => b.id === id) ?? null;
-  const itemEl = el('div', { class: 'item', 'aria-hidden': 'true' });
+  const itemEl = el('div', { class: 'item', 'aria-hidden': 'true', 'data-guide': 'item' });
   const nameEl = el('p', { class: 'item-name' });
   const hintEl = el('p', { class: 'hint' });
 

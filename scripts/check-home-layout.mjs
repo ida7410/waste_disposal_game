@@ -594,6 +594,8 @@ async function playTutorialWithTaps(browser, name, mode, opts, failures) {
       last = i;
       const st = guide[i];
       if (st.wait.type === 'timer') { await page.waitForTimeout(st.wait.ms + 400); continue; }
+      // A "read this" step (round 10): the bubble's Next moves on.
+      if (st.wait.type === 'next') { await page.locator('.coach-next').tap(); await page.waitForTimeout(300); continue; }
       const names = st.targets.filter((t) => t !== 'item');
       const tapName = TAP_PRIORITY.map((p) => names.find((n) => n === p || (p.endsWith('-') && n.startsWith(p)))).find(Boolean) ?? names[names.length - 1];
       if (!tapName) { failures.push(`${tag}: step ${i + 1} has no control to tap`); break; }

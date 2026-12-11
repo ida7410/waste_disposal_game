@@ -1,7 +1,8 @@
 // Guided tutorial steps (SPEC.md 15.4). Pure: no DOM.
 // A step: { text, targets: [data-guide names], wait }, where wait is
 //   { type: 'event', event } (done by that event from one of the targets), or
-//   { type: 'timer', ms } (done after a pause). `doneIf` (optional) skips the
+//   { type: 'timer', ms } (done after a pause), or
+//   { type: 'next' } (a "read this" step: it points at something and the bubble's Next moves on). `doneIf` (optional) skips the
 //   step when an earlier event already did it, e.g. a pour made with a button
 //   before the "tilt" step.
 import { GUIDE_EVENTS } from './bus.js';
@@ -30,6 +31,11 @@ export function firstOpen(steps, from, history) {
   return i;
 }
 
+/** A "read this" step: it points at something (the item, the question) and the bubble's Next moves on. */
+export function isInfo(step) {
+  return step?.wait?.type === 'next';
+}
+
 /** The gate for an open step: only its targets may act. A timer step lets nothing act. */
 export function gateFor(step) {
   return (target) => step.wait.type === 'event' && step.targets.includes(target);
@@ -51,7 +57,7 @@ export function checkSteps(steps) {
     if (!Array.isArray(s.targets)) errors.push(`step ${i + 1}: targets must be an array`);
     if (s.wait?.type === 'event' && !GUIDE_EVENTS.includes(s.wait.event)) errors.push(`step ${i + 1}: unknown event "${s.wait.event}"`);
     else if (s.wait?.type === 'timer') { if (!(s.wait.ms > 0)) errors.push(`step ${i + 1}: timer needs ms`); }
-    else if (s.wait?.type !== 'event') errors.push(`step ${i + 1}: wait must be an event or a timer`);
+    else if (s.wait?.type !== 'event' && s.wait?.type !== 'next') errors.push(`step ${i + 1}: wait must be an event, a timer or next`);
   });
   return errors;
 }

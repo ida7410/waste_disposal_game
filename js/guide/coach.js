@@ -1,13 +1,16 @@
-// The coach mark (SPEC.md 15.4): a highlight around each target, the rest of the screen
-// dimmed and blocked (a tap there repeats the instruction), and a bubble with the step.
+// The coach mark (SPEC.md 15.4): a glow on each target (drawn on the control itself, so it can't drift from it),
+// the rest of the page dimmed, and a bubble with the step, Back / Next and Skip.
 // Only the targets work. "Skip tutorial" always works and does what the intro's Skip does.
+// The dim is drawn in page coordinates, so it scrolls with the page natively (no re-drawing while the player scrolls;
+// round 10, iOS). The coach scrolls the page only when a step opens, never on the player's scroll or a resize
+// (on iOS a scroll hides the toolbars, which is a resize: scrolling there pulled the page back up).
 // The bubble never covers its target or the question or item: it sits below or above the
 // target, or pinned to the bottom (with room made under the screen and the page scrolled
 // so the target and the question or item sit above it), or pinned to the top.
-// Targets can move (a bottle tilts while it pours): the highlights follow them.
+// Targets can move (a bottle tilts while it pours): the dim follows them.
 import { el, announce } from '../dom.js';
 import { onGuide, setGate } from './bus.js';
-import { judge, firstOpen, gateFor, fillLabel } from './steps.js';
+import { judge, firstOpen, gateFor, fillLabel, isInfo } from './steps.js';
 import { playGhost } from './ghost.js';
 
 const PAD = 6; // space around a highlighted target
@@ -17,17 +20,16 @@ const MAX_RETRIES = 30;
 const MAX_PINNED_SCROLLS = 2; // per step: lifting the question and target above a pinned bubble
 const MAX_ARRANGE = 6; // per step: placing again after a scroll
 const ROOM_PX = 240; // room under the screen for a pinned bubble: fixed, so the page never changes height with it
-// TODO: replace the polling below (WATCH_MS, RETRY_MS, MAX_ARRANGE) with a "screen ready"
-// event from round-screen.js, plus ResizeObserver / requestAnimationFrame for repositioning.
-const WATCH_MS = 100;
+const WATCH_MS = 100; // how often the targets are checked (layout can settle after the page opens, a bottle tilts)
 // Changes smaller than this (in px) do not move the coach (round 8: no jitter from the iOS toolbars).
 const MIN_CHANGE = 2;
+const TARGET_CLASS = 'coach-target';
 
 // The height the bubble is placed in: the layout viewport (position: fixed is drawn against it on iOS, so the coach
 // never uses visualViewport offsets).
 function viewportH() {
   return innerHeight;
-} // how often the targets are checked (layout can settle after the page opens)
+}
 
 /**
  * steps: the guide (js/tutorials/tutorial-data.js). onSkip(): the intro's Skip.
@@ -35,7 +37,9 @@ function viewportH() {
  * Returns { stop() }.
  */
 export function startCoach({ steps, onSkip, reducedMotion = false, root = document.body }) {
-  const history = [];
+  const history = []; // guide events so far
+  const shown = []; // the steps opened so far, in order (Back walks this list)
+  let view = 0; // the position in `shown` the bubble shows; shown.length - 1 is the open step
   let index = 0;
   let timer = 0;
   let retries = 0;
@@ -48,6 +52,7 @@ export function startCoach({ steps, onSkip, reducedMotion = false, root = docume
   let lineMode = false; // a single row at the top, when the result card needs the rest of the screen
   let currentText = '';
   let ghost = null;
+  let marked = [];
   const unsubscribe = onGuide(onEvent);
   const layer = el('div', { class: 'coach' });
   document.body.append(layer);
@@ -58,6 +63,7 @@ export function startCoach({ steps, onSkip, reducedMotion = false, root = docume
   const room = el('div', { class: 'coach-room', 'aria-hidden': 'true', style: { height: `${ROOM_PX}px` } });
   root.append(room);
   // Resizes (the iOS toolbars, rotation) are batched into one frame and ignored when they are tiny (round 8).
+  // A resize re-places the bubble but never scrolls (round 10).
   let lastSize = { w: innerWidth, h: viewportH() };
   let frame = 0;
   const onViewport = () => {
@@ -66,10 +72,21 @@ export function startCoach({ steps, onSkip, reducedMotion = false, root = docume
     frame = requestAnimationFrame(() => {
       frame = 0;
       lastSize = { w: innerWidth, h: viewportH() };
-      onResize();
+      watchKey = '';
+      redraw();
     });
   };
   window.addEventListener('resize', onViewport);
+  // The player's own scroll: the dim scrolls with the page by itself; only the (fixed) bubble is placed again.
+  let scrollFrame = 0;
+  const onScroll = () => {
+    if (stopped || scrollFrame) return;
+    scrollFrame = requestAnimationFrame(() => {
+      scrollFrame = 0;
+      redraw();
+    });
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
   // Taps are judged by element, not by where they land (round 9): only the step's targets, the bubble and Back act.
   document.addEventListener('pointerdown', guardPointer, true);
   document.addEventListener('click', guardClick, true);
@@ -81,12 +98,19 @@ export function startCoach({ steps, onSkip, reducedMotion = false, root = docume
   function step() {
     return steps[index];
   }
+  // Looking back at an earlier step (Back): nothing on the page acts, the bubble shows that step's text.
+  function reviewing() {
+    return view < shown.length - 1;
+  }
+  function viewed() {
+    return reviewing() ? steps[shown[view]] : step();
+  }
 
   function onEvent(ev) {
     if (stopped) return;
     history.push(ev);
     const s = step();
-    if (!s) return;
+    if (!s || reviewing()) return;
     const verdict = judge(s, ev);
     if (verdict === 'done') {
       // Let the mode finish drawing its next state first.
@@ -113,6 +137,8 @@ export function startCoach({ steps, onSkip, reducedMotion = false, root = docume
     if (stopped) return;
     clearTimeout(timer);
     const s = step();
+    if (shown.at(-1) !== index) shown.push(index);
+    view = shown.length - 1;
     setGate(gateFor(s));
     const found = resolve(s.targets);
     if (s.targets.length && found.length === 0 && retries++ < MAX_RETRIES) {
@@ -127,67 +153,130 @@ export function startCoach({ steps, onSkip, reducedMotion = false, root = docume
     shortText = false;
     lineMode = false;
     bubble = bubbleFor(s, found);
-    arrange(s, found, 0);
+    arrange(s, found, 0, true);
     watchKey = '';
     announce(currentText.replace(/\*\*/g, ''));
-    if (s.wait.type === 'timer') timer = setTimeout(() => { if (!stopped) advance(); }, s.wait.ms);
+    if (s.wait.type === 'timer') timer = setTimeout(() => { if (!stopped && !reviewing()) advance(); }, s.wait.ms);
+    if (isInfo(s)) focusNext();
   }
 
-  // Places the layer for a new step: may scroll the page, then places again from the new positions.
-  function arrange(s, found, depth) {
+  // Back: the bubble shows the step before (its text only; nothing on the page acts while looking back).
+  function goBack() {
+    if (stopped || view === 0) return;
+    view -= 1;
+    showReview();
+  }
+
+  // Next: forward through steps already seen; on the open step, Next only moves on from a "read this" step.
+  function goNext() {
+    if (stopped) return;
+    if (reviewing()) {
+      view += 1;
+      if (reviewing()) showReview();
+      else showStep();
+      return;
+    }
+    const s = step();
+    if (s && (isInfo(s) || s.wait.type === 'timer')) advance();
+  }
+
+  function showReview() {
+    const s = viewed();
+    setGate(() => false);
+    ghost?.stop();
+    ghost = null;
+    shortText = false;
+    lineMode = false;
+    bubble = bubbleFor(s, []);
+    arrange(s, [], 0, false);
+    watchKey = '';
+    announce(currentText.replace(/\*\*/g, ''));
+    bubble.querySelector('.coach-back')?.focus({ preventScroll: true });
+  }
+
+  // Draws the dim around the holes, in page coordinates, and the glow on the targets. Returns the holes in viewport
+  // coordinates (for placing the bubble).
+  function draw(found) {
+    layer.style.width = '0px';
+    layer.style.height = '0px';
+    const docW = document.documentElement.clientWidth; // the screen width: the dim never makes the page wider
+    const docH = Math.max(document.documentElement.scrollHeight, viewportH());
+    layer.style.width = `${docW}px`;
+    layer.style.height = `${docH}px`;
+    const base = layer.getBoundingClientRect();
     const holes = found.map((e) => pad(e.getBoundingClientRect()));
-    layer.replaceChildren(...blockers(holes), ...holes.map(ring), bubble);
+    const pageHoles = holes.map((h) => ({ left: h.left - base.left, right: h.right - base.left, top: h.top - base.top, bottom: h.bottom - base.top }));
+    mark(found);
+    layer.replaceChildren(...blockers(pageHoles, docW, docH), bubble);
+    return holes;
+  }
+
+  function mark(found) {
+    for (const e of marked) if (!found.includes(e)) e.classList.remove(TARGET_CLASS);
+    for (const e of found) e.classList.add(TARGET_CLASS);
+    marked = found;
+  }
+
+  // Places the layer: may scroll the page (only when a step opens), then places again from the new positions.
+  function arrange(s, found, depth, mayScroll) {
+    const holes = draw(found);
     // The one-row bubble's scroll is the last resort, so it is not budgeted.
-    const moved = place(bubble, holes, keepRects(root), screen, lineMode || pinnedScrolls < MAX_PINNED_SCROLLS);
+    const allow = mayScroll && (lineMode || pinnedScrolls < MAX_PINNED_SCROLLS);
+    const keep = keepFor(s);
+    const moved = place(bubble, holes, keep, screen, allow);
     if (moved === 'pinned' && !lineMode) pinnedScrolls += 1;
     if (moved && depth < MAX_ARRANGE) {
-      arrange(s, resolve(s.targets), depth + 1);
+      arrange(s, reviewing() ? [] : resolve(s.targets), depth + 1, mayScroll);
       return;
     }
     // Still over the question, the item, the result card or a target: the one-line text,
     // then the one-line row at the top (the page is scrolled so the result card sits below it).
-    if ((!clearOf(bubble, [...holes, ...keepRects(root)]) || resultCut()) && depth < MAX_ARRANGE) {
+    // The one-row bubble is only for the last step (the result card and its Finish button need the screen).
+    const lastStep = s.targets.includes('next');
+    if (mayScroll && lastStep && (!clearOf(bubble, [...holes, ...keep]) || resultCut()) && depth < MAX_ARRANGE) {
       if (!shortText) {
         shortText = true;
         bubble = bubbleFor(s, found);
-        arrange(s, found, depth + 1);
+        arrange(s, found, depth + 1, mayScroll);
         return;
       }
       if (!lineMode) {
         lineMode = true;
         bubble = bubbleFor(s, found);
-        arrange(s, found, depth + 1);
+        arrange(s, found, depth + 1, mayScroll);
         return;
       }
     }
-    focusTarget(found);
+    if (mayScroll && !isInfo(s)) focusTarget(found);
   }
 
-  // Every WATCH_MS: if a target moved, the highlights and the bubble follow it.
+  // Every WATCH_MS: if a target moved on the page, the dim and the bubble follow it (no scrolling).
   function watch() {
     if (stopped) return;
-    const s = step();
-    if (s) {
-      const found = resolve(s.targets);
-      const key = found.map((e) => rectKey(e.getBoundingClientRect())).join('|');
+    const s = viewed();
+    if (!s) return;
+    const found = reviewing() ? [] : resolve(s.targets);
+    const key = found.map((e) => pageKey(e.getBoundingClientRect())).join('|') + `|${document.documentElement.scrollHeight}`;
     if (key !== watchKey) {
-        watchKey = key;
-        const holes = found.map((e) => pad(e.getBoundingClientRect()));
-        layer.replaceChildren(...blockers(holes), ...holes.map(ring), bubble);
-        const moved = place(bubble, holes, keepRects(root), screen, lineMode || pinnedScrolls < MAX_PINNED_SCROLLS);
-        if (moved) {
-          // The page moved (a docking bottle rose above the screen): place again at the next check.
-          if (moved === 'pinned' && !lineMode) pinnedScrolls += 1;
-          watchKey = '';
-        }
-      }
+      watchKey = key;
+      redraw(found);
     }
   }
 
-  function onResize() {
-    if (stopped || !step()) return;
-    watchKey = '';
-    arrange(step(), resolve(step().targets), 0);
+  // Places again without scrolling (the player's scroll, a resize, a moving target).
+  function redraw(found) {
+    if (stopped || !bubble) return;
+    const s = viewed();
+    if (!s) return;
+    const f = found ?? (reviewing() ? [] : resolve(s.targets));
+    const holes = draw(f);
+    place(bubble, holes, keepFor(s), screen, false);
+  }
+
+  // What the bubble must not cover: the question or item and the drop zones; a read-this step (or looking back)
+  // keeps only its own targets clear, so on a short screen it may sit over the rest.
+  function keepFor(s) {
+    return reviewing() || isInfo(s) ? [] : keepRects(root);
   }
 
   function resolve(names) {
@@ -205,19 +294,43 @@ export function startCoach({ steps, onSkip, reducedMotion = false, root = docume
     }
   }
 
+  function focusNext() {
+    bubble?.querySelector('.coach-next')?.focus({ preventScroll: true });
+  }
+
   function bubbleFor(s, found) {
+    const looking = reviewing();
     // {label} is the control's own label (e.g. "Finish tutorial"), read from the control.
-    currentText = fillLabel(shortText && s.short ? s.short : s.text, labelOf(found));
-    const text = el('p', { class: 'coach-text', role: 'status', 'aria-live': 'polite' }, ...richText(currentText));
+    const raw = fillLabel(shortText && s.short ? s.short : s.text, looking ? 'Next' : labelOf(found));
+    currentText = raw;
+    const text = el('p', { class: 'coach-text', role: 'status', 'aria-live': 'polite' }, ...richText(raw));
     const cls = lineMode ? 'coach-bubble is-line' : 'coach-bubble';
-    const actions = [];
-    if (s.showMe) {
-      actions.push(el('button', {
+    const pos = shown[view] + 1; // the step's own number (a step already done by an earlier tap is skipped)
+    const canNext = looking || isInfo(s) || s.wait.type === 'timer';
+    const back = el('button', {
+      class: 'btn btn-small btn-ghost coach-back', type: 'button', onclick: goBack, disabled: view === 0, 'aria-label': 'Previous tip',
+    }, '‹ Back');
+    const next = el('button', {
+      class: `btn btn-small coach-next${canNext ? ' btn-primary' : ' btn-ghost'}`, type: 'button', onclick: goNext, disabled: !canNext,
+      'aria-label': 'Next tip',
+    }, 'Next ›');
+    const count = el('span', { class: 'coach-count', 'aria-hidden': 'true' }, `${pos} of ${steps.length}`);
+    const skipBtn = el('button', { class: 'btn btn-small btn-ghost coach-skip', type: 'button', onclick: skip }, 'Skip tutorial');
+    const extras = [];
+    if (s.showMe && !looking) {
+      extras.push(el('button', {
         class: 'btn btn-small', type: 'button', onclick: () => showMe(s),
       }, 'Show me'));
     }
-    actions.push(el('button', { class: 'btn btn-small btn-ghost', type: 'button', onclick: skip }, 'Skip tutorial'));
-    return el('div', { class: cls, role: 'group', 'aria-label': 'Tutorial step' }, text, el('div', { class: 'actions' }, ...actions));
+    if (lineMode) {
+      return el('div', { class: cls, role: 'group', 'aria-label': 'Tutorial step' }, text,
+        el('div', { class: 'actions' }, back, ...(canNext ? [next] : []), skipBtn));
+    }
+    return el('div', { class: cls, role: 'group', 'aria-label': 'Tutorial step' },
+      looking ? el('p', { class: 'coach-done' }, 'Done ✓') : null,
+      text,
+      el('div', { class: 'coach-nav' }, back, count, next),
+      el('div', { class: 'actions' }, ...extras, skipBtn));
   }
 
   function showMe(s) {
@@ -230,16 +343,19 @@ export function startCoach({ steps, onSkip, reducedMotion = false, root = docume
   }
 
   // Whether a tap's target may act: the bubble and its buttons, the band's Back arrow (it leaves the tutorial without
-  // marking it seen), and the step's own targets (the data-guide element the tap is in). Everything else is ignored.
+  // marking it seen), and the open step's own targets (the data-guide element the tap is in). Everything else is
+  // ignored. While looking back at an earlier step, nothing on the page acts.
   function allowed(target) {
     if (!(target instanceof Element)) return true;
     if (target.closest('.coach-bubble')) return true;
     if (target.closest('.band .iconbtn')) return true;
+    if (reviewing()) return false;
     const s = step();
     const g = target.closest('[data-guide]');
     return Boolean(s && s.wait.type === 'event' && g && s.targets.includes(g.dataset.guide));
   }
   // A pointer that is not allowed never reaches the control under it (no hit-testing by coordinates: the element decides).
+  // Scrolling is not a click, so the page still scrolls.
   function guardPointer(e) {
     if (stopped || allowed(e.target)) return;
     e.stopPropagation();
@@ -272,11 +388,14 @@ export function startCoach({ steps, onSkip, reducedMotion = false, root = docume
     setGate(null);
     unsubscribe();
     window.removeEventListener('resize', onViewport);
+    window.removeEventListener('scroll', onScroll);
     document.removeEventListener('pointerdown', guardPointer, true);
     document.removeEventListener('click', guardClick, true);
     if (frame) cancelAnimationFrame(frame);
+    if (scrollFrame) cancelAnimationFrame(scrollFrame);
     ghost?.stop();
     ghost = null;
+    mark([]);
     room.remove();
     screen?.classList.remove('coach-on');
     layer.remove();
@@ -305,8 +424,9 @@ function clearOf(node, rects) {
   return rects.every((r) => b.bottom <= r.top || b.top >= r.bottom || b.right <= r.left || b.left >= r.right);
 }
 
-function rectKey(r) {
-  return [r.left, r.top, r.width, r.height].map((v) => Math.round(v)).join(',');
+// A target's place on the page (not on the screen), so the player's own scroll is not a "move".
+function pageKey(r) {
+  return [r.left + scrollX, r.top + scrollY, r.width, r.height].map((v) => Math.round(v)).join(',');
 }
 
 function pad(r) {
@@ -314,18 +434,11 @@ function pad(r) {
   return { left: r.left - PAD, top: r.top - PAD, right: r.right + PAD, bottom: r.bottom + PAD };
 }
 
-function ring(h) {
-  return el('div', {
-    class: 'coach-ring',
-    style: { left: `${h.left}px`, top: `${h.top}px`, width: `${h.right - h.left}px`, height: `${h.bottom - h.top}px` },
-  });
-}
-
-// Dims everything except the holes: a grid of blocking cells over the rest of the screen.
-// The dimmed cells around the targets (visual only: they never take a tap).
-function blockers(holes) {
-  const xs = edges(innerWidth, holes.flatMap((h) => [h.left, h.right]));
-  const ys = edges(viewportH(), holes.flatMap((h) => [h.top, h.bottom]));
+// Dims everything except the holes: a grid of cells over the rest of the page (page coordinates, so they scroll with
+// it). Visual only: they never take a tap.
+function blockers(holes, w, h) {
+  const xs = edges(w, holes.flatMap((r) => [r.left, r.right]));
+  const ys = edges(h, holes.flatMap((r) => [r.top, r.bottom]));
   const cells = [];
   for (let i = 0; i < xs.length - 1; i++) {
     for (let j = 0; j < ys.length - 1; j++) {
@@ -419,7 +532,7 @@ function place(node, holes, keep, screen, allowScroll) {
     }
   }
   // A target above the top of the screen (the page scrolled, or a docked bottle rose) comes back first.
-  if (screen && focus.length && window.scrollY > 0) {
+  if (allowScroll && screen && focus.length && window.scrollY > 0) {
     const top = Math.min(...focus.map((r) => r.top));
     if (top < GAP) {
       const before = window.scrollY;

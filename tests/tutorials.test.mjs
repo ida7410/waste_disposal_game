@@ -10,7 +10,7 @@ import { createFlow, startWalk, answerWalk } from '../js/flow.js';
 import { chapterOfItem } from '../js/levels.js';
 
 const data = JSON.parse(readFileSync(new URL('../data/items.json', import.meta.url), 'utf8'));
-const FIXED = new Set(['next', 'item', 'sink', 'tilt', 'cap', 'neck']);
+const FIXED = new Set(['next', 'item', 'question', 'sink', 'tilt', 'cap', 'neck']);
 
 // Every target name a mode can put on a control (SPEC 15.4 data-guide).
 function validTargets() {
@@ -35,7 +35,8 @@ test('every guide step has text, targets that are real controls, and a known eve
 });
 
 test('Bin Day: a button alternative is named in the step and counts as its target, so buttons alone can finish it', () => {
-  const steps = TUTORIALS['prep-sort'].guide;
+  // The "read this" steps (Next in the bubble) don't act on the bottle; the actions are checked in order.
+  const steps = TUTORIALS['prep-sort'].guide.filter((s) => s.wait.type === 'event');
   const bubbles = steps.map((s) => s.text);
   assert.ok(bubbles[0].includes('Pour out') && steps[0].targets.includes('tool-pour'));
   assert.ok(bubbles[1].includes('Pour out') && steps[1].targets.includes('tool-pour'));
@@ -52,6 +53,7 @@ test('Learn the Rules: the coffee cup example walks to its Blue Bin leaf with th
   const flow = createFlow(data);
   let walk = startWalk(flow, item, chapterOfItem(data, item));
   for (const s of t.guide) {
+    if (s.wait.type !== 'event') continue;
     const target = s.targets[0];
     if (target === 'next') continue;
     const answer = target.startsWith('choice-') ? target.slice('choice-'.length) : target.slice('answer-'.length);
@@ -87,7 +89,7 @@ test('the copy names the real button: a step that waits for Next says {label}, f
 });
 
 test('Bin Day tilt: a circular turn is the copy, the handle is labelled Tilt, and Show me goes round the bottle', () => {
-  const tilt = TUTORIALS['prep-sort'].guide[1];
+  const tilt = TUTORIALS['prep-sort'].guide.find((s) => s.wait.event === 'poured');
   assert.equal(tilt.text, 'Turn the handle around the bottle to pour it out, or tap **Pour out**.');
   assert.deepEqual(tilt.showMe, { kind: 'arc', from: 'tilt', around: 'bottle' });
   assert.ok(tilt.targets.includes('tilt') && tilt.targets.includes('tool-pour'));
@@ -97,4 +99,16 @@ test('the tilt handle shows the word Tilt (SPEC 15.3: no icon-only controls)', (
   const station = readFileSync(new URL('../js/modes/station.js', import.meta.url), 'utf8');
   assert.ok(/class: 'tilt-label' \}, 'Tilt'/.test(station), 'a visible Tilt label on the handle');
   assert.ok(/data-guide': 'bottle'|'data-guide': 'bottle'/.test(station), 'the bottle is named for Show me');
+});
+
+test('round 10: every tutorial opens by pointing at the item (a "read this" step), and every Learn answer is explained first', () => {
+  for (const [mode, t] of Object.entries(TUTORIALS)) {
+    assert.equal(t.guide[0].wait.type, 'next', `${mode}: first step is a read-this step`);
+    assert.ok(t.guide[0].targets.includes('item'), `${mode}: first step points at the item`);
+  }
+  const learn = TUTORIALS['ask-questions'].guide;
+  learn.forEach((s, i) => {
+    if (s.wait.type !== 'event' || s.targets.includes('next')) return;
+    assert.equal(learn[i - 1]?.wait.type, 'next', `Learn step ${i + 1} (${s.text}) is explained by the step before it`);
+  });
 });
