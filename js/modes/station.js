@@ -6,7 +6,7 @@
 // reported with onAction(action), and the mode calls render() with the new state.
 import { el } from '../dom.js';
 import { attachDrag } from '../drag.js';
-import { drawPrepItem, setFill } from '../art/prep-art.js';
+import { drawPrepItem, setFill, itemLayout } from '../art/prep-art.js';
 import { sinkSvg } from '../art/sink.js';
 import { canApply, blockedReason, needsEmptying } from '../state.js';
 import { toolLabel, nothingToDoText, stateChips } from '../text.js';
@@ -33,9 +33,10 @@ const reducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: re
 
 /**
  * tools: action ids offered in this level. binEls: drop targets. scrapsBin: bin id scraps go to.
- * Callbacks: onAction(action), onNoop(action), onBin(binId), onCantEmpty(), say(text)
+ * Callbacks: onAction(action), onNoop(action), onBin(binId), onCantEmpty(), say(text),
+ * onSink(text): the message while the item is over the sink ('' once it is not).
  */
-export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBin, onCantEmpty, say }) {
+export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBin, onCantEmpty, say, onSink = () => {} }) {
   const canPour = tools.includes('pour');
   const tilt = el('div', { class: 'tilt', 'data-guide': 'bottle' });
   const itemEl = el('div', { class: 'item draggable', 'data-guide': 'item' }, tilt);
@@ -48,7 +49,7 @@ export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBi
   const stateDesc = el('p', { class: 'sr-only state-desc' });
   const toolBtns = tools.map((a) => el('button', { class: 'btn tool', type: 'button', 'data-action': a, 'data-guide': targetOf.tool(a), onclick: () => useTool(a) }, toolLabel(a)));
   // Always shown (not only for full items), so it doesn't give the answer away.
-  const cantBtn = el('button', { class: 'btn tool tool-cant', type: 'button', onclick: cantEmpty }, 'Can’t empty it now');
+  const cantBtn = el('button', { class: 'btn tool tool-cant', type: 'button', 'aria-label': 'Can’t empty it now', onclick: cantEmpty }, 'Can’t empty');
 
   const rootEl = el('div', { class: `station${sink ? ' has-sink' : ''}` }, stateDesc, el('div', { class: 'bench' }, holder, sink));
   const toolsEl = el('div', { class: 'tools', role: 'group', 'aria-label': 'Prep tools' }, toolBtns, cantBtn);
@@ -80,6 +81,13 @@ export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBi
         }
     }
     item = nextItem;
+    // The item's size and place come from its class and measured drawing, once per item (not from its state).
+    const lay = itemLayout(item.id);
+    holder.style.setProperty('--hs', String(lay.side));
+    holder.style.setProperty('--ox', String(lay.offsetX));
+    holder.style.setProperty('--bp', String(lay.bottomPad));
+    holder.style.setProperty('--ty', String(lay.topPad));
+    holder.style.setProperty('--hw', String(lay.halfWidth));
     undock();
     render(nextState);
   }
@@ -91,7 +99,8 @@ export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBi
     tilt.innerHTML = art.svg;
     const words = stateChips(state);
     stateDesc.textContent = words.length ? `It looks like: ${words.join(', ').toLowerCase()}.` : '';
-    handle.hidden = !(sink && canPour);
+    // The Tilt handle shows only while the item is over the sink, where tilting does something.
+    handle.hidden = !(docked && sink && canPour);
     stopInteractions();
     const rm = reducedMotion();
     if (sink && canPour) {
@@ -203,23 +212,42 @@ export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBi
 
   function dock(fromDrag) {
     if (!sink || docked) return;
-    const h = holder.getBoundingClientRect();
-    const s = sink.getBoundingClientRect();
-    const dx = s.left + s.width * 0.36 - (h.left + h.width / 2);
-    const dy = s.top - h.height * 0.1 - (h.top + h.height / 2);
-    holder.style.transform = `translate(${dx}px, ${dy}px) scale(.8)`;
+    // The scene is one picture: the item already stands above the basin, clear of the tap and the rim (see the CSS),
+    // so docking only marks it. Nothing moves, so the sink and the message never shift.
+    holder.style.transform = '';
+    // The Tilt handle stays below the title (the item's name, above the scene) and beside the item.
+    const restRect = holder.getBoundingClientRect();
+    const nameEl = rootEl.parentElement?.querySelector('.item-name');
+    const nameBottom = nameEl ? nameEl.getBoundingClientRect().bottom : -Infinity;
+    const dockTop = restRect.top - 68 * (restRect.width / (parseFloat(holder.style.getPropertyValue('--hs')) || 1));
+    const drawnTop = dockTop + (parseFloat(holder.style.getPropertyValue('--ty')) || 0) * (restRect.width / (parseFloat(holder.style.getPropertyValue('--hs')) || 1));
+    const handleTop = Math.max(drawnTop - 22, nameBottom + 6) - dockTop; // the handle's top edge
+    holder.style.setProperty('--tilt-top', handleTop + 'px');
+    // The Tilt handle goes above-right of the item, or above-left when the card has no room on the right (38 px wide).
+    const bench = holder.parentElement.getBoundingClientRect();
+    const u = bench.width / 270;
+    const hw = parseFloat(holder.style.getPropertyValue('--hw')) || 0;
+    const rightEdge = bench.left + (228 + hw + 4) * u + 44;
+    holder.dataset.tilt = rightEdge <= rootEl.getBoundingClientRect().right - 4 ? 'right' : 'left';
     holder.classList.add('is-docked');
     docked = true;
+    handle.hidden = !canPour;
     emitGuide('over-sink', fromDrag ? 'sink' : targetOf.tool(buttonAction ?? 'pour'));
-    if (!fromDrag) return;
-    const ways = [canPour && 'turn it with ↻ to pour', tools.includes('rinse') && 'press and hold it to rinse'].filter(Boolean);
-    say(`Over the sink. You can ${ways.join(', or ')}.`);
+    if (fromDrag) onSink(sinkMessage());
+  }
+
+  function sinkMessage() {
+    if (canPour) return 'Over the sink: turn the handle or tap Pour out.';
+    if (tools.includes('rinse')) return 'Over the sink: press and hold to rinse.';
+    return 'Over the sink.';
   }
 
   function undock() {
     holder.style.transform = '';
     holder.classList.remove('is-docked');
     docked = false;
+    handle.hidden = true;
+    onSink('');
   }
 
   /** Stop all gestures (after the item is binned). */

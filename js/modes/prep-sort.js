@@ -59,8 +59,12 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
   const nameEl = el('p', { class: 'item-name' });
   // The state, in words, under the name (SPEC 15.3). The hint says the next step for this item.
   const stateEl = el('p', { class: 'item-state' });
-  const sayEl = el('p', { class: 'say' });
-  const hintEl = el('p', { class: 'hint' });
+  // One message line under the scene (one element, one style): the sink's message while the item is over the sink,
+  // else the last thing that happened, else the hint for the next step.
+  const msgEl = el('p', { class: 'message' });
+  let sinkMsg = '';
+  let transient = '';
+  let hintText = '';
   const carryEl = el('p', { class: 'carry', hidden: true });
   const resultArt = el('div', { class: 'item result-art', 'aria-hidden': 'true', hidden: true });
 
@@ -82,6 +86,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     onBin: (id) => choose(id),
     onCantEmpty: openCantPanel,
     say,
+    onSink: (text) => { sinkMsg = text; if (text) announce(text); renderMessage(); },
     onNoop: () => used.set(item.id, (used.get(item.id) ?? 0) + 1),
   });
 
@@ -96,7 +101,8 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     className: 'screen play prep',
     stageClass: 'stage',
     stageLabel: 'Workstation',
-    stage: [nameEl, stateEl, station.rootEl, hintEl, resultArt, sayEl, carryEl],
+    // The hint and the sink's message share one slot: the scene and the sink never move when a message changes.
+    stage: [nameEl, stateEl, station.rootEl, el('div', { class: 'hint-slot' }, msgEl), resultArt, carryEl],
     after: [cantPanel],
     // The prep tools sit in the bottom sheet, above the bins: every control is in one place (SPEC 16.4).
     sheetTop: [station.toolsEl],
@@ -104,9 +110,14 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
   });
   frame.start(showItem);
 
+  function renderMessage() {
+    msgEl.textContent = sinkMsg || transient || hintText;
+  }
+
   function say(text) {
-    sayEl.textContent = text;
+    transient = text;
     announce(text);
+    renderMessage();
   }
 
   function showItem() {
@@ -116,15 +127,16 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     state = states.get(item.id) ?? createItemState(item);
     nameEl.textContent = item.name;
     stateEl.textContent = stateChips(state).join(' · ');
-    hintEl.textContent = nextStepText(pendingSteps(item, state));
+    hintText = nextStepText(pendingSteps(item, state));
     station.rootEl.hidden = false;
     station.toolsEl.hidden = false;
     station.show(item, state);
     resultArt.hidden = true;
     closeCantPanel();
-    sayEl.hidden = false;
-    sayEl.textContent = '';
-    hintEl.hidden = false;
+    msgEl.hidden = false;
+    transient = '';
+    sinkMsg = '';
+    renderMessage();
     for (const b of binEls) {
       b.classList.remove('is-correct', 'is-chosen', 'is-dim');
       b.querySelector('.splash')?.remove();
@@ -146,10 +158,11 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     used.set(item.id, (used.get(item.id) ?? 0) + 1);
     const note = ['lid', 'remove-lid'].includes(action) ? exitNote(item) : '';
     const done = actionDoneText(action, { scrapsLabel: scrapsTo ? binLabel(scrapsTo) : null });
+    sinkMsg = '';
+    hintText = nextStepText(pendingSteps(item, state));
     say(note ? `${done} ${note}` : done);
     station.render(state);
     stateEl.textContent = stateChips(state).join(' · ');
-    hintEl.textContent = nextStepText(pendingSteps(item, state));
   }
 
   function openCantPanel() {
@@ -219,8 +232,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     station.rootEl.hidden = true;
     station.toolsEl.hidden = true;
     cantPanel.hidden = true;
-    sayEl.hidden = true;
-    hintEl.hidden = true;
+    msgEl.hidden = true;
     frame.showFeedback({
       correct: r.correct,
       heading,

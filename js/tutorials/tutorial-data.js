@@ -46,7 +46,7 @@ export const TUTORIALS = {
         showMe: { kind: 'arc', from: 'tilt', around: 'bottle' },
       },
       {
-        text: 'Drag the **cap** onto the bottle, or tap **Lid on**.',
+        text: 'Drag the **cap** onto the bottle, or tap **Put lid on**.',
         targets: ['cap', 'neck', 'tool-lid'],
         wait: { type: 'event', event: 'lid-on' },
         showMe: { kind: 'drag', from: 'cap', to: 'item' },

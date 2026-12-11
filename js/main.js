@@ -4,7 +4,7 @@ import { levelsFor, levelItemsFor, chapterOfItem, layoutOf } from './levels.js';
 import { bestAccuracy, recordLevel, setProgressLayout } from './progress.js';
 import { recommendedLevel, tipFor, starsFor, isCleared } from './recommend.js';
 import { saveRun, loadRun, clearRun } from './run-save.js';
-import { dailyItems, markDailyDone, isDailyDone, dailyResult } from './daily.js';
+import { dailyItems, markDailyDone, isDailyDone, dailyResult, dailyRecord } from './daily.js';
 import { loadBook, saveBook, recordBookAnswer, mergeBooks, masteredCount } from './book.js';
 import { renderBook } from './book-screen.js';
 import { msUntilTorontoMidnight, torontoDay } from './streak.js';
@@ -138,7 +138,7 @@ function homeSteps() {
       name: m.name,
       blurb: m.blurb,
       ready: m.ready,
-      next: rec === null ? null : { level: rec, label, text: nextText(label), cleared: clearedText(cleared, list.length), stars: starsFor(bestOf(rec)) },
+      next: rec === null ? null : { level: rec, label, line: label.replace(', ', ' · '), text: nextText(label), cleared: clearedText(cleared, list.length), stars: starsFor(bestOf(rec)) },
       allCleared: rec === null,
       allClearedText: allClearedText(totalStars),
       totalStars,
@@ -180,12 +180,11 @@ function homeLead() {
   const result = dailyResult(now);
   return {
     title: 'Done for today',
-    subtitle: result ? `${result.correct} of ${result.total} right · Score ${result.score}` : 'Counted on another device',
-    // One short line for the compact screens: "Done for today · 5 of 5 · next in 8 h".
-    short: result ? `${result.correct} of ${result.total} · ${shortNext(msUntilTorontoMidnight(now))}` : shortNext(msUntilTorontoMidnight(now)),
+    // One line: the result and the wait. The marks and the Replay button share the row below (as Today's sort's Play does).
+    subtitle: result
+      ? `${result.correct} of ${result.total} right · Score ${result.score} · next in ${shortNext(msUntilTorontoMidnight(now)).slice(8)}`
+      : `Counted on another device · ${shortNext(msUntilTorontoMidnight(now))}`,
     marks: result?.marks ?? null,
-    streak: true,
-    detail: `Next one in ${countdownText(msUntilTorontoMidnight(now))}`,
     secondary: { label: "Replay today's items", short: 'Replay', onClick: () => startDaily({ practice: true }) },
   };
 }
@@ -250,7 +249,8 @@ function startDaily({ items = dailyItems(data.items, torontoDay(new Date())), pr
       active = null;
       if (!practice) {
         clearRun();
-        markDailyDone(new Date(), undefined, { score: summary.score, correct: summary.correct, total: summary.total, marks: summary.marks });
+        // One record from the one summary: the score, the count and the marks are stored together.
+        markDailyDone(new Date(), undefined, dailyRecord(summary));
       }
       if (practice) {
         renderSummary(root, {

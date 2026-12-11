@@ -62,7 +62,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 
 /* Menus */
 .hero { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-5) 0 var(--space-2); }
-.hero-title { font-size: 2rem; line-height: 1.15; }
+.hero-title { font-size: 1.35rem; line-height: 1.15; }
 .hero-sub { color: var(--color-muted); font-size: 1.05rem; }
 /* Plain streak text on Home (online features: design comes later). */
 .streak-line { font-weight: 600; color: var(--color-text); }
@@ -102,10 +102,9 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .draggable { touch-action: none; cursor: grab; }
 .draggable.is-dragging { cursor: grabbing; transition: none; filter: drop-shadow(var(--shadow-lift)); }
 .item-name { font-size: 1.3rem; font-weight: 700; text-align: center; }
-.item-state { font-size: .9rem; color: var(--color-muted); text-align: center; margin: calc(-1 * var(--space-1)) 0 0; }
-.hint { color: var(--color-muted); text-align: center; }
+.item-state { font-size: .9rem; line-height: 1.3; min-height: 1.3em; color: var(--color-muted); text-align: center; margin: calc(-1 * var(--space-1)) 0 0; }
 
-.stage.has-feedback { justify-content: flex-start; }
+.stage.has-feedback { justify-content: center; }
 
 .feedback {
   width: 100%; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4) var(--space-4);
@@ -130,8 +129,8 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .sheet.is-result .bins { display: none; }
 .bins { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-2); }
 .bins > .bin { grid-column: span 2; }
-.bins > .bin:nth-child(4) { grid-column: 2 / span 2; }
-.bins > .bin:nth-child(5) { grid-column: 4 / span 2; }
+/* Row 2 (the last two bins) fills the width, one half each; row 1 is three equal tiles. */
+.bins > .bin:nth-child(n+4) { grid-column: span 3; }
 /* A bin is its colour, an icon disc above the label, and a flat darker edge (16.3). */
 .bin {
   position: relative; min-height: 84px; min-width: 44px; padding: var(--space-2) var(--space-1) var(--space-2);
@@ -157,7 +156,9 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .feedback-hd .feedback-title { margin: 0; }
 .bin-icon svg { width: 24px; height: 24px; }
 .bin-label { font-size: .85rem; font-weight: 800; line-height: 1.1; text-align: center; overflow-wrap: anywhere; hyphens: auto; font-family: var(--font-game); }
-.bin:not(:disabled):hover, .bin.is-target { transform: translateY(-3px); box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--bin-color); }
+.bin.is-target { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--bin-color); }
+/* Hover only darkens the colour slightly and never moves the bin; a real press moves it (:active). */
+@media (hover: hover) { .bin:not(:disabled):hover { background: color-mix(in srgb, var(--bin-color) 86%, #000); } }
 .bin:disabled { cursor: default; }
 /* Dim the icon only, so the label keeps full text contrast. */
 .bin.is-dim { opacity: .45; }
@@ -248,7 +249,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 @keyframes pulse { 50% { transform: scale(1.08); } }
 @keyframes shake { 20%, 60% { transform: translateX(-6px) rotate(-4deg); } 40%, 80% { transform: translateX(6px) rotate(4deg); } }
 
-.say { min-height: 1.4em; }
 .carry { font-size: .9rem; font-weight: 600; color: var(--color-accent); background: var(--color-accent-soft); padding: var(--space-1) var(--space-3); border-radius: var(--radius-small); }
 .tools { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: center; }
 .tool { padding-inline: var(--space-4); }
@@ -542,7 +542,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .screen > .band:first-child { margin: calc(-1 * var(--space-3)) calc(-1 * var(--gutter)) 0; }
 .band { background: var(--color-brand); color: var(--color-on-band); padding: var(--space-2) var(--gutter); }
 .band-row { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; }
-.band-title { flex: 1; min-width: 0; font-size: 1.2rem; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.band-title { flex: 1; min-width: 0; font-size: 1.5rem; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: clip; }
 .band-tag { font-size: .85rem; color: var(--color-band-text-soft); margin: 0; }
 .band.has-back .band-tag { margin-left: 0; }
 /* The back arrow: its 44 px box starts 16 px left of the gutter so the chevron sits on the gutter; the box's right
@@ -551,6 +551,8 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .band .iconbtn { margin: 0 -10px 0 calc(-1 * var(--space-4)); width: 44px; height: 44px; border: 0; background: none; color: var(--color-on-band); display: grid; place-items: center; border-radius: 12px; padding: 0; }
 .band .iconbtn svg { width: 24px; height: 24px; }
 .band .pill { background: rgb(255 255 255 / .16); color: var(--color-on-band); font-size: .9rem; padding: var(--space-1) var(--space-3); }
+/* The score text sits 1 px high in its pill (checked zoomed at 390): nudged down so the ink is centred. */
+.band .pill > span { position: relative; top: 1px; }
 .band .pill.gold { background: var(--color-gold); color: var(--color-on-gold); }
 .seg-wrap { margin-top: var(--space-2); }
 .seg { display: flex; gap: var(--space-1); }
@@ -564,9 +566,9 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .band .streak-pill svg, .band .points-pill svg { width: 16px; height: 16px; flex: none; }
 .band .points-pill { background: var(--color-gold); color: var(--color-on-gold); }
 .lead-card { display: flex; flex-direction: column; gap: var(--space-2); background: var(--color-surface); border: 2px solid var(--color-brand); border-radius: 16px; box-shadow: 0 4px 0 var(--color-band); padding: var(--space-4); }
-.lead-text { font-family: var(--font-game); font-weight: 800; font-size: 1.35rem; line-height: 1.1; margin: 0; }
+.lead-text { font-family: var(--font-game); font-weight: 800; font-size: 1.25rem; line-height: 1.1; margin: 0; }
 .lead-sub { color: var(--color-muted); margin: 0; font-size: .95rem; }
-.lead-card .actions { margin-top: var(--space-2); display: flex; flex-direction: column; gap: var(--space-1); }
+.lead-card .actions { margin-top: var(--space-2); display: flex; flex-direction: column; gap: var(--space-3); }
 .lead-card .btn.gold { border: 0; width: 100%; min-height: 56px; font-size: 1.35rem; border-radius: 16px; background: var(--color-gold); color: var(--color-on-gold); box-shadow: 0 5px 0 var(--color-gold-shadow); }
 .lead-card .btn.gold svg { width: 20px; height: 20px; }
 .home-label { font-family: var(--font-game); font-weight: 800; font-size: 1.05rem; margin: var(--space-2) 0 calc(-1 * var(--space-1)); }
@@ -576,7 +578,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .step-main:disabled { opacity: .6; cursor: default; }
 .step-badge { width: 36px; height: 36px; border-radius: 10px; background: var(--color-brand-soft); color: var(--color-brand); font-family: var(--font-game); font-weight: 800; font-size: 20px; display: grid; place-items: center; }
 .step-body { display: flex; flex-direction: column; align-items: stretch; min-width: 0; }
-.step-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-2); font-family: var(--font-game); font-weight: 800; font-size: 1.1rem; line-height: 1.1; }
+.step-name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-2); font-family: var(--font-game); font-weight: 800; font-size: 1.1rem; line-height: 1.1; }
 .step-name small { font-family: var(--font-body); font-weight: 600; font-size: .8rem; color: var(--color-muted); white-space: nowrap; }
 .step-line { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; font-size: .85rem; color: var(--color-muted); margin-top: var(--space-1); }
 .step-body .bar { display: block; height: 5px; border-radius: 3px; background: #e6eaee; margin-top: var(--space-2); overflow: hidden; }
@@ -584,7 +586,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .play-sm { width: 44px; height: 44px; border-radius: 12px; border: 0; background: var(--color-brand); color: #fff; display: grid; place-items: center; box-shadow: 0 3px 0 var(--color-band); cursor: pointer; }
 .play-sm svg { width: 20px; height: 20px; }
 .book-row { display: grid; grid-template-columns: 30px minmax(0, 1fr) 70px; gap: var(--space-3); align-items: center; padding: var(--space-3) var(--space-4); width: 100%; text-align: left; font: inherit; color: var(--color-text); cursor: pointer; background: var(--color-surface); border: 1.5px solid var(--color-tile-border); border-radius: 16px; box-shadow: 0 4px 0 var(--color-tile-shadow); }
-.start-chip { font-family: var(--font-body); font-size: .72rem; font-weight: 700; line-height: 1.2; color: var(--color-brand); background: var(--color-brand-soft); border-radius: 999px; padding: var(--space-1) var(--space-2); white-space: nowrap; display: inline-flex; align-items: center; align-self: flex-start; margin-bottom: var(--space-1); }
+.start-chip { font-family: var(--font-body); font-size: .72rem; font-weight: 700; line-height: 1.2; color: var(--color-brand); background: var(--color-brand-soft); border-radius: 999px; padding: var(--space-1) var(--space-2); white-space: nowrap; display: inline-flex; align-items: center; align-self: center; }
 .pts-empty { margin-top: var(--space-1); }
 .book-row svg { width: 24px; height: 24px; }
 .book-text { display: flex; flex-direction: column; }
@@ -604,7 +606,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   .step-list { gap: var(--space-1); }
   .step-main { padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2); }
   .band-row { min-height: 36px; }
-  .band-title { font-size: 1.05rem; }
   .band .pill { font-size: .78rem; padding: var(--space-1) var(--space-2); }
   .lead-card { flex-direction: row; align-items: center; gap: var(--space-3); padding: var(--space-1) var(--space-3); }
   .lead-card .actions { margin: 0; }
@@ -647,10 +648,8 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   .screen.prep .bin-icon { width: 28px; height: 28px; }
   .screen.prep .bin-icon svg { width: 20px; height: 20px; }
   .screen.prep .bin-label { font-size: .72rem; }
-  .screen.prep .hint { white-space: nowrap; font-size: .9rem; }
   .screen.prep > .band { padding: var(--space-1) var(--gutter); }
   .screen.prep > .band .band-row { min-height: 36px; }
-  .screen.prep > .band .band-title { font-size: 1.05rem; }
   .screen.prep > .band .seg-wrap { margin-top: var(--space-1); }
   .screen.prep > .band .seg-label { margin-top: var(--space-1); font-size: .74rem; }
   .screen.prep .item-name { font-size: 1.05rem; }
@@ -663,7 +662,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 
 /* U3b: summaries, points lines and the coin, the sorting book's bar (SPEC 16.3, 17.1, 17.7). */
 .sum { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); text-align: center; padding: var(--space-4) var(--space-1) var(--space-1); }
-.sum-heading { font-family: var(--font-game); font-weight: 800; font-size: 1.6rem; line-height: 1.1; margin: var(--space-1) 0 0; }
+.sum-heading { font-family: var(--font-game); font-weight: 800; font-size: 1.35rem; line-height: 1.1; margin: var(--space-1) 0 0; }
 .sum-meta { color: var(--color-muted); margin: 0; }
 .daily-lines { width: 100%; display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-2); }
 .line-pts { display: flex; align-items: center; gap: var(--space-3); background: #fff8e5; border: 1.5px solid #f3dc9c; border-radius: 12px; padding: var(--space-2) var(--space-3); font-weight: 700; }
@@ -931,7 +930,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 @media (min-height: 461px) and (max-height: 720px) {
   .home .lead-card { padding: var(--space-2) var(--space-4); }
   .home .lead-card .marks-row { margin-top: 0; }
-  .home .step-line { margin-top: 0; }
+  .home 
   .home .links .link { min-height: 44px; }
 }
 /* The done card keeps its result, streak and countdown lines at compact heights (they are the content). */
@@ -988,3 +987,360 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 @media (max-height: 460px) { .book-text .meta { margin-top: 0; } }
 /* The chosen option (radio groups use aria-checked). */
 .seg-btn[aria-checked="true"] { background: var(--color-brand); color: var(--color-on-brand); }
+
+/* ---- Visual fixes 2 (ui-fixes-2): the item is the focus; hover never moves a tile; Delete my data. ---- */
+/* Which Bin? and Today's sort: the item is a white hero tile, about 40% of the space above the bins, centred. */
+.screen.play > .stage:not(.ask-stage) {
+  background: var(--color-surface); border: 1.5px solid var(--color-tile-border); border-radius: 16px;
+  box-shadow: 0 4px 0 var(--color-tile-shadow); padding: var(--space-4);
+}
+.screen.play > .stage:not(.ask-stage) .item {
+  width: auto; height: max(96px, calc((100dvh - 370px) * 0.4)); aspect-ratio: 1;
+}
+.screen.play > .stage:not(.ask-stage) .item-name { font-size: 1.4rem; }
+/* Learn the Rules: the item is a large centred hero tile; "Read label" is a small text link under the name. */
+.ask-item {
+  flex-direction: column; align-items: center; text-align: center; gap: var(--space-2);
+  padding: var(--space-4);
+}
+.ask-art { width: auto; height: clamp(120px, 24vh, 200px); aspect-ratio: 1; }
+.ask-item-info { align-items: center; }
+.ask .item-name { text-align: center; font-size: 1.4rem; }
+/* Bin Day: the item is larger in the scene. */
+/* Bin Day: the item a little larger, but the sink still fits in the scene. */
+.item-holder { width: min(42vw, 190px, 28vh); }
+/* Destructive, but an outline (not a filled red button): the danger colour on the border and the text. */
+.btn-danger-outline {
+  width: 100%; min-height: 48px; background: var(--color-surface); color: var(--color-try);
+  border: 2px solid var(--color-try); font-weight: 800;
+}
+/* Step rows: the "Start here" chip sits on the name line (after the count). To make room at 375-390 px the badge,
+   the gaps and the name are a little smaller; all three rows keep the same padding and height. */
+@media (min-height: 461px) {
+  .step-main { grid-template-columns: 30px minmax(0, 1fr); gap: var(--space-2); padding: var(--space-3) var(--space-2) var(--space-3) var(--space-3); }
+  .step-badge { width: 30px; height: 30px; font-size: 16px; border-radius: 9px; }
+}
+.step-name { font-size: 1rem; gap: var(--space-1) var(--space-2); }
+.start-chip { font-size: .7rem; }
+/* Step rows: at 340 px wide or less there is no room for the chip beside the name, so it goes on its own line above it. */
+
+
+/* ---- Round 2 (ui-fixes-2): Bin Day scene in one frame; control sizes by height; one title-to-line gap. ---- */
+/* Bin Day: the scene sits directly in the item card (no inner box). The card's padding is --space-4. */
+.screen.prep > .stage { flex: 0 0 auto; justify-content: flex-start; gap: var(--space-2); padding: var(--space-4); }
+.screen.prep .station { background: none; border: 0; box-shadow: none; padding: 0; flex: 0 0 auto; width: 100%; gap: 0; }
+/* The item and the sink stand on one shared counter line: same bottom edge, kept inside the card. */
+.station.has-sink .bench { justify-content: center; align-items: flex-end; gap: var(--space-3); padding: 0; width: 100%; }
+.station .item-holder { width: min(40%, 150px); height: auto; aspect-ratio: 1; flex: none; }
+.station .sink { width: min(46%, 175px); flex: none; }
+.station .sink svg { width: 100%; height: auto; }
+/* Tilt handle: its own control, placed on the item's top corner (it is shown only over the sink). */
+
+/* Control sizes by screen height: 44 px minimum everywhere; the gold button 48 px at medium heights. */
+@media (max-height: 760px) {
+  .btn.gold { min-height: 48px; }
+  .btn, .tool, .play-sm { min-height: 44px; }
+  .play-sm { width: 44px; height: 44px; }
+}
+@media (max-height: 460px) {
+  .btn, .tool { font-size: .95rem; }
+  .play-sm { width: 44px; height: 44px; }
+}
+
+/* Title to the line under it: one fixed 4 px gap (--space-1), measured from the title's baseline to the cap height of the
+   line below. Both ends are trimmed to the letters where the browser supports text-box. */
+@supports (text-box: trim-both cap alphabetic) {
+  .step-name, .book-title, .card-title, .lead-text, .sum-heading, .nick-label,
+  .step-line, .book-text .meta, .lead-sub, .card-sub, .sum .sum-meta, .nick-value {
+    text-box: trim-both cap alphabetic;
+  }
+}
+.step-line, .book-text .meta, .card-sub, .sum .sum-meta, .nick-value { margin-top: var(--space-1); }
+.card .card-title { margin-bottom: var(--space-1); }
+.lead-card { gap: 0; }
+.lead-card .lead-text { margin-bottom: var(--space-1); }
+.lead-card .lead-sub { margin-top: 0; }
+.lead-card .lead-sub + .lead-sub, .lead-card .lead-sub + .done-foot, .lead-card .done-marks + .lead-sub { margin-top: var(--space-1); }
+.lead-card .actions { margin-top: var(--space-3); }
+.card-sub + .card-tip { margin-top: var(--space-1); }
+.sum .sum-heading + .sum-meta { margin-top: var(--space-1); }
+/* A step name whose "Start here" chip does not fit beside it: the count gives way to the chip (set by screens.js). */
+.step-name.chip-for-count .step-count-label { display: none; }
+/* Bin Day: an empty line in the card (no result, no note) takes no space, so nothing sits under the hint. */
+.screen.prep > .stage > :empty:not(.item-state) { display: none; }
+/* The item and the sink both stand on the bench's bottom edge (one counter line). */
+.station.has-sink .item-holder, .station.has-sink .sink { align-self: flex-end; margin: 0; }
+/* Bin Day: the item fills its holder (so the item and the sink share the bottom edge). */
+.station .item-holder .item { width: 100%; height: 100%; aspect-ratio: auto; }
+.screen.play > .stage:not(.ask-stage) .station .item-holder .item { width: 100%; height: 100%; aspect-ratio: auto; }
+/* The "Next" text is a flex item, so it is trimmed on its own: its cap top sits 4 px under the name's baseline. */
+@supports (text-box: trim-both cap alphabetic) { .step-line > span:not(.stars) { text-box: trim-both cap alphabetic; display: block; } }
+/* Medium heights: the done card's sections and button gap are tighter, so Home fits 360x640 with 44 px buttons. */
+@media (min-height: 461px) and (max-height: 720px) {
+  .home:has(.lead-card.is-done) { gap: var(--space-2); }
+  .home .lead-card .actions { margin-top: var(--space-2); }
+  .home .links { padding-top: 0; }
+}
+/* The chip adds no height to the name line: its padding is cancelled in the line box, so all step rows have one height. */
+.step-name .start-chip { margin: calc(-1 * var(--space-1)) 0; }
+
+/* ---- Round 3 (ui-fixes-2): Home cards with equal, larger padding; one title-to-line gap; game screens fill the
+   height; Bin Day tools on one row; one hint line over the sink; the redeem line on one line. ---- */
+/* Home: the card padding is --space-4 top and bottom (equal), measured to the text. Shorter at medium heights. */
+.home .lead-card, .home .lead-card.is-done { padding: var(--space-4); }
+.home .step-main { padding: var(--space-4) var(--space-3) var(--space-4) var(--space-4); }
+.home .book-row { padding: var(--space-4); }
+@media (min-height: 461px) and (max-height: 720px) {
+  .home .lead-card, .home .lead-card.is-done { padding: var(--space-3) var(--space-4); }
+  .home .step-main { padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4); }
+  .home .book-row { padding: var(--space-3) var(--space-4); }
+}
+@media (max-height: 460px) {
+  .home .lead-card, .home .lead-card.is-done, .home .book-row { padding: var(--space-2) var(--space-3); }
+  .home .step-main { padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3); }
+}
+/* One gap from a title's baseline to the cap height of the line under it: 4 px at every height. */
+.home .lead-card .lead-text { margin: 0 0 var(--space-1); }
+.home .lead-card .lead-sub:first-of-type { margin-top: 0; }
+.step-line { margin-top: var(--space-1); }
+/* Game screens fill the height above the bottom sheet; the item is centred in its tile. */
+.screen.prep > .stage { flex: 1 1 auto; justify-content: center; }
+.ask-stage > .ask-item { flex: 1 1 auto; justify-content: center; }
+/* Bin Day tools: one row at 360 px and wider; two rows only below 360. */
+.tools { flex-wrap: nowrap; }
+.tools .tool { font-size: .85rem; padding: var(--space-2) var(--space-2); white-space: nowrap; }
+@media (max-width: 359px) { .tools { flex-wrap: wrap; } }
+/* Play triangles: optically 1 px lower and 1 px right (a triangle's visual centre is left and above its box centre). */
+.play-sm svg, .lead-card .btn.gold svg { transform: translate(1px, 1px); }
+/* The redeem line stays on one line. */
+.soon-title { white-space: nowrap; }
+/* Compact Home (460 px tall or less): the level line stays on one line (a smaller badge and a smaller line). */
+@media (max-height: 460px) {
+  .home .step-main { grid-template-columns: 24px minmax(0, 1fr); gap: var(--space-1); }
+  .home .step-badge { width: 24px; height: 24px; font-size: 13px; border-radius: 7px; }
+  .home .step-line { font-size: .8rem; margin-top: var(--space-1); }
+}
+/* Titles with descenders (lead titles, summary headings): 8 px from the baseline, so the descenders clear the line below
+   (about 4 px visible gap). The other titles keep the 4 px baseline gap. */
+.home .lead-card .lead-text, .sum .sum-heading { margin-bottom: var(--space-2); }
+.sum .sum-heading + .sum-meta { margin-top: 0; }
+
+/* ---- Round 4 (ui-fixes-2) ---- */
+/* Bin Day: the hint and the sink's message share one slot (two lines tall), so nothing moves when a message changes. */
+/* Bin Day: the scene takes the height the screen gives it, and its content is anchored at the top (no re-centring). */
+.screen.prep > .stage { justify-content: flex-start; }
+.screen.prep .station { flex: 1 1 auto; justify-content: center; }
+
+/* One title-to-line gap everywhere: 8 px from a title's baseline to the cap height of the line under it (with the
+   descenders of the title clearing the line: about 4 px visible). Titles are trimmed to the letters. */
+@supports (text-box: trim-both cap alphabetic) {
+  .step-name, .book-title, .lead-text, .card-title, .sum-heading, .nick-label { text-box: trim-both cap alphabetic; }
+}
+.step-name { display: block; }
+.step-name small, .step-name .start-chip { display: inline-block; vertical-align: middle; margin-left: var(--space-2); }
+.step-name .start-chip { display: inline-flex; }
+.step-line, .book-text .meta, .lead-sub, .card-sub, .sum .sum-meta, .nick-value, .soon-note { margin-top: var(--space-2); }
+.lead-card .lead-text, .card .card-title, .sum .sum-heading { margin: 0; }
+.lead-card .lead-sub { margin-top: var(--space-2); }
+
+/* Lead card: one structure (title, one line, one action row) in both states, same height. */
+.lead-card { flex-direction: column; align-items: stretch; gap: 0; }
+.lead-card .actions { margin-top: var(--space-3); padding-top: 0; min-height: 56px; }
+.lead-card .actions.lead-row { flex-direction: row; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.lead-row .marks-row { margin: 0; }
+.lead-card .btn-replay { width: auto; min-height: 44px; padding: 0 var(--space-3); font-size: .95rem; white-space: nowrap; flex: none; }
+@media (max-height: 460px) {
+  .lead-card { flex-direction: column; align-items: stretch; }
+  .lead-card .lead-sub { display: block; }
+  .lead-card .btn-long { display: none; }
+  .lead-card .btn-short { display: inline; }
+  .lead-card .btn.gold { min-height: 48px; }
+}
+.lead-card .btn-short { display: none; }
+
+/* Card padding: big cards --space-5 top and bottom; list rows --space-4. */
+.home .lead-card { padding: var(--space-5) var(--space-4); }
+.sum { padding: var(--space-5) var(--space-4); }
+.profile .ptsbox { padding: var(--space-5) var(--space-4); }
+.home .step-main { padding: var(--space-4) var(--space-3) var(--space-4) var(--space-4); }
+.home .book-row { padding: var(--space-4); }
+.profile .soon-row, .profile .nick-tile, .profile .hist { padding: var(--space-4); }
+@media (min-height: 461px) and (max-height: 720px) {
+  .home .lead-card { padding: var(--space-4); }
+  .home .step-main { padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4); }
+  .home .book-row { padding: var(--space-3) var(--space-4); }
+}
+@media (max-height: 460px) {
+  .home .lead-card { padding: var(--space-3) var(--space-4); }
+  .home .step-main { padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3); }
+  .home .book-row { padding: var(--space-2) var(--space-3); }
+}
+/* The Replay button in the marks row uses the short label, so the row fits beside the five marks. */
+.lead-row .btn-long { display: none; }
+.lead-row .btn-short { display: inline; }
+
+/* Bin Day scene at full scale: the item is the same size as Which Bin?'s item (its height is the same formula),
+   and the sink has one fixed size, so it never changes during a drag. */
+.screen.prep .station.has-sink { --item-size: min(max(96px, calc((100dvh - 370px) * 0.4)), 42vw); }
+.screen.prep .station.has-sink .bench { gap: var(--space-3); }
+.screen.prep .station.has-sink .item-holder { width: var(--item-size); height: var(--item-size); aspect-ratio: auto; }
+.screen.prep .station.has-sink .item-holder .item { width: 100%; height: 100%; }
+.screen.prep .station.has-sink .sink { width: 124px; }
+
+/* ---- Bin Day, round 5 (ui-fixes-2) ---- */
+/* The loose cap rests beside the bottle, on the counter line (the item's bottom edge), a small gap away. */
+.cap.is-loose { left: 88%; top: 96%; }
+/* The scene scales as one: the item and the sink keep their proportions, and fill the free height of the card. */
+.screen.prep .station { container-type: size; }
+.screen.prep .station.has-sink .bench { height: 100cqh; align-items: flex-end; }
+.screen.prep .station.has-sink .item-holder {
+  width: min(100cqh, 46cqw, 300px); height: min(100cqh, 46cqw, 300px); flex: none;
+}
+.screen.prep .station.has-sink .sink { width: calc(min(100cqh, 46cqw, 300px) * 0.66); }
+/* Compact (460 px tall or less): a small tray, so the scene keeps most of the card. */
+@media (max-height: 460px) {
+  .screen.prep > .stage { padding: var(--space-2) var(--space-3); gap: var(--space-1); }
+  .screen.prep .item-name { font-size: 1rem; line-height: 1.1; }
+  .screen.prep .item-state { font-size: .8rem; margin: 0; }
+  .screen.prep .station { flex: 1 1 0; min-height: 0; }
+  .screen.prep > .sheet { padding: var(--space-1) var(--space-2) var(--space-2); }
+  .screen.prep .sheet .tools { flex-wrap: nowrap; gap: var(--space-1); }
+  .screen.prep .sheet .tool { min-height: 44px; padding: 0 var(--space-1); font-size: .75rem; white-space: nowrap; }
+  .screen.prep .bins { gap: var(--space-1); }
+  .screen.prep .bin { min-height: 52px; padding: var(--space-1) var(--space-1); }
+  .screen.prep .bin-icon { width: 22px; height: 22px; }
+  .screen.prep .bin-icon svg { width: 16px; height: 16px; }
+  .screen.prep .bin-label { font-size: .72rem; }
+}
+/* The scene takes the free height of the card (never less than 140 px). */
+.screen.prep .station { flex: 1 1 0; min-height: 140px; }
+/* The scene is centred in the card's free space; the item is up to 64% of the scene's height and 56% of its width. */
+.screen.prep .station.has-sink { justify-content: center; }
+.screen.prep .station.has-sink .bench { height: auto; }
+.screen.prep .station.has-sink .item-holder { width: min(64cqh, 56cqw, 300px); height: min(64cqh, 56cqw, 300px); }
+.screen.prep .station.has-sink .sink { width: calc(min(64cqh, 56cqw, 300px) * 0.66); }
+/* Bin Day at compact height: the progress segments and the state line are hidden (the count stays in the band and the
+   state is in the drawing and for screen readers), so the scene keeps its room above the tray. */
+@media (max-height: 460px) {
+  .screen.prep > .band .seg-wrap { display: none; }
+  /* The state line keeps its height at compact size (empty for items with no state), so the sink never moves. */
+  .screen.prep .item-state { visibility: hidden; font-size: .8rem; line-height: 1.3; min-height: 1.3em; margin: 0; }
+  .screen.prep .sheet .tool { min-height: 44px; }
+  .screen.prep .bin { min-height: 50px; }
+}
+/* Bin Day at compact height: the card's padding and gaps are tight, so the scene (at least 140 px) fits above the tray. */
+@media (max-height: 460px) {
+  .screen.prep > .stage { padding: var(--space-1) var(--space-3); gap: 0; }
+  .screen.prep .station { min-height: 140px; }
+  .screen.prep .hint-slot > * { line-height: 1.2; }
+}
+/* Bin Day at compact height (300×420): the item name is printed; the scene is sized to leave room for it. */
+@media (max-height: 460px) {
+  .app { padding-bottom: 0; }
+  .screen.prep > .sheet { padding-bottom: var(--space-1); }
+  .screen.prep > .stage { padding-bottom: 0; }
+}
+@media (max-height: 460px) { .screen.prep { gap: var(--space-1); } }
+/* The loose cap rests on the counter line (the item's bottom edge), a small gap to the right of the bottle. */
+.cap.is-loose { left: 76%; top: 97%; }
+/* Scene size (390×844 and 375×667): the item is up to 80% of the scene's height, so it reads at the size of Which Bin?'s item. */
+.screen.prep .station.has-sink .item-holder { width: min(80cqh, 70cqw, 300px); height: min(80cqh, 70cqw, 300px); }
+.screen.prep .station.has-sink .sink { width: calc(min(80cqh, 70cqw, 300px) * 0.42); }
+
+/* ---- Round 6 (Bin Day): one message line under the scene ----
+   One element and one style for every message (the hint, the sink's message, the last action note). Muted and centred.
+   One line at 341 px and wider; two lines at 340 px and below. Its height is reserved (one line, or two at 340 px and
+   below), so the scene never moves when the text changes. */
+.hint { color: var(--color-muted); text-align: center; }
+.screen.prep .hint-slot { display: grid; min-height: 1.225rem; }
+.screen.prep .hint-slot > * { grid-area: 1 / 1; }
+.screen.prep .message { margin: 0; font-size: .875rem; line-height: 1.4; color: var(--color-muted); text-align: center; white-space: nowrap; }
+@media (max-width: 340px) {
+  .screen.prep .hint-slot { min-height: 2.45rem; }
+  .screen.prep .message { white-space: normal; }
+}
+
+/* ---- Round 8 (Bin Day): the target layout (docs/design/binday-target.html) ----
+   The scene is one picture in scene units (--u is one unit). The box shows the content only: x 20..290, y 12..176 of the
+   target's 300 x 200 frame, so it is 270 x 164 units and meets the station (centred). The item stands on the left and the
+   sink on the right, on one counter line at y 170 (158 in the box). Coordinates below are the target's, minus the box's
+   origin (20, 12). The item's size and place come from its layout (--hs, --ox, --bp, --dx; js/modes/station.js). */
+.screen.prep .station.has-sink .bench {
+  --u: min(calc(100cqw / 270), calc((100cqh - 12px) / 164));
+  --dx: 158; /* over the sink: the sink's centre (x 228) less the counter position (x 70) */
+  position: relative; flex: none; display: block; width: calc(var(--u) * 270); height: calc(var(--u) * 164);
+  margin: auto; padding: 0; gap: 0;
+}
+.screen.prep .station.has-sink .bench::after {
+  content: ''; position: absolute; left: calc(var(--u) * -10); top: calc(var(--u) * 158); width: calc(var(--u) * 280);
+  height: 2px; background: var(--color-tile-border);
+}
+.screen.prep .station.has-sink .sink {
+  position: absolute; left: calc(var(--u) * 144); top: calc(var(--u) * 48); width: calc(var(--u) * 128); height: calc(var(--u) * 110);
+  margin: 0; align-self: auto; flex: none;
+}
+.screen.prep .station.has-sink .sink svg { width: 100%; height: 100%; }
+/* At rest: the drawing's centre at x 70 (its box's centre minus --ox), its bottom on the counter (--bp above the box's bottom). */
+.screen.prep .station.has-sink .item-holder {
+  position: absolute; margin: 0; flex: none; align-self: auto;
+  width: calc(var(--u) * var(--hs)); height: calc(var(--u) * var(--hs));
+  left: calc(var(--u) * (50 - var(--ox) - var(--hs) / 2)); bottom: calc(var(--u) * (6 - var(--bp)));
+  transform: none; transition: transform .3s ease;
+}
+/* Over the basin: the same size, its bottom at y 104 (the rim's top), its left edge clear of the tap (x 222). */
+.screen.prep .station.has-sink .item-holder.is-docked { transform: translate(calc(var(--u) * var(--dx)), calc(var(--u) * -68)); z-index: 4; }
+/* The Tilt handle: above and right of the drawing, never on it (44 px touch area; the drawing is 34 units). */
+.screen.prep .station.has-sink .tilt-handle {
+  left: calc(50% + var(--u) * (var(--hw) + 4)); top: var(--tilt-top, calc(var(--u) * var(--ty) - 22px)); right: auto;
+  width: 44px; height: 44px; font-size: 1rem;
+}
+/* The loose cap: on the counter, a little right of the bottle (x 112). It counter-moves with the item when it is docked. */
+.screen.prep .station.has-sink .cap {
+  position: absolute; width: auto; height: auto; margin: 0; padding: 12px; background: none;
+  transform: translate(-50%, -50%);
+}
+.screen.prep .station.has-sink .cap.is-loose {
+  left: calc((42 + var(--ox)) / var(--hs) * 100% + 50%); top: calc((1 - var(--bp) / var(--hs) - 0.032) * 100%);
+}
+.screen.prep .station.has-sink .item-holder.is-docked .cap.is-loose {
+  transform: translate(calc(-50% - var(--u) * var(--dx)), calc(-50% + var(--u) * 68));
+}
+/* The Tilt handle goes above-left of the item when the card has no room on the right. */
+.screen.prep .station.has-sink .item-holder[data-tilt="left"] .tilt-handle { left: calc(50% - var(--u) * (var(--hw) + 4) - 44px); }
+/* One message line under the scene: one line, height reserved (14 px; 12 px where the width or height is small). */
+.screen.prep .hint-slot { width: 100%; min-height: 20px; }
+.screen.prep .message { width: 100%; font-size: .875rem; line-height: 20px; min-height: 20px; white-space: nowrap; }
+/* Tools: three buttons fill the row, one line each; 44 px tall (36 px visual at compact height, 44 px touch). */
+.screen.prep .sheet .tools { flex-wrap: nowrap; gap: 8px; }
+.screen.prep .sheet .tool {
+  flex: 1 1 0; min-width: 0; min-height: 44px; height: 44px; margin: 0; padding: 0 12px;
+  font-size: 15px; line-height: 1.2; white-space: nowrap; position: relative;
+}
+.screen.prep .sheet .tool-cant { flex-grow: 1.4; }
+/* Bins: 8 px between tiles and rows; 6 px at compact height. The bottom row is two halves (from the base rules). */
+.screen.prep .bins { gap: 8px; }
+@media (max-height: 460px) {
+  .screen.prep .station.has-sink { min-height: 110px; }
+  .screen.play.prep > .stage .item-name { font-size: 1.0625rem; line-height: 1; }
+  .screen.play.prep > .stage { padding-inline: var(--space-1); }
+  .screen.prep .hint-slot { min-height: 16px; }
+  .screen.prep .message { font-size: 12px; line-height: 16px; min-height: 16px; }
+  .screen.prep .sheet .tools { gap: 6px; }
+  .screen.prep .sheet .tool { height: 36px; min-height: 36px; font-size: 12.5px; padding: 0 8px; }
+  .screen.prep .sheet .tool::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
+  .screen.prep .bins { gap: 6px; }
+}
+@media (max-width: 340px) {
+  .screen.prep .message { font-size: 12px; }
+}
+/* At 300 px the bottom sheet runs to the screen edges (the app padding is 12 px): no sideways scroll. */
+@media (max-width: 340px) {
+  .screen.prep > .sheet { margin-left: calc(-1 * var(--space-3)); margin-right: calc(-1 * var(--space-3)); }
+}
+/* Bin Day, owner audit: the item moves instantly under reduced motion; the Tilt, tool and bin focus rings are visible. */
+@media (prefers-reduced-motion: reduce) {
+  .screen.prep .station.has-sink .item-holder { transition: none; }
+}
+.screen.prep .tool:focus-visible, .screen.prep .bin:focus-visible, .screen.prep .tilt-handle:focus-visible {
+  outline: 3px solid var(--color-focus); outline-offset: 2px;
+}

@@ -25,7 +25,7 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
   const artEl = el('div', { class: 'item ask-art', 'aria-hidden': 'true' });
   const nameEl = el('p', { class: 'item-name' });
   // Same habit as Prep & Sort: the label only shows once the player checks it.
-  const labelBtn = el('button', { class: 'btn btn-small', type: 'button', onclick: readLabel }, 'Read label');
+  const labelBtn = el('button', { class: 'btn-link', type: 'button', onclick: readLabel }, 'Read label');
   const labelText = el('p', { class: 'label-text', hidden: true });
   const trailEl = el('ol', { class: 'trail', 'aria-label': 'Your answers' });
   const qNum = el('p', { class: 'card-kicker' });

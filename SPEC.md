@@ -452,7 +452,7 @@ Plain, polished mobile game, not a form. Concrete changes (from a review at 390�
 
 **Home**
 - A branded header: "Sortify" + one-line tagline, on `--color-brand`.
-- Each step card shows: step number badge, name, one-line job, and **progress** (levels or chapters cleared, e.g. "2 of 4", with a thin progress bar). "Start here" stays on Step 1 for new players.
+- Each step card shows: the step number, the name, "n of 4" (levels cleared), the recommended level as a line (for example "Chapter 1 · Danger first"), and a play button for that level. Stars and the progress bar are not on Home; they stay in the level lists (17.6). "Start here" stays on Step 1 for new players.
 - Streak and nickname (when online) as a small chip row under the header; the Leaderboards link becomes a visible button, not footer text.
 - No large empty area below the cards on a 844 px tall screen: cards may grow, or show a short "How Sortify works" strip (Learn → Test → Do it for real).
 
@@ -546,9 +546,18 @@ Chosen direction: chunky, tactile game tiles on the host's light background, wit
 
 **Shapes**
 - Tiles: white, 16 px radius, 1.5 px border `#e3e7ec`, and a **flat bottom edge** instead of a soft shadow: `box-shadow: 0 4px 0 var(--color-tile-shadow)`. Pressing a tile moves it down 3 px and shrinks the edge (instant under reduced motion).
-- Bin buttons: their bin colour, an icon above the label, the same flat bottom edge in a darker shade of the bin colour. Layout: **3 + 2 grid** (Blue, Green, Garbage / Special drop-off, Return for deposit). Never one row of five.
+- Bin buttons: their bin colour, an icon above the label, the same flat bottom edge in a darker shade of the bin colour. Layout: **row 1: three equal tiles; row 2: two tiles, each half the width** (Blue, Green, Garbage / Special drop-off, Return for deposit). Never one row of five.
 - Progress inside a level: a **segmented bar**, one segment per item: done = gold, current = white, upcoming = translucent white.
 - Stars: 0–3 per level/chapter (≥70% = 1, ≥85% = 2, 100% = 3), stored with progress. Locked levels show a lock icon.
+
+#### Visual rules (ui-fixes-2)
+- **Band titles are one size** (1.5 rem, Baloo 800) on every screen. Card headings are smaller (lead titles 1.25 rem, summary headings 1.35 rem, card titles 1.15 rem), body text smaller again. The band title is always the largest text on the screen.
+- **Step rows:** content centred vertically, equal top and bottom padding, the badge, the text block and the play button on one centre line. Every row has the same height at 390×844 and 1280×800. On narrower screens a long name line (with the chip) or a long "Next" line can wrap, and then that row is taller; this is not fixed yet (see the owner's options).
+- **Items are the focus:** on Which Bin? and Today's sort the item sits in a white hero tile, about 40% of the space above the bin sheet, centred. Learn the Rules shows the item as a large centred hero; "Read label" is a small text link under the name. Bin Day shows the item larger in the scene. After an answer the item stays centred in the space above the result card.
+- **Hover never moves a tile or a bin.** Only a real press moves the bin down (`:active`). Hover only darkens a bin's colour slightly, inside `@media (hover: hover)`. The tutorial's target ring does not move with the bin.
+- **Resume and Start over** are 12 px apart.
+- **Delete my data** is an outline button in the danger colour (border and text), full width at the bottom of Profile. Its confirmation is unchanged.
+- **Known, not fixed:** on Bin Day the sink's right edge overlaps the scene's border by a few pixels at 390 px wide; the Which Bin? item artwork has padding inside its box, so it draws smaller than the box.
 
 #### Spacing
 The spacing and layout rules (ui-layout). They apply to every screen.
@@ -564,7 +573,7 @@ The spacing and layout rules (ui-layout). They apply to every screen.
 - **Home** (U3 design):
   1. The **lead card** (brand-outlined tile) with the only **gold** **Play** button, only for things that aren't a step: **Resume** a run left half-way (17.4), else **Today's sort** if not yet done today ("5 items · about 1 min · keeps your streak"). When neither applies (Today's sort done, nothing to resume), there is **no lead card**: Home shows "Done for today" in its place (17.1), a plain tile with no gold button. **Never** a separate card for a recommended practice level: that lives inside the step rows.
   1b. The band holds the **streak** pill (flame, "4 days") and the **points** pill: gold, with the sparkle glyph and the balance. Points never use $, ¢ or a leaf, and the score never appears on Home.
-  2. **Your steps**: three stacked tiles, one per step: a number badge, the name and "1 of 4" (levels cleared) on one line (a "Start here" chip on Step 1 for new players sits on its own line above the name, so every row's name, count and stars stay in the same place), a **Next:** line with that level's stars, a thin progress bar, and a 44 px play button inside the tile, on the right, for the recommended level (tapping the rest of the tile opens the level list). When a step is cleared: "All cleared" with the total stars and no play button.
+  2. **Your steps**: three tiles, one per step, each a single row: a number badge | the name with "n of 4" (levels cleared) and, on Step 1 for new players, a "Start here" chip after the count (inline; if it does not fit, the chip takes the count's place) / the level it recommends, as a line ("Chapter 1 · Danger first", "Level 1 · Basics") | a 44 px play button. No stars and no progress bar on Home (the stars are in the level lists). All three rows are the same height from 300 to 430 px wide. When a step is cleared the line reads "All cleared · N stars".
   3. **Sorting book**: its own row ("31 of 45 mastered", 17.7).
   4. Bottom links: **Leaderboards**, **Profile**. No "How to play" on Home: it is in each level list.
   On a 300×420 screen (or any screen 460 px tall or less) everything above fits without scrolling: the tagline hides, the lead card goes to one row, the step rows drop their bar and stars, and the links are smaller. The step rows keep their stars at 300×420 too.
@@ -581,8 +590,34 @@ The spacing and layout rules (ui-layout). They apply to every screen.
 - **Leaderboards:** "You're #N" is shown only to a player with a nickname and a score (or streak) above 0. The two choices (Score / Streaks, This week / All time) are radio groups: Tab moves between the groups, arrow keys (and Home / End) move and choose within one, and the chosen option keeps its focus when the board is drawn again.
 - **Today's sort summary when the API is unreachable:** the three rows are a skeleton while the run is sent (retries: 1.5 s and 4 s, then up to 8 s per request). When the retries give up, one muted line says "Couldn’t save online." and the rows keep their height. With online play off, the skeleton is cleared at once. The nickname is asked for together with the run, not after it.
 - **Titles and their lines:** Baloo titles (step names, book titles, level names, the nickname label, the summary heading, the lead title) sit --space-2 above the line under them. Pills never wrap (`white-space: nowrap`), checked at a 195 px viewport (200% zoom).
-- **Game screen** (U3 design): the band, then the item (picture, name, one line of state such as "Has water in it · lid off"), then the question or prep. The bins are a bottom sheet in a **3 + 2 grid**, each a full-colour tile with its icon and label. After an answer the **result card** replaces the bins in that sheet: the heading ("✓ Right!" or "↻ Not quite") and the bin as a chip on one line, the reason, and one primary button. A longer explanation (a later chapter, an exception, "Garbage is OK") sits under the reason. **Good to know**: a toggle, closed by default, that shows the exit leaf's note (the data's note, never new copy). It is shown only when that leaf has a note; the card has no other note box. Only the Learn the Rules result uses it.
+- **Game screen** (U3 design): the band, then the item (picture, name, one line of state such as "Has water in it · lid off"), then the question or prep. The bins are a bottom sheet in a **row 1: three equal tiles; row 2: two tiles, each half the width**, each a full-colour tile with its icon and label. After an answer the **result card** replaces the bins in that sheet: the heading ("✓ Right!" or "↻ Not quite") and the bin as a chip on one line, the reason, and one primary button. A longer explanation (a later chapter, an exception, "Garbage is OK") sits under the reason. **Good to know**: a toggle, closed by default, that shows the exit leaf's note (the data's note, never new copy). It is shown only when that leaf has a note; the card has no other note box. Only the Learn the Rules result uses it.
 - **Bin Day scene**: the bottle, the sink and the **Tilt** handle sit in one white tile. The handle has the word "Tilt", never covers the item name, and turns the bottle with a circular turn of more than 100° (pour.js). The hint line names the next step for this item. At 600 px tall or less the bin tray is sticky to the bottom, with compact bins (56 px, still 44 px targets, icon and label), so the item and a bin can be on screen together while the scene scrolls.
+
+### 16.4a Bin Day scene (ui-fixes-2)
+The Bin Day workstation (Prep & Sort) is one picture. Target: `docs/design/binday-target.html`.
+- **One scene box.** A 270 x 164 unit box (one unit = 1/300 of the target frame's width, origin at x 20, y 12) meets the
+  station, centred. The item stands on the left and the sink on the right, both on one counter line at y 170.
+- **The sink and the counter never move.** For a given screen size they are at the same place for every item, with or
+  without a state line. The state line always reserves its height (empty when the item has no state).
+- **Item slots.** Each item has a fixed slot: its height is its class share of the sink's height including the tap
+  (small 45%, medium 75%, large 90%), and its width is capped at 110 units. The drawing fits inside keeping its
+  proportions, so thin or wide items end up smaller and nothing overflows. The slot is sized from the item's largest
+  state (the union of its drawings: lid on or off, liquid, food), so the drawing never changes size during play.
+  Classes: small (pop can, chicken bones, lithium battery), large (paint tin, greasy pizza box), all other items medium.
+  Classes and measured bounds live in `js/art/prep-art.js` and `js/art/item-bounds.js` (art only, not disposal data).
+- **Ready.** The item stands on the counter, left of the sink. The loose cap sits on the counter beside the bottle,
+  about the width of its neck.
+- **Over the sink.** The item hovers just above the rim, centred over the basin, drawn in front of the tap (the tap may
+  be partly hidden behind it). It never reaches the title, the message or the card edge, at any size.
+- **Tilt handle** (44 px touch target): above-right of the item, or above-left when there is no room on the right. It
+  stays inside the card and never covers the title or the item.
+- **One message line.** One grey line (14 px; 12 px at compact sizes) with its height reserved, so nothing moves when
+  the text changes. Before the item is over the sink: "Next: drag it over the sink, or tap Pour out." Over the sink:
+  "Over the sink: turn the handle or tap Pour out."
+- **Tools:** "Pour out", "Put lid on", "Can't empty" (accessible name "Can't empty it now"; the player's answer, not a
+  command). The three buttons fill the row. Focus ring: 3 px, 2 px offset, as on the bins.
+- **Reduced motion:** the item moves instantly.
+- **Compact (460 px tall or less):** tools 36 px visible with a 44 px touch area; bins 6 px apart; item name 17 px.
 
 ### 16.5 Embed mode (E1, not built yet)
 `index.html?embed=1` (any other existing parameters still work):
@@ -719,3 +754,21 @@ Done before U3 (design pass), since they changed Home and the daily entry point.
 | G5 | not started | 17.8 demo reset (with E2) |
 
 Each: tests pass with no network and no database (14.11), including: the same date gives the same Today's sort; a second daily run the same day is rejected; each award key is paid once even when the request is retried; `dailyCap` holds; replay points stop at 3; the course bonus is paid once; resuming after a reload keeps answers and timings. Then stop for review.
+### 16.4 round 3 (ui-fixes-2): card padding, titles, Bin Day, game screens
+- **Card padding on Home** (lead card, done card, step rows, book row): --space-4 from the text to the white edge, equal top and bottom (not counting the flat bottom edge). Shorter at medium heights (--space-3).
+- **Title to the line under it:** a Baloo title and the line under it have one fixed gap. Step names, book and level titles: 4 px (--space-1) from the title's baseline to the next line's cap height. Lead titles and summary headings: 8 px from the baseline, so their descenders clear the line below (about 4 px visible).
+- **Done card score:** the count, the ticks and the score come from one stored record (score, correct, total, marks), made from one summary. A run with one wrong answer is stored as 4 of 5 with score 35 (+10 for each right answer, −5 for the wrong one). Tested in tests/daily-result.test.mjs.
+- **Bin Day:** the scene sits in the item card. The item and sink stand on one counter line. The Tilt handle shows only while the item is over the sink. Over the sink, the hint line is replaced by the sink's message (one hint line). The docked item sits below the title, so it never covers the name. Pour out, Lid on and Can't empty it now stay on one row at 360 px and wider.
+- **Game screens fill the height** above the bottom sheet; the item is centred in its tile.
+- **Play triangles** are 1 px lower and 1 px right of their box centre.
+- **Redeem line:** "Redeem points: coming soon", on one line at 375 px. The explanation under it is unchanged.
+- **Known, not fixed:** at 300×420 Home scrolls about 18 px in the normal state and about 64 px in the done state (the step names and the chip do not fit beside each other in the narrowest column). At 300 px the "Start here" chip wraps to its own line, so Step 1 is taller there.
+
+### Round 4 (ui-fixes-2): drag, lead cards, bins, gaps
+- **Bins (replaces "3 + 2 centred"):** row 1 is three equal tiles; row 2 (Special drop-off, Return for deposit) fills the width, one half each.
+- **Bin Day drag:** the scene does not move while dragging. The sink, the title and the hint keep their place before, during and after a drag. The hint and the sink's message share one slot two lines tall, so a message change does not re-flow the card. The docked item sits below the title.
+- **Lead card (Today's sort and Done for today):** one structure and one height: title, one line of detail, one action row. Today's row is the gold Play button (56 px). The done row is the five marks with a 44 px Replay button at the right, in the same 56 px row. Both cards are the same height (149 px at 390 wide; 136 px at 375 wide).
+- **Done card detail:** "4 of 5 right · Score 35 · next in 7 h". The score comes from the same stored record as the count and the marks.
+- **Card padding:** big cards (lead card, Profile points card, summary hero) use --space-5 top and bottom from 461 px tall and up; at medium heights (461–720 px) the lead card uses --space-4, to keep Home within 375×667. List rows (step rows, book row, Profile rows) use --space-4 (medium: --space-3).
+- **Title to the line under it:** 8 px (--space-2) from the title's baseline to the cap height of the line below, in step rows, the book row, the lead card, level rows and summary heroes. Titles are trimmed to the letters. Measured: 8 px in the DOM everywhere. Visible gap below descenders is about 4 px for titles with descenders ("Done for today", "Sorting book").
+- **Play triangles:** 1 px right and 1 px down.

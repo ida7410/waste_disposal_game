@@ -48,7 +48,8 @@ function startAttachment(itemEl, onDone, opts) {
   const svg = capEl.firstElementChild;
 
   if (svg) {
-    svg.style.width = `${(itemEl.getBoundingClientRect().width * (w + 4)) / 120}px`;
+    // The loose cap is about the width of the bottle's neck (16 of the 120-unit canvas), not of the lid's full drawing.
+    svg.style.width = `${(itemEl.getBoundingClientRect().width * 16) / 120}px`;
   }
 
   const target = document.createElement('div');

@@ -36,6 +36,8 @@ const BOOK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.
  * for the recommended level are part of each row.
  */
 export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLeaderboard = null, onBook = null, startHere = false, lead = null, book = null }) {
+  // After the rows are drawn: if "Start here" would wrap, it takes the count's place on the name line (and again on resize).
+  requestAnimationFrame(() => fitStartChips(root));
   const streakPill = el('span', { class: 'pill streak-pill', hidden: true }, el('span', { html: FLAME }), el('span', { class: 'streak-text' }));
   const pointsPill = el('span', { class: 'pill gold points-pill', hidden: true }, el('span', { html: SPARKLE }), el('span', { class: 'points-text' }));
   mount(root, el('div', { class: 'screen menu home' },
@@ -44,22 +46,20 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
       tag: 'Practise sorting household waste the Toronto way.',
       pills: [streakPill, pointsPill],
     }),
-    lead ? el('section', { class: `tile lead-card${lead.marks ? ' is-done' : ''}`, 'aria-label': 'Next up' },
-      el('h3', { class: 'lead-text' }, lead.title, lead.short ? el('span', { class: 'done-short' }, ` · ${lead.short}`) : null),
+    // The lead card has one structure for both states: title, one line of detail, one action row (the gold Play, or the
+    // marks and the Replay button). Same height in both states.
+    lead ? el('section', { class: 'tile lead-card', 'aria-label': 'Next up' },
+      el('h3', { class: 'lead-text' }, lead.title),
       el('p', { class: 'lead-sub' }, lead.subtitle),
-      lead.marks ? el('div', { class: 'done-marks' }, marksRow(lead.marks)) : null,
-      // The streak and the countdown share one line ("Daily streak: 1 day · Next one in 8 h 43 min").
-      lead.streak || lead.detail ? el('p', { class: 'lead-sub done-foot' },
-        lead.streak ? el('span', { class: 'done-streak', hidden: true }) : null,
-        lead.detail ? el('span', {}, lead.detail) : null) : null,
-      el('div', { class: 'actions' },
+      el('div', { class: `actions${lead.marks ? ' lead-row' : ''}` },
+        lead.marks ? marksRow(lead.marks) : null,
         lead.primary
           ? el('button', { class: 'btn gold', type: 'button', onclick: lead.primary.onClick },
             el('span', { html: PLAY }), el('span', { class: 'btn-label' }, lead.primary.label))
           : null,
-        // The secondary action is an outline button (a real button shape, not a lone text link).
+        // Replay is a smaller outline button (44 px); on the done card it sits at the right of the marks.
         lead.secondary
-          ? el('button', { class: 'btn', type: 'button', onclick: lead.secondary.onClick },
+          ? el('button', { class: 'btn btn-replay', type: 'button', onclick: lead.secondary.onClick },
             ...(lead.secondary.short
               ? [el('span', { class: 'btn-long' }, lead.secondary.label), el('span', { class: 'btn-short' }, lead.secondary.short)]
               : [lead.secondary.label]))
@@ -76,14 +76,10 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
       },
       el('span', { class: 'step-badge' }, String(i + 1)),
       el('span', { class: 'step-body' },
-        // The chip is on its own line above the name: every row's name, count and stars sit in the same place.
-        startHere && i === 0 ? el('span', { class: 'start-chip' }, 'Start here') : null,
         el('span', { class: 'step-name' }, s.name.replace(/^Step \d: /, ''),
-          el('small', {}, `${s.done} of ${s.total}`)),
-        el('span', { class: 'step-line' },
-          s.next ? el('span', {}, s.next.text) : el('span', {}, s.allClearedText),
-          s.next ? starsEl(s.next.stars, 16) : starsEl(s.totalStars, 16)),
-        el('span', { class: 'bar' }, el('b', { style: { width: `${s.total ? Math.round((100 * s.done) / s.total) : 0}%` } })))),
+          el('small', { class: 'step-count-label' }, `${s.done} of ${s.total}`),
+          startHere && i === 0 ? el('span', { class: 'start-chip' }, 'Start here') : null),
+        el('span', { class: 'step-line' }, s.next ? s.next.line : s.allClearedText))),
       // The recommended level's play button sits inside the row, on the right.
       s.next
         ? el('button', {
@@ -108,6 +104,23 @@ function marksRow(marks) {
   const right = marks.filter(Boolean).length;
   return el('ol', { class: 'marks-row', 'aria-label': `${right} of ${marks.length} right` },
     marks.map((ok) => el('li', { class: `mark ${ok ? 'is-right' : 'is-try'}`, html: ok ? TICK : RETRY })));
+}
+
+// "Start here" on the name line: inline after "0 of 4" when both fit; when the chip would wrap onto its own line,
+// the chip shows in the count's place instead (SPEC 16.4). Measured on the drawn row, so it follows any width.
+export function fitStartChips(root) {
+  if (!root?.isConnected) return;
+  const onResize = () => fitStartChips(root);
+  window.removeEventListener('resize', window.__fitStartChips ?? (() => {}));
+  window.__fitStartChips = onResize;
+  window.addEventListener('resize', onResize);
+  for (const name of root.querySelectorAll('.step-name')) {
+    const chip = name.querySelector('.start-chip');
+    if (!chip) continue;
+    name.classList.remove('chip-for-count');
+    const wrapped = () => chip.getBoundingClientRect().top - name.getBoundingClientRect().top > 2;
+    if (wrapped()) name.classList.add('chip-for-count');
+  }
 }
 
 /** The Sortify points balance, next to the streak on Home (SPEC.md 17.2). */
