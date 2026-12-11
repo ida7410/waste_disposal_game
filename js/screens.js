@@ -1,7 +1,7 @@
 // Menu screens: home, tutorial, level picker, end-of-level summary, load error.
 import { el, mount } from './dom.js';
 import { band, segmentBar } from './band.js';
-import { pointsCoinSvg, flameSvg } from './icons.js';
+import { pointsCoinSvg, flameSvg, flagSvg } from './icons.js';
 import { percent, levelHeading } from './text.js';
 import { starsEl } from './stars.js';
 import { balanceText, reviewLabel } from './text.js';
@@ -39,6 +39,9 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
   // After the rows are drawn: if "Start here" would wrap, it takes the count's place on the name line (and again on resize).
   const streakPill = el('span', { class: 'pill streak-pill', hidden: true }, el('span', { html: FLAME }), el('span', { class: 'streak-text' }));
   const pointsPill = el('span', { class: 'pill gold points-pill', hidden: true }, el('span', { html: SPARKLE }), el('span', { class: 'points-text' }));
+  // Measured once the layout and the fonts are in: the chip and Replay depend on the real widths.
+  requestAnimationFrame(() => fitHomeRows(root));
+  document.fonts?.ready?.then(() => fitHomeRows(root));
   mount(root, el('div', { class: 'screen menu home' },
     band({
       title: 'Sortify',
@@ -58,7 +61,7 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
           : null,
         // Replay is a smaller outline button (44 px); on the done card it sits at the right of the marks.
         lead.secondary
-          ? el('button', { class: 'btn btn-replay', type: 'button', onclick: lead.secondary.onClick },
+          ? el('button', { class: 'btn btn-replay', type: 'button', title: lead.secondary.label, onclick: lead.secondary.onClick },
             el('span', { class: 'btn-icon', 'aria-hidden': 'true', html: RETRY }),
             ...(lead.secondary.short
               ? [el('span', { class: 'btn-long' }, lead.secondary.label), el('span', { class: 'btn-short' }, lead.secondary.short)]
@@ -78,7 +81,7 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
       el('span', { class: 'step-body' },
         el('span', { class: 'step-name' }, el('span', { class: 'step-title' }, s.name.replace(/^Step \d: /, '')),
           el('small', { class: 'step-count-label' }, `${s.done} of ${s.total}`),
-          startHere && i === 0 ? el('span', { class: 'start-chip' }, 'Start Here') : null),
+          startHere && i === 0 ? el('span', { class: 'start-chip' }, el('span', { class: 'start-flag', 'aria-hidden': 'true', html: flagSvg(12) }), el('span', { class: 'start-text' }, 'Start Here')) : null),
         el('span', { class: 'step-line' }, s.next ? s.next.line : s.allClearedText))),
       // The recommended level's play button sits inside the row, on the right.
       s.next
@@ -97,13 +100,55 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
 }
 
 // Today's five items on the done card: a tick for right, an arrow for try again (project icons, 24 px).
+const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>';
 const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const RETRY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.1-5M5 4v4h4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 function marksRow(marks) {
   const right = marks.filter(Boolean).length;
   return el('ol', { class: 'marks-row', 'aria-label': `${right} of ${marks.length} right` },
-    marks.map((ok) => el('li', { class: `mark ${ok ? 'is-right' : 'is-try'}`, html: ok ? TICK : RETRY })));
+    marks.map((ok) => el('li', { class: `mark ${ok ? 'is-right' : 'is-try'}`, 'aria-label': ok ? 'right' : 'not right', html: ok ? TICK : CROSS })));
+}
+
+/**
+ * Start Here (SPEC 16.4b): the chip stays on the title line after the count. When the flag and the words don't fit there,
+ * the chip shows the flag only (the words stay for screen readers). Measured on the drawn row, so it follows any width.
+ */
+export function fitStartChips(root) {
+  for (const name of root.querySelectorAll('.step-name')) {
+    const chip = name.querySelector('.start-chip');
+    if (!chip) continue;
+    chip.classList.remove('is-icon-only');
+    if (name.scrollWidth > name.clientWidth + 1) chip.classList.add('is-icon-only');
+  }
+}
+
+/**
+ * Replay on the Done for Today card: the words when they fit in the action row, else the ↺ icon alone (44 px, with its
+ * name as a label and a tooltip). It never sticks out of the card.
+ */
+export function fitReplay(root) {
+  const btn = root.querySelector('.lead-card .btn-replay');
+  if (!btn) return;
+  const row = btn.closest('.actions');
+  btn.classList.remove('is-icon-only');
+  btn.removeAttribute('aria-label');
+  const overflows = () => btn.scrollWidth > btn.clientWidth + 1 || (row && row.scrollWidth > row.clientWidth + 1);
+  if (overflows()) {
+    btn.classList.add('is-icon-only');
+    btn.setAttribute('aria-label', btn.title || 'Replay');
+  }
+}
+
+/** Fits the rows that depend on width (Start Here, Replay); run after layout and on resize. */
+export function fitHomeRows(root) {
+  if (!root?.isConnected) return;
+  fitStartChips(root);
+  fitReplay(root);
+  if (!window.__fitHomeRows) {
+    window.__fitHomeRows = true;
+    window.addEventListener('resize', () => { const home = document.querySelector('.screen.home'); if (home) fitHomeRows(home); });
+  }
 }
 
 /** The Sortify points balance, next to the streak on Home (SPEC.md 17.2). */

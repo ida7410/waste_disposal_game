@@ -1486,3 +1486,30 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .home .step-name .step-title { min-width: 0; overflow-wrap: anywhere; }
 .home .step-name small.step-count-label { flex: none; display: inline-block; margin: 0; white-space: nowrap; }
 .home .step-name .start-chip { flex: none; margin: 0; }
+
+/* ---- ui-fixes-3, round 5 ---- */
+/* The description line sits 2 px under the title: the title and its description read as one block (Home, the book, the level list). */
+.home .step-line, .home .book-text .meta, .level-meta { margin-top: 2px; }
+/* Step title line: the title, the count and the Start Here chip stay on one line (the chip goes icon-only when it doesn't fit). */
+.home .step-name { flex-wrap: nowrap; }
+.home .step-name .step-title { flex: none; white-space: nowrap; }
+.home .step-name small.step-count-label { white-space: nowrap; }
+.home .step-name .start-chip {
+  display: inline-flex; align-items: center; gap: 4px; flex: none; white-space: nowrap;
+  font-size: .72rem; line-height: 1.2; padding: 2px 8px; margin: 0;
+}
+.start-chip .start-flag { display: inline-flex; flex: none; }
+.start-chip .start-flag svg { display: block; }
+.start-chip.is-icon-only { padding: 2px 6px; }
+.start-chip.is-icon-only .start-text {
+  position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; padding: 0;
+}
+/* Done for Today: Replay grows after the marks (at least 12 px after the last mark, 200 px at most). */
+.lead-card .actions.lead-row { justify-content: flex-start; }
+.lead-card .lead-row .marks-row { flex: none; }
+.lead-card .btn-replay { flex: 1 1 0; min-width: 0; max-width: 200px; width: auto; margin-left: var(--space-3); }
+/* Replay as the icon alone when the words don't fit: 44 x 44, the name as a label and a tooltip. */
+.lead-card .btn-replay.is-icon-only { flex: 0 0 44px; width: 44px; min-width: 44px; max-width: 44px; height: 44px; padding: 0; }
+.lead-card .btn-replay.is-icon-only > span:not(.btn-icon) { display: none; }
+/* The action row fills the card (the compact layout had given it an auto left margin, so it shrank to its content). */
+.lead-card .actions.lead-row { width: 100%; margin-left: 0; margin-right: 0; }
