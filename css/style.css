@@ -102,7 +102,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .draggable { touch-action: none; cursor: grab; }
 .draggable.is-dragging { cursor: grabbing; transition: none; filter: drop-shadow(var(--shadow-lift)); }
 .item-name { font-size: 1.3rem; font-weight: 700; text-align: center; }
-.item-state { font-size: .9rem; color: var(--color-muted); text-align: center; margin: calc(-1 * var(--space-1)) 0 0; }
+.item-state { font-size: .9rem; line-height: 1.3; min-height: 1.3em; color: var(--color-muted); text-align: center; margin: calc(-1 * var(--space-1)) 0 0; }
 
 .stage.has-feedback { justify-content: center; }
 
@@ -551,6 +551,8 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .band .iconbtn { margin: 0 -10px 0 calc(-1 * var(--space-4)); width: 44px; height: 44px; border: 0; background: none; color: var(--color-on-band); display: grid; place-items: center; border-radius: 12px; padding: 0; }
 .band .iconbtn svg { width: 24px; height: 24px; }
 .band .pill { background: rgb(255 255 255 / .16); color: var(--color-on-band); font-size: .9rem; padding: var(--space-1) var(--space-3); }
+/* The score text sits 1 px high in its pill (checked zoomed at 390): nudged down so the ink is centred. */
+.band .pill > span { position: relative; top: 1px; }
 .band .pill.gold { background: var(--color-gold); color: var(--color-on-gold); }
 .seg-wrap { margin-top: var(--space-2); }
 .seg { display: flex; gap: var(--space-1); }
@@ -1065,7 +1067,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 /* A step name whose "Start here" chip does not fit beside it: the count gives way to the chip (set by screens.js). */
 .step-name.chip-for-count .step-count-label { display: none; }
 /* Bin Day: an empty line in the card (no result, no note) takes no space, so nothing sits under the hint. */
-.screen.prep > .stage > :empty { display: none; }
+.screen.prep > .stage > :empty:not(.item-state) { display: none; }
 /* The item and the sink both stand on the bench's bottom edge (one counter line). */
 .station.has-sink .item-holder, .station.has-sink .sink { align-self: flex-end; margin: 0; }
 /* Bin Day: the item fills its holder (so the item and the sink share the bottom edge). */
@@ -1221,7 +1223,8 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
    state is in the drawing and for screen readers), so the scene keeps its room above the tray. */
 @media (max-height: 460px) {
   .screen.prep > .band .seg-wrap { display: none; }
-  .screen.prep .item-state { display: none; }
+  /* The state line keeps its height at compact size (empty for items with no state), so the sink never moves. */
+  .screen.prep .item-state { visibility: hidden; font-size: .8rem; line-height: 1.3; min-height: 1.3em; margin: 0; }
   .screen.prep .sheet .tool { min-height: 44px; }
   .screen.prep .bin { min-height: 50px; }
 }
@@ -1231,11 +1234,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   .screen.prep .station { min-height: 140px; }
   .screen.prep .hint-slot > * { line-height: 1.2; }
 }
-/* Bin Day at compact height (300×420): the item's name is not printed (the picture shows the item, and the name is
-   still announced to screen readers), so the scene keeps at least 140 px above the tray. */
-@media (max-height: 460px) {
-  .screen.prep > .stage > .item-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-}
+/* Bin Day at compact height (300×420): the item name is printed; the scene is sized to leave room for it. */
 @media (max-height: 460px) {
   .app { padding-bottom: 0; }
   .screen.prep > .sheet { padding-bottom: var(--space-1); }
@@ -1259,4 +1258,89 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 @media (max-width: 340px) {
   .screen.prep .hint-slot { min-height: 2.45rem; }
   .screen.prep .message { white-space: normal; }
+}
+
+/* ---- Round 8 (Bin Day): the target layout (docs/design/binday-target.html) ----
+   The scene is one picture in scene units (--u is one unit). The box shows the content only: x 20..290, y 12..176 of the
+   target's 300 x 200 frame, so it is 270 x 164 units and meets the station (centred). The item stands on the left and the
+   sink on the right, on one counter line at y 170 (158 in the box). Coordinates below are the target's, minus the box's
+   origin (20, 12). The item's size and place come from its layout (--hs, --ox, --bp, --dx; js/modes/station.js). */
+.screen.prep .station.has-sink .bench {
+  --u: min(calc(100cqw / 270), calc((100cqh - 12px) / 164));
+  --dx: 158; /* over the sink: the sink's centre (x 228) less the counter position (x 70) */
+  position: relative; flex: none; display: block; width: calc(var(--u) * 270); height: calc(var(--u) * 164);
+  margin: auto; padding: 0; gap: 0;
+}
+.screen.prep .station.has-sink .bench::after {
+  content: ''; position: absolute; left: calc(var(--u) * -10); top: calc(var(--u) * 158); width: calc(var(--u) * 280);
+  height: 2px; background: var(--color-tile-border);
+}
+.screen.prep .station.has-sink .sink {
+  position: absolute; left: calc(var(--u) * 144); top: calc(var(--u) * 48); width: calc(var(--u) * 128); height: calc(var(--u) * 110);
+  margin: 0; align-self: auto; flex: none;
+}
+.screen.prep .station.has-sink .sink svg { width: 100%; height: 100%; }
+/* At rest: the drawing's centre at x 70 (its box's centre minus --ox), its bottom on the counter (--bp above the box's bottom). */
+.screen.prep .station.has-sink .item-holder {
+  position: absolute; margin: 0; flex: none; align-self: auto;
+  width: calc(var(--u) * var(--hs)); height: calc(var(--u) * var(--hs));
+  left: calc(var(--u) * (50 - var(--ox) - var(--hs) / 2)); bottom: calc(var(--u) * (6 - var(--bp)));
+  transform: none; transition: transform .3s ease;
+}
+/* Over the basin: the same size, its bottom at y 104 (the rim's top), its left edge clear of the tap (x 222). */
+.screen.prep .station.has-sink .item-holder.is-docked { transform: translate(calc(var(--u) * var(--dx)), calc(var(--u) * -68)); z-index: 4; }
+/* The Tilt handle: above and right of the drawing, never on it (44 px touch area; the drawing is 34 units). */
+.screen.prep .station.has-sink .tilt-handle {
+  left: calc(50% + var(--u) * (var(--hw) + 4)); top: var(--tilt-top, calc(var(--u) * var(--ty) - 22px)); right: auto;
+  width: 44px; height: 44px; font-size: 1rem;
+}
+/* The loose cap: on the counter, a little right of the bottle (x 112). It counter-moves with the item when it is docked. */
+.screen.prep .station.has-sink .cap {
+  position: absolute; width: auto; height: auto; margin: 0; padding: 12px; background: none;
+  transform: translate(-50%, -50%);
+}
+.screen.prep .station.has-sink .cap.is-loose {
+  left: calc((42 + var(--ox)) / var(--hs) * 100% + 50%); top: calc((1 - var(--bp) / var(--hs) - 0.032) * 100%);
+}
+.screen.prep .station.has-sink .item-holder.is-docked .cap.is-loose {
+  transform: translate(calc(-50% - var(--u) * var(--dx)), calc(-50% + var(--u) * 68));
+}
+/* The Tilt handle goes above-left of the item when the card has no room on the right. */
+.screen.prep .station.has-sink .item-holder[data-tilt="left"] .tilt-handle { left: calc(50% - var(--u) * (var(--hw) + 4) - 44px); }
+/* One message line under the scene: one line, height reserved (14 px; 12 px where the width or height is small). */
+.screen.prep .hint-slot { width: 100%; min-height: 20px; }
+.screen.prep .message { width: 100%; font-size: .875rem; line-height: 20px; min-height: 20px; white-space: nowrap; }
+/* Tools: three buttons fill the row, one line each; 44 px tall (36 px visual at compact height, 44 px touch). */
+.screen.prep .sheet .tools { flex-wrap: nowrap; gap: 8px; }
+.screen.prep .sheet .tool {
+  flex: 1 1 0; min-width: 0; min-height: 44px; height: 44px; margin: 0; padding: 0 12px;
+  font-size: 15px; line-height: 1.2; white-space: nowrap; position: relative;
+}
+.screen.prep .sheet .tool-cant { flex-grow: 1.4; }
+/* Bins: 8 px between tiles and rows; 6 px at compact height. The bottom row is two halves (from the base rules). */
+.screen.prep .bins { gap: 8px; }
+@media (max-height: 460px) {
+  .screen.prep .station.has-sink { min-height: 110px; }
+  .screen.play.prep > .stage .item-name { font-size: 1.0625rem; line-height: 1; }
+  .screen.play.prep > .stage { padding-inline: var(--space-1); }
+  .screen.prep .hint-slot { min-height: 16px; }
+  .screen.prep .message { font-size: 12px; line-height: 16px; min-height: 16px; }
+  .screen.prep .sheet .tools { gap: 6px; }
+  .screen.prep .sheet .tool { height: 36px; min-height: 36px; font-size: 12.5px; padding: 0 8px; }
+  .screen.prep .sheet .tool::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
+  .screen.prep .bins { gap: 6px; }
+}
+@media (max-width: 340px) {
+  .screen.prep .message { font-size: 12px; }
+}
+/* At 300 px the bottom sheet runs to the screen edges (the app padding is 12 px): no sideways scroll. */
+@media (max-width: 340px) {
+  .screen.prep > .sheet { margin-left: calc(-1 * var(--space-3)); margin-right: calc(-1 * var(--space-3)); }
+}
+/* Bin Day, owner audit: the item moves instantly under reduced motion; the Tilt, tool and bin focus rings are visible. */
+@media (prefers-reduced-motion: reduce) {
+  .screen.prep .station.has-sink .item-holder { transition: none; }
+}
+.screen.prep .tool:focus-visible, .screen.prep .bin:focus-visible, .screen.prep .tilt-handle:focus-visible {
+  outline: 3px solid var(--color-focus); outline-offset: 2px;
 }

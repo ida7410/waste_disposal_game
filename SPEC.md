@@ -593,6 +593,32 @@ The spacing and layout rules (ui-layout). They apply to every screen.
 - **Game screen** (U3 design): the band, then the item (picture, name, one line of state such as "Has water in it · lid off"), then the question or prep. The bins are a bottom sheet in a **row 1: three equal tiles; row 2: two tiles, each half the width**, each a full-colour tile with its icon and label. After an answer the **result card** replaces the bins in that sheet: the heading ("✓ Right!" or "↻ Not quite") and the bin as a chip on one line, the reason, and one primary button. A longer explanation (a later chapter, an exception, "Garbage is OK") sits under the reason. **Good to know**: a toggle, closed by default, that shows the exit leaf's note (the data's note, never new copy). It is shown only when that leaf has a note; the card has no other note box. Only the Learn the Rules result uses it.
 - **Bin Day scene**: the bottle, the sink and the **Tilt** handle sit in one white tile. The handle has the word "Tilt", never covers the item name, and turns the bottle with a circular turn of more than 100° (pour.js). The hint line names the next step for this item. At 600 px tall or less the bin tray is sticky to the bottom, with compact bins (56 px, still 44 px targets, icon and label), so the item and a bin can be on screen together while the scene scrolls.
 
+### 16.4a Bin Day scene (ui-fixes-2)
+The Bin Day workstation (Prep & Sort) is one picture. Target: `docs/design/binday-target.html`.
+- **One scene box.** A 270 x 164 unit box (one unit = 1/300 of the target frame's width, origin at x 20, y 12) meets the
+  station, centred. The item stands on the left and the sink on the right, both on one counter line at y 170.
+- **The sink and the counter never move.** For a given screen size they are at the same place for every item, with or
+  without a state line. The state line always reserves its height (empty when the item has no state).
+- **Item slots.** Each item has a fixed slot: its height is its class share of the sink's height including the tap
+  (small 45%, medium 75%, large 90%), and its width is capped at 110 units. The drawing fits inside keeping its
+  proportions, so thin or wide items end up smaller and nothing overflows. The slot is sized from the item's largest
+  state (the union of its drawings: lid on or off, liquid, food), so the drawing never changes size during play.
+  Classes: small (pop can, chicken bones, lithium battery), large (paint tin, greasy pizza box), all other items medium.
+  Classes and measured bounds live in `js/art/prep-art.js` and `js/art/item-bounds.js` (art only, not disposal data).
+- **Ready.** The item stands on the counter, left of the sink. The loose cap sits on the counter beside the bottle,
+  about the width of its neck.
+- **Over the sink.** The item hovers just above the rim, centred over the basin, drawn in front of the tap (the tap may
+  be partly hidden behind it). It never reaches the title, the message or the card edge, at any size.
+- **Tilt handle** (44 px touch target): above-right of the item, or above-left when there is no room on the right. It
+  stays inside the card and never covers the title or the item.
+- **One message line.** One grey line (14 px; 12 px at compact sizes) with its height reserved, so nothing moves when
+  the text changes. Before the item is over the sink: "Next: drag it over the sink, or tap Pour out." Over the sink:
+  "Over the sink: turn the handle or tap Pour out."
+- **Tools:** "Pour out", "Put lid on", "Can't empty" (accessible name "Can't empty it now"; the player's answer, not a
+  command). The three buttons fill the row. Focus ring: 3 px, 2 px offset, as on the bins.
+- **Reduced motion:** the item moves instantly.
+- **Compact (460 px tall or less):** tools 36 px visible with a 44 px touch area; bins 6 px apart; item name 17 px.
+
 ### 16.5 Embed mode (E1, not built yet)
 `index.html?embed=1` (any other existing parameters still work):
 - **Hides page chrome that belongs to a full site** (page header/footer). The sheet layout (16.4) is the whole UI.

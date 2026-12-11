@@ -38,7 +38,7 @@ const TOOL_LABELS = {
   pour: 'Pour out',
   scrape: 'Scrape',
   rinse: 'Rinse',
-  lid: 'Lid on',
+  lid: 'Put lid on',
   'remove-lid': 'Lid off',
   tape: 'Tape ends',
   flip: 'Read label',
@@ -260,6 +260,7 @@ const NEXT_STEP = {
 export function nextStepText(pendingActions) {
   const first = pendingActions[0];
   if (!first) return 'Ready: drag it to a bin, or tap one.';
+  if (first === 'pour') return 'Next: drag it over the sink, or tap Pour out.';
   return `Next: ${NEXT_STEP[first] ?? first}.`;
 }
 
