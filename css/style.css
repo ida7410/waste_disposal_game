@@ -1553,3 +1553,15 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .home .step-line, .home .book-text .meta, .level-meta { line-height: 1; }
 /* The chip is no taller than the title's line (so it doesn't move the title or the gap to the description). */
 .home .step-name .start-chip { line-height: 1; }
+
+/* ---- ui-fixes-3, round 8 ---- */
+/* Lead cards: the title is 1.15, the description 1.3, with 4 px between their text boxes (line height 1 is for the rows). */
+.home .lead-card .lead-text { line-height: 1.15; }
+.home .lead-card .lead-sub { line-height: 1.3; margin-top: 4px; }
+/* Step rows: at least the play button's full height (48 px, its bottom edge included) plus 8 px above and below, so the
+   button sits inside the row and the card. */
+.home .step-row { display: flex; align-items: center; padding: var(--space-2) var(--space-2) var(--space-2) 0; }
+.home .step-row > .step-main { flex: 1 1 auto; min-width: 0; padding-top: 0; padding-bottom: 0; }
+.home .step-row > .play-sm { flex: none; margin: 0; }
+/* A description that gets too long stays on one line. */
+.home .step-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

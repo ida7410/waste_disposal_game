@@ -1,0 +1,191 @@
+// Home layout checks (dev only, not part of the game): both lead-card states at 300, 360, 375, 390 and 1280 px.
+//
+// Needs the game running (node scripts/dev-api.mjs --memory) and Playwright (npm install, a dev dependency).
+// Uses the Chrome installed on this machine (channel "chrome"); if that is missing, run `npx playwright install chromium`.
+//
+//   node scripts/check-home-layout.mjs              # checks only
+//   node scripts/check-home-layout.mjs --shots out/  # also saves Home screenshots in out/
+//
+// Exits 1 when a check fails. It checks: no sideways scroll; no two text boxes overlap; nothing (play button, chip,
+// Replay) outside its card; the lead card's description to action row gap is 12 px; the action row is 56 px; equal
+// padding on all four sides; Play spans the card's content box; both lead-card states the same height; the visible
+// gap from the title's baseline to the description's cap height is 6 px (step rows, the Sorting Book row, the level rows
+// without a chip); the Start Here chip never overlaps the play button; step rows hold the play button inside them.
+import { chromium } from 'playwright';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const APP = process.env.APP_URL ?? 'http://localhost:8787/';
+const shotsArg = process.argv.indexOf('--shots');
+const shotsDir = shotsArg > -1 ? process.argv[shotsArg + 1] : null;
+if (shotsDir) mkdirSync(shotsDir, { recursive: true });
+
+const SIZES = [[300, 420], [360, 640], [375, 667], [390, 844], [1280, 800]];
+
+// Runs in the page. The visible gap uses the font metrics (canvas), so it is the distance the eye sees.
+const PAGE_CHECK = () => {
+  const metrics = (el, isTitle) => {
+    const cs = getComputedStyle(el); const c = document.createElement('canvas').getContext('2d');
+    c.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+    const m = c.measureText('H'); const fa = m.fontBoundingBoxAscent, fd = m.fontBoundingBoxDescent, cap = m.actualBoundingBoxAscent;
+    const lh = parseFloat(cs.lineHeight); const r = el.getBoundingClientRect();
+    const lines = isTitle ? Math.max(1, Math.round(r.height / lh)) : 1;
+    const baseline = r.top + (lh - (fa + fd)) / 2 + fa + (lines - 1) * lh;
+    return { baseline, capTop: baseline - cap };
+  };
+  const visibleGap = (t, d) => (t && d ? Math.round((metrics(d, false).capTop - metrics(t, true).baseline) * 10) / 10 : null);
+  const R = (e) => (e ? e.getBoundingClientRect() : null);
+  const overlap = (a, b) => a && b && a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+  const inside = (inner, outer) => inner && outer && inner.left >= outer.left - 0.5 && inner.right <= outer.right + 0.5 && inner.top >= outer.top - 0.5 && inner.bottom <= outer.bottom + 0.5;
+
+  const card = document.querySelector('.lead-card'); const cr = card.getBoundingClientRect(); const cs = getComputedStyle(card);
+  const bt = parseFloat(cs.borderTopWidth), br = parseFloat(cs.borderRightWidth), bb = parseFloat(cs.borderBottomWidth), bl = parseFloat(cs.borderLeftWidth);
+  const text = R(card.querySelector('.lead-text')); const sub = R(card.querySelector('.lead-sub')); const act = R(card.querySelector('.actions'));
+  const play = card.querySelector('.btn.gold'); const replay = card.querySelector('.btn-replay');
+  const contentW = cr.width - bl - br - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+
+  // Text boxes and controls on Home: no two may overlap.
+  const boxes = [];
+  const add = (label, el) => { const r = R(el); if (r && r.width > 0 && r.height > 0) boxes.push({ label, r }); };
+  add('title', card.querySelector('.lead-text')); add('description', card.querySelector('.lead-sub'));
+  for (const row of document.querySelectorAll('.step-row')) {
+    const name = row.querySelector('.step-title')?.textContent;
+    add(`${name} title`, row.querySelector('.step-title')); add(`${name} count`, row.querySelector('.step-count-label'));
+    add(`${name} chip`, row.querySelector('.start-chip')); add(`${name} description`, row.querySelector('.step-line'));
+    add(`${name} play`, row.querySelector('.play-sm'));
+  }
+  const bk = document.querySelector('.book-row');
+  if (bk) { add('book title', bk.querySelector('.book-title')); add('book description', bk.querySelector('.book-text .meta')); }
+  const overlaps = [];
+  for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) if (overlap(boxes[i].r, boxes[j].r)) overlaps.push(`${boxes[i].label} / ${boxes[j].label}`);
+
+  // Nothing outside its card: the lead card's controls, and each row's play button and chip inside the row.
+  const outside = [];
+  for (const sel of ['.lead-text', '.lead-sub', '.actions', '.btn.gold', '.btn-replay', '.marks-row']) {
+    const e = card.querySelector(sel); if (e && !inside(R(e), cr)) outside.push(`lead ${sel}`);
+  }
+  const rows = [...document.querySelectorAll('.step-row')].map((row) => {
+    const rr = row.getBoundingClientRect(); const t = row.querySelector('.step-title'), l = row.querySelector('.step-line');
+    const chip = row.querySelector('.start-chip'); const chipShown = chip && getComputedStyle(chip).display !== 'none';
+    const playR = R(row.querySelector('.play-sm'));
+    if (playR && !inside(playR, rr)) outside.push(`${t.textContent} play`);
+    // The play button's bottom edge (its 4 px shadow) included.
+    if (playR && playR.bottom + 4 > rr.bottom + 0.5) outside.push(`${t.textContent} play edge`);
+    if (chipShown && playR && R(chip).right > playR.left - 4) overlaps.push(`${t.textContent} chip / play`);
+    return { text: t.textContent, gap: visibleGap(t, l), rowH: Math.round(rr.height * 10) / 10 };
+  });
+  const book = bk ? { gap: visibleGap(bk.querySelector('.book-title'), bk.querySelector('.book-text .meta')) } : null;
+  const levelRows = [];
+  // The level rows are not on Home; they are checked by the caller.
+  return {
+    scrollW: document.documentElement.scrollWidth, viewportW: document.documentElement.clientWidth,
+    cardH: Math.round(cr.height * 10) / 10, cardTop: Math.round(cr.top * 10) / 10,
+    padT: Math.round((text.top - cr.top - bt) * 10) / 10, padB: Math.round((cr.bottom - bb - act.bottom) * 10) / 10,
+    padL: Math.round((text.left - cr.left - bl) * 10) / 10, padR: Math.round((cr.right - br - act.right) * 10) / 10,
+    descToActions: Math.round((act.top - sub.bottom) * 10) / 10, actionH: Math.round(act.height * 10) / 10,
+    playWidth: play && !card.classList.contains('is-plain') ? Math.round(play.getBoundingClientRect().width * 10) / 10 : null,
+    contentW: Math.round(contentW * 10) / 10,
+    titleGap: visibleGap(card.querySelector('.lead-text'), card.querySelector('.lead-sub')),
+    replayInside: replay ? inside(R(replay), cr) : null,
+    overlaps, outside, rows, book, levelRows,
+  };
+};
+
+// The level rows (without a Recommended chip): title to description, measured the same way.
+const LEVEL_CHECK = () => {
+  const metrics = (el, isTitle) => {
+    const cs = getComputedStyle(el); const c = document.createElement('canvas').getContext('2d');
+    c.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+    const m = c.measureText('H'); const fa = m.fontBoundingBoxAscent, fd = m.fontBoundingBoxDescent, cap = m.actualBoundingBoxAscent;
+    const lh = parseFloat(cs.lineHeight); const r = el.getBoundingClientRect();
+    const lines = isTitle ? Math.max(1, Math.round(r.height / lh)) : 1;
+    return { baseline: r.top + (lh - (fa + fd)) / 2 + fa + (lines - 1) * lh, capTop: r.top + (lh - (fa + fd)) / 2 + fa + (lines - 1) * lh - cap };
+  };
+  return [...document.querySelectorAll('.level-row')].map((r) => {
+    const n = r.querySelector('.level-name'), m = r.querySelector('.level-meta');
+    return { text: n.textContent, hasChip: !!r.querySelector('.level-chip'), gap: Math.round((metrics(m, false).capTop - metrics(n, true).baseline) * 10) / 10 };
+  });
+};
+
+async function openHome(page) {
+  await page.goto(APP);
+  // The privacy note and the nickname prompt (first visit, online features on).
+  const ok = page.getByRole('button', { name: 'OK', exact: true });
+  if (await ok.isVisible({ timeout: 3000 }).catch(() => false)) {
+    await ok.click();
+    await page.getByRole('button', { name: 'Skip', exact: true }).click();
+  }
+  await page.waitForSelector('.step-main');
+}
+
+async function run() {
+  let browser;
+  try {
+    browser = await chromium.launch({ channel: 'chrome' });
+  } catch {
+    browser = await chromium.launch();
+  }
+  const failures = [];
+  const report = [];
+  for (const [W, H] of SIZES) {
+    const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: W >= 1000 ? 1 : 2, isMobile: W < 1000 });
+    const page = await context.newPage();
+    await openHome(page);
+    // Tutorials seen (so the level list opens directly, as a returning player's would).
+    await page.evaluate(() => localStorage.setItem('sortright.tutorials.v1', JSON.stringify({ 'ask-questions': true, 'quick-sort': true, 'prep-sort': true })));
+    for (const state of ['today', 'done']) {
+      if (state === 'done') {
+        await page.evaluate(() => {
+          const d = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+          localStorage.setItem('sortright.daily.v1', JSON.stringify({ day: d, score: 20, correct: 3, total: 5, marks: [true, true, false, true, false] }));
+        });
+      } else {
+        await page.evaluate(() => localStorage.removeItem('sortright.daily.v1'));
+      }
+      await page.goto(APP);
+      await page.waitForSelector('.step-main');
+      await page.waitForTimeout(600);
+      const v = await page.evaluate(PAGE_CHECK);
+      const tag = `${W}x${H} ${state}`;
+      report.push({ tag, v });
+      if (v.scrollW !== v.viewportW) failures.push(`${tag}: sideways scroll ${v.scrollW} vs ${v.viewportW}`);
+      if (v.overlaps.length) failures.push(`${tag}: text boxes overlap: ${v.overlaps.join('; ')}`);
+      if (v.outside.length) failures.push(`${tag}: outside its card: ${v.outside.join('; ')}`);
+      if (Math.abs(v.descToActions - 12) > 1) failures.push(`${tag}: description to action row ${v.descToActions}px (12)`);
+      if (Math.abs(v.actionH - 56) > 0.5) failures.push(`${tag}: action row ${v.actionH}px (56)`);
+      const pads = [v.padT, v.padB, v.padL, v.padR];
+      if (Math.max(...pads) - Math.min(...pads) > 1) failures.push(`${tag}: padding ${pads.join('/')} not equal`);
+      if (v.playWidth !== null && Math.abs(v.playWidth - v.contentW) > 1) failures.push(`${tag}: Play ${v.playWidth}px, content ${v.contentW}px`);
+      if (v.replayInside === false) failures.push(`${tag}: Replay outside the card`);
+      for (const r of v.rows) if (r.gap !== null && Math.abs(r.gap - 6) > 1) failures.push(`${tag}: visible gap ${r.gap}px (6) in ${r.text}`);
+      if (v.book && v.book.gap !== null && Math.abs(v.book.gap - 6) > 1) failures.push(`${tag}: book visible gap ${v.book.gap}px (6)`);
+      if (shotsDir) await page.screenshot({ path: join(shotsDir, `home-${state}-${W}x${H}.png`) });
+    }
+    // Lead-card heights match between the two states at this width.
+    const [today, done] = report.slice(-2).map((r) => r.v);
+    if (Math.abs(today.cardH - done.cardH) > 0.5) failures.push(`${W}x${H}: lead cards differ in height (${today.cardH} / ${done.cardH})`);
+    // The level list (no Recommended chip) and its visible gap.
+    await page.evaluate(() => localStorage.removeItem('sortright.daily.v1'));
+    await page.goto(APP);
+    await page.waitForSelector('.step-main');
+    await page.locator('.step-main').first().click();
+    await page.waitForSelector('.level-row');
+    const levels = await page.evaluate(LEVEL_CHECK);
+    for (const r of levels) if (!r.hasChip && Math.abs(r.gap - 6) > 1) failures.push(`${W}x${H} levels: visible gap ${r.gap}px (6) in ${r.text}`);
+    await context.close();
+  }
+  await browser.close();
+  for (const { tag, v } of report) {
+    console.log(`${tag}: card ${v.cardH}px, padding ${v.padT}/${v.padB}/${v.padL}/${v.padR}, gap ${v.descToActions}, Play ${v.playWidth}/${v.contentW}, title gap ${v.titleGap}, rows ${v.rows.map((r) => `${r.text} ${r.gap}`).join(', ')}, scroll ${v.scrollW}/${v.viewportW}`);
+  }
+  if (failures.length) {
+    console.log(`\nFAILED (${failures.length}):\n  ${failures.join('\n  ')}`);
+    process.exit(1);
+  }
+  console.log('\nAll Home layout checks pass.');
+}
+
+run().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

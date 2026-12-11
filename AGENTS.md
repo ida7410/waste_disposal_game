@@ -165,3 +165,17 @@ tests/
 - Before any UI, CSS or copy change, read `.ux-profile.md` and the skill that matches the task. The profile's "Agent rules" list says which: `page-patterns` for a new screen, `spacing` and `viewports` for layout, `typography`, `colour-palette`, `loaders` for anything async, `empty-states`, `verbs`, `errors` and `labels` for copy, `surfaces` for overlays, `motion`, `reduced-motion` and `transitions` for motion.
 - Before calling UI work done, run `ux-audit` on the screens you changed, with screenshots at the profile's five viewports (300×420, 360×640, 375×667, 390×844, 1280×800). Include the audit report in the UI summary.
 - Where the profile's overrides and a skill's default disagree, the profile wins.
+
+## Layout check (dev only)
+`scripts/check-home-layout.mjs` measures Home in both lead-card states at 300, 360, 375, 390 and 1280 px: no text boxes
+overlap, nothing (play button, chip, Replay) leaves its card, the card's padding and gaps, Play's width, the visible gap
+between a title and its description, and no sideways scroll. It uses Playwright, which is a **dev dependency only**
+(the game itself has no runtime npm packages). To run it:
+
+```
+node scripts/dev-api.mjs --memory             # in one terminal: the game on localhost:8787
+npm install                                    # once: installs Playwright (dev dependency)
+node scripts/check-home-layout.mjs             # uses the Chrome on this machine
+node scripts/check-home-layout.mjs --shots out/ # also saves the Home screenshots in out/
+```
+If Chrome isn't installed, run `npx playwright install chromium` once. The script exits 1 when a check fails.
