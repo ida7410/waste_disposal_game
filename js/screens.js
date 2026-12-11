@@ -53,6 +53,7 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
     lead ? el('section', { class: `tile lead-card${lead.marks ? ' is-plain' : ''}`, 'aria-label': 'Next up' },
       el('h3', { class: 'lead-text' }, lead.title),
       el('p', { class: 'lead-sub' }, lead.subtitle),
+      lead.compact ? el('p', { class: 'lead-compact', 'aria-hidden': 'true' }, lead.compact) : null,
       el('div', { class: `actions${lead.marks ? ' lead-row' : ''}` },
         lead.marks ? marksRow(lead.marks) : null,
         lead.primary
@@ -141,7 +142,9 @@ export function fitReplay(root) {
   btn.classList.remove('is-icon-only');
   btn.removeAttribute('aria-label');
   const overflows = () => btn.scrollWidth > btn.clientWidth + 1 || (row && row.scrollWidth > row.clientWidth + 1);
-  if (overflows()) {
+  // On short screens (460 px tall or less) Replay is the icon alone; otherwise only when the words don't fit.
+  const short = globalThis.matchMedia?.('(max-height: 460px)').matches;
+  if (short || overflows()) {
     btn.classList.add('is-icon-only');
     btn.setAttribute('aria-label', btn.title || 'Replay');
   }

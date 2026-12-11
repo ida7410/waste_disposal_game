@@ -209,6 +209,10 @@ function homeLead() {
     subtitle: result
       ? `${result.correct} of ${result.total} right · Score ${result.score} · Next in ${shortNext(msUntilTorontoMidnight(now)).slice(8)}`
       : `Counted on another device · ${shortNext(msUntilTorontoMidnight(now))}`,
+    // The one-line card on short screens (460 px tall or less): "Done · 3 of 5 · Next in 2 h".
+    compact: result
+      ? `Done · ${result.correct} of ${result.total} · Next in ${shortNext(msUntilTorontoMidnight(now)).slice(8)}`
+      : `Done · ${shortNext(msUntilTorontoMidnight(now))}`,
     marks: result?.marks ?? null,
     secondary: { label: "Replay Today's Items", short: 'Replay', onClick: () => startDaily({ practice: true }) },
   };

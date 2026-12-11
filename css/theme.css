@@ -16,6 +16,8 @@
   --space-4: clamp(1rem, calc(1rem + (100vw - 18.75rem) * 0.016216), 1.15rem);
   --space-5: clamp(1.5rem, calc(1.5rem + (100vw - 18.75rem) * 0.024324), 1.725rem);
   --space-6: clamp(2rem, calc(2rem + (100vw - 18.75rem) * 0.032432), 2.3rem);
+  /* The smallest body text (ui-fluid floor): 14 px at 300 px wide, 16 px at 448 px. Never below 14 px. */
+  --fs-body-min: clamp(0.875rem, calc(0.875rem + (100vw - 18.75rem) * 0.013514), 1rem);
   --gutter: clamp(0.75rem, calc(0.75rem + (100vw - 18.75rem) * 0.043243), 1.15rem); /* the left and right edge of every screen's content: 12 px at 300 px wide, 18.4 px at 448 px */
   --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; /* body text, reasons, small print */
   --font-game: "Baloo 2", system-ui, sans-serif; /* headings, item names, buttons, numbers, scores */

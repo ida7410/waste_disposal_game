@@ -61,13 +61,13 @@ const PAGE_CHECK = () => {
   const overlaps = [];
   // A title and its own description are checked by their visible gap (below): their line boxes overlap by the leading
   // that the 1.25 description gives back with its negative margin, but no glyphs touch.
-  const sameItem = (x, y) => x.label.replace(/ (title|description)$/, "") === y.label.replace(/ (title|description)$/, "");
+  const sameItem = (x, y) => x.label.replace(/ (title|count|chip|description)$/, '') === y.label.replace(/ (title|count|chip|description)$/, '');
   for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) if (!sameItem(boxes[i], boxes[j]) && overlap(boxes[i].r, boxes[j].r)) overlaps.push(`${boxes[i].label} / ${boxes[j].label}`);
 
   // Nothing outside its card: the lead card's controls, and each row's play button and chip inside the row.
   const outside = [];
   for (const sel of ['.lead-text', '.lead-sub', '.actions', '.btn.gold', '.btn-replay', '.marks-row']) {
-    const e = card.querySelector(sel); if (e && !inside(R(e), cr)) outside.push(`lead ${sel}`);
+    const e = card.querySelector(sel); if (e && getComputedStyle(e).display !== 'none' && !inside(R(e), cr)) outside.push(`lead ${sel}`);
   }
   const rows = [...document.querySelectorAll('.step-row')].map((row) => {
     const rr = row.getBoundingClientRect(); const t = row.querySelector('.step-title'), l = row.querySelector('.step-line');
@@ -83,13 +83,25 @@ const PAGE_CHECK = () => {
     return { text: t.textContent, gap: visibleGap(t, l), rowH: Math.round(rr.height * 10) / 10, insets };
   });
   const book = bk ? { gap: visibleGap(bk.querySelector('.book-title'), bk.querySelector('.book-text .meta')), insets: (() => { const br = bk.getBoundingClientRect(); const icon = R(bk.querySelector('svg')); const bar = R(bk.querySelector('.bookbar')); const bcs = getComputedStyle(bk); const iconCol = R(bk.querySelector('svg').parentElement); const tt = R(bk.querySelector('.book-title')); return icon && bar ? { left: Math.round((icon.left - br.left - parseFloat(bcs.borderLeftWidth)) * 10) / 10, right: Math.round((br.right - parseFloat(bcs.borderRightWidth) - bar.right) * 10) / 10, gap: Math.round((tt.left - iconCol.right) * 10) / 10, padTop: parseFloat(bcs.paddingTop), padBottom: parseFloat(bcs.paddingBottom) } : null; })() } : null;
+  // Floors: body text at least 14 px, tap targets at least 44 px (labels such as chips and pill numbers are not body text).
+  const floorText = [];
+  for (const sel of ['.step-line', '.book-text .meta', '.step-count-label']) for (const e of document.querySelectorAll(sel)) {
+    if (getComputedStyle(e).display !== 'none' && parseFloat(getComputedStyle(e).fontSize) < 14) floorText.push(`${sel} ${getComputedStyle(e).fontSize}`);
+  }
+  const floorTargets = [];
+  for (const sel of ['.step-main', '.play-sm', '.btn.gold', '.btn-replay', '.links .link', '.book-row']) for (const e of document.querySelectorAll(sel)) {
+    const r = e.getBoundingClientRect(); if (r.width > 0 && (r.width < 44 || r.height < 44)) floorTargets.push(`${sel} ${Math.round(r.width)}x${Math.round(r.height)}`);
+  }
+  const short = window.innerHeight <= 460;
+  const oneRow = getComputedStyle(card).flexDirection === 'row';
   const levelRows = [];
   // The level rows are not on Home; they are checked by the caller.
   return {
     scrollW: document.documentElement.scrollWidth, viewportW: document.documentElement.clientWidth,
     scrollH: document.documentElement.scrollHeight, viewportH: window.innerHeight,
     cardH: Math.round(cr.height * 10) / 10, cardTop: Math.round(cr.top * 10) / 10,
-    padT: Math.round((text.top - cr.top - bt) * 10) / 10, padB: Math.round((cr.bottom - bb - act.bottom) * 10) / 10,
+    // On short screens the text is hidden in the one-row card: the padding is measured from the action row.
+    padT: Math.round(((window.innerHeight <= 460 ? act.top : text.top) - cr.top - bt) * 10) / 10, padB: Math.round((cr.bottom - bb - act.bottom) * 10) / 10,
     padL: Math.round((text.left - cr.left - bl) * 10) / 10, padR: Math.round((cr.right - br - act.right) * 10) / 10,
     descToActions: Math.round((act.top - sub.bottom) * 10) / 10, actionH: Math.round(act.height * 10) / 10,
     playWidth: play && !card.classList.contains('is-plain') ? Math.round(play.getBoundingClientRect().width * 10) / 10 : null,
@@ -97,7 +109,7 @@ const PAGE_CHECK = () => {
     titleGap: visibleGap(card.querySelector('.lead-text'), card.querySelector('.lead-sub')),
     titleBoxGap: Math.round((sub.top - text.bottom) * 10) / 10,
     replayInside: replay ? inside(R(replay), cr) : null,
-    overlaps, outside, rows, book, levelRows,
+    overlaps, outside, rows, book, levelRows, floorText, floorTargets, short, oneRow,
   };
 };
 
@@ -163,15 +175,26 @@ async function run() {
       if (v.scrollH > v.viewportH + 1) failures.push(`${tag}: Home scrolls ${v.scrollH - v.viewportH}px (must fit ${v.viewportH}px)`);
       if (v.overlaps.length) failures.push(`${tag}: text boxes overlap: ${v.overlaps.join('; ')}`);
       if (v.outside.length) failures.push(`${tag}: outside its card: ${v.outside.join('; ')}`);
-      if (Math.abs(v.descToActions - 12) > 1) failures.push(`${tag}: description to action row ${v.descToActions}px (12)`);
-      if (Math.abs(v.actionH - 56) > 0.5) failures.push(`${tag}: action row ${v.actionH}px (56)`);
-      const pads = [v.padT, v.padB, v.padL, v.padR];
-      if (Math.max(...pads) - Math.min(...pads) > 1) failures.push(`${tag}: padding ${pads.join('/')} not equal`);
-      if (v.playWidth !== null && Math.abs(v.playWidth - v.contentW) > 1) failures.push(`${tag}: Play ${v.playWidth}px, content ${v.contentW}px`);
+      if (v.short) {
+        // One row (short screens): a 44 px action row, the same 16 px padding top and bottom.
+        if (Math.abs(v.actionH - 44) > 0.5) failures.push(`${tag}: one-row action ${v.actionH}px (44)`);
+        if (Math.abs(v.padT - v.padB) > 1) failures.push(`${tag}: one-row card padding top ${v.padT} bottom ${v.padB}`);
+        if (Math.abs(v.padT - 16) > 1) failures.push(`${tag}: one-row card padding ${v.padT}px (16)`);
+      } else {
+        if (Math.abs(v.descToActions - 12) > 1) failures.push(`${tag}: description to action row ${v.descToActions}px (12)`);
+        if (Math.abs(v.actionH - 56) > 0.5) failures.push(`${tag}: action row ${v.actionH}px (56)`);
+        const pads = [v.padT, v.padB, v.padL, v.padR];
+        if (Math.max(...pads) - Math.min(...pads) > 1) failures.push(`${tag}: padding ${pads.join('/')} not equal`);
+        if (v.playWidth !== null && Math.abs(v.playWidth - v.contentW) > 1) failures.push(`${tag}: Play ${v.playWidth}px, content ${v.contentW}px`);
+      }
       if (v.replayInside === false) failures.push(`${tag}: Replay outside the card`);
+      // Short screens (460 px tall or less): the lead card is one row (ui-fluid, 16.4).
+      if (v.short && !v.oneRow) failures.push(`${tag}: short screen but the lead card is not one row`);
+      for (const t of v.floorText) failures.push(`${tag}: body text below 14 px: ${t}`);
+      for (const t of v.floorTargets) failures.push(`${tag}: tap target below 44 px: ${t}`);
       // The lead title and description: 4 px between their text boxes, and no touching (the visible gap is positive).
-      if (Math.abs(v.titleBoxGap - 4) > 0.5) failures.push(`${tag}: lead title to description box gap ${v.titleBoxGap}px (4)`);
-      if (v.titleGap === null || v.titleGap <= 0) failures.push(`${tag}: lead title and description touch (visible gap ${v.titleGap}px)`);
+      if (!v.short && Math.abs(v.titleBoxGap - 4) > 0.5) failures.push(`${tag}: lead title to description box gap ${v.titleBoxGap}px (4)`);
+      if (!v.short && (v.titleGap === null || v.titleGap <= 0)) failures.push(`${tag}: lead title and description touch (visible gap ${v.titleGap}px)`);
       for (const r of v.rows) {
         if (r.gap !== null && Math.abs(r.gap - 6) > 1) failures.push(`${tag}: visible gap ${r.gap}px (6) in ${r.text}`);
         if (r.insets) {
