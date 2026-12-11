@@ -40,7 +40,10 @@ const PAGE_CHECK = () => {
 
   const card = document.querySelector('.lead-card'); const cr = card.getBoundingClientRect(); const cs = getComputedStyle(card);
   const bt = parseFloat(cs.borderTopWidth), br = parseFloat(cs.borderRightWidth), bb = parseFloat(cs.borderBottomWidth), bl = parseFloat(cs.borderLeftWidth);
-  const text = R(card.querySelector('.lead-text')); const sub = R(card.querySelector('.lead-sub')); const act = R(card.querySelector('.actions'));
+  // The text the eye reads: the title, or on the done card (one row) the one-line result.
+  const plain = card.classList.contains('is-plain') && window.innerHeight <= 460; // the one-row done card
+  const textEl = card.querySelector(plain ? '.lead-compact' : '.lead-text');
+  const text = R(textEl); const sub = R(card.querySelector('.lead-sub')); const act = R(card.querySelector('.actions'));
   const play = card.querySelector('.btn.gold'); const replay = card.querySelector('.btn-replay');
   const contentW = cr.width - bl - br - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
 
@@ -103,6 +106,9 @@ const PAGE_CHECK = () => {
     // On short screens the text is hidden in the one-row card: the padding is measured from the action row.
     padT: Math.round(((window.innerHeight <= 460 ? act.top : text.top) - cr.top - bt) * 10) / 10, padB: Math.round((cr.bottom - bb - act.bottom) * 10) / 10,
     padL: Math.round((text.left - cr.left - bl) * 10) / 10, padR: Math.round((cr.right - br - act.right) * 10) / 10,
+    // The one-line result (short screens): cut off with an ellipsis? (It must fit at 300, 360 and 375 wide.)
+    compactOverflow: plain && getComputedStyle(textEl).display !== 'none' ? textEl.scrollWidth > textEl.clientWidth + 1 : false,
+    compactShort: plain && textEl.classList.contains('is-short'),
     descToActions: Math.round((act.top - sub.bottom) * 10) / 10, actionH: Math.round(act.height * 10) / 10,
     playWidth: play && !card.classList.contains('is-plain') ? Math.round(play.getBoundingClientRect().width * 10) / 10 : null,
     contentW: Math.round(contentW * 10) / 10,
@@ -187,6 +193,7 @@ async function run() {
         if (Math.max(...pads) - Math.min(...pads) > 1) failures.push(`${tag}: padding ${pads.join('/')} not equal`);
         if (v.playWidth !== null && Math.abs(v.playWidth - v.contentW) > 1) failures.push(`${tag}: Play ${v.playWidth}px, content ${v.contentW}px`);
       }
+      if (v.compactOverflow) failures.push(`${tag}: the one-line result is cut off`);
       if (v.replayInside === false) failures.push(`${tag}: Replay outside the card`);
       // Short screens (460 px tall or less): the lead card is one row (ui-fluid, 16.4).
       if (v.short && !v.oneRow) failures.push(`${tag}: short screen but the lead card is not one row`);
@@ -229,7 +236,7 @@ async function run() {
   }
   await browser.close();
   for (const { tag, v } of report) {
-    console.log(`${tag}: card ${v.cardH}px, padding ${v.padT}/${v.padB}/${v.padL}/${v.padR}, gap ${v.descToActions}, Play ${v.playWidth}/${v.contentW}, title gap ${v.titleGap}, rows ${v.rows.map((r) => `${r.text} ${r.gap} [${r.insets?.left}/${r.insets?.right}]`).join(', ')}, book [${v.book?.insets?.left}/${v.book?.insets?.right}], scroll ${v.scrollW}/${v.viewportW}`);
+    console.log(`${tag}: card ${v.cardH}px, padding ${v.padT}/${v.padB}/${v.padL}/${v.padR}, gap ${v.descToActions}, Play ${v.playWidth}/${v.contentW}, title gap ${v.titleGap}, rows ${v.rows.map((r) => `${r.text} ${r.gap} [${r.insets?.left}/${r.insets?.right}]`).join(', ')}, book [${v.book?.insets?.left}/${v.book?.insets?.right}], scroll ${v.scrollW}/${v.viewportW}${v.short && v.compactShort !== undefined && tag.endsWith("done") ? `, one-line ${v.compactShort ? "short" : "full"}` : ""}`);
   }
   if (failures.length) {
     console.log(`\nFAILED (${failures.length}):\n  ${failures.join('\n  ')}`);

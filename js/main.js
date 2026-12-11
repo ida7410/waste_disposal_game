@@ -210,12 +210,19 @@ function homeLead() {
       ? `${result.correct} of ${result.total} right · Score ${result.score} · Next in ${shortNext(msUntilTorontoMidnight(now)).slice(8)}`
       : `Counted on another device · ${shortNext(msUntilTorontoMidnight(now))}`,
     // The one-line card on short screens (460 px tall or less): "Done · 3 of 5 · Next in 2 h".
+    // "Done" (the display face), then the rest in the body font. The short form drops "Next in" when the line is too wide.
     compact: result
-      ? `Done · ${result.correct} of ${result.total} · Next in ${shortNext(msUntilTorontoMidnight(now)).slice(8)}`
-      : `Done · ${shortNext(msUntilTorontoMidnight(now))}`,
+      ? { done: 'Done', rest: ` · ${result.correct} of ${result.total} · ${nextParts(now).full}`, short: ` · ${result.correct} of ${result.total} · ${nextParts(now).short}` }
+      : { done: 'Done', rest: ` · ${nextParts(now).full}`, short: ` · ${nextParts(now).short}` },
     marks: result?.marks ?? null,
     secondary: { label: "Replay Today's Items", short: 'Replay', onClick: () => startDaily({ practice: true }) },
   };
+}
+
+/** The wait until the next Toronto day: "Next in 2 h" and the short "2 h" (under one hour: "under 1 h"). */
+function nextParts(now) {
+  const h = Math.floor(msUntilTorontoMidnight(now) / 3600000);
+  return h >= 1 ? { full: `Next in ${h} h`, short: `${h} h` } : { full: 'Next in under 1 h', short: 'under 1 h' };
 }
 
 function shortNext(ms) {

@@ -53,7 +53,10 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
     lead ? el('section', { class: `tile lead-card${lead.marks ? ' is-plain' : ''}`, 'aria-label': 'Next up' },
       el('h3', { class: 'lead-text' }, lead.title),
       el('p', { class: 'lead-sub' }, lead.subtitle),
-      lead.compact ? el('p', { class: 'lead-compact', 'aria-hidden': 'true' }, lead.compact) : null,
+      lead.compact ? el('p', { class: 'lead-compact', 'aria-hidden': 'true' },
+        el('span', { class: 'lead-done' }, lead.compact.done),
+        el('span', { class: 'lead-rest' }, lead.compact.rest),
+        el('span', { class: 'lead-rest-short' }, lead.compact.short)) : null,
       el('div', { class: `actions${lead.marks ? ' lead-row' : ''}` },
         lead.marks ? marksRow(lead.marks) : null,
         lead.primary
@@ -115,6 +118,11 @@ function marksRow(marks) {
  * Start Here (SPEC 16.4b): the chip stays on the title line after the count. When the flag and the words don't fit there,
  * the chip shows the flag only (the words stay for screen readers). Measured on the drawn row, so it follows any width.
  */
+/** A hyphenated word stays on one line ("mix-ups" is not split at its hyphen). Text is set as text nodes only. */
+function keepHyphenWordsWhole(text) {
+  return text.split(/(s+)/).map((w) => (w && !/^s+$/.test(w) && w.includes('-') ? el('span', { class: 'nobreak' }, w) : w));
+}
+
 export function fitStartChips(root) {
   for (const row of root.querySelectorAll('.step-row')) {
     const chip = row.querySelector('.start-chip');
@@ -151,10 +159,22 @@ export function fitReplay(root) {
 }
 
 /** Fits the rows that depend on width (Start Here, Replay); run after layout and on resize. */
+/**
+ * The one-line Done card (short screens): the full line ("· 3 of 5 · Next in 2 h") when it fits in the text box, else
+ * the short one ("· 3 of 5 · 2 h"). The line is never cut off with an ellipsis at the phone widths.
+ */
+export function fitLeadCompact(root) {
+  const line = root.querySelector('.lead-card .lead-compact');
+  if (!line) return;
+  line.classList.remove('is-short');
+  if (line.scrollWidth > line.clientWidth + 1) line.classList.add('is-short');
+}
+
 export function fitHomeRows(root) {
   if (!root?.isConnected) return;
   fitStartChips(root);
   fitReplay(root);
+  fitLeadCompact(root);
   if (!window.__fitHomeRows) {
     window.__fitHomeRows = true;
     window.addEventListener('resize', () => { const home = document.querySelector('.screen.home'); if (home) fitHomeRows(home); });
@@ -314,9 +334,9 @@ export function renderLevels(root, {
       meta.push(el('span', {}, l.best == null ? 'Not played yet' : `Best ${percent(l.best)}`));
       meta.push(el('span', {}, `${l.count} items`));
       const parts = [];
+      // Each dot stays with the item after it, so a wrapped line never starts with "·".
       meta.forEach((m, k) => {
-        if (k > 0) parts.push(el('span', { class: 'level-dot', 'aria-hidden': 'true' }, '·'));
-        parts.push(m);
+        parts.push(k > 0 ? el('span', { class: 'level-part' }, el('span', { class: 'level-dot', 'aria-hidden': 'true' }, '·'), m) : m);
       });
       return el('li', {},
         el('button', {
@@ -328,7 +348,7 @@ export function renderLevels(root, {
         el('span', { class: `level-badge${l.cleared ? ' is-done' : ''}`, 'aria-hidden': 'true' },
           l.cleared ? el('span', { html: CHECK_SVG }) : String(i + 1)),
         el('span', { class: 'level-body' },
-          el('span', { class: 'level-name' }, l.name),
+          el('span', { class: 'level-name' }, ...keepHyphenWordsWhole(l.name)),
           l.recommended ? el('span', { class: 'chip level-chip' }, 'Recommended') : null,
           el('span', { class: 'level-meta' }, ...parts),
           l.tip ? el('span', { class: 'card-tip' }, el('span', { class: 'tip-bulb', html: BULB_SVG }), el('span', {}, l.tip)) : null),
@@ -442,7 +462,9 @@ export function showDailyLines(root, lines) {
   const rows = lines.map((line) => (typeof line === 'string' ? dailyLine(line)
     : el('p', { class: 'daily-line' }, el('button', { class: 'btn-link', type: 'button', onclick: line.onClick }, line.text))));
   // Always three rows (points, streak, rank or nickname): empty ones keep the height, so nothing moves.
-  while (rows.length < SUMMARY_ROWS) rows.push(el('p', { class: 'daily-line is-empty', 'aria-hidden': 'true' }));
+  // With no lines at all (a level result has no points line) the box closes up instead of leaving a blank space.
+  if (rows.length) while (rows.length < SUMMARY_ROWS) rows.push(el('p', { class: 'daily-line is-empty', 'aria-hidden': 'true' }));
+  box.classList.toggle('is-none', rows.length === 0);
   box.replaceChildren(...rows);
   box.removeAttribute('aria-busy');
 }

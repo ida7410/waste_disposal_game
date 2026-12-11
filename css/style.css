@@ -1616,9 +1616,14 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   .home .lead-card .lead-sub, .home .lead-card .marks-row, .home .lead-card .lead-compact { display: none; }
   .home .lead-card.is-plain .lead-text { display: none; }
   .home .lead-card.is-plain .lead-compact {
-    display: block; flex: 1 1 auto; min-width: 0; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    font-family: var(--font-game); font-weight: 800; font-size: clamp(1.05rem, calc(1.05rem + (100vw - 18.75rem) * 0.017027), 1.2075rem); line-height: 1.15;
+    display: block; flex: 1 1 auto; min-width: 0; margin: 0; white-space: nowrap; overflow: hidden; line-height: 1.25;
+    font-size: var(--fs-body-min); color: inherit;
   }
+  /* "Done" in the display face; the rest in the body font at body size. */
+  .home .lead-card .lead-done { font-family: var(--font-game); font-weight: 800; font-size: clamp(1.05rem, calc(1.05rem + (100vw - 18.75rem) * 0.017027), 1.2075rem); }
+  .home .lead-card .lead-rest-short { display: none; }
+  .home .lead-card .lead-compact.is-short .lead-rest { display: none; }
+  .home .lead-card .lead-compact.is-short .lead-rest-short { display: inline; }
   .home .lead-card .actions { margin: 0; width: auto; flex: none; height: 44px; min-height: 44px; padding: 0; }
   .home .lead-card .actions .btn.gold { width: auto; height: 44px; min-height: 44px; padding: 0 var(--space-4); }
   .home .lead-card.is-plain .btn-replay { width: 44px; min-width: 44px; max-width: 44px; height: 44px; min-height: 44px; padding: 0; flex: none; margin: 0; }
@@ -1636,3 +1641,29 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .home .lead-card .lead-compact { display: none; }
 /* The book and level descriptions: the larger fluid text needs a little more pull-up to keep the 6 px visible gap. */
 .home .book-text .meta, .level-meta { margin-top: -0.19em; }
+
+/* ---- ui-fluid, round 3: the fluid sizes checked on Which Bin?, Bin Day, the level list, the item sheet, a summary and Profile ---- */
+/* The band title wraps (balanced) when the Score pill leaves no room, instead of being cut off. */
+.band-title { white-space: normal; text-wrap: balance; }
+/* The prompt line balances its lines (no single word left on the last line). */
+.hint, .message { text-wrap: balance; }
+/* Level names keep a hyphenated word whole ("mix-ups"); each level's dot stays with the item after it. */
+.nobreak { white-space: nowrap; }
+.level-part { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
+/* The locked redeem row: its text may wrap inside the card (it cannot fit on one line at 300 px). */
+.soon-row > div { min-width: 0; }
+.soon-title { white-space: normal; }
+/* Feedback: its content is centred, but when it is taller than the box it starts at the top and scrolls (the heading is
+   no longer cut off above the card). */
+.sheet .feedback { justify-content: safe center; }
+/* A summary with no result lines (a level) has no reserved rows: the box closes up. */
+.sum .daily-lines.is-none { min-height: 0; }
+/* Empty result lines (a level summary has no points lines) keep their height but show no grey box. */
+.sum .daily-line.is-empty { background: none; }
+/* The sheet's "Try Again" chip is inline in its status line (the tile badge is absolute; the sheet has no tile). */
+.book-sheet-status .book-try { position: static; margin: 0; }
+/* Short screens (460 px tall or less): Bin Day's scene gives 22 px back, so the prompt line clears the tray. */
+@media (max-height: 460px) {
+  .screen.prep .scene-slot { min-height: 118px; }
+  .sheet .feedback { padding: var(--space-3); }
+}
