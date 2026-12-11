@@ -77,9 +77,11 @@ const PAGE_CHECK = () => {
     // The play button's bottom edge (its 4 px shadow) included.
     if (playR && playR.bottom + 4 > rr.bottom + 0.5) outside.push(`${t.textContent} play edge`);
     if (chipShown && playR && R(chip).right > playR.left - 4) overlaps.push(`${t.textContent} chip / play`);
-    return { text: t.textContent, gap: visibleGap(t, l), rowH: Math.round(rr.height * 10) / 10 };
+    const badgeR = R(row.querySelector('.step-badge'));
+    const insets = badgeR && playR ? { left: Math.round((badgeR.left - rr.left) * 10) / 10, right: Math.round((rr.right - playR.right) * 10) / 10, above: Math.round((playR.top - rr.top) * 10) / 10, below: Math.round((rr.bottom - (playR.bottom + 4)) * 10) / 10 } : null;
+    return { text: t.textContent, gap: visibleGap(t, l), rowH: Math.round(rr.height * 10) / 10, insets };
   });
-  const book = bk ? { gap: visibleGap(bk.querySelector('.book-title'), bk.querySelector('.book-text .meta')) } : null;
+  const book = bk ? { gap: visibleGap(bk.querySelector('.book-title'), bk.querySelector('.book-text .meta')), insets: (() => { const br = bk.getBoundingClientRect(); const icon = R(bk.querySelector('svg')); const bar = R(bk.querySelector('.bookbar')); return icon && bar ? { left: Math.round((icon.left - br.left) * 10) / 10, right: Math.round((br.right - bar.right) * 10) / 10 } : null; })() } : null;
   const levelRows = [];
   // The level rows are not on Home; they are checked by the caller.
   return {
@@ -166,7 +168,14 @@ async function run() {
       // The lead title and description: 4 px between their text boxes, and no touching (the visible gap is positive).
       if (Math.abs(v.titleBoxGap - 4) > 0.5) failures.push(`${tag}: lead title to description box gap ${v.titleBoxGap}px (4)`);
       if (v.titleGap === null || v.titleGap <= 0) failures.push(`${tag}: lead title and description touch (visible gap ${v.titleGap}px)`);
-      for (const r of v.rows) if (r.gap !== null && Math.abs(r.gap - 6) > 1) failures.push(`${tag}: visible gap ${r.gap}px (6) in ${r.text}`);
+      for (const r of v.rows) {
+        if (r.gap !== null && Math.abs(r.gap - 6) > 1) failures.push(`${tag}: visible gap ${r.gap}px (6) in ${r.text}`);
+        if (r.insets) {
+          if (Math.abs(r.insets.left - r.insets.right) > 1) failures.push(`${tag}: badge inset ${r.insets.left}px, play inset ${r.insets.right}px in ${r.text}`);
+          if (Math.abs(r.insets.above - r.insets.below) > 1) failures.push(`${tag}: play button ${r.insets.above}px above, ${r.insets.below}px below in ${r.text}`);
+        }
+      }
+      if (v.book && v.book.insets && Math.abs(v.book.insets.left - v.book.insets.right) > 1) failures.push(`${tag}: book icon inset ${v.book.insets.left}px, progress bar inset ${v.book.insets.right}px`);
       if (v.book && v.book.gap !== null && Math.abs(v.book.gap - 6) > 1) failures.push(`${tag}: book visible gap ${v.book.gap}px (6)`);
       if (shotsDir) await page.screenshot({ path: join(shotsDir, `home-${state}-${W}x${H}.png`) });
     }
@@ -185,7 +194,7 @@ async function run() {
   }
   await browser.close();
   for (const { tag, v } of report) {
-    console.log(`${tag}: card ${v.cardH}px, padding ${v.padT}/${v.padB}/${v.padL}/${v.padR}, gap ${v.descToActions}, Play ${v.playWidth}/${v.contentW}, title gap ${v.titleGap}, rows ${v.rows.map((r) => `${r.text} ${r.gap}`).join(', ')}, scroll ${v.scrollW}/${v.viewportW}`);
+    console.log(`${tag}: card ${v.cardH}px, padding ${v.padT}/${v.padB}/${v.padL}/${v.padR}, gap ${v.descToActions}, Play ${v.playWidth}/${v.contentW}, title gap ${v.titleGap}, rows ${v.rows.map((r) => `${r.text} ${r.gap} [${r.insets?.left}/${r.insets?.right}]`).join(', ')}, book [${v.book?.insets?.left}/${v.book?.insets?.right}], scroll ${v.scrollW}/${v.viewportW}`);
   }
   if (failures.length) {
     console.log(`\nFAILED (${failures.length}):\n  ${failures.join('\n  ')}`);

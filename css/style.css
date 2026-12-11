@@ -1578,3 +1578,10 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .home .step-line, .home .book-text .meta, .level-meta { line-height: 1.25; margin-top: -0.125em; }
 .home .step-title, .home .book-title { padding-bottom: 0.25em; margin-bottom: -0.25em; }
 .home .step-line { padding-bottom: 0.2em; margin-bottom: -0.2em; }
+
+/* ---- ui-fixes-3, round 10: symmetric row insets ----
+   The badge (and the book icon) sit 20 px inside the card's border on the left; the play button (and the book's progress
+   bar) sit 20 px inside it on the right. The play button is centred: 8 px above it and 8 px below its 4 px bottom edge. */
+.home .step-row { padding: var(--space-2) 20px calc(var(--space-2) + 4px) 0; }
+.home .book-row { padding-right: 20px; }
+.home .book-row .bookbar { display: block; }
