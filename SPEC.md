@@ -594,7 +594,7 @@ The spacing and layout rules (ui-layout). They apply to every screen.
 - **Bin Day scene:** the rules are in section 16.4a (one scene box, item slots, the over-sink position, the one message line and the tool labels).
 
 ### 16.4b Copy case and one type scale (ui-fixes-3)
-- **Title Case** for titles, headings and button labels: "Done for Today", "Today's Sort", "Sorting Book", "How to Play", "Replay", "Back to Home", "Try Again". Body text, hints, reasons and feedback sentences stay sentence case.
+- **Title Case** for titles, headings, button and chip labels and item names: "Done for Today", "Today's Sort", "Sorting Book", "How to Play", "Replay", "Back to Home", "Try Again", "Pour Out", "Put Lid On", "Can't Empty", "Special Drop-off", "Return for Deposit", "Start Here". Body text, hints, reasons and feedback sentences stay sentence case. (Item names and bin labels are display strings in `data/items.json`; ids and rules are unchanged.)
 - **Navigation:** Back returns to the screen the player came from (a simple screen history in `js/main.js`). Games and summaries are not remembered, so Back never re-runs a finished game.
 - **Tutorial once per step:** a step's tutorial shows the first time, whichever way the player enters (step card, play button, level row). It comes before the level the player chose; finishing or skipping it marks the step seen. After that it never shows automatically; "How to Play" still replays it.
 - **Level list** (proposals-3.html frame 1): one row structure (badge, name, one meta line, play button); the "Recommended" chip and the stars or best % sit in the meta line.
@@ -622,8 +622,7 @@ The Bin Day workstation (Prep & Sort) is one picture. Target: `docs/design/binda
 - **One message line.** One grey line (14 px; 12 px at compact sizes) with its height reserved, so nothing moves when
   the text changes. Before the item is over the sink: "Next: drag it over the sink, or tap Pour out." Over the sink:
   "Over the sink: turn the handle or tap Pour out."
-- **Tools:** "Pour out", "Put lid on", "Can't empty" (accessible name "Can't empty it now"; the player's answer, not a
-  command). The three buttons fill the row. Focus ring: 3 px, 2 px offset, as on the bins.
+- **Tools:** "Pour Out", "Put Lid On", "Can't Empty" (accessible name "Can't Empty It Now"; the player's answer, labelled as a choice, not a command). The three buttons fill the row. Focus ring: 3 px, 2 px offset, as on the bins. Bin buttons: "Special Drop-off", "Return for Deposit" (display strings in items.json).
 - **Reduced motion:** the item moves instantly.
 - **Compact (460 px tall or less):** tools 36 px visible with a 44 px touch area; bins 6 px apart; item name 17 px.
 

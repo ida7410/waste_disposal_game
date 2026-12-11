@@ -90,7 +90,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     onNoop: () => used.set(item.id, (used.get(item.id) ?? 0) + 1),
   });
 
-  const carryBtn = el('button', { class: 'btn', type: 'button', onclick: carry }, 'Carry it');
+  const carryBtn = el('button', { class: 'btn', type: 'button', onclick: carry }, 'Carry It');
   const giveUpBtn = el('button', { class: 'btn', type: 'button', onclick: () => choose(cantEmptyTo, true), hidden: !cantEmptyTo },
     `Put it in ${binLabel(cantEmptyTo)}`);
   const cantPanel = el('div', { class: 'cant-panel', role: 'group', 'aria-label': 'Can’t empty it now', hidden: true },
@@ -168,7 +168,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
   function openCantPanel() {
     const left = remaining(frame.round);
     carryBtn.disabled = left === 0;
-    carryBtn.textContent = left === 0 ? 'Carry it (this is the last item)' : `Carry it (back in ${Math.min(2, left)})`;
+    carryBtn.textContent = left === 0 ? 'Carry It (This Is the Last Item)' : `Carry It (Back in ${Math.min(2, left)})`;
     cantPanel.hidden = false;
     station.toolsEl.hidden = true;
     (carryBtn.disabled ? giveUpBtn : carryBtn).focus();
@@ -228,7 +228,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     else if (r.outcome === 'gave-up') extra = cantEmptyLeaf?.note ?? '';
     const prep = r.correct ? '' : nextTimeSentence(r.pending);
     // The scene stays where it is (the item does not move when the result appears, ui-fixes-3 point 9): only the tools go.
-    station.toolsEl.style.visibility = 'hidden';
+
     cantPanel.hidden = true;
     msgEl.hidden = true;
     frame.showFeedback({

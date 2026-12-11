@@ -35,13 +35,13 @@ export function resultHeading(correct, correctBinLabel, n = 0) {
 // ---- Prep & Sort ----
 
 const TOOL_LABELS = {
-  pour: 'Pour out',
+  pour: 'Pour Out',
   scrape: 'Scrape',
   rinse: 'Rinse',
-  lid: 'Put lid on',
-  'remove-lid': 'Lid off',
-  tape: 'Tape ends',
-  flip: 'Read label',
+  lid: 'Put Lid On',
+  'remove-lid': 'Lid Off',
+  tape: 'Tape Ends',
+  flip: 'Read Label',
 };
 
 // What the player sees after doing an action (fallback actions use these as their explanation).
@@ -271,7 +271,7 @@ export function nothingToDoText(action) {
 /** Short visible chips describing the item's state, e.g. ['Has liquid', 'Lid off']. */
 export function stateChips(state) {
   const chips = Object.entries(STATE_WORDS).filter(([k]) => state[k] === true).map(([, v]) => v);
-  if (state.lid === false) chips.push('Lid off');
+  if (state.lid === false) chips.push('Lid Off');
   return chips;
 }
 

@@ -21,12 +21,12 @@
     },
     {
       "id": "special",
-      "label": "Special drop-off",
+      "label": "Special Drop-off",
       "color": "#A86400"
     },
     {
       "id": "deposit",
-      "label": "Return for deposit",
+      "label": "Return for Deposit",
       "color": "#7A4FB5"
     }
   ],
@@ -317,7 +317,7 @@
   "items": [
     {
       "id": "water-bottle",
-      "name": "Plastic water bottle",
+      "name": "Plastic Water Bottle",
       "level": 1,
       "bin": "blue",
       "exitNode": "leaf-packaging-blue",
@@ -334,7 +334,7 @@
     },
     {
       "id": "pop-can",
-      "name": "Aluminum pop can",
+      "name": "Aluminum Pop Can",
       "level": 1,
       "bin": "blue",
       "exitNode": "leaf-packaging-blue",
@@ -349,7 +349,7 @@
     },
     {
       "id": "cereal-box",
-      "name": "Cereal box",
+      "name": "Cereal Box",
       "level": 1,
       "bin": "blue",
       "exitNode": "leaf-paper-blue",
@@ -363,7 +363,7 @@
     },
     {
       "id": "flyers",
-      "name": "Flyers or newspaper",
+      "name": "Flyers or Newspaper",
       "level": 1,
       "bin": "blue",
       "exitNode": "leaf-paper-blue",
@@ -374,7 +374,7 @@
     },
     {
       "id": "banana-peel",
-      "name": "Banana peel",
+      "name": "Banana Peel",
       "level": 1,
       "bin": "green",
       "exitNode": "leaf-organics-green",
@@ -385,7 +385,7 @@
     },
     {
       "id": "apple-core",
-      "name": "Apple core",
+      "name": "Apple Core",
       "level": 1,
       "bin": "green",
       "exitNode": "leaf-organics-green",
@@ -407,7 +407,7 @@
     },
     {
       "id": "chicken-bones",
-      "name": "Chicken bones",
+      "name": "Chicken Bones",
       "level": 1,
       "bin": "green",
       "exitNode": "leaf-organics-green",
@@ -418,7 +418,7 @@
     },
     {
       "id": "mask",
-      "name": "Disposable mask",
+      "name": "Disposable Mask",
       "level": 1,
       "bin": "garbage",
       "exitNode": "leaf-other-garbage",
@@ -429,7 +429,7 @@
     },
     {
       "id": "plastic-toy",
-      "name": "Plastic toy",
+      "name": "Plastic Toy",
       "level": 1,
       "bin": "garbage",
       "exitNode": "leaf-other-garbage",
@@ -440,7 +440,7 @@
     },
     {
       "id": "paint",
-      "name": "Leftover paint",
+      "name": "Leftover Paint",
       "level": 1,
       "bin": "special",
       "exitNode": "leaf-special",
@@ -451,7 +451,7 @@
     },
     {
       "id": "propane",
-      "name": "Propane cylinder",
+      "name": "Propane Cylinder",
       "level": 1,
       "bin": "special",
       "exitNode": "leaf-special",
@@ -462,7 +462,7 @@
     },
     {
       "id": "milk-carton",
-      "name": "Milk carton",
+      "name": "Milk Carton",
       "level": 2,
       "bin": "blue",
       "exitNode": "leaf-packaging-blue",
@@ -477,7 +477,7 @@
     },
     {
       "id": "sauce-jar",
-      "name": "Glass pasta sauce jar",
+      "name": "Glass Pasta Sauce Jar",
       "level": 2,
       "bin": "blue",
       "exitNode": "leaf-packaging-blue",
@@ -494,7 +494,7 @@
     },
     {
       "id": "coffee-grounds",
-      "name": "Coffee grounds and tea bag",
+      "name": "Coffee Grounds and Tea Bag",
       "level": 2,
       "bin": "green",
       "exitNode": "leaf-organics-green",
@@ -505,7 +505,7 @@
     },
     {
       "id": "greasy-pizza-box",
-      "name": "Greasy pizza box",
+      "name": "Greasy Pizza Box",
       "level": 2,
       "bin": "green",
       "exitNode": "leaf-paper-green",
@@ -516,7 +516,7 @@
     },
     {
       "id": "ceramic-mug",
-      "name": "Broken ceramic mug",
+      "name": "Broken Ceramic Mug",
       "level": 2,
       "bin": "garbage",
       "exitNode": "leaf-other-garbage",
@@ -527,7 +527,7 @@
     },
     {
       "id": "drinking-glass",
-      "name": "Broken drinking glass",
+      "name": "Broken Drinking Glass",
       "level": 2,
       "bin": "garbage",
       "exitNode": "leaf-other-garbage",
@@ -538,7 +538,7 @@
     },
     {
       "id": "old-tshirt",
-      "name": "Old T-shirt",
+      "name": "Old T-Shirt",
       "level": 2,
       "bin": "garbage",
       "exitNode": "leaf-other-garbage",
@@ -549,7 +549,7 @@
     },
     {
       "id": "chopsticks",
-      "name": "Wooden chopsticks",
+      "name": "Wooden Chopsticks",
       "level": 2,
       "bin": "garbage",
       "exitNode": "leaf-other-garbage",
@@ -560,7 +560,7 @@
     },
     {
       "id": "charger",
-      "name": "Phone charger",
+      "name": "Phone Charger",
       "level": 2,
       "bin": "special",
       "exitNode": "leaf-special",
@@ -571,7 +571,7 @@
     },
     {
       "id": "medication",
-      "name": "Expired medication",
+      "name": "Expired Medication",
       "level": 2,
       "bin": "special",
       "exitNode": "leaf-special",
@@ -582,7 +582,7 @@
     },
     {
       "id": "aa-batteries",
-      "name": "AA batteries",
+      "name": "AA Batteries",
       "level": 2,
       "bin": "special",
       "exitNode": "leaf-special",
@@ -597,7 +597,7 @@
     },
     {
       "id": "coffee-cup",
-      "name": "Paper coffee cup",
+      "name": "Paper Coffee Cup",
       "level": 3,
       "bin": "blue",
       "exitNode": "leaf-packaging-blue",
@@ -612,7 +612,7 @@
     },
     {
       "id": "chip-bag",
-      "name": "Chip bag",
+      "name": "Chip Bag",
       "level": 3,
       "bin": "blue",
       "exitNode": "leaf-packaging-blue",
@@ -623,7 +623,7 @@
     },
     {
       "id": "toothpaste-tube",
-      "name": "Empty toothpaste tube",
+      "name": "Empty Toothpaste Tube",
       "level": 3,
       "bin": "blue",
       "exitNode": "leaf-packaging-blue",
@@ -634,7 +634,7 @@
     },
     {
       "id": "foam-takeout",
-      "name": "Foam takeout container",
+      "name": "Foam Takeout Container",
       "level": 3,
       "bin": "blue",
       "exitNode": "leaf-packaging-blue",
@@ -649,7 +649,7 @@
     },
     {
       "id": "grocery-bag",
-      "name": "Plastic grocery bag",
+      "name": "Plastic Grocery Bag",
       "level": 3,
       "bin": "blue",
       "exitNode": "leaf-packaging-blue",
@@ -660,7 +660,7 @@
     },
     {
       "id": "tissue",
-      "name": "Used tissue",
+      "name": "Used Tissue",
       "level": 3,
       "bin": "green",
       "exitNode": "leaf-tissue-green",
@@ -682,7 +682,7 @@
     },
     {
       "id": "dog-poop",
-      "name": "Dog poop in a plastic bag",
+      "name": "Dog Poop in a Plastic Bag",
       "level": 3,
       "bin": "green",
       "exitNode": "leaf-organics-green",
@@ -693,7 +693,7 @@
     },
     {
       "id": "compostable-cup",
-      "name": "Cup with a label",
+      "name": "Cup with a Label",
       "level": 3,
       "bin": "garbage",
       "exitNode": "leaf-compostable-garbage",
@@ -706,7 +706,7 @@
     },
     {
       "id": "fluorescent-bulb",
-      "name": "Light bulb (any kind)",
+      "name": "Light Bulb (Any Kind)",
       "level": 3,
       "bin": "special",
       "exitNode": "leaf-special",
@@ -717,7 +717,7 @@
     },
     {
       "id": "wine-bottle",
-      "name": "Empty wine bottle",
+      "name": "Empty Wine Bottle",
       "level": 3,
       "bin": "deposit",
       "exitNode": "leaf-deposit",
@@ -728,7 +728,7 @@
     },
     {
       "id": "paper-plate-clean",
-      "name": "Clean paper plate",
+      "name": "Clean Paper Plate",
       "level": 4,
       "bin": "blue",
       "exitNode": "leaf-paper-blue",
@@ -739,7 +739,7 @@
     },
     {
       "id": "paper-plate-soiled",
-      "name": "Paper plate with food on it",
+      "name": "Paper Plate with Food on It",
       "level": 4,
       "bin": "green",
       "exitNode": "leaf-paper-green",
@@ -750,7 +750,7 @@
     },
     {
       "id": "paper-towel-roll",
-      "name": "Empty paper towel roll",
+      "name": "Empty Paper Towel Roll",
       "level": 4,
       "bin": "blue",
       "exitNode": "leaf-paper-blue",
@@ -764,7 +764,7 @@
     },
     {
       "id": "chemical-paper-towel",
-      "name": "Paper towel used with cleaning spray",
+      "name": "Paper Towel Used with Cleaning Spray",
       "level": 4,
       "bin": "garbage",
       "exitNode": "leaf-tissue-garbage",
@@ -775,7 +775,7 @@
     },
     {
       "id": "paper-napkin",
-      "name": "Used paper napkin",
+      "name": "Used Paper Napkin",
       "level": 4,
       "bin": "green",
       "exitNode": "leaf-tissue-green",
@@ -786,7 +786,7 @@
     },
     {
       "id": "tissue-box",
-      "name": "Empty tissue box",
+      "name": "Empty Tissue Box",
       "level": 4,
       "bin": "blue",
       "exitNode": "leaf-paper-blue",
@@ -800,7 +800,7 @@
     },
     {
       "id": "baby-wipes",
-      "name": "Baby wipes",
+      "name": "Baby Wipes",
       "level": 4,
       "bin": "garbage",
       "exitNode": "leaf-other-garbage",
@@ -811,7 +811,7 @@
     },
     {
       "id": "pet-hair",
-      "name": "Hair or pet fur",
+      "name": "Hair or Pet Fur",
       "level": 4,
       "bin": "garbage",
       "exitNode": "leaf-other-garbage",
@@ -822,7 +822,7 @@
     },
     {
       "id": "lithium-battery",
-      "name": "Lithium-ion battery (phone or laptop)",
+      "name": "Lithium-Ion Battery (Phone or Laptop)",
       "level": 4,
       "bin": "special",
       "exitNode": "leaf-special",
@@ -837,7 +837,7 @@
     },
     {
       "id": "needle",
-      "name": "Used needle",
+      "name": "Used Needle",
       "level": 4,
       "bin": "special",
       "exitNode": "leaf-special",
@@ -848,7 +848,7 @@
     },
     {
       "id": "spray-paint",
-      "name": "Spray paint can",
+      "name": "Spray Paint Can",
       "level": 4,
       "bin": "special",
       "exitNode": "leaf-special",

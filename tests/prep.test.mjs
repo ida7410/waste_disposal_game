@@ -190,16 +190,16 @@ test('every action in items.json has a tool label, a done line and a nothing-to-
     assert.notEqual(actionDoneText(a), 'Done.', `${a}: no done text`);
     assert.notEqual(nothingToDoText(a), 'Nothing to do.', `${a}: no nothing-to-do text`);
   }
-  assert.equal(toolLabel('remove-lid'), 'Lid off');
+  assert.equal(toolLabel('remove-lid'), 'Lid Off');
   assert.equal(actionDoneText('remove-lid'), 'Lid off. Metal lids go in the Blue Bin separately.');
 });
 
 test('prep copy', () => {
-  assert.deepEqual(stateChips({ liquid: true, lid: false }), ['Has liquid', 'Lid off']);
+  assert.deepEqual(stateChips({ liquid: true, lid: false }), ['Has liquid', 'Lid Off']);
   assert.deepEqual(stateChips({ lid: true }), []);
   assert.ok(prepHeading('wrong', 'Green Bin').includes('Green Bin'));
   assert.ok(!/wrong/i.test(prepHeading('wrong', 'Green Bin')));
-  assert.equal(nextTimeSentence(['lid']), 'Next time: put the lid on.');  assert.equal(toolLabel('pour'), 'Pour out');
+  assert.equal(nextTimeSentence(['lid']), 'Next time: put the lid on.');  assert.equal(toolLabel('pour'), 'Pour Out');
 });
 
 test('scorePrep: glass jar with removed lid and scraped food gets full marks', () => {

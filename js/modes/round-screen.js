@@ -98,6 +98,7 @@ export function createRoundFrame(root, cfg) {
       answered = false;
       feedback.hidden = true;
       sheetEl?.classList.remove('is-result');
+      if (sheetEl) sheetEl.style.height = '';
       if (markStageFeedback) root.querySelector('.stage')?.classList.remove('has-feedback');
       seg?.mark(round.index);
       scoreEl.textContent = `Score ${score(round)}`;
@@ -138,14 +139,11 @@ export function createRoundFrame(root, cfg) {
      * `speech` is what screen readers say.
      */
     showFeedback({ correct, heading, short = null, chip = null, reason, top = [], bottom = [], tip = null, speech }) {
-      // The result card takes exactly the bins' area height, so the item above never moves (ui-fixes-3, point 9).
-      const bins = sheetEl?.querySelector('.bins');
-      const areaHeight = bins ? bins.getBoundingClientRect().height : 0;
+      // The sheet keeps its height while the result shows, so the item above never moves; the result card fills the
+      // tray (the tool row and the bins), its content centred with equal padding above and below (ui-fixes-3, point 9).
+      const sheetHeight = sheetEl ? sheetEl.getBoundingClientRect().height : 0;
+      if (sheetEl && sheetHeight) sheetEl.style.height = `${sheetHeight}px`;
       feedback.className = `feedback ${correct ? 'is-good' : 'is-try'}`;
-      if (areaHeight) {
-        feedback.style.height = `${areaHeight}px`;
-        feedback.style.overflowY = 'auto';
-      }
       // The short heading and the bin once, as a chip, on one line (SPEC 16.4, the reference).
       const head = el('div', { class: 'feedback-hd' },
         el('h2', { class: 'feedback-title' }, short ?? `${correct ? '✓' : '↻'} ${heading}`),
@@ -180,7 +178,7 @@ function binChip({ id, label, color }) {
 // "Good to know": the exit leaf's note, closed by default (SPEC 16.4). Only shown when there is a note.
 function tipBlock(text) {
   const panel = el('p', { class: 'tip-text', hidden: true }, text);
-  const btn = el('button', { class: 'tip-toggle', type: 'button', 'aria-expanded': 'false' }, 'Good to know');
+  const btn = el('button', { class: 'tip-toggle', type: 'button', 'aria-expanded': 'false' }, 'Good to Know');
   btn.addEventListener('click', () => {
     const open = btn.getAttribute('aria-expanded') !== 'true';
     btn.setAttribute('aria-expanded', String(open));

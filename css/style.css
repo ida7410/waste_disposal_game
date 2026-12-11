@@ -1435,3 +1435,40 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 /* ui-fixes-3: Bin Day's scene and its result drawing share one cell, so the result replaces the scene in place. */
 .scene-slot { display: grid; width: 100%; flex: 1 1 0; min-height: 140px; }
 .scene-slot > * { grid-area: 1 / 1; min-width: 0; height: 100%; }
+
+/* ---- ui-fixes-3, round 2 ---- */
+/* Level list: the Recommended chip on its own line under the name; the meta line stays one line below it. */
+.level-chip { display: table; margin: var(--space-1) 0 0; }
+.level-meta { margin-top: var(--space-1); }
+/* The tip with the lightbulb, only on the row right after the recommended one. */
+.level-row .card-tip { display: flex; align-items: center; gap: var(--space-1); }
+.tip-bulb { display: inline-flex; flex: none; width: 16px; height: 16px; color: var(--color-muted); }
+.tip-bulb svg { width: 16px; height: 16px; display: block; }
+/* Lead cards: the action row is 56 px in both cards; Replay is a compact outline button, 44 px, icon and label centred. */
+.home .lead-card .actions { height: 56px; min-height: 56px; margin-top: var(--space-3); padding-top: 0; align-items: center; }
+.lead-card .btn-replay { height: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 var(--space-3); }
+.lead-card .btn-replay .btn-icon { display: inline-flex; }
+.lead-card .btn-replay .btn-icon svg { width: 16px; height: 16px; display: block; }
+/* Today's Sort keeps the brand outline (proposals-3.html); Done for Today stays a plain tile. */
+.home .lead-card:not(.is-done) { border: 2px solid var(--color-brand); box-shadow: 0 4px 0 var(--color-brand-dark); }
+/* The item sheet's name row: the bin chip sits right after the name, 10 px gap, no space-between. */
+.book-sheet-name-row { justify-content: flex-start; }
+.book-sheet-name { flex: 0 1 auto; }
+/* Bin Day and the other modes: the result card fills the tray (the tool row and the bins); its content is centred with
+   equal padding above and below. The sheet keeps its height while the result shows (set in round-screen.js). */
+.sheet.is-result .tools { display: none; }
+.sheet .feedback { flex: 1 1 auto; min-height: 0; justify-content: center; overflow: auto; padding: var(--space-4); }
+/* ---- ui-fixes-3, round 2: the book matches Home ---- */
+/* The sheet's bin chip sits right after the name (10 px), not pushed to the right. */
+.book-sheet .binchip { margin-left: 0; }
+/* The band to the first section heading: 24 px, as Home's band to its first card. */
+.book-screen .book-bin:first-of-type .binhead { margin-top: 0; }
+/* The Sorting Book row's text starts on the same line as the step rows' text (the icon column is the badge's width). */
+.home .book-row { grid-template-columns: 26px minmax(0, 1fr) 70px; }
+/* Tile names are Home's item-name size (16 px), two lines at most. */
+.book-name { font-size: 1rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; height: 2.3em; overflow: hidden; white-space: normal; }
+/* The book's tiles are 12 px apart, as Home's cards are. */
+.book-screen .book-grid { gap: var(--space-3); }
+
+/* ui-fixes-3, round 2: the Sorting Book row is a 44 px touch target at every height. */
+.home .book-row { min-height: 44px; }

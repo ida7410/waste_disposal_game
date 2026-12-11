@@ -60,6 +60,7 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
         // Replay is a smaller outline button (44 px); on the done card it sits at the right of the marks.
         lead.secondary
           ? el('button', { class: 'btn btn-replay', type: 'button', onclick: lead.secondary.onClick },
+            el('span', { class: 'btn-icon', 'aria-hidden': 'true', html: RETRY }),
             ...(lead.secondary.short
               ? [el('span', { class: 'btn-long' }, lead.secondary.label), el('span', { class: 'btn-short' }, lead.secondary.short)]
               : [lead.secondary.label]))
@@ -78,7 +79,7 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
       el('span', { class: 'step-body' },
         el('span', { class: 'step-name' }, s.name.replace(/^Step \d: /, ''),
           el('small', { class: 'step-count-label' }, `${s.done} of ${s.total}`),
-          startHere && i === 0 ? el('span', { class: 'start-chip' }, 'Start here') : null),
+          startHere && i === 0 ? el('span', { class: 'start-chip' }, 'Start Here') : null),
         el('span', { class: 'step-line' }, s.next ? s.next.line : s.allClearedText))),
       // The recommended level's play button sits inside the row, on the right.
       s.next
@@ -195,7 +196,7 @@ export function renderTutorial(root, { tutorial, onStart, onSkip, onBack }) {
           class: 'btn btn-ghost',
           type: 'button',
           onclick: onSkip
-        }, 'Skip tutorial')
+        }, 'Skip Tutorial')
       )
     )
   ));
@@ -272,7 +273,6 @@ export function renderLevels(root, {
     el('ul', { class: 'level-list', role: 'list' }, levels.map((l, i) => {
       const open = l.count > 0;
       const meta = [];
-      if (l.recommended) meta.push(el('span', { class: 'chip level-chip' }, 'Recommended'));
       if (l.best != null) meta.push(el('span', { class: 'level-stars' }, starsEl(l.stars, 15)));
       meta.push(el('span', {}, l.best == null ? 'Not played yet' : `Best ${percent(l.best)}`));
       meta.push(el('span', {}, `${l.count} items`));
@@ -292,8 +292,9 @@ export function renderLevels(root, {
           l.cleared ? el('span', { html: CHECK_SVG }) : String(i + 1)),
         el('span', { class: 'level-body' },
           el('span', { class: 'level-name' }, l.name),
+          l.recommended ? el('span', { class: 'chip level-chip' }, 'Recommended') : null,
           el('span', { class: 'level-meta' }, ...parts),
-          l.tip ? el('span', { class: 'card-tip' }, l.tip) : null),
+          l.tip ? el('span', { class: 'card-tip' }, el('span', { class: 'tip-bulb', html: BULB_SVG }), el('span', {}, l.tip)) : null),
         el('span', { class: `level-play${l.recommended ? ' is-solid' : ''}`, 'aria-hidden': 'true', html: PLAY })));
     })),
 
@@ -301,6 +302,7 @@ export function renderLevels(root, {
   ));
 }
 
+const BULB_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3zM9.5 19h5M10.5 21.5h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const CHECK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 const STAR_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 5.9 6.5.85-4.75 4.5 1.2 6.45L12 17.2l-5.8 3.1 1.2-6.45-4.75-4.5 6.5-.85z" fill="#ffd166" stroke="#c99a2e" stroke-width="1.6" stroke-linejoin="round"/></svg>';

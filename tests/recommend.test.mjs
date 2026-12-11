@@ -25,16 +25,18 @@ test('the recommended level is the first one not cleared in the step', () => {
   assert.equal(recommendedLevel(LEVELS, bests({ 1: 0.7, 2: 0.7, 3: 0.7, 4: 0.7 })), null, 'all cleared');
 });
 
-test('tips name the recommended level, and show only on the levels after it', () => {
+test('tips name the recommended level, and show only on the row right after it', () => {
   const none = bests({});
   assert.equal(tipFor(LEVELS, 1, none), null, 'the recommended level itself has no tip');
-  assert.equal(tipFor(LEVELS, 4, none), 'Basics');
-  assert.equal(tipFor(LEVELS, 3, none), 'Basics');
-  // Basics cleared: Everyday mix-ups is recommended, so only the levels after it get a tip.
+  assert.equal(tipFor(LEVELS, 2, none), 'Basics', 'the row right after the recommended one');
+  assert.equal(tipFor(LEVELS, 3, none), null, 'no tip on the rows after that');
+  assert.equal(tipFor(LEVELS, 4, none), null);
+  // Basics cleared: Everyday mix-ups is recommended; only the row right after it gets a tip.
   const basicsDone = bests({ 1: 0.9 });
   assert.equal(tipFor(LEVELS, 1, basicsDone), null, 'a cleared level before the recommendation: no tip');
   assert.equal(tipFor(LEVELS, 2, basicsDone), null);
-  assert.equal(tipFor(LEVELS, 4, basicsDone), 'Everyday mix-ups');
+  assert.equal(tipFor(LEVELS, 3, basicsDone), 'Everyday mix-ups');
+  assert.equal(tipFor(LEVELS, 4, basicsDone), null);
 });
 
 test('no tip once the whole step is cleared', () => {
