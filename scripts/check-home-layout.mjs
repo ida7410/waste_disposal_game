@@ -14,6 +14,7 @@
 import { chromium, webkit, devices } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { TUTORIALS } from '../js/tutorials/tutorial-data.js';
 
 const APP = process.env.APP_URL ?? 'http://localhost:8787/';
 const shotsArg = process.argv.indexOf('--shots');
@@ -550,6 +551,132 @@ async function wkRun(browser, failures) {
   }
 }
 
+
+// ---- Round 9: each tutorial played to the end with real taps (WebKit, iPhone profiles) ----
+// The coach's bubble text says which step is open; the step's control is tapped (page tap, not a script click). Skip is
+// pressed at opts.skipAt (a step index) when given. opts.scrollBefore (a step index): the page is scrolled 100 px first.
+const TUTORIAL_STEP = { 'quick-sort': 1, 'prep-sort': 2, 'ask-questions': 0 };
+const TAP_PRIORITY = ['next', 'tool-', 'bin-', 'answer-', 'choice-'];
+
+// The bubble text of a step as a pattern: ** is removed and {label} (the control's own label) matches any text.
+function stepTextPattern(text) {
+  const escape = (p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const body = text.replace(/\*\*/g, '').split('{label}').map(escape).join('.+');
+  return new RegExp('^' + body + '$');
+}
+
+async function playTutorialWithTaps(browser, name, mode, opts, failures) {
+  const { context, page } = await wkPage(browser, name, failures);
+  const tag = `${name} ${mode}${opts.scrollBefore !== undefined ? ' (page scrolled before step ' + (opts.scrollBefore + 1) + ')' : ''}${opts.skipAt !== undefined ? ' (Skip at step ' + (opts.skipAt + 1) + ')' : ''}`;
+  const guide = TUTORIALS[mode].guide;
+  const patterns = guide.map((st) => ({ full: stepTextPattern(st.text), short: st.short ? stepTextPattern(st.short) : null }));
+  const indexOf = (text) => patterns.findIndex((p) => p.full.test(text) || (p.short && p.short.test(text)));
+  try {
+    await page.locator('.step-row').nth(TUTORIAL_STEP[mode]).locator('.step-main').tap();
+    await page.getByRole('button', { name: 'Try the example' }).tap();
+    await page.waitForSelector('.coach-bubble', { timeout: 8000 }).catch(() => failures.push(`${tag}: no tutorial bubble`));
+    let last = -1; let guard = 0; let done = false;
+    while (guard++ < 40) {
+      if (await page.getByRole('button', { name: 'Choose a level' }).count()) { done = true; break; }
+      const bubble = page.locator('.coach-text');
+      if (!(await bubble.count())) { await page.waitForTimeout(200); if (guard > 30) break; continue; }
+      const text = (await bubble.first().textContent()).trim();
+      const i = indexOf(text);
+      if (i < 0) { failures.push(`${tag}: the bubble says something unexpected: ${text.slice(0, 60)}`); break; }
+      if (i === last && guide[i].wait.type === 'event') { await page.waitForTimeout(300); if (++guard > 35) { failures.push(`${tag}: stuck at step ${i + 1}`); break; } continue; }
+      if (opts.scrollBefore === i && last !== i) await page.evaluate(() => window.scrollBy(0, 100));
+      if (opts.skipAt === i) {
+        await page.getByRole('button', { name: 'Skip tutorial' }).tap().catch(() => failures.push(`${tag}: Skip tutorial could not be tapped at step ${i + 1}`));
+        await page.waitForTimeout(300);
+        if (await page.locator('.coach-bubble').count()) failures.push(`${tag}: Skip did not end the tutorial at step ${i + 1}`);
+        done = true; break;
+      }
+      last = i;
+      const st = guide[i];
+      if (st.wait.type === 'timer') { await page.waitForTimeout(st.wait.ms + 400); continue; }
+      const names = st.targets.filter((t) => t !== 'item');
+      const tapName = TAP_PRIORITY.map((p) => names.find((n) => n === p || (p.endsWith('-') && n.startsWith(p)))).find(Boolean) ?? names[names.length - 1];
+      if (!tapName) { failures.push(`${tag}: step ${i + 1} has no control to tap`); break; }
+      const target = page.locator(`[data-guide="${tapName}"]`).first();
+      await target.tap({ timeout: 4000 }).catch((e) => failures.push(`${tag}: step ${i + 1}: tapping ${tapName} failed (${e.message.split('\n')[0]})`));
+      await page.waitForTimeout(450);
+    }
+    if (!opts.skipAt && !done) failures.push(`${tag}: the tutorial did not reach its end`);
+    if (!opts.skipAt && done && !(await page.getByRole('button', { name: 'Choose a level' }).count())) failures.push(`${tag}: no completion screen`);
+    console.log(`${tag}: ${opts.skipAt !== undefined ? 'Skip pressed' : done ? 'played to the end' : 'not finished'}`);
+  } finally {
+    await context.close();
+  }
+}
+
+async function wkTutorials(browser, failures) {
+  for (const name of WK_DEVICES) {
+    for (const mode of ['quick-sort', 'prep-sort', 'ask-questions']) {
+      await playTutorialWithTaps(browser, name, mode, {}, failures);
+      await playTutorialWithTaps(browser, name, mode, { scrollBefore: 1 }, failures);
+    }
+    // Skip at step 2 and at step 4 (the tutorials with four steps or more).
+    for (const mode of ['prep-sort', 'ask-questions']) {
+      for (const skipAt of [1, 3]) await playTutorialWithTaps(browser, name, mode, { skipAt }, failures);
+    }
+  }
+}
+
+
+// Round 9: during a tutorial step, a tap on a control that is not the step's target does nothing (the element decides),
+// and Back leaves the tutorial without marking it seen.
+async function wkWrongTapAndBack(browser, name, failures) {
+  const { context, page } = await wkPage(browser, name, failures);
+  const tag = `${name} quick-sort`;
+  try {
+    await page.evaluate(() => localStorage.removeItem('sortright.tutorials.v1'));
+    await page.reload(); await page.waitForSelector('.step-main');
+    await page.locator('.step-row').nth(1).locator('.step-main').tap();
+    await page.getByRole('button', { name: 'Try the example' }).tap();
+    await page.waitForSelector('.coach-bubble', { timeout: 8000 });
+    await page.waitForTimeout(2400); // the first step is a short timer
+    // The step asks for the Green Bin: a tap on Blue Bin must not answer it.
+    await page.locator('[data-guide="bin-blue"]').first().tap({ force: true }).catch(() => {});
+    await page.waitForTimeout(300);
+    if (await page.locator('.feedback:not([hidden])').count()) failures.push(`${tag}: a wrong bin tap was answered`);
+    if (!(await page.locator('.coach-bubble').count())) failures.push(`${tag}: the bubble went away after a wrong tap`);
+    // Back (the band's arrow) leaves the tutorial, and the tutorial is not marked seen.
+    await page.locator('.band .iconbtn').first().tap();
+    await page.waitForTimeout(400);
+    if (await page.locator('.coach-bubble').count()) failures.push(`${tag}: Back did not leave the tutorial`);
+    const seen = await page.evaluate(() => JSON.parse(localStorage.getItem('sortright.tutorials.v1') ?? '{}')['quick-sort'] ?? false);
+    if (seen) failures.push(`${tag}: Back marked the tutorial as seen`);
+    console.log(`${name} WebKit: wrong bin tap ignored; Back left the tutorial unseen: ${!seen}`);
+  } finally {
+    await context.close();
+  }
+}
+
+// The intro (the tutorial screen) at 375 x 667: the content starts under the band and Skip tutorial is on screen.
+async function checkTutorialIntro(browser, failures) {
+  const context = await browser.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 1, isMobile: true });
+  const page = await context.newPage();
+  try {
+    for (const [step, mode] of [[1, 'quick-sort'], [2, 'prep-sort'], [0, 'ask-questions']]) {
+      await openHome(page);
+      await page.evaluate(() => localStorage.setItem('sortright.tutorials.v1', JSON.stringify({})));
+      await page.reload(); await page.waitForSelector('.step-main');
+      await page.locator('.step-row').nth(step).locator('.step-main').click();
+      await page.waitForSelector('.tutorial-screen');
+      const m = await page.evaluate(() => {
+        const band = document.querySelector('.band').getBoundingClientRect();
+        const first = document.querySelector('.tutorial-description').getBoundingClientRect();
+        const skip = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Skip Tutorial').getBoundingClientRect();
+        return { gap: first.top - band.bottom, skipBottom: skip.bottom, vh: innerHeight };
+      });
+      if (m.gap > 12) failures.push(`375x667 intro ${mode}: ${Math.round(m.gap)}px of empty space under the band`);
+      if (m.skipBottom > m.vh + 0.5) failures.push(`375x667 intro ${mode}: Skip tutorial is below the screen (${Math.round(m.skipBottom)} of ${m.vh})`);
+    }
+  } finally {
+    await context.close();
+  }
+}
+
 async function run() {
   let browser;
   try {
@@ -646,11 +773,12 @@ async function run() {
     if (W === 390 && H === 844) await checkTallWhichBin(browser, W, H, failures);
   }
   await checkVisibleHeight(browser, failures);
+  await checkTutorialIntro(browser, failures);
   await browser.close();
   // WebKit (the iPhone profiles): its own browser, so a missing install is reported as such.
   let wk = null;
   try { wk = await webkit.launch(); } catch (e) { failures.push('WebKit is not installed (run: npx playwright install webkit): ' + e.message.split('\n')[0]); }
-  if (wk) { await wkRun(wk, failures); await wk.close(); }
+  if (wk) { await wkRun(wk, failures); await wkTutorials(wk, failures); for (const name of WK_DEVICES) await wkWrongTapAndBack(wk, name, failures); await wk.close(); }
   for (const { tag, v } of report) {
     console.log(`${tag}: card ${v.cardH}px, padding ${v.padT}/${v.padB}/${v.padL}/${v.padR}, gap ${v.descToActions}, Play ${v.playWidth}/${v.contentW}, title gap ${v.titleGap}, rows ${v.rows.map((r) => `${r.text} ${r.gap} [${r.insets?.left}/${r.insets?.right}]`).join(', ')}, book [${v.book?.insets?.left}/${v.book?.insets?.right}], scroll ${v.scrollW}/${v.viewportW}${v.short && v.compactShort !== undefined && tag.endsWith("done") ? `, one-line ${v.compactShort ? "short" : "full"}` : ""}`);
   }

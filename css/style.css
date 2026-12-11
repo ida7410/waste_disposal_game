@@ -511,7 +511,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 
 /* Guided tutorials (SPEC 15.4): the coach mark. Dimmed cells block the rest of the screen. */
 .coach { position: fixed; inset: 0; z-index: 900; pointer-events: none; }
-.coach-block { position: fixed; pointer-events: auto; background: var(--color-backdrop); }
+.coach-block { position: fixed; pointer-events: none; background: var(--color-backdrop); }
 .coach-ring {
   position: fixed; pointer-events: none; box-sizing: border-box;
   border: 3px solid var(--color-gold); border-radius: 14px; box-shadow: 0 0 0 3px rgb(20 30 50 / .35);
@@ -533,7 +533,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .coach-bubble.is-pinned .actions { margin-top: var(--space-2); }
 /* During a guide the stage stays at the top, so room for a pinned bubble doesn't move the item (SPEC 15.4). */
 .screen.coach-on .stage { justify-content: flex-start; }
-.coach-room { height: 0; }
+.coach-room { height: 0; pointer-events: none; }
 .tilt-handle .tilt-label { font-size: clamp(0.72rem, calc(0.72rem + (100vw - 18.75rem) * 0.011676), 0.828rem); margin-top: var(--space-1); }
 /* The one-row bubble (SPEC 15.4): used at the top when the result card needs the screen. */
 .coach-bubble.is-line { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); }
@@ -1914,3 +1914,14 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .coach-block { z-index: 1; }
 .coach-ring { z-index: 1; }
 .coach-bubble { z-index: 2; }
+
+/* ---- ui-fluid, round 9: the tutorial intro ----
+   The content starts right under the band (no empty gap), and "Skip tutorial" is on screen without scrolling at 375 x 667
+   and above (the intro's spacing is tighter than the game's cards). */
+.tutorial-screen { gap: var(--space-2); }
+.tutorial-screen .tutorial-description { margin: 0 auto var(--space-2); }
+.tutorial-screen .tutorial-panel { margin-top: var(--space-3); padding: var(--space-3) var(--space-4); }
+.tutorial-screen .tutorial-panel h2 { margin-bottom: var(--space-2); }
+.tutorial-screen .tutorial-rule-list { margin-top: var(--space-2); gap: var(--space-2); }
+.tutorial-screen .tutorial-example { margin-top: var(--space-3); }
+.tutorial-screen .tutorial-actions { margin-top: var(--space-3); }

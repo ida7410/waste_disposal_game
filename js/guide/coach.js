@@ -23,9 +23,10 @@ const WATCH_MS = 100;
 // Changes smaller than this (in px) do not move the coach (round 8: no jitter from the iOS toolbars).
 const MIN_CHANGE = 2;
 
-// The visible height (round 8): the visual viewport on iOS, where the toolbars cover part of the window.
+// The height the bubble is placed in: the layout viewport (position: fixed is drawn against it on iOS, so the coach
+// never uses visualViewport offsets).
 function viewportH() {
-  return Math.round(globalThis.visualViewport?.height ?? innerHeight);
+  return innerHeight;
 } // how often the targets are checked (layout can settle after the page opens)
 
 /**
@@ -69,7 +70,9 @@ export function startCoach({ steps, onSkip, reducedMotion = false, root = docume
     });
   };
   window.addEventListener('resize', onViewport);
-  globalThis.visualViewport?.addEventListener('resize', onViewport);
+  // Taps are judged by element, not by where they land (round 9): only the step's targets, the bubble and Back act.
+  document.addEventListener('pointerdown', guardPointer, true);
+  document.addEventListener('click', guardClick, true);
 
   index = firstOpen(steps, 0, history);
   if (index >= steps.length) stop();
@@ -133,7 +136,7 @@ export function startCoach({ steps, onSkip, reducedMotion = false, root = docume
   // Places the layer for a new step: may scroll the page, then places again from the new positions.
   function arrange(s, found, depth) {
     const holes = found.map((e) => pad(e.getBoundingClientRect()));
-    layer.replaceChildren(...blockers(holes, repeat), ...holes.map(ring), bubble);
+    layer.replaceChildren(...blockers(holes), ...holes.map(ring), bubble);
     // The one-row bubble's scroll is the last resort, so it is not budgeted.
     const moved = place(bubble, holes, keepRects(root), screen, lineMode || pinnedScrolls < MAX_PINNED_SCROLLS);
     if (moved === 'pinned' && !lineMode) pinnedScrolls += 1;
@@ -170,7 +173,7 @@ export function startCoach({ steps, onSkip, reducedMotion = false, root = docume
     if (key !== watchKey) {
         watchKey = key;
         const holes = found.map((e) => pad(e.getBoundingClientRect()));
-        layer.replaceChildren(...blockers(holes, repeat), ...holes.map(ring), bubble);
+        layer.replaceChildren(...blockers(holes), ...holes.map(ring), bubble);
         const moved = place(bubble, holes, keepRects(root), screen, lineMode || pinnedScrolls < MAX_PINNED_SCROLLS);
         if (moved) {
           // The page moved (a docking bottle rose above the screen): place again at the next check.
@@ -226,6 +229,28 @@ export function startCoach({ steps, onSkip, reducedMotion = false, root = docume
     ghost = playGhost({ kind: s.showMe.kind, from, to, around, reduced: reducedMotion });
   }
 
+  // Whether a tap's target may act: the bubble and its buttons, the band's Back arrow (it leaves the tutorial without
+  // marking it seen), and the step's own targets (the data-guide element the tap is in). Everything else is ignored.
+  function allowed(target) {
+    if (!(target instanceof Element)) return true;
+    if (target.closest('.coach-bubble')) return true;
+    if (target.closest('.band .iconbtn')) return true;
+    const s = step();
+    const g = target.closest('[data-guide]');
+    return Boolean(s && s.wait.type === 'event' && g && s.targets.includes(g.dataset.guide));
+  }
+  // A pointer that is not allowed never reaches the control under it (no hit-testing by coordinates: the element decides).
+  function guardPointer(e) {
+    if (stopped || allowed(e.target)) return;
+    e.stopPropagation();
+  }
+  function guardClick(e) {
+    if (stopped || allowed(e.target)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    repeat();
+  }
+
   // A tap on the dimmed area (or a wrong tap) says the instruction again.
   function repeat() {
     if (stopped || !step()) return;
@@ -247,7 +272,8 @@ export function startCoach({ steps, onSkip, reducedMotion = false, root = docume
     setGate(null);
     unsubscribe();
     window.removeEventListener('resize', onViewport);
-    globalThis.visualViewport?.removeEventListener('resize', onViewport);
+    document.removeEventListener('pointerdown', guardPointer, true);
+    document.removeEventListener('click', guardClick, true);
     if (frame) cancelAnimationFrame(frame);
     ghost?.stop();
     ghost = null;
@@ -296,8 +322,8 @@ function ring(h) {
 }
 
 // Dims everything except the holes: a grid of blocking cells over the rest of the screen.
-// A tap on a dimmed cell calls onTap (the instruction is said again).
-function blockers(holes, onTap) {
+// The dimmed cells around the targets (visual only: they never take a tap).
+function blockers(holes) {
   const xs = edges(innerWidth, holes.flatMap((h) => [h.left, h.right]));
   const ys = edges(viewportH(), holes.flatMap((h) => [h.top, h.bottom]));
   const cells = [];
@@ -307,10 +333,10 @@ function blockers(holes, onTap) {
       const cx = (x0 + x1) / 2;
       const cy = (y0 + y1) / 2;
       if (holes.some((h) => cx > h.left && cx < h.right && cy > h.top && cy < h.bottom)) continue;
+      // Visual only (round 9): the dim never takes a tap; guardClick decides what a tap does.
       cells.push(el('div', {
         class: 'coach-block',
         style: { left: `${x0}px`, top: `${y0}px`, width: `${x1 - x0}px`, height: `${y1 - y0}px` },
-        onclick: onTap,
       }));
     }
   }
