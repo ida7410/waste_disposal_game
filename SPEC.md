@@ -130,7 +130,7 @@ All interactions use **Pointer Events** (one code path for touch + mouse) and ea
 - −5 wrong bin.
 - +2 straight-in bonus in Prep & Sort: an item with no prep steps, binned with no tool presses. Speed never counts (no time limit, section 14.5).
 - Every result shows the item's one-line `reason`. Feedback copy is short, friendly and never shaming.
-- End of a level (Learn the Rules, Which Bin?, Bin Day): the score, the accuracy, and the items missed. Buttons: **Next: <recommended level>** (primary), **Practice Missed Items** (when something was missed), **See them in the sorting book** (when something was missed), **Play Again**, and **All levels** (17.5, 17.7).
+- End of a level (Learn the Rules, Which Bin?, Bin Day): the score, the accuracy, and the items missed. Buttons, as in 16.4 (Summaries): **Next** or **Try Again** (primary), **Play Again** (outline), **Practice Missed Items** (a link, when something was missed), and the sorting book link ("Review all N in your sorting book" when more than three were missed). No **All levels** button: the back arrow does that (17.5, 17.7).
 - Today's sort has its own summary (17.1).
 
 ## 7. Levels
@@ -441,7 +441,7 @@ Style notes from the same screenshots: primary buttons are solid brand green wit
 The partner's Bike Share screens use a different green (`#2c5c27`), which belongs to the bike-share brand. Don't use it.
 
 **Green Bin vs. brand green.** With a green brand, colour must never be the only thing that identifies the Green Bin, and UI chrome must not look like a bin:
-- Bin buttons keep their `items.json` colours, icon and label. The Green Bin (`#2E8B3A`, a grass green) is a different hue from the brand's teal green (128° vs 164°), and it always shows its leaf icon and label. Its colour changes in U3 for contrast (16.3); until then it stays as it is.
+- Bin buttons keep their `items.json` colours, icon and label. The Green Bin (`#2A8035`, changed from `#2E8B3A` in U3 for contrast; 16.3) is a different hue from the brand's teal green, and it always shows its leaf icon and label.
 - Answer buttons (Yes/No, the four "What is it mostly?" options) use a **neutral** style (surface + border), never brand green, so colour never hints at an answer.
 - Correct/try-again feedback keeps `--color-good` / `--color-try` plus a ✓ / ↺ symbol and text.
 
@@ -545,7 +545,7 @@ Chosen direction: chunky, tactile game tiles on the host's light background, wit
 - Tiles: white, 16 px radius, 1.5 px border `#e3e7ec`, and a **flat bottom edge** instead of a soft shadow: `box-shadow: 0 4px 0 var(--color-tile-shadow)`. Pressing a tile moves it down 3 px and shrinks the edge (instant under reduced motion).
 - Bin buttons: their bin colour, an icon above the label, the same flat bottom edge in a darker shade of the bin colour. Layout: **row 1: three equal tiles; row 2: two tiles, each half the width** (Blue, Green, Garbage / Special drop-off, Return for deposit). Never one row of five.
 - Progress inside a level: a **segmented bar**, one segment per item: done = gold, current = white, upcoming = translucent white.
-- Stars: 0–3 per level/chapter (≥70% = 1, ≥85% = 2, 100% = 3), stored with progress. Locked levels show a lock icon.
+- Stars: 0–3 per level/chapter (≥70% = 1, ≥85% = 2, 100% = 3), stored with progress.
 
 #### Visual rules (ui-fixes-2)
 - **Band titles are one size** (1.5 rem, Baloo 800) on every screen. Card headings are smaller (lead titles 1.25 rem, summary headings 1.35 rem, card titles 1.15 rem), body text smaller again. The band title is always the largest text on the screen.
@@ -567,7 +567,7 @@ The spacing and layout rules (ui-layout). They apply to every screen.
 - **Home layout check (dev only):** `scripts/check-home-layout.mjs` (Playwright, a dev dependency; see AGENTS.md) measures Home in both lead-card states at 300, 360, 375, 390 and 1280 px: no overlapping text boxes, nothing outside its card, the lead card's 12 px gap, 56 px action row and equal 16 px padding, Play across the content box, the 6 px visible title gap, the 10 px insets, the 14 px badge-to-text gap, the 2 px padding offset, and no sideways scroll.
 
 ### 16.4 Sheet layout (every screen)
-- **Top band** (`--color-band`, white text, `js/band.js`): back ‹ (a 44 px icon button with a name) when inside a game; a short title that never truncates (`Which Bin? · Basics`, `Learn · Ch. 4`, `Bin Day · Basics`, `Today's sort`; a tutorial example reads `Learn: example`, `Which Bin?: example`, `Bin Day: example`); score or streak/points pills; on game screens a segmented progress bar and `Item 4 of 12`. Tutorial examples show no counter and no score. **✕ close** on the right, always present in embed mode (E1).
+- **Top band** (`--color-brand`, white text, `js/band.js`; the same colour as 16.3 says the band uses): back ‹ (a 44 px icon button with a name) when inside a game; a short title that never truncates (`Which Bin? · Basics`, `Learn · Ch. 4`, `Bin Day · Basics`, `Today's sort`; a tutorial example reads `Learn: example`, `Which Bin?: example`, `Bin Day: example`); score or streak/points pills; on game screens a segmented progress bar and `Item 4 of 12`. Tutorial examples show no counter and no score. **✕ close** on the right, always present in embed mode (E1).
 - **Home** (current, from ui-fixes-3). Measured at 300, 360, 375, 390 and 1280, both states:
   1. **Lead card** (Today's Sort or Done for Today): title (1.15 line height), then a 4 px gap to the description (1.3 line height), then 12 px to a 56 px action row. Padding 16 px on all four sides; both cards are the same height and top at every width. **Today's Sort** has the brand outline and a gold Play button across the content box at every width. **Done for Today** is a plain tile (2 px grey border, grey edge): the five marks (✓ green, ✗ orange, labelled "right" and "not right") and **Replay** after them, its right edge on the content edge, at most 200 px wide. When "Replay Today's Items" doesn't fit, Replay shows only the ↺ icon (44 px, with the label and a tooltip). The count, the marks and the score come from one stored record (score, correct, total, marks): one wrong answer is 4 of 5 with score 35.
   1b. The band holds the streak pill and the points pill (unchanged).
@@ -577,7 +577,7 @@ The spacing and layout rules (ui-layout). They apply to every screen.
      - **Start Here:** the chip stays on the title line after the count. The words and the flag when they fit before the play button (measured against the button's left edge minus 8 px); the flag alone when only the flag fits; hidden when even the flag would overlap the button. It never wraps onto its own line.
   3. **Sorting Book** row: the book icon, "Sorting Book" with "n of 45 mastered" under it, and a gold progress bar on the right. Same insets and vertical rule as the step rows.
   4. Bottom links: **Leaderboards**, **Profile**.
-  Vertical fit (measured): Home fits without scrolling at 360×640, 390×844 and 1280×800 in both states. At 300×420 it scrolls about 126 px in both states (the Sorting Book row is below the fold). Accepted.
+  Vertical fit (measured): Home fits without scrolling at 360×640, 390×844 and 1280×800 in both states. At 300×420 it scrolls about 126 px in both states (the Sorting Book row is below the fold); it was about 18 px before ui-fixes-3. **Open, to fix in ui-fluid:** `.ux-profile.md` requires Home to fit.
 
 - **Points glyph (U3b):** every points amount uses the sparkle, in gold (`js/icons.js`): the Home pill, the summary's "+N Sortify points" lines (a pale gold line with the coin), Profile's balance coin and history. Never $, ¢ or a leaf. The score is never called points.
 - **Summaries (U3b, polish):** one hero tile holds the stars (level only), the heading, "N of M right · Score S", the points and streak rows, and, when nothing was missed, "Every item in the right bin. Nice!" in muted text under the score. Then the rows below, then the buttons. Sortify points are shown only as a coin line, never as the big number.
@@ -586,7 +586,7 @@ The spacing and layout rules (ui-layout). They apply to every screen.
   - **Buttons:** Next (or Try Again) is the primary button; **Play Again** is an outline button (cleared levels and practice only, since under 70% Try Again is the same thing); **Practice Missed Items** is a link. No "All levels" button: the back arrow does that. Visible at 390×844 and 300×420 without scrolling.
 - **Sorting book (U3 polish):** the band shows "n of m mastered" and a gold bar. Each bin has a header with its colour square, its name and "n of m mastered". Tiles: three per row at 390 (two at 340 px wide or less). A seen tile shows the picture, name and three gold marks; a hidden tile is a dashed tile with "?"; a mastered tile has a gold border; "Try Again" is a small tag on the corner. Tapping a seen tile opens its reason in a sheet.
 - **Profile (U3 polish):** the band; a points tile (gold coin, the balance, "Sortify points", "–" until it loads); a grey locked row "Redeem at mobility hubs: coming soon" with a lock, outside the tile; Recent points as a tile (hidden when there is no history); the streak as a row with the flame ("Daily streak: N days (best M)"); the nickname as a row (the name or "None yet", with Change or Add) that opens an editor inline with Save and Cancel and the no-nickname note; "What we save" as a closed toggle; "Delete my data" as a text button at the bottom, with its confirmation.
-- **Level list (U3 polish):** each row has the name, the Recommended chip under the name (aligned with it), "n items · best N%" or "not played yet", and the stars on the right. At 340 px wide or less the stars are 14 px and the name stays on one line.
+
 - **Leaderboards:** "You're #N" is shown only to a player with a nickname and a score (or streak) above 0. The two choices (Score / Streaks, This week / All time) are radio groups: Tab moves between the groups, arrow keys (and Home / End) move and choose within one, and the chosen option keeps its focus when the board is drawn again.
 - **Today's sort summary when the API is unreachable:** the three rows are a skeleton while the run is sent (retries: 1.5 s and 4 s, then up to 8 s per request). When the retries give up, one muted line says "Couldn’t save online." and the rows keep their height. With online play off, the skeleton is cleared at once. The nickname is asked for together with the run, not after it.
 - **Title and description lines:** the Home rows and the level list use a 6 px visible gap (16.4, Home); the lead card uses a 4 px gap between its text boxes. Titles and descriptions use full line boxes where a descender would otherwise be cut.
@@ -671,7 +671,7 @@ The three steps feel like a course: finish them and you're done. Sortify's main 
 - **5 items, about a minute, the same for everyone** on a given Toronto date, so scores can be compared fairly.
 - **Pick** (DOM-free, deterministic, tested): from verified items with no prep steps, seeded by the date: item 1 is the "item of the day" (16.6); items 2–5 follow, with **at least 3 different bins** among the 5 and **at least one Level 3 or 4 item**. The same date always gives the same 5, in the same order.
 - **Play:** tap a bin (Which Bin? style), feedback and `reason` after each item, the same per-item score as Which Bin?. A short summary at the end: score, streak, points earned.
-- **Once per day counts.** One accepted Today's sort per player per Toronto day, enforced by the database (the daily result's id is `<playerId>:daily:<day>`, so two runs racing for the same day can't both count; the second gets `409 already_played`). After finishing, the Home card reads **"Done for today"**, with today's result from this device ("4 of 5 right · score 40"), the countdown to midnight Toronto ("Next one in 4 h 18 min"), and a small **"Replay Today’s Items"** link. The streak is shown in the header, not on this card. The done card has no Practice button: the step cards below cover practice.
+- **Once per day counts.** One accepted Today's sort per player per Toronto day, enforced by the database (the daily result's id is `<playerId>:daily:<day>`, so two runs racing for the same day can't both count; the second gets `409 already_played`). After finishing, the Home card reads **"Done for Today"** with the result from this device, for example "3 of 5 right · Score 20 · Next in 2 h", and the countdown to midnight Toronto. 16.4 describes the card: the marks, and Replay. The done card has no Practice button: the step cards below cover practice.
 - **Summary:** Today's sort's summary shows its own lines, one each: "Score 50", "+15 Sortify points", "Daily streak: 1 day", "Rank: #2 this week, #4 all time", and, only if the player has no nickname, "Add a nickname to appear on the boards". **Home** is the primary button and "Replay Today’s Items" a secondary link. No "Saved online" line. "Points" always means Sortify points: the score is never called points or "pts". Replays are never sent to the server: no score, no streak, no leaderboard.
 - **Results:** sent to `POST /api/results` with `mode: "daily"` and `day: "YYYY-MM-DD"`. The server rebuilds that day's 5 items itself and re-scores. **Today only:** a `day` that isn't today on the server's Toronto clock gets `409 stale_day`, and the game says "That was yesterday's sort. Today's is ready." and discards the run. One accepted daily run per player per day (a second gets `409 already_played`); a retry with the same `runId` returns the stored result.
 - **Streak (changes 14.3/14.6):** a day counts for the streak when **Today's sort is finished** that day. Practice levels no longer move the streak.
@@ -724,11 +724,8 @@ Not tied to the data version: re-clearing a level after a level redesign doesn't
 
 ### 17.5 All levels open, with recommendations
 - Every level and chapter in every step is playable at any time.
-- **Recommended:** in each step, the first level/chapter not yet cleared (≥70%) is that step's recommended level. It appears in two places only:
-  - **On Home, inside that step's card:** one line "Next: Chapter 3, Paper" with the level's stars, and a small Play button on the card that starts it directly. Tapping the rest of the card opens the step's level list. When every level in the step is cleared, the line reads "All cleared" with the step's total stars.
-  - **In the step's level list:** a "Recommended" label on that level's row.
-  There is no separate "Recommended" card on Home.
-- **Later levels** show a one-line tip under their name: "Tip: play *Everyday mix-ups* first. This one builds on it." Tapping still starts the level immediately, with no extra confirmation.
+- **Recommended:** in each step, the first level/chapter not yet cleared (≥70%) is that step's recommended level. It shows on Home in the step's row (16.4: the step row's description line) and in the step's level list as a "Recommended" chip (16.4b). There is no separate "Recommended" card on Home, and no stars or "Next:" line on Home.
+- **Later levels** show a tip under their name, only on the row right after the recommended one: a lightbulb and "Builds on “<level>”" (16.4b). Tapping still starts the level immediately, with no extra confirmation.
 - Points for clearing (17.2) still need ≥70%, so skipping ahead doesn't pay more.
 
 ### 17.6 Stars
