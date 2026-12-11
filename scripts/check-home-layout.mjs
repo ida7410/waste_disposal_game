@@ -210,6 +210,14 @@ async function checkShortScreens(browser, failures) {
   const titleFits = async (tag) => {
     const over = await page.evaluate(() => { const t = document.querySelector('.band-title'); return t ? t.scrollWidth - t.clientWidth : 0; });
     if (over > 1) failures.push(`300x420 ${tag}: the band title is cut off (${over}px)`);
+    // At least 8 px between the title's text and the Score pill (round 6).
+    const gap = await page.evaluate(() => {
+      const t = document.querySelector('.band-title'); const p = document.querySelector('.band .pill');
+      if (!t || !p) return null;
+      const r = document.createRange(); r.selectNodeContents(t);
+      return p.getBoundingClientRect().left - r.getBoundingClientRect().right;
+    });
+    if (gap !== null && gap < 7.5) failures.push(`300x420 ${tag}: the title is ${gap.toFixed(1)}px from the Score pill (8)`);
   };
   const home = async () => { await page.goto(APP); await page.waitForSelector('.step-main'); };
   try {
@@ -238,7 +246,61 @@ async function checkShortScreens(browser, failures) {
         if (i === 0) await noScroll(name);
       }
     }
+    // Learn the Rules: the gutter (the item and the card line up with the band), and Chapter 2's "What is it mostly?"
+    // (reached by No, No) with all four options on screen and no page scroll.
+    await home();
+    await page.locator('.step-row').nth(0).locator('.step-main').click();
+    await page.locator('.level-row').nth(0).click(); await page.waitForSelector('.answer');
+    const edges = await page.evaluate(() => [document.querySelector('.band-row').getBoundingClientRect().left, document.querySelector('.ask-item').getBoundingClientRect().left, document.querySelector('.question').getBoundingClientRect().left]);
+    if (edges.some((x) => Math.abs(x - edges[0]) > 0.5)) failures.push(`300x420 Learn the Rules: the item and card are not on the gutter (band ${edges[0]}, item ${edges[1]}, card ${edges[2]})`);
+    await home();
+    await page.locator('.step-row').nth(0).locator('.step-main').click();
+    await page.locator('.level-row').nth(1).click(); await page.waitForSelector('.answer');
+    for (let i = 0; i < 12; i++) {
+      if (await page.locator('.answers.is-choice').count()) break;
+      const r = await page.evaluate(() => {
+        const nx = [...document.querySelectorAll('.feedback button')].find((b) => /Next|See results/.test(b.textContent));
+        if (nx) { nx.click(); return 'next'; }
+        const no = [...document.querySelectorAll('.answer:not([disabled])')].find((b) => b.dataset.answer === 'no');
+        if (no) { no.click(); return 'no'; }
+        return 'none';
+      });
+      if (r === 'none') break;
+      await page.waitForTimeout(250);
+    }
+    if (await page.locator('.answers.is-choice').count()) {
+      await page.waitForTimeout(300);
+      const opts = await page.evaluate(() => ({ bottoms: [...document.querySelectorAll('.answers.is-choice .answer')].map((b) => b.getBoundingClientRect().bottom), count: document.querySelectorAll('.answers.is-choice .answer').length }));
+      if (opts.count !== 4) failures.push(`300x420 What is it mostly?: ${opts.count} options (4)`);
+      if (opts.bottoms.some((b) => b > 420.5)) failures.push(`300x420 What is it mostly?: an option is below the screen (bottoms ${opts.bottoms.map(Math.round).join(', ')})`);
+      await noScroll('What is it mostly?');
+    } else failures.push('300x420: What is it mostly? was not reached on Chapter 2');
     console.log("300x420 short screens: Today's Sort, Learn the Rules, Which Bin?, Bin Day fit; every level title fits");
+  } finally {
+    await context.close();
+  }
+}
+
+// Round 6: on a result card, Next is fully in view at every size; a long reason scrolls inside the card.
+async function checkResultNext(browser, failures) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true });
+  const page = await context.newPage();
+  try {
+    await openHome(page);
+    await page.evaluate(() => localStorage.setItem('sortright.tutorials.v1', JSON.stringify({ 'ask-questions': true, 'quick-sort': true, 'prep-sort': true })));
+    await page.reload(); await page.waitForSelector('.step-main');
+    await page.locator('.step-row').nth(1).locator('.step-main').click();
+    await page.locator('.level-row').nth(2).click();
+    await page.waitForSelector('.bin');
+    await page.locator('.bin:not([disabled])').first().click();
+    await page.waitForTimeout(300);
+    const box = await page.evaluate(() => {
+      const nx = [...document.querySelectorAll('.feedback button')].find((b) => /Next|See results/.test(b.textContent)).getBoundingClientRect();
+      const card = document.querySelector('.sheet .feedback').getBoundingClientRect();
+      return { nextTop: nx.top, nextBottom: nx.bottom, cardBottom: card.bottom, vh: innerHeight };
+    });
+    if (box.nextBottom > box.vh + 0.5 || box.nextBottom > box.cardBottom + 0.5) failures.push(`390x844 result: Next is cut off (bottom ${Math.round(box.nextBottom)} of ${box.vh})`);
+    console.log(`390x844 result card: Next ends at ${Math.round(box.nextBottom)} of ${box.vh}, card ends at ${Math.round(box.cardBottom)}`);
   } finally {
     await context.close();
   }
@@ -334,6 +396,7 @@ async function run() {
     // Short screens: the quick-sort screens fit without scrolling.
     if (H <= 460) await checkWhichBin(browser, W, H, failures);
     if (W === 300 && H === 420) await checkShortScreens(browser, failures);
+    if (W === 390 && H === 844) await checkResultNext(browser, failures);
   }
   await browser.close();
   for (const { tag, v } of report) {

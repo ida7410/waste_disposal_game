@@ -10,6 +10,7 @@ import { askHeading, missedQuestionText, emptyFact, prepDoneText, labelReadText,
 import { drawPrepItem, drawWithLabelShowing, labelCaption } from '../art/prep-art.js';
 import { createItemState } from '../state.js';
 import { createRoundFrame } from './round-screen.js';
+import { wholeLines } from '../scroll-fade.js';
 import { emitGuide, guideAllows, targetOf } from '../guide/bus.js';
 
 const MODE = 'ask-questions';
@@ -105,6 +106,7 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
     }, prompt.kind === 'choice' ? el('span', { class: 'answer-key', 'aria-hidden': 'true' }, `${i + 1}`) : null,
     el('span', { class: 'answer-label' }, o.label),
     o.examples ? el('span', { class: 'answer-examples' }, o.examples) : null)));
+    wholeLines(qNote, 'Examples');
     announce(`${prefix} ${prompt.text}${prompt.examples ? ` For example: ${prompt.examples}.` : ''}`);
   }
 

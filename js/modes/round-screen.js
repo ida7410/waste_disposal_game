@@ -6,9 +6,10 @@ import { el, mount, announce } from '../dom.js';
 import { createRound, next, isDone, summarize, score, startRound } from '../round.js';
 import { emit } from '../events.js';
 import { emitGuide, guideAllows } from '../guide/bus.js';
-import { band, segmentBar } from '../band.js';
+import { band, segmentBar, refitBand } from '../band.js';
 import { binIconSvg } from '../art/bins.js';
 import { cardParts } from './feedback-parts.js';
+import { wholeLines } from '../scroll-fade.js';
 
 /**
  * cfg: { mode, level, title, items, practice, tutorial, ordered, resume,
@@ -32,6 +33,7 @@ export function createRoundFrame(root, cfg) {
   const nextBtn = el('button', { class: 'btn btn-primary', type: 'button', 'data-guide': 'next', onclick: nextClicked }, 'Next');
   const feedback = el('div', { class: 'feedback', hidden: true });
   let sheetEl = null; // the bottom sheet, when the screen has bins
+  let header = null; // the band (its title fits again when the score changes)
 
   const elapsed = () => Math.round(performance.now() - shownAt);
 
@@ -73,7 +75,7 @@ export function createRoundFrame(root, cfg) {
 
     /** Builds the top bar and the stage. `stage` holds the mode's nodes (include frame.feedback). */
     mountScreen({ className, stageClass, stageLabel, stage, after = [], bins = null, sheetTop = [] }) {
-      const header = band({
+      header = band({
         title,
         tag: practice && !tutorial ? 'Practice, Not Counted' : null,
         back: { label: tutorial ? 'Back to the tutorial' : 'Back to Levels', onClick: exit },
@@ -102,6 +104,7 @@ export function createRoundFrame(root, cfg) {
       if (markStageFeedback) root.querySelector('.stage')?.classList.remove('has-feedback');
       seg?.mark(round.index);
       scoreEl.textContent = `Score ${score(round)}`;
+      refitBand(header);
       shownAt = performance.now();
     },
 
@@ -158,9 +161,12 @@ export function createRoundFrame(root, cfg) {
       ]));
       feedback.replaceChildren(...cardParts([head, body, nextBtn]));
       feedback.hidden = false;
+      // The reason (and notes) scroll in whole lines, with a fade while there is more (round 6).
+      wholeLines(body, 'Reason and notes');
       sheetEl?.classList.add('is-result');
       if (markStageFeedback) root.querySelector('.stage')?.classList.add('has-feedback');
       scoreEl.textContent = `Score ${score(round)}`;
+      refitBand(header);
       nextBtn.textContent = nextLabel();
       announce(speech);
       nextBtn.focus({ preventScroll: true });

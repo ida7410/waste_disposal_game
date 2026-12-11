@@ -87,6 +87,7 @@ js/guide/coach.js       # coach mark: highlight, dim, bubble, wrong-tap repeat (
 js/guide/ghost.js       # the 'Show me' ghost finger (DOM)
 js/tutorials/tutorial-data.js  # intros and the guided steps (SPEC 15.4)
 js/drag.js              # Pointer Events drag helper (targets, tap, optional SVG hooks)
+js/scroll-fade.js       # scrolling text in whole lines, the bottom fade, keyboard focus when it overflows - DOM
 js/modes/round-screen.js # the frame all three modes share: top bar, pills, feedback card, Next, events
 js/modes/quick-sort.js
 js/modes/prep-sort.js   # also toolsForLevel()

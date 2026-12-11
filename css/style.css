@@ -1783,3 +1783,38 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .book-sheet .book-close { position: absolute; }
 /* Two tile columns at 340 px or less (SPEC 16.4): a name needs the width for two full lines. */
 @media (max-width: 340px) { .book-screen .book-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---- ui-fluid, round 6 ---- */
+/* Scrolling text: a fade at the bottom edge while there is more to read (js/scroll-fade.js sets the class). */
+.is-more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent 100%); mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent 100%); }
+/* The result card at every size: its heading and Next stay in view; the reason and notes are the scrolling part. */
+.sheet .feedback { overflow: hidden; justify-content: flex-start; }
+.sheet .feedback .feedback-body { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; justify-content: safe center; gap: var(--space-2); box-sizing: border-box; }
+.sheet .feedback .btn { flex: none; }
+
+/* Learn the Rules on short screens: the gutter is the screen's own (the item and the card line up with the band). */
+@media (max-height: 460px) {
+  .screen.ask > .stage.ask-stage { padding: var(--space-1) 0 var(--space-2); }
+  .screen.ask > .stage.ask-stage > .ask-item { flex: 0 0 auto; }
+  .screen.ask .ask-art { flex: none; width: auto; height: 64px; min-height: 64px; aspect-ratio: 1; }
+  /* The answer trail is hidden on short screens: the question and its four options come first. */
+  .screen.ask .trail { display: none; }
+  /* The question card takes the room left; its answers are always whole; its examples scroll in the note. */
+  .screen.ask .question { flex: 1 1 auto; min-height: auto; }
+  .screen.ask .question-note { flex: 1 1 0; min-height: 0; overflow-y: auto; box-sizing: border-box; }
+  .screen.ask .answers { flex: none; }
+}
+.screen.ask .answers.is-choice .answer { padding: 2px var(--space-2); }
+/* Short screens: the "Question n" kicker and the item block's padding give their room to the examples note. */
+@media (max-height: 460px) {
+  .screen.ask .question .card-kicker { display: none; }
+  .screen.ask > .stage.ask-stage > .ask-item { padding: var(--space-1) var(--space-2); }
+}
+/* The result card's top and bottom padding is 8 px (its sides stay 16 px) and Next is 44 px: a little more of the reason shows. */
+.sheet .feedback { padding: var(--space-2) var(--space-4); }
+.sheet .feedback .btn { min-height: 44px; }
+/* At least 8 px between the title and the Score pill (the band row has no gap after the back button, so the title keeps it). */
+.band-row .band-title { margin-right: var(--space-2); }
+/* Next sits at the card's bottom edge; any space the whole-line reason does not use goes between the reason and Next. */
+.sheet .feedback .btn { margin-top: auto; }
+.screen.play .sheet .feedback .btn { margin-top: auto; }

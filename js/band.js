@@ -27,6 +27,11 @@ export function band({ title, tag = null, back = null, pills = [], progress = nu
   return header;
 }
 
+/** Refits the band's title (after the pills change width, e.g. the score). */
+export function refitBand(header) {
+  header?.querySelector?.('.band-row') && fitBandTitleRow(header.querySelector('.band-row'));
+}
+
 /** Splits "Step · Level" into its two parts (a title with no " · " has no level). */
 function splitTitle(title) {
   const at = title.indexOf(' · ');
