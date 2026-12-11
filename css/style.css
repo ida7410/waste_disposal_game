@@ -1644,12 +1644,16 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 
 /* ---- ui-fluid, round 3: the fluid sizes checked on Which Bin?, Bin Day, the level list, the item sheet, a summary and Profile ---- */
 /* The band title wraps (balanced) when the Score pill leaves no room, instead of being cut off. */
-.band-title { white-space: normal; text-wrap: balance; }
+/* The band title never wraps: it starts at 1.2 rem on a 300 px screen and js/band.js shrinks it further if it still does not fit. */
+.band-title { white-space: nowrap; font-size: clamp(1.2rem, calc(1.2rem + (100vw - 18.75rem) * 0.05676), 1.725rem); }
+.band-title { text-overflow: ellipsis; }
 /* The prompt line balances its lines (no single word left on the last line). */
 .hint, .message { text-wrap: balance; }
-/* Level names keep a hyphenated word whole ("mix-ups"); each level's dot stays with the item after it. */
-.nobreak { white-space: nowrap; }
-.level-part { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
+/* Names stay whole: a hyphenated word ("mix-ups"), a bin name ("Special Drop-Off"), a level meta part ("12 items"). */
+.nobreak, .binchip, .bin-label { white-space: nowrap; }
+/* A level's meta line: the parts wrap only between parts; js/screens.js hides the dots when it wraps. */
+.level-meta .level-item { white-space: nowrap; }
+.level-meta.is-wrapped .level-dot { display: none; }
 /* The locked redeem row: its text may wrap inside the card (it cannot fit on one line at 300 px). */
 .soon-row > div { min-width: 0; }
 .soon-title { white-space: normal; }
@@ -1666,4 +1670,33 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 @media (max-height: 460px) {
   .screen.prep .scene-slot { min-height: 118px; }
   .sheet .feedback { padding: var(--space-3); }
+}
+
+/* ---- ui-fluid, round 4: Which Bin? and Today's Sort on short screens (460 px tall or less) ----
+   The bin tray is always on screen (a sticky sheet at the bottom, as Bin Day's). The item tile takes the space that is
+   left (at least 64 px). After an answer the result card fills the same tray; a long reason scrolls inside the card. */
+@media (max-height: 460px) {
+  /* The sheet ends at the screen's bottom edge with no negative margin: a negative margin made the page 16 px taller than the screen. */
+  .sheet { margin-bottom: 0; }
+  .screen.play { gap: var(--space-2); }
+  .screen.play > .band { padding: var(--space-1) var(--gutter); }
+  .screen.play > .band .band-row { min-height: 36px; }
+  .screen.play > .band .seg-wrap { margin-top: var(--space-1); }
+  .screen.play > .stage:not(.ask-stage) { flex: 1 1 0; min-height: 0; padding: var(--space-2) var(--space-3); gap: var(--space-1); justify-content: center; }
+  .screen.play > .stage:not(.ask-stage) .item { flex: 1 1 0; min-height: 64px; width: 100%; height: auto; aspect-ratio: auto; }
+  .screen.play > .stage:not(.ask-stage) .item-name { font-size: clamp(1.05rem, calc(1.05rem + (100vw - 18.75rem) * 0.016216), 1.2rem); line-height: 1.2; }
+  .screen.play .hint { font-size: var(--fs-body-min); line-height: 1.2; }
+  .screen.play > .sheet { position: sticky; bottom: 0; z-index: 30; height: 160px; padding: var(--space-1) var(--space-2) var(--space-2); gap: var(--space-2); }
+  .screen.play .sheet .bins { flex: 1 1 0; min-height: 0; grid-template-rows: 1fr 1fr; gap: var(--space-1); }
+  .screen.play .bin { min-height: 0; padding: var(--space-1); }
+  /* The result card fills the same 160 px: the heading and Next stay in view; the reason and notes scroll inside. */
+  .screen.play .sheet .feedback { flex: 1 1 0; min-height: 0; justify-content: flex-start; overflow: hidden; padding: var(--space-2) var(--space-3); gap: var(--space-1); }
+  .screen.play .sheet .feedback-body { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-1); }
+  .screen.play .sheet .feedback .btn { flex: none; margin-top: 0; min-height: 44px; }
+  .screen.play .feedback-hd { flex-wrap: nowrap; min-width: 0; }
+  .screen.play .feedback-hd .binchip { flex: none; padding: 2px var(--space-2) 2px 2px; gap: 4px; font-size: clamp(0.8rem, calc(0.8rem + (100vw - 18.75rem) * 0.012973), 0.92rem); }
+  .screen.play .feedback-hd .binchip-icon { width: 22px; height: 22px; }
+  .screen.play .feedback-hd .feedback-title { min-width: 0; white-space: nowrap; font-size: clamp(1rem, calc(1rem + (100vw - 18.75rem) * 0.016216), 1.15rem); }
+  .screen.play .bin-icon { width: 22px; height: 22px; }
+  .screen.play .bin-icon svg { width: 16px; height: 16px; }
 }

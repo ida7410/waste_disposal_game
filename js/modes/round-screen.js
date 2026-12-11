@@ -148,14 +148,15 @@ export function createRoundFrame(root, cfg) {
       const head = el('div', { class: 'feedback-hd' },
         el('h2', { class: 'feedback-title' }, short ?? `${correct ? '✓' : '↻'} ${heading}`),
         chip ? binChip(chip) : null);
-      feedback.replaceChildren(...cardParts([
-        head,
+      // The middle (the reason and the notes) is its own box, so a long one scrolls inside the card and the heading and
+      // Next stay on screen (short screens, round 4).
+      const body = el('div', { class: 'feedback-body' }, ...cardParts([
         ...top,
         el('p', { class: 'feedback-reason' }, reason),
         ...bottom,
         tip ? tipBlock(tip) : null,
-        nextBtn,
       ]));
+      feedback.replaceChildren(...cardParts([head, body, nextBtn]));
       feedback.hidden = false;
       sheetEl?.classList.add('is-result');
       if (markStageFeedback) root.querySelector('.stage')?.classList.add('has-feedback');

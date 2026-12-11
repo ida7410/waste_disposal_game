@@ -146,6 +146,56 @@ async function openHome(page) {
   await page.waitForSelector('.step-main');
 }
 
+
+// Which Bin? on short screens (460 px tall or less), ui-fluid round 4: no page scroll, the bin tray on screen, the item
+// in the same place before and after an answer, the result card with its heading, bin and Next in view, and the band
+// title on one line.
+async function checkWhichBin(browser, W, H, failures) {
+  const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, isMobile: true });
+  const page = await context.newPage();
+  const tag = `${W}x${H} Which Bin?`;
+  try {
+    await openHome(page);
+    await page.evaluate(() => localStorage.setItem('sortright.tutorials.v1', JSON.stringify({ 'ask-questions': true, 'quick-sort': true, 'prep-sort': true })));
+    await page.reload(); await page.waitForSelector('.step-main');
+    await page.locator('.step-row').nth(1).locator('.step-main').click();
+    await page.locator('.level-row').first().click();
+    await page.waitForSelector('.bin');
+    await page.waitForTimeout(300);
+    const before = await page.evaluate(() => {
+      const r = (s) => document.querySelector(s)?.getBoundingClientRect();
+      const bins = r('.bins'); const item = r('.item'); const title = document.querySelector('.band-title');
+      return {
+        scrollH: document.documentElement.scrollHeight - innerHeight, binsBottom: bins ? bins.bottom : null, itemTop: item ? item.top : null,
+        titleLines: Math.round(title.getBoundingClientRect().height / parseFloat(getComputedStyle(title).lineHeight)),
+        titleOverflow: title.scrollWidth - title.clientWidth,
+      };
+    });
+    if (before.scrollH > 1) failures.push(`${tag} before: the page scrolls ${before.scrollH}px (must fit)`);
+    if (before.binsBottom === null || before.binsBottom > H + 0.5) failures.push(`${tag} before: the bin tray is cut off (bottom ${before.binsBottom})`);
+    if (before.titleLines > 1) failures.push(`${tag}: the band title wraps to ${before.titleLines} lines`);
+    await page.locator('.bin:not([disabled])').first().click();
+    await page.waitForTimeout(300);
+    const after = await page.evaluate(() => {
+      const r = (s) => document.querySelector(s)?.getBoundingClientRect();
+      const next = [...document.querySelectorAll('.sheet .btn-primary')].find((b) => b.offsetParent)?.getBoundingClientRect();
+      const head = r('.feedback-hd'); const card = r('.sheet .feedback'); const item = r('.item');
+      return {
+        scrollH: document.documentElement.scrollHeight - innerHeight, itemTop: item ? item.top : null,
+        nextBottom: next ? next.bottom : null, nextInCard: next && card ? next.bottom <= card.bottom + 0.5 : false,
+        headTop: head ? head.top : null, cardTop: card ? card.top : null,
+      };
+    });
+    if (after.scrollH > 1) failures.push(`${tag} after: the page scrolls ${after.scrollH}px (must fit)`);
+    if (after.nextBottom === null || !after.nextInCard || after.nextBottom > H + 0.5) failures.push(`${tag} after: Next is not fully in view`);
+    if (after.headTop === null || after.headTop < after.cardTop - 0.5) failures.push(`${tag} after: the result heading is cut off at the top of the card`);
+    if (before.itemTop !== null && after.itemTop !== null && Math.abs(before.itemTop - after.itemTop) > 0.5) failures.push(`${tag}: the item moved when the result appeared (${before.itemTop} to ${after.itemTop})`);
+    console.log(`${tag}: scroll before ${before.scrollH}px, after ${after.scrollH}px, bins end at ${Math.round(before.binsBottom)} of ${H}, item top ${Math.round(before.itemTop)} / ${Math.round(after.itemTop)}, Next ends at ${Math.round(after.nextBottom)}, title ${before.titleLines} line(s), title ellipsis ${before.titleOverflow}px`);
+  } finally {
+    await context.close();
+  }
+}
+
 async function run() {
   let browser;
   try {
@@ -233,6 +283,8 @@ async function run() {
     const levels = await page.evaluate(LEVEL_CHECK);
     for (const r of levels) if (!r.hasChip && Math.abs(r.gap - 6) > 1) failures.push(`${W}x${H} levels: visible gap ${r.gap}px (6) in ${r.text}`);
     await context.close();
+    // Short screens: the quick-sort screens fit without scrolling.
+    if (H <= 460) await checkWhichBin(browser, W, H, failures);
   }
   await browser.close();
   for (const { tag, v } of report) {

@@ -118,6 +118,22 @@ function marksRow(marks) {
  * Start Here (SPEC 16.4b): the chip stays on the title line after the count. When the flag and the words don't fit there,
  * the chip shows the flag only (the words stay for screen readers). Measured on the drawn row, so it follows any width.
  */
+/**
+ * A level's meta line ("Not played yet · 12 items"): when it wraps, the dots go, so a line never starts or ends with "·".
+ */
+export function fitLevelMeta(root) {
+  for (const meta of root.querySelectorAll('.level-meta')) {
+    meta.classList.remove('is-wrapped');
+    const first = meta.querySelector('.level-item');
+    if (!first) continue;
+    if (meta.getBoundingClientRect().height > first.getBoundingClientRect().height + 2) meta.classList.add('is-wrapped');
+  }
+  if (!window.__fitLevelMeta) {
+    window.__fitLevelMeta = true;
+    window.addEventListener('resize', () => { const list = document.querySelector('.level-screen'); if (list) fitLevelMeta(list); });
+  }
+}
+
 /** A hyphenated word stays on one line ("mix-ups" is not split at its hyphen). Text is set as text nodes only. */
 function keepHyphenWordsWhole(text) {
   return text.split(/(s+)/).map((w) => (w && !/^s+$/.test(w) && w.includes('-') ? el('span', { class: 'nobreak' }, w) : w));
@@ -324,6 +340,8 @@ export function renderLevels(root, {
   // One star icon after the count (SPEC 17.6): "0 of 12 ★".
   const pills = starsMax === null ? [] : [el('span', { class: 'pill' }, `${starsEarned} of ${starsMax} `, el('span', { class: 'pill-star', html: STAR_SVG }))];
   // Each row has the Home step row's structure: badge | name and one meta line | play button (proposals-3.html, frame 1).
+  requestAnimationFrame(() => fitLevelMeta(root));
+  document.fonts?.ready?.then(() => fitLevelMeta(root));
   mount(root, el('div', { class: 'screen menu level-screen' },
     band({ title: title ?? modeName, tag, back: { label: 'Back to Home', onClick: onBack }, pills }),
 
@@ -331,12 +349,13 @@ export function renderLevels(root, {
       const open = l.count > 0;
       const meta = [];
       if (l.best != null) meta.push(el('span', { class: 'level-stars' }, starsEl(l.stars, 15)));
-      meta.push(el('span', {}, l.best == null ? 'Not played yet' : `Best ${percent(l.best)}`));
-      meta.push(el('span', {}, `${l.count} items`));
+      meta.push(el('span', { class: 'level-item' }, l.best == null ? 'Not played yet' : `Best ${percent(l.best)}`));
+      meta.push(el('span', { class: 'level-item' }, `${l.count} items`));
       const parts = [];
       // Each dot stays with the item after it, so a wrapped line never starts with "·".
       meta.forEach((m, k) => {
-        parts.push(k > 0 ? el('span', { class: 'level-part' }, el('span', { class: 'level-dot', 'aria-hidden': 'true' }, '·'), m) : m);
+        if (k > 0) parts.push(el('span', { class: 'level-dot', 'aria-hidden': 'true' }, '·'));
+        parts.push(m);
       });
       return el('li', {},
         el('button', {
@@ -447,7 +466,7 @@ function worthAnotherLook(missed, binLabel, onReview) {
     el('ul', { class: 'missed-list', role: 'list' }, missed.slice(0, shown).map((it) =>
       el('li', { class: 'tile missed-item' },
         el('strong', {}, it.name),
-        el('span', { class: 'missed-bin' }, ` → ${binLabel(it.bin)}`),
+        el('span', { class: 'missed-bin' }, ' → ', el('span', { class: 'nobreak' }, binLabel(it.bin))),
         el('p', {}, it.reason)))),
     missed.length > shown && onReview
       ? el('button', { class: 'btn-link', type: 'button', onclick: onReview }, `Review all ${missed.length} in your sorting book`)
