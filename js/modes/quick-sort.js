@@ -44,7 +44,7 @@ export function startQuickSort(root, { bins, items, level, title, practice = fal
     itemEl.innerHTML = drawWithLabelShowing(item);
     nameEl.textContent = item.name;
     hintEl.textContent = HINT;
-    hintEl.hidden = false;
+    hintEl.style.visibility = '';
     frame.beginItem();
     for (const b of binEls) {
       b.classList.remove('is-correct', 'is-chosen', 'is-dim');
@@ -82,7 +82,8 @@ export function startQuickSort(root, { bins, items, level, title, practice = fal
       bottom: [prep ? el('p', { class: 'feedback-prep' }, prep) : null],
       speech: `${heading} ${r.reason} ${prep}`,
     });
-    hintEl.hidden = true;
+    // Hidden by visibility, not display: the line keeps its height, so the item above never moves when the result appears.
+    hintEl.style.visibility = 'hidden';
     emitGuide('answered', targetOf.bin(binId));
   }
 

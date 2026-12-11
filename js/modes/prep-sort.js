@@ -90,7 +90,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     onNoop: () => used.set(item.id, (used.get(item.id) ?? 0) + 1),
   });
 
-  const carryBtn = el('button', { class: 'btn', type: 'button', onclick: carry }, 'Carry it');
+  const carryBtn = el('button', { class: 'btn', type: 'button', onclick: carry }, 'Carry It');
   const giveUpBtn = el('button', { class: 'btn', type: 'button', onclick: () => choose(cantEmptyTo, true), hidden: !cantEmptyTo },
     `Put it in ${binLabel(cantEmptyTo)}`);
   const cantPanel = el('div', { class: 'cant-panel', role: 'group', 'aria-label': 'Can’t empty it now', hidden: true },
@@ -102,7 +102,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     stageClass: 'stage',
     stageLabel: 'Workstation',
     // The hint and the sink's message share one slot: the scene and the sink never move when a message changes.
-    stage: [nameEl, stateEl, station.rootEl, el('div', { class: 'hint-slot' }, msgEl), resultArt, carryEl],
+    stage: [nameEl, stateEl, el('div', { class: 'scene-slot' }, station.rootEl, resultArt), el('div', { class: 'hint-slot' }, msgEl), carryEl],
     after: [cantPanel],
     // The prep tools sit in the bottom sheet, above the bins: every control is in one place (SPEC 16.4).
     sheetTop: [station.toolsEl],
@@ -128,8 +128,8 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     nameEl.textContent = item.name;
     stateEl.textContent = stateChips(state).join(' · ');
     hintText = nextStepText(pendingSteps(item, state));
-    station.rootEl.hidden = false;
-    station.toolsEl.hidden = false;
+    station.rootEl.style.visibility = '';
+    station.toolsEl.style.visibility = '';
     station.show(item, state);
     resultArt.hidden = true;
     closeCantPanel();
@@ -168,7 +168,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
   function openCantPanel() {
     const left = remaining(frame.round);
     carryBtn.disabled = left === 0;
-    carryBtn.textContent = left === 0 ? 'Carry it (this is the last item)' : `Carry it (back in ${Math.min(2, left)})`;
+    carryBtn.textContent = left === 0 ? 'Carry It (This Is the Last Item)' : `Carry It (Back in ${Math.min(2, left)})`;
     cantPanel.hidden = false;
     station.toolsEl.hidden = true;
     (carryBtn.disabled ? giveUpBtn : carryBtn).focus();
@@ -227,10 +227,8 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     if (r.splash) extra = contaminationText(binLabel(r.chosenBin));
     else if (r.outcome === 'gave-up') extra = cantEmptyLeaf?.note ?? '';
     const prep = r.correct ? '' : nextTimeSentence(r.pending);
-    resultArt.innerHTML = drawPrepItem(item, state).svg;
-    resultArt.hidden = false;
-    station.rootEl.hidden = true;
-    station.toolsEl.hidden = true;
+    // The scene stays where it is (the item does not move when the result appears, ui-fixes-3 point 9): only the tools go.
+
     cantPanel.hidden = true;
     msgEl.hidden = true;
     frame.showFeedback({

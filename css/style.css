@@ -576,7 +576,8 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .step-row { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-3) 0 0; background: var(--color-surface); border: 1.5px solid var(--color-tile-border); border-radius: 16px; box-shadow: 0 4px 0 var(--color-tile-shadow); }
 .step-main { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: var(--space-3); align-items: center; padding: var(--space-3) var(--space-2) var(--space-3) var(--space-4); flex: 1; min-width: 0; text-align: left; font: inherit; color: var(--color-text); background: none; border: 0; cursor: pointer; }
 .step-main:disabled { opacity: .6; cursor: default; }
-.step-badge { width: 36px; height: 36px; border-radius: 10px; background: var(--color-brand-soft); color: var(--color-brand); font-family: var(--font-game); font-weight: 800; font-size: 20px; display: grid; place-items: center; }
+.home { --step-badge: 36px; --step-gap: var(--space-3); }
+.step-badge { width: var(--step-badge); height: var(--step-badge); border-radius: 10px; background: var(--color-brand-soft); color: var(--color-brand); font-family: var(--font-game); font-weight: 800; font-size: 20px; display: grid; place-items: center; }
 .step-body { display: flex; flex-direction: column; align-items: stretch; min-width: 0; }
 .step-name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-2); font-family: var(--font-game); font-weight: 800; font-size: 1.1rem; line-height: 1.1; }
 .step-name small { font-family: var(--font-body); font-weight: 600; font-size: .8rem; color: var(--color-muted); white-space: nowrap; }
@@ -613,7 +614,8 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   .lead-card .lead-sub { display: none; }
   .lead-text { font-size: 1.05rem; }
   .step-main { padding: var(--space-1) var(--space-2) var(--space-1) var(--space-2); gap: var(--space-2); grid-template-columns: 26px minmax(0, 1fr); }
-  .step-badge { width: 26px; height: 26px; font-size: 14px; border-radius: 8px; }
+  .home { --step-badge: 26px; --step-gap: var(--space-2); }
+  .step-badge { width: var(--step-badge); height: var(--step-badge); font-size: 14px; border-radius: 8px; }
   .step-name { font-size: 1rem; }
   .step-line { font-size: .78rem; margin-top: 0; }
   .play-sm { width: 44px; height: 40px; }
@@ -1018,7 +1020,8 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
    the gaps and the name are a little smaller; all three rows keep the same padding and height. */
 @media (min-height: 461px) {
   .step-main { grid-template-columns: 30px minmax(0, 1fr); gap: var(--space-2); padding: var(--space-3) var(--space-2) var(--space-3) var(--space-3); }
-  .step-badge { width: 30px; height: 30px; font-size: 16px; border-radius: 9px; }
+  .home { --step-badge: 30px; --step-gap: var(--space-2); }
+  .step-badge { width: var(--step-badge); height: var(--step-badge); font-size: 16px; border-radius: 9px; }
 }
 .step-name { font-size: 1rem; gap: var(--space-1) var(--space-2); }
 .start-chip { font-size: .7rem; }
@@ -1065,7 +1068,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .card-sub + .card-tip { margin-top: var(--space-1); }
 .sum .sum-heading + .sum-meta { margin-top: var(--space-1); }
 /* A step name whose "Start here" chip does not fit beside it: the count gives way to the chip (set by screens.js). */
-.step-name.chip-for-count .step-count-label { display: none; }
 /* Bin Day: an empty line in the card (no result, no note) takes no space, so nothing sits under the hint. */
 .screen.prep > .stage > :empty:not(.item-state) { display: none; }
 /* The item and the sink both stand on the bench's bottom edge (one counter line). */
@@ -1111,13 +1113,14 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .tools .tool { font-size: .85rem; padding: var(--space-2) var(--space-2); white-space: nowrap; }
 @media (max-width: 359px) { .tools { flex-wrap: wrap; } }
 /* Play triangles: optically 1 px lower and 1 px right (a triangle's visual centre is left and above its box centre). */
-.play-sm svg, .lead-card .btn.gold svg { transform: translate(1px, 1px); }
+.play-sm svg, .lead-card .btn.gold svg { transform: translate(0, 2px); }
 /* The redeem line stays on one line. */
 .soon-title { white-space: nowrap; }
 /* Compact Home (460 px tall or less): the level line stays on one line (a smaller badge and a smaller line). */
 @media (max-height: 460px) {
   .home .step-main { grid-template-columns: 24px minmax(0, 1fr); gap: var(--space-1); }
-  .home .step-badge { width: 24px; height: 24px; font-size: 13px; border-radius: 7px; }
+  .home { --step-badge: 24px; --step-gap: var(--space-1); }
+  .home .step-badge { width: var(--step-badge); height: var(--step-badge); font-size: 13px; border-radius: 7px; }
   .home .step-line { font-size: .8rem; margin-top: var(--space-1); }
 }
 /* Titles with descenders (lead titles, summary headings): 8 px from the baseline, so the descenders clear the line below
@@ -1344,3 +1347,250 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .screen.prep .tool:focus-visible, .screen.prep .bin:focus-visible, .screen.prep .tilt-handle:focus-visible {
   outline: 3px solid var(--color-focus); outline-offset: 2px;
 }
+
+/* ---- ui-fixes-3: the level list (proposals-3.html, frame 1): one row per level, like a Home step row ---- */
+.level-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.level-row {
+  width: 100%; display: grid; grid-template-columns: 36px minmax(0, 1fr) 48px; gap: var(--space-3); align-items: center;
+  padding: var(--space-4) var(--space-3) var(--space-4) var(--space-4); text-align: left; font: inherit; color: var(--color-text);
+  cursor: pointer;
+}
+.level-row:disabled { opacity: .6; cursor: default; }
+.level-row.is-recommended { border: 2px solid var(--color-brand); box-shadow: 0 4px 0 var(--color-brand-dark); }
+.level-badge {
+  font-family: var(--font-game);
+  width: 36px; height: 36px; border-radius: 10px; background: var(--color-brand-soft); color: var(--color-brand);
+  display: grid; place-items: center; font-weight: 800; font-size: 1.1875rem; line-height: 1;
+}
+.level-badge.is-done { background: var(--color-brand); color: var(--color-on-brand); }
+.level-badge.is-done svg { width: 18px; height: 18px; }
+.level-body { display: block; min-width: 0; }
+.level-name { display: block; font-family: var(--font-game); font-weight: 800; font-size: 1.125rem; line-height: 1.15; }
+.level-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); margin-top: 5px; font-size: .875rem; color: var(--color-muted); }
+.level-chip { font-size: .78rem; }
+.level-stars { display: inline-flex; }
+.level-dot { color: var(--color-muted); }
+.level-row .card-tip { display: block; margin-top: var(--space-1); font-size: .85rem; }
+.level-play {
+  width: 48px; height: 48px; border-radius: 13px; background: var(--color-surface); border: 2px solid var(--color-brand);
+  color: var(--color-brand); display: grid; place-items: center;
+}
+.level-play.is-solid { background: var(--color-brand); color: var(--color-on-brand); box-shadow: 0 4px 0 var(--color-brand-dark); }
+.level-play svg { width: 18px; height: 18px; }
+.tutorial-level-btn { width: 100%; margin-top: var(--space-3); }
+
+/* ---- ui-fixes-3: the sorting book (every tile identical) and the item sheet (proposals-3.html, frame 3) ---- */
+.book-screen .book-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+.book-screen .binhead { margin: var(--space-4) 0 var(--space-2); font-size: 1.05rem; }
+.book-tile { height: 150px; padding: 0; min-height: 0; display: block; }
+.book-tile.is-hidden { display: grid; grid-template-rows: 64px 2.3em 12px; justify-items: center; align-content: center; gap: 4px; padding: var(--space-2) var(--space-1); }
+.book-open {
+  all: unset; box-sizing: border-box; width: 100%; height: 100%; cursor: pointer;
+  display: grid; grid-template-rows: 64px 2.3em 12px; justify-items: center; align-content: center; gap: 4px;
+  padding: var(--space-2) var(--space-1);
+}
+.book-open:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; border-radius: 12px; }
+.book-art { width: 100%; height: 64px; display: grid; place-items: center; }
+.book-art svg { width: 56px; height: 56px; display: block; }
+.book-q { font-family: var(--font-game); font-weight: 800; font-size: 26px; color: #7d8090; }
+.book-name {
+  display: flex; align-items: center; justify-content: center; width: 100%; height: 2.3em; overflow: hidden;
+  text-align: center; font-family: var(--font-game); font-weight: 800; font-size: .9rem; line-height: 1.15;
+}
+.book-marks { height: 12px; display: flex; justify-content: center; gap: 4px; }
+.book-marks .book-dot { width: 12px; height: 12px; }
+.book-sheet-wrap { position: fixed; inset: 0; z-index: 800; }
+.book-dim { position: absolute; inset: 0; background: rgb(29 31 44 / .55); }
+.book-sheet {
+  position: absolute; left: 0; right: 0; bottom: 0; top: auto; max-width: 480px; margin: 0 auto; max-height: 88vh; overflow: auto;
+  background: var(--color-surface); border-radius: 24px 24px 0 0; padding: var(--space-2) var(--space-4) var(--space-5);
+  box-shadow: 0 -10px 30px rgb(0 0 0 / .2);
+}
+.book-grab { width: 40px; height: 5px; border-radius: 3px; background: #d3d7dd; margin: 0 auto var(--space-2); }
+.book-sheet-x {
+  position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent;
+  color: var(--color-muted); display: grid; place-items: center; cursor: pointer;
+}
+.book-sheet-x svg { width: 20px; height: 20px; }
+.book-sheet-hero { height: 150px; border-radius: 18px; background: var(--color-sheet); display: grid; place-items: center; margin-top: var(--space-3); }
+.book-sheet-hero svg { height: 104px; width: auto; }
+.book-sheet-name-row { display: flex; align-items: center; gap: 10px; margin-top: var(--space-4); flex-wrap: wrap; }
+.book-sheet-name { font-family: var(--font-game); font-weight: 800; font-size: 1.5rem; line-height: 1.1; margin: 0; }
+.book-sheet .binchip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 5px; border-radius: 999px; color: #fff;
+  font-family: var(--font-game); font-weight: 800; font-size: .875rem; white-space: nowrap; background: var(--c);
+}
+.book-sheet .binchip-icon { width: 24px; height: 24px; border-radius: 50%; background: #fff; display: grid; place-items: center; }
+.book-sheet .binchip-icon svg { width: 16px; height: 16px; }
+.book-sheet-status { margin: var(--space-3) 0 0; display: flex; align-items: center; gap: var(--space-2); font-size: .875rem; color: var(--color-muted); flex-wrap: wrap; }
+.book-sheet-status .book-dots, .book-sheet-status .book-dot { display: inline-flex; }
+.book-sheet-status .book-dots { gap: 4px; }
+.book-sheet-status .book-try { font-family: var(--font-game); font-weight: 800; font-size: .8rem; color: #fff; background: var(--color-try); padding: 2px 9px; border-radius: 999px; }
+.book-sheet-why { margin-top: var(--space-4); padding: var(--space-3) var(--space-4); border-radius: 14px; background: var(--color-sheet); }
+.book-sheet-why b { display: block; font-family: var(--font-game); font-weight: 800; font-size: .95rem; margin-bottom: 4px; }
+.book-sheet-why p { margin: 0; line-height: 1.45; font-size: .95rem; }
+/* ui-fixes-3: the level list's chip, and the band pill on one line ("2 of 12 ★"). */
+.level-chip { display: inline-block; padding: 2px 9px; border-radius: 999px; background: var(--color-brand-soft); color: var(--color-brand); font-family: var(--font-game); font-weight: 800; font-size: .78rem; line-height: 1.3; white-space: nowrap; }
+.band .pill { white-space: nowrap; display: inline-flex; align-items: center; gap: var(--space-1); }
+.band .pill .pill-star { display: inline-flex; margin: 0; }
+/* ui-fixes-3: the sheet's bin icon takes the bin's colour inside its white disc. */
+.book-sheet .binchip-icon { --bin-color: var(--c); }
+/* ui-fixes-3: Bin Day's scene and its result drawing share one cell, so the result replaces the scene in place. */
+.scene-slot { display: grid; width: 100%; flex: 1 1 0; min-height: 140px; }
+.scene-slot > * { grid-area: 1 / 1; min-width: 0; height: 100%; }
+
+/* ---- ui-fixes-3, round 2 ---- */
+/* Level list: the Recommended chip on its own line under the name; the meta line stays one line below it. */
+.level-chip { display: table; margin: var(--space-1) 0 0; }
+.level-meta { margin-top: var(--space-1); }
+/* The tip with the lightbulb, only on the row right after the recommended one. */
+.level-row .card-tip { display: flex; align-items: center; gap: var(--space-1); }
+.tip-bulb { display: inline-flex; flex: none; width: 16px; height: 16px; color: var(--color-muted); }
+.tip-bulb svg { width: 16px; height: 16px; display: block; }
+/* Lead cards: the action row is 56 px in both cards; Replay is a compact outline button, 44 px, icon and label centred. */
+.home .lead-card .actions { height: 56px; min-height: 56px; margin-top: var(--space-3); padding-top: 0; align-items: center; }
+.lead-card .btn-replay { height: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 var(--space-3); }
+.lead-card .btn-replay .btn-icon { display: inline-flex; }
+.lead-card .btn-replay .btn-icon svg { width: 16px; height: 16px; display: block; }
+/* Today's Sort keeps the brand outline (proposals-3.html); Done for Today stays a plain tile. */
+.home .lead-card:not(.is-plain) { border: 2px solid var(--color-brand); box-shadow: 0 4px 0 var(--color-brand-dark); }
+/* The item sheet's name row: the bin chip sits right after the name, 10 px gap, no space-between. */
+.book-sheet-name-row { justify-content: flex-start; }
+.book-sheet-name { flex: 0 1 auto; }
+/* Bin Day and the other modes: the result card fills the tray (the tool row and the bins); its content is centred with
+   equal padding above and below. The sheet keeps its height while the result shows (set in round-screen.js). */
+.sheet.is-result .tools { display: none; }
+.sheet .feedback { flex: 1 1 auto; min-height: 0; justify-content: center; overflow: auto; padding: var(--space-4); }
+/* ---- ui-fixes-3, round 2: the book matches Home ---- */
+/* The sheet's bin chip sits right after the name (10 px), not pushed to the right. */
+.book-sheet .binchip { margin-left: 0; }
+/* The band to the first section heading: 24 px, as Home's band to its first card. */
+.book-screen .book-bin:first-of-type .binhead { margin-top: 0; }
+/* The Sorting Book row's text starts on the same line as the step rows' text (the icon column is the badge's width). */
+.home .book-row { grid-template-columns: var(--step-badge) minmax(0, 1fr) 70px; column-gap: var(--step-gap); }
+/* Tile names are Home's item-name size (16 px), two lines at most. */
+.book-name { font-size: 1rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; height: 2.3em; overflow: hidden; white-space: normal; }
+/* The book's tiles are 12 px apart, as Home's cards are. */
+.book-screen .book-grid { gap: var(--space-3); }
+
+/* ui-fixes-3, round 2: the Sorting Book row is a 44 px touch target at every height. */
+.home .book-row { min-height: 44px; }
+
+/* ---- ui-fixes-3, round 4 ---- */
+/* Done for Today: the same 2 px border and flat edge as Today's Sort, in the normal tile colours, so both lead cards have
+   the same outer height and top (only the colour differs). */
+.home .lead-card.is-plain { border: 2px solid var(--color-tile-border); box-shadow: 0 4px 0 var(--color-tile-shadow); }
+/* Step rows: the title, then the count, then the "Start Here" chip. When the chip doesn't fit, it wraps under the title
+   row; the count stays on the title row (it never wraps on its own). */
+.home .step-name { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-2); row-gap: var(--space-1); }
+.home .step-name .step-title { min-width: 0; overflow-wrap: anywhere; }
+.home .step-name small.step-count-label { flex: none; display: inline-block; margin: 0; white-space: nowrap; }
+.home .step-name .start-chip { flex: none; margin: 0; }
+
+/* ---- ui-fixes-3, round 5 ---- */
+/* The description line sits 2 px under the title: the title and its description read as one block (Home, the book, the level list). */
+.home .step-line, .home .book-text .meta, .level-meta { margin-top: 2px; }
+/* Step title line: the title, the count and the Start Here chip stay on one line (the chip goes icon-only when it doesn't fit). */
+.home .step-name { flex-wrap: nowrap; }
+.home .step-name .step-title { flex: none; white-space: nowrap; }
+.home .step-name small.step-count-label { white-space: nowrap; }
+.home .step-name .start-chip {
+  display: inline-flex; align-items: center; gap: 4px; flex: none; white-space: nowrap;
+  font-size: .72rem; line-height: 1.2; padding: 2px 8px; margin: 0;
+}
+.start-chip .start-flag { display: inline-flex; flex: none; }
+.start-chip .start-flag svg { display: block; }
+.start-chip.is-icon-only { padding: 2px 6px; }
+.start-chip.is-icon-only .start-text {
+  position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; padding: 0;
+}
+/* Done for Today: Replay grows after the marks (at least 12 px after the last mark, 200 px at most). */
+.lead-card .actions.lead-row { justify-content: flex-start; }
+.lead-card .lead-row .marks-row { flex: none; }
+.lead-card .btn-replay { flex: 1 1 0; min-width: 0; max-width: 200px; width: auto; margin-left: var(--space-3); }
+/* Replay as the icon alone when the words don't fit: 44 x 44, the name as a label and a tooltip. */
+.lead-card .btn-replay.is-icon-only { flex: 0 0 44px; width: 44px; min-width: 44px; max-width: 44px; height: 44px; padding: 0; }
+.lead-card .btn-replay.is-icon-only > span:not(.btn-icon) { display: none; }
+/* The action row fills the card (the compact layout had given it an auto left margin, so it shrank to its content). */
+.lead-card .actions.lead-row { width: 100%; margin-left: 0; margin-right: 0; }
+
+/* ---- ui-fixes-3, round 6 ---- */
+/* Lead cards: the content is centred (top and bottom padding equal). The description line reserves two lines, so Today's
+   Sort (which can wrap) and Done for Today are the same height. */
+.home .lead-card { justify-content: center; }
+.home .lead-card .lead-sub { line-height: 1.4; min-height: calc(2 * 1.4em); }
+/* Today's Sort: Play is full width at every size. */
+.home .lead-card:not(.is-plain) .actions { display: flex; }
+.home .lead-card:not(.is-plain) .actions .btn.gold { flex: 1 1 auto; width: 100%; }
+/* Done for Today: Replay sits after the marks, its right edge on the card's content edge at every width. */
+.home .lead-card.is-plain .actions .marks-row { margin-right: var(--space-3); }
+.lead-card .btn-replay { flex: 0 0 auto; max-width: none; width: auto; margin-left: auto; }
+/* Step rows and the Sorting Book row: 20 px from the card edge to the badge or icon. */
+.home .step-main, .home .book-row { padding-left: 10px; }
+/* One rule for title and description: normal line heights (no trimmed boxes), 4 px between the two text boxes. */
+.home .step-name, .home .step-title, .home .step-line, .home .step-line > span, .home .book-title, .home .book-text .meta {
+  text-box: normal; line-height: normal;
+}
+.home .step-line, .home .book-text .meta { margin-top: 4px; }
+.home .book-text { gap: 0; }
+/* A long title shrinks with an ellipsis, so the count and the chip keep their place on the title line. */
+.home .step-title { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The Sorting Book row: the title and its description stack at every width (the compact layout had put them side by side). */
+.home .book-text { flex-direction: column; align-items: stretch; white-space: normal; }
+
+/* ---- ui-fixes-3, round 7 ---- */
+/* Lead cards: no stretched space. Title, 2 px, description, 12 px, a 56 px action row; the same padding on all four sides. */
+.home .lead-card { justify-content: flex-start; min-height: 0; padding: var(--space-4); gap: 0; }
+.home .lead-card .lead-text { margin: 0; line-height: 1.15; }
+.home .lead-card .lead-sub { margin: 2px 0 0; min-height: 0; line-height: 1.3; }
+.home .lead-card .actions { width: 100%; margin: 12px 0 0; height: 56px; min-height: 56px; padding: 0; align-items: center; }
+/* Title and description (step rows, the Sorting Book row, level rows): the visible gap from the title's baseline to the
+   top of the description's capitals is 6 px, with margin 0 (the line heights do the work). */
+.home .step-name, .home .step-title, .home .book-title, .level-name { line-height: 1.15; }
+.home .step-line, .home .book-text .meta, .level-meta { line-height: 1.3; margin-top: 0; }
+/* Visible gap tuning (round 7): the title and description boxes are tight, so the visible gap is 6 px. */
+.home .step-name, .home .step-title, .home .book-title, .level-name { line-height: 1; }
+.home .step-line, .home .book-text .meta, .level-meta { line-height: 1; }
+/* The chip is no taller than the title's line (so it doesn't move the title or the gap to the description). */
+.home .step-name .start-chip { line-height: 1; }
+
+/* ---- ui-fixes-3, round 8 ---- */
+/* Lead cards: the title is 1.15, the description 1.3, with 4 px between their text boxes (line height 1 is for the rows). */
+.home .lead-card .lead-text { line-height: 1.15; }
+.home .lead-card .lead-sub { line-height: 1.3; margin-top: 4px; }
+/* Step rows: at least the play button's full height (48 px, its bottom edge included) plus 8 px above and below, so the
+   button sits inside the row and the card. */
+.home .step-row { display: flex; align-items: center; padding: var(--space-2) var(--space-2) var(--space-2) 0; }
+.home .step-row > .step-main { flex: 1 1 auto; min-width: 0; padding-top: 0; padding-bottom: 0; }
+.home .step-row > .play-sm { flex: none; margin: 0; }
+/* A description that gets too long stays on one line. */
+.home .step-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The lead cards' title and description use full line boxes (no trimming), so the 4 px between them is real. */
+.home .lead-card .lead-text, .home .lead-card .lead-sub { text-box: normal; }
+/* The 4 px between the lead title's box and the description's box is the title's bottom margin (the description has none). */
+.home .lead-card .lead-text { margin: 0 0 4px; }
+.home .lead-card .lead-sub, .home .lead-card .lead-sub:first-of-type { margin-top: 0; }
+
+/* ---- ui-fixes-3, round 9: descenders are not clipped ----
+   The description is 1.25 with a matching negative top margin (-0.125em), so the visible gap to the title stays the same.
+   The title and description keep overflow hidden (for the ellipsis); their boxes reach down past the descenders with a
+   padding that a matching negative margin takes back, so nothing moves and nothing is cut. */
+.home .step-line, .home .book-text .meta, .level-meta { line-height: 1.25; margin-top: -0.125em; }
+.home .step-title, .home .book-title { padding-bottom: 0.25em; margin-bottom: -0.25em; }
+.home .step-line { padding-bottom: 0.2em; margin-bottom: -0.2em; }
+
+/* ---- ui-fixes-3, round 10: symmetric row insets ----
+   The badge (and the book icon) sit 10 px inside the card's border on the left; the play button (and the book's progress
+   bar) sit 20 px inside it on the right. The play button is centred: 8 px above it and 8 px below its 4 px bottom edge. */
+.home .step-row { padding: var(--space-2) 10px calc(var(--space-2) + 4px) 0; }
+.home .book-row { padding-right: 10px; }
+.home .book-row .bookbar { display: block; }
+
+/* ---- ui-fixes-3, round 11: spacing of the step rows and the Sorting Book row ----
+   Insets stay 10 px on both sides. The badge (or icon) and the text column are 14 px apart. The content sits 2 px lower
+   for the card's flat edge and the bold title: top padding = bottom padding + 2 (the row height is unchanged, 20 px of
+   vertical padding in all). */
+.home { --step-gap: 14px; }
+.home .step-main { gap: 14px; }
+.home .step-row { padding: 11px 10px 9px 0; }
+.home .book-row { padding-top: 11px; padding-bottom: 9px; column-gap: 14px; }

@@ -1,7 +1,7 @@
 // Menu screens: home, tutorial, level picker, end-of-level summary, load error.
 import { el, mount } from './dom.js';
 import { band, segmentBar } from './band.js';
-import { pointsCoinSvg, flameSvg } from './icons.js';
+import { pointsCoinSvg, flameSvg, flagSvg } from './icons.js';
 import { percent, levelHeading } from './text.js';
 import { starsEl } from './stars.js';
 import { balanceText, reviewLabel } from './text.js';
@@ -37,9 +37,11 @@ const BOOK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.
  */
 export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLeaderboard = null, onBook = null, startHere = false, lead = null, book = null }) {
   // After the rows are drawn: if "Start here" would wrap, it takes the count's place on the name line (and again on resize).
-  requestAnimationFrame(() => fitStartChips(root));
   const streakPill = el('span', { class: 'pill streak-pill', hidden: true }, el('span', { html: FLAME }), el('span', { class: 'streak-text' }));
   const pointsPill = el('span', { class: 'pill gold points-pill', hidden: true }, el('span', { html: SPARKLE }), el('span', { class: 'points-text' }));
+  // Measured once the layout and the fonts are in: the chip and Replay depend on the real widths.
+  requestAnimationFrame(() => fitHomeRows(root));
+  document.fonts?.ready?.then(() => fitHomeRows(root));
   mount(root, el('div', { class: 'screen menu home' },
     band({
       title: 'Sortify',
@@ -48,7 +50,7 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
     }),
     // The lead card has one structure for both states: title, one line of detail, one action row (the gold Play, or the
     // marks and the Replay button). Same height in both states.
-    lead ? el('section', { class: 'tile lead-card', 'aria-label': 'Next up' },
+    lead ? el('section', { class: `tile lead-card${lead.marks ? ' is-plain' : ''}`, 'aria-label': 'Next up' },
       el('h3', { class: 'lead-text' }, lead.title),
       el('p', { class: 'lead-sub' }, lead.subtitle),
       el('div', { class: `actions${lead.marks ? ' lead-row' : ''}` },
@@ -59,7 +61,8 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
           : null,
         // Replay is a smaller outline button (44 px); on the done card it sits at the right of the marks.
         lead.secondary
-          ? el('button', { class: 'btn btn-replay', type: 'button', onclick: lead.secondary.onClick },
+          ? el('button', { class: 'btn btn-replay', type: 'button', title: lead.secondary.label, onclick: lead.secondary.onClick },
+            el('span', { class: 'btn-icon', 'aria-hidden': 'true', html: RETRY }),
             ...(lead.secondary.short
               ? [el('span', { class: 'btn-long' }, lead.secondary.label), el('span', { class: 'btn-short' }, lead.secondary.short)]
               : [lead.secondary.label]))
@@ -76,9 +79,9 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
       },
       el('span', { class: 'step-badge' }, String(i + 1)),
       el('span', { class: 'step-body' },
-        el('span', { class: 'step-name' }, s.name.replace(/^Step \d: /, ''),
+        el('span', { class: 'step-name' }, el('span', { class: 'step-title' }, s.name.replace(/^Step \d: /, '')),
           el('small', { class: 'step-count-label' }, `${s.done} of ${s.total}`),
-          startHere && i === 0 ? el('span', { class: 'start-chip' }, 'Start here') : null),
+          startHere && i === 0 ? el('span', { class: 'start-chip' }, el('span', { class: 'start-flag', 'aria-hidden': 'true', html: flagSvg(12) }), el('span', { class: 'start-text' }, 'Start Here')) : null),
         el('span', { class: 'step-line' }, s.next ? s.next.line : s.allClearedText))),
       // The recommended level's play button sits inside the row, on the right.
       s.next
@@ -89,7 +92,7 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
         : null))),
     book ? el('button', { class: 'tile book-row', type: 'button', onclick: onBook },
       el('span', { html: BOOK }),
-      el('span', { class: 'book-text' }, el('span', { class: 'book-title' }, 'Sorting book'), el('span', { class: 'meta' }, book.text)),
+      el('span', { class: 'book-text' }, el('span', { class: 'book-title' }, 'Sorting Book'), el('span', { class: 'meta' }, book.text)),
       el('span', { class: 'bookbar' }, el('b', { style: { width: `${book.percent}%` } }))) : null,
     el('div', { class: 'links' },
       onLeaderboard ? el('button', { class: 'link', type: 'button', onclick: onLeaderboard }, el('span', { html: TROPHY }), el('span', {}, 'Leaderboards')) : null,
@@ -97,29 +100,61 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
 }
 
 // Today's five items on the done card: a tick for right, an arrow for try again (project icons, 24 px).
+const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>';
 const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const RETRY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.1-5M5 4v4h4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 function marksRow(marks) {
   const right = marks.filter(Boolean).length;
   return el('ol', { class: 'marks-row', 'aria-label': `${right} of ${marks.length} right` },
-    marks.map((ok) => el('li', { class: `mark ${ok ? 'is-right' : 'is-try'}`, html: ok ? TICK : RETRY })));
+    marks.map((ok) => el('li', { class: `mark ${ok ? 'is-right' : 'is-try'}`, 'aria-label': ok ? 'right' : 'not right', html: ok ? TICK : CROSS })));
 }
 
-// "Start here" on the name line: inline after "0 of 4" when both fit; when the chip would wrap onto its own line,
-// the chip shows in the count's place instead (SPEC 16.4). Measured on the drawn row, so it follows any width.
+/**
+ * Start Here (SPEC 16.4b): the chip stays on the title line after the count. When the flag and the words don't fit there,
+ * the chip shows the flag only (the words stay for screen readers). Measured on the drawn row, so it follows any width.
+ */
 export function fitStartChips(root) {
-  if (!root?.isConnected) return;
-  const onResize = () => fitStartChips(root);
-  window.removeEventListener('resize', window.__fitStartChips ?? (() => {}));
-  window.__fitStartChips = onResize;
-  window.addEventListener('resize', onResize);
-  for (const name of root.querySelectorAll('.step-name')) {
-    const chip = name.querySelector('.start-chip');
+  for (const row of root.querySelectorAll('.step-row')) {
+    const chip = row.querySelector('.start-chip');
     if (!chip) continue;
-    name.classList.remove('chip-for-count');
-    const wrapped = () => chip.getBoundingClientRect().top - name.getBoundingClientRect().top > 2;
-    if (wrapped()) name.classList.add('chip-for-count');
+    const play = row.querySelector('.play-sm');
+    chip.classList.remove('is-icon-only');
+    chip.style.display = '';
+    // The chip must end before the play button, with a gap (the text column's real right edge).
+    const gap = 8;
+    const limit = (play ? play.getBoundingClientRect().left : row.getBoundingClientRect().right) - gap;
+    const fits = () => chip.getBoundingClientRect().right <= limit + 0.5;
+    if (!fits()) chip.classList.add('is-icon-only');
+    if (!fits()) chip.style.display = 'none';
+  }
+}
+
+/**
+ * Replay on the Done for Today card: the words when they fit in the action row, else the ↺ icon alone (44 px, with its
+ * name as a label and a tooltip). It never sticks out of the card.
+ */
+export function fitReplay(root) {
+  const btn = root.querySelector('.lead-card .btn-replay');
+  if (!btn) return;
+  const row = btn.closest('.actions');
+  btn.classList.remove('is-icon-only');
+  btn.removeAttribute('aria-label');
+  const overflows = () => btn.scrollWidth > btn.clientWidth + 1 || (row && row.scrollWidth > row.clientWidth + 1);
+  if (overflows()) {
+    btn.classList.add('is-icon-only');
+    btn.setAttribute('aria-label', btn.title || 'Replay');
+  }
+}
+
+/** Fits the rows that depend on width (Start Here, Replay); run after layout and on resize. */
+export function fitHomeRows(root) {
+  if (!root?.isConnected) return;
+  fitStartChips(root);
+  fitReplay(root);
+  if (!window.__fitHomeRows) {
+    window.__fitHomeRows = true;
+    window.addEventListener('resize', () => { const home = document.querySelector('.screen.home'); if (home) fitHomeRows(home); });
   }
 }
 
@@ -156,7 +191,7 @@ export function showStreakLine(root, streak) {
 export function renderTutorial(root, { tutorial, onStart, onSkip, onBack }) {
   mount(root, el('div', { class: 'screen menu tutorial-screen' },
 
-    band({ title: `${tutorial.band}: how to play`, back: { label: 'Back to home', onClick: onBack } }),
+    band({ title: `${tutorial.band}: How to Play`, back: { label: 'Back to Home', onClick: onBack } }),
 
     el('div', { class: 'tutorial-content' },
 
@@ -195,7 +230,7 @@ export function renderTutorial(root, { tutorial, onStart, onSkip, onBack }) {
           class: 'btn btn-ghost',
           type: 'button',
           onclick: onSkip
-        }, 'Skip tutorial')
+        }, 'Skip Tutorial')
       )
     )
   ));
@@ -237,7 +272,7 @@ export function renderTutorialComplete(root, {
         class: 'btn',
         type: 'button',
         onclick: onReplay
-      }, 'Replay tutorial'),
+      }, 'Replay Tutorial'),
 
       el('button', {
         class: 'btn btn-ghost',
@@ -265,44 +300,44 @@ export function renderLevels(root, {
 }) {
   // One star icon after the count (SPEC 17.6): "0 of 12 ★".
   const pills = starsMax === null ? [] : [el('span', { class: 'pill' }, `${starsEarned} of ${starsMax} `, el('span', { class: 'pill-star', html: STAR_SVG }))];
-  mount(root, el('div', { class: 'screen menu' },
-    band({ title: title ?? modeName, tag, back: { label: 'Back to home', onClick: onBack }, pills }),
+  // Each row has the Home step row's structure: badge | name and one meta line | play button (proposals-3.html, frame 1).
+  mount(root, el('div', { class: 'screen menu level-screen' },
+    band({ title: title ?? modeName, tag, back: { label: 'Back to Home', onClick: onBack }, pills }),
 
-    el('ul', { class: 'card-list', role: 'list' }, levels.map((l) => {
+    el('ul', { class: 'level-list', role: 'list' }, levels.map((l, i) => {
       const open = l.count > 0;
-
+      const meta = [];
+      if (l.best != null) meta.push(el('span', { class: 'level-stars' }, starsEl(l.stars, 15)));
+      meta.push(el('span', {}, l.best == null ? 'Not played yet' : `Best ${percent(l.best)}`));
+      meta.push(el('span', {}, `${l.count} items`));
+      const parts = [];
+      meta.forEach((m, k) => {
+        if (k > 0) parts.push(el('span', { class: 'level-dot', 'aria-hidden': 'true' }, '·'));
+        parts.push(m);
+      });
       return el('li', {},
         el('button', {
-          class: `card${l.recommended ? ' is-recommended' : ''}`,
+          class: `tile level-row${l.recommended ? ' is-recommended' : ''}${l.cleared ? ' is-cleared' : ''}`,
           type: 'button',
           disabled: !open,
           onclick: open ? () => onPick(l.level) : null,
         },
-
-        el('span', { class: 'card-title' }, l.name),
-
-        // The chip sits under the title, so it never meets the stars (at the right of the row).
-        l.recommended ? el('span', { class: 'recommended-badge' }, 'Recommended') : null,
-
-        el('span', { class: 'card-sub' },
-          `${l.count} items · ${l.best == null ? 'not played yet' : `best ${percent(l.best)}`}`),
-
-        el('span', { class: 'card-stars' }, starsEl(l.stars, 20)),
-
-        l.tip ? el('span', { class: 'card-tip' }, l.tip) : null
-        )
-      );
+        el('span', { class: `level-badge${l.cleared ? ' is-done' : ''}`, 'aria-hidden': 'true' },
+          l.cleared ? el('span', { html: CHECK_SVG }) : String(i + 1)),
+        el('span', { class: 'level-body' },
+          el('span', { class: 'level-name' }, l.name),
+          l.recommended ? el('span', { class: 'chip level-chip' }, 'Recommended') : null,
+          el('span', { class: 'level-meta' }, ...parts),
+          l.tip ? el('span', { class: 'card-tip' }, el('span', { class: 'tip-bulb', html: BULB_SVG }), el('span', {}, l.tip)) : null),
+        el('span', { class: `level-play${l.recommended ? ' is-solid' : ''}`, 'aria-hidden': 'true', html: PLAY })));
     })),
 
-    el('div', { class: 'actions tutorial-level-actions' },
-      el('button', {
-        class: 'btn btn-ghost',
-        type: 'button',
-        onclick: onTutorial
-      }, 'How to play')
-    )
+    el('button', { class: 'btn btn-outline tutorial-level-btn', type: 'button', onclick: onTutorial }, 'How to Play')
   ));
 }
+
+const BULB_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3zM9.5 19h5M10.5 21.5h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const CHECK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 const STAR_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 5.9 6.5.85-4.75 4.5 1.2 6.45L12 17.2l-5.8 3.1 1.2-6.45-4.75-4.5 6.5-.85z" fill="#ffd166" stroke="#c99a2e" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 
@@ -326,15 +361,15 @@ export function renderSummary(root, {
   // Under 70% the primary button is "Try again"; at 70% or more, the next level (or All levels).
   const primary = practice ? (next ?? { label: 'All levels', onClick: onLevels })
     : cleared ? (next ?? { label: 'All levels', onClick: onLevels })
-      : { label: 'Try again', onClick: onReplay };
+      : { label: 'Try Again', onClick: onReplay };
 
   mount(root, el('div', { class: 'screen menu' },
-    band({ title, tag: practice ? 'Practice, not counted' : null, back: { label: 'Back to levels', onClick: onLevels } }),
+    band({ title, tag: practice ? 'Practice, Not Counted' : null, back: { label: 'Back to Levels', onClick: onLevels } }),
 
     el('section', { class: 'tile sum' },
       stars === null ? null : el('div', { class: 'summary-stars' }, starsEl(stars, 40)),
       el('h1', { class: 'sum-heading', tabindex: '-1', 'data-autofocus': true },
-        practice ? 'Practice done' : levelHeading(accuracy, levelName)),
+        practice ? 'Practice Done' : levelHeading(accuracy, levelName)),
       el('p', { class: 'sum-meta' }, `${correct} of ${total} right · Score ${score}`),
       missed.length ? null : el('p', { class: 'sum-nice' }, 'Every item in the right bin. Nice!'),
       // The server's lines (points, streak, rank) follow when it has answered (showDailyLines).
@@ -348,24 +383,24 @@ export function renderSummary(root, {
 
       // Under 70% "Try again" is the primary button, so "Play again" would repeat it.
       cleared || practice
-        ? el('button', { class: 'btn', type: 'button', onclick: onReplay }, 'Play again')
+        ? el('button', { class: 'btn', type: 'button', onclick: onReplay }, 'Play Again')
         : null,
 
       missed.length && !practice
-        ? el('button', { class: 'btn-link', type: 'button', onclick: onPractice }, 'Practice missed items')
+        ? el('button', { class: 'btn-link', type: 'button', onclick: onPractice }, 'Practice Missed Items')
         : null)));
 }
 
 
 // Today's sort summary (SPEC.md 17.1): the lines fill in from the server (showDailyLines);
-// Home is the main button, "Replay today's items" a small link.
+// Home is the main button, "Replay Today's Items" a small link.
 export function renderDailySummary(root, { summary, binLabel, onHome, onReplay, onReview = null }) {
   const { correct, total, accuracy, score, missed } = summary;
 
   mount(root, el('div', { class: 'screen menu' },
-    band({ title: "Today's sort", back: { label: 'Back to home', onClick: onHome } }),
+    band({ title: "Today's Sort", back: { label: 'Back to Home', onClick: onHome } }),
     el('section', { class: 'tile sum' },
-      el('h1', { class: 'sum-heading', tabindex: '-1', 'data-autofocus': true }, 'Done for today'),
+      el('h1', { class: 'sum-heading', tabindex: '-1', 'data-autofocus': true }, 'Done for Today'),
       el('p', { class: 'sum-meta' }, `${correct} of ${total} right · Score ${score}`),
       missed.length ? null : el('p', { class: 'sum-nice' }, 'Every item in the right bin. Nice!'),
       // The other lines follow when the server has answered.
@@ -375,7 +410,7 @@ export function renderDailySummary(root, { summary, binLabel, onHome, onReplay, 
 
     el('div', { class: 'actions' },
       el('button', { class: 'btn btn-primary', type: 'button', onclick: onHome }, 'Home'),
-      el('button', { class: 'btn btn-ghost', type: 'button', onclick: onReplay }, "Replay today's items"))));
+      el('button', { class: 'btn btn-ghost', type: 'button', onclick: onReplay }, "Replay Today's Items"))));
 }
 
 // "Worth another look": at most three missed items, then a link to the book (SPEC 17.7).
@@ -447,7 +482,7 @@ export function renderError(root, { onRetry }) {
         class: 'btn btn-primary',
         type: 'button',
         onclick: onRetry
-      }, 'Try again')
+      }, 'Try Again')
     )
   ));
 }

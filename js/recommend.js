@@ -31,6 +31,7 @@ export function tipFor(levels, level, bestOf) {
   if (rec === null) return null;
   const recIndex = levels.findIndex((l) => l.level === rec);
   const index = levels.findIndex((l) => l.level === level);
-  if (index <= recIndex) return null;
+  // Only the row right after the recommended one (proposals-3.html, frame 1).
+  if (index !== recIndex + 1) return null;
   return levels[recIndex].name;
 }

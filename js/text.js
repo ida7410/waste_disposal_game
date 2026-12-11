@@ -35,13 +35,13 @@ export function resultHeading(correct, correctBinLabel, n = 0) {
 // ---- Prep & Sort ----
 
 const TOOL_LABELS = {
-  pour: 'Pour out',
+  pour: 'Pour Out',
   scrape: 'Scrape',
   rinse: 'Rinse',
-  lid: 'Put lid on',
-  'remove-lid': 'Lid off',
-  tape: 'Tape ends',
-  flip: 'Read label',
+  lid: 'Put Lid On',
+  'remove-lid': 'Lid Off',
+  tape: 'Tape Ends',
+  flip: 'Read Label',
 };
 
 // What the player sees after doing an action (fallback actions use these as their explanation).
@@ -100,7 +100,7 @@ export function askHeading(outcome, destinationLabel, later = null) {
  */
 // Sortify points (SPEC.md 17.2). Plain text for now.
 const POINT_KIND_TEXT = {
-  daily: "Today's sort",
+  daily: "Today's Sort",
   dailyPerfect: "Today's sort, all right",
   streak7: '7-day streak',
   streak30: '30-day streak',
@@ -131,7 +131,7 @@ export function balanceText(balance) {
 }
 
 export const REDEEM_TEXT = {
-  title: 'Redeem points: coming soon',
+  title: 'Redeem Points: Coming Soon',
   note: 'Spending needs a partner account. Nothing can be redeemed yet.',
 };
 
@@ -169,7 +169,7 @@ export function countdownText(ms) {
 
 /** The tip under a later level (SPEC.md 17.5): it names the step's recommended level. */
 export function tipText(recommendedName) {
-  return `Tip: play ${recommendedName} first. This one builds on it.`;
+  return `Builds on “${recommendedName}”`;
 }
 
 /** Home, inside a step's card (SPEC.md 17.5): the step's next level. */
@@ -271,7 +271,7 @@ export function nothingToDoText(action) {
 /** Short visible chips describing the item's state, e.g. ['Has liquid', 'Lid off']. */
 export function stateChips(state) {
   const chips = Object.entries(STATE_WORDS).filter(([k]) => state[k] === true).map(([, v]) => v);
-  if (state.lid === false) chips.push('Lid off');
+  if (state.lid === false) chips.push('Lid Off');
   return chips;
 }
 
@@ -350,7 +350,7 @@ export function dayLabel(day, today) {
 
 // A level's heading (U3b): cleared at 70% or more, otherwise "Not cleared yet" (never "Good practice!").
 export function levelHeading(accuracy, levelName) {
-  return accuracy >= CLEARED_FRACTION ? `${levelName} cleared` : 'Not cleared yet';
+  return accuracy >= CLEARED_FRACTION ? `${levelName} Cleared` : 'Not Cleared Yet';
 }
 
 const CLEARED_FRACTION = 0.7;

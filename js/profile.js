@@ -68,7 +68,7 @@ export function showProfile(root, { online, onHome, onDeleted }) {
   const askDelete = el('button', { class: 'btn btn-danger-outline', type: 'button', onclick: () => toggleConfirm(true) }, 'Delete my data');
 
   mount(root, el('div', { class: 'screen menu profile' },
-    band({ title: 'Your profile', back: { label: 'Back to home', onClick: onHome } }),
+    band({ title: 'Your Profile', back: { label: 'Back to Home', onClick: onHome } }),
     el('section', { class: 'tile ptsbox', 'aria-labelledby': 'points-title' },
       el('span', { class: 'coin', html: pointsCoinSvg(56) }),
       el('div', {},
