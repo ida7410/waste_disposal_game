@@ -24,7 +24,7 @@ export function json(status, body, headers = {}) {
 
 /**
  * True when the page calling us was served from this same website (e.g. the
- * game on wastedisposalgame.vercel.app calling its own /api). Browsers still
+ * game on sortify-capstone.vercel.app calling its own /api). Browsers still
  * send Origin on some same-site requests, so this must not need listing.
  */
 function isSameSite(origin, headers) {
