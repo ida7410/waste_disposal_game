@@ -1111,7 +1111,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .tools .tool { font-size: .85rem; padding: var(--space-2) var(--space-2); white-space: nowrap; }
 @media (max-width: 359px) { .tools { flex-wrap: wrap; } }
 /* Play triangles: optically 1 px lower and 1 px right (a triangle's visual centre is left and above its box centre). */
-.play-sm svg, .lead-card .btn.gold svg { transform: translate(1px, 1px); }
+.play-sm svg, .lead-card .btn.gold svg { transform: translate(0, 2px); }
 /* The redeem line stays on one line. */
 .soon-title { white-space: nowrap; }
 /* Compact Home (460 px tall or less): the level line stays on one line (a smaller badge and a smaller line). */
@@ -1344,3 +1344,94 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .screen.prep .tool:focus-visible, .screen.prep .bin:focus-visible, .screen.prep .tilt-handle:focus-visible {
   outline: 3px solid var(--color-focus); outline-offset: 2px;
 }
+
+/* ---- ui-fixes-3: the level list (proposals-3.html, frame 1): one row per level, like a Home step row ---- */
+.level-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.level-row {
+  width: 100%; display: grid; grid-template-columns: 36px minmax(0, 1fr) 48px; gap: var(--space-3); align-items: center;
+  padding: var(--space-4) var(--space-3) var(--space-4) var(--space-4); text-align: left; font: inherit; color: var(--color-text);
+  cursor: pointer;
+}
+.level-row:disabled { opacity: .6; cursor: default; }
+.level-row.is-recommended { border: 2px solid var(--color-brand); box-shadow: 0 4px 0 var(--color-brand-dark); }
+.level-badge {
+  font-family: var(--font-game);
+  width: 36px; height: 36px; border-radius: 10px; background: var(--color-brand-soft); color: var(--color-brand);
+  display: grid; place-items: center; font-weight: 800; font-size: 1.1875rem; line-height: 1;
+}
+.level-badge.is-done { background: var(--color-brand); color: var(--color-on-brand); }
+.level-badge.is-done svg { width: 18px; height: 18px; }
+.level-body { display: block; min-width: 0; }
+.level-name { display: block; font-family: var(--font-game); font-weight: 800; font-size: 1.125rem; line-height: 1.15; }
+.level-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); margin-top: 5px; font-size: .875rem; color: var(--color-muted); }
+.level-chip { font-size: .78rem; }
+.level-stars { display: inline-flex; }
+.level-dot { color: var(--color-muted); }
+.level-row .card-tip { display: block; margin-top: var(--space-1); font-size: .85rem; }
+.level-play {
+  width: 48px; height: 48px; border-radius: 13px; background: var(--color-surface); border: 2px solid var(--color-brand);
+  color: var(--color-brand); display: grid; place-items: center;
+}
+.level-play.is-solid { background: var(--color-brand); color: var(--color-on-brand); box-shadow: 0 4px 0 var(--color-brand-dark); }
+.level-play svg { width: 18px; height: 18px; }
+.tutorial-level-btn { width: 100%; margin-top: var(--space-3); }
+
+/* ---- ui-fixes-3: the sorting book (every tile identical) and the item sheet (proposals-3.html, frame 3) ---- */
+.book-screen .book-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+.book-screen .binhead { margin: var(--space-4) 0 var(--space-2); font-size: 1.05rem; }
+.book-tile { height: 150px; padding: 0; min-height: 0; display: block; }
+.book-tile.is-hidden { display: grid; grid-template-rows: 64px 2.3em 12px; justify-items: center; align-content: center; gap: 4px; padding: var(--space-2) var(--space-1); }
+.book-open {
+  all: unset; box-sizing: border-box; width: 100%; height: 100%; cursor: pointer;
+  display: grid; grid-template-rows: 64px 2.3em 12px; justify-items: center; align-content: center; gap: 4px;
+  padding: var(--space-2) var(--space-1);
+}
+.book-open:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; border-radius: 12px; }
+.book-art { width: 100%; height: 64px; display: grid; place-items: center; }
+.book-art svg { width: 56px; height: 56px; display: block; }
+.book-q { font-family: var(--font-game); font-weight: 800; font-size: 26px; color: #7d8090; }
+.book-name {
+  display: flex; align-items: center; justify-content: center; width: 100%; height: 2.3em; overflow: hidden;
+  text-align: center; font-family: var(--font-game); font-weight: 800; font-size: .9rem; line-height: 1.15;
+}
+.book-marks { height: 12px; display: flex; justify-content: center; gap: 4px; }
+.book-marks .book-dot { width: 12px; height: 12px; }
+.book-sheet-wrap { position: fixed; inset: 0; z-index: 800; }
+.book-dim { position: absolute; inset: 0; background: rgb(29 31 44 / .55); }
+.book-sheet {
+  position: absolute; left: 0; right: 0; bottom: 0; top: auto; max-width: 480px; margin: 0 auto; max-height: 88vh; overflow: auto;
+  background: var(--color-surface); border-radius: 24px 24px 0 0; padding: var(--space-2) var(--space-4) var(--space-5);
+  box-shadow: 0 -10px 30px rgb(0 0 0 / .2);
+}
+.book-grab { width: 40px; height: 5px; border-radius: 3px; background: #d3d7dd; margin: 0 auto var(--space-2); }
+.book-sheet-x {
+  position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent;
+  color: var(--color-muted); display: grid; place-items: center; cursor: pointer;
+}
+.book-sheet-x svg { width: 20px; height: 20px; }
+.book-sheet-hero { height: 150px; border-radius: 18px; background: var(--color-sheet); display: grid; place-items: center; margin-top: var(--space-3); }
+.book-sheet-hero svg { height: 104px; width: auto; }
+.book-sheet-name-row { display: flex; align-items: center; gap: 10px; margin-top: var(--space-4); flex-wrap: wrap; }
+.book-sheet-name { font-family: var(--font-game); font-weight: 800; font-size: 1.5rem; line-height: 1.1; margin: 0; }
+.book-sheet .binchip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 5px; border-radius: 999px; color: #fff;
+  font-family: var(--font-game); font-weight: 800; font-size: .875rem; white-space: nowrap; background: var(--c);
+}
+.book-sheet .binchip-icon { width: 24px; height: 24px; border-radius: 50%; background: #fff; display: grid; place-items: center; }
+.book-sheet .binchip-icon svg { width: 16px; height: 16px; }
+.book-sheet-status { margin: var(--space-3) 0 0; display: flex; align-items: center; gap: var(--space-2); font-size: .875rem; color: var(--color-muted); flex-wrap: wrap; }
+.book-sheet-status .book-dots, .book-sheet-status .book-dot { display: inline-flex; }
+.book-sheet-status .book-dots { gap: 4px; }
+.book-sheet-status .book-try { font-family: var(--font-game); font-weight: 800; font-size: .8rem; color: #fff; background: var(--color-try); padding: 2px 9px; border-radius: 999px; }
+.book-sheet-why { margin-top: var(--space-4); padding: var(--space-3) var(--space-4); border-radius: 14px; background: var(--color-sheet); }
+.book-sheet-why b { display: block; font-family: var(--font-game); font-weight: 800; font-size: .95rem; margin-bottom: 4px; }
+.book-sheet-why p { margin: 0; line-height: 1.45; font-size: .95rem; }
+/* ui-fixes-3: the level list's chip, and the band pill on one line ("2 of 12 ★"). */
+.level-chip { display: inline-block; padding: 2px 9px; border-radius: 999px; background: var(--color-brand-soft); color: var(--color-brand); font-family: var(--font-game); font-weight: 800; font-size: .78rem; line-height: 1.3; white-space: nowrap; }
+.band .pill { white-space: nowrap; display: inline-flex; align-items: center; gap: var(--space-1); }
+.band .pill .pill-star { display: inline-flex; margin: 0; }
+/* ui-fixes-3: the sheet's bin icon takes the bin's colour inside its white disc. */
+.book-sheet .binchip-icon { --bin-color: var(--c); }
+/* ui-fixes-3: Bin Day's scene and its result drawing share one cell, so the result replaces the scene in place. */
+.scene-slot { display: grid; width: 100%; flex: 1 1 0; min-height: 140px; }
+.scene-slot > * { grid-area: 1 / 1; min-width: 0; height: 100%; }

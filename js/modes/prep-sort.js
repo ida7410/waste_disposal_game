@@ -102,7 +102,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     stageClass: 'stage',
     stageLabel: 'Workstation',
     // The hint and the sink's message share one slot: the scene and the sink never move when a message changes.
-    stage: [nameEl, stateEl, station.rootEl, el('div', { class: 'hint-slot' }, msgEl), resultArt, carryEl],
+    stage: [nameEl, stateEl, el('div', { class: 'scene-slot' }, station.rootEl, resultArt), el('div', { class: 'hint-slot' }, msgEl), carryEl],
     after: [cantPanel],
     // The prep tools sit in the bottom sheet, above the bins: every control is in one place (SPEC 16.4).
     sheetTop: [station.toolsEl],
@@ -128,8 +128,8 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     nameEl.textContent = item.name;
     stateEl.textContent = stateChips(state).join(' · ');
     hintText = nextStepText(pendingSteps(item, state));
-    station.rootEl.hidden = false;
-    station.toolsEl.hidden = false;
+    station.rootEl.style.visibility = '';
+    station.toolsEl.style.visibility = '';
     station.show(item, state);
     resultArt.hidden = true;
     closeCantPanel();
@@ -227,10 +227,8 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     if (r.splash) extra = contaminationText(binLabel(r.chosenBin));
     else if (r.outcome === 'gave-up') extra = cantEmptyLeaf?.note ?? '';
     const prep = r.correct ? '' : nextTimeSentence(r.pending);
-    resultArt.innerHTML = drawPrepItem(item, state).svg;
-    resultArt.hidden = false;
-    station.rootEl.hidden = true;
-    station.toolsEl.hidden = true;
+    // The scene stays where it is (the item does not move when the result appears, ui-fixes-3 point 9): only the tools go.
+    station.toolsEl.style.visibility = 'hidden';
     cantPanel.hidden = true;
     msgEl.hidden = true;
     frame.showFeedback({

@@ -100,7 +100,7 @@ export function askHeading(outcome, destinationLabel, later = null) {
  */
 // Sortify points (SPEC.md 17.2). Plain text for now.
 const POINT_KIND_TEXT = {
-  daily: "Today's sort",
+  daily: "Today's Sort",
   dailyPerfect: "Today's sort, all right",
   streak7: '7-day streak',
   streak30: '30-day streak',
@@ -131,7 +131,7 @@ export function balanceText(balance) {
 }
 
 export const REDEEM_TEXT = {
-  title: 'Redeem points: coming soon',
+  title: 'Redeem Points: Coming Soon',
   note: 'Spending needs a partner account. Nothing can be redeemed yet.',
 };
 
@@ -169,7 +169,7 @@ export function countdownText(ms) {
 
 /** The tip under a later level (SPEC.md 17.5): it names the step's recommended level. */
 export function tipText(recommendedName) {
-  return `Tip: play ${recommendedName} first. This one builds on it.`;
+  return `Builds on “${recommendedName}”`;
 }
 
 /** Home, inside a step's card (SPEC.md 17.5): the step's next level. */
@@ -350,7 +350,7 @@ export function dayLabel(day, today) {
 
 // A level's heading (U3b): cleared at 70% or more, otherwise "Not cleared yet" (never "Good practice!").
 export function levelHeading(accuracy, levelName) {
-  return accuracy >= CLEARED_FRACTION ? `${levelName} cleared` : 'Not cleared yet';
+  return accuracy >= CLEARED_FRACTION ? `${levelName} Cleared` : 'Not Cleared Yet';
 }
 
 const CLEARED_FRACTION = 0.7;

@@ -20,7 +20,7 @@ test('kinds and the balance read plainly; the redeem row says it is not possible
   assert.equal(pointKindText('unknown-kind'), 'unknown-kind');
   assert.equal(balanceText(1), '1 Sortify point');
   assert.equal(balanceText(15), '15 Sortify points');
-  assert.equal(REDEEM_TEXT.title, 'Redeem points: coming soon');
+  assert.equal(REDEEM_TEXT.title, 'Redeem Points: Coming Soon');
   assert.match(REDEEM_TEXT.note, /Nothing can be redeemed yet/);
 });
 

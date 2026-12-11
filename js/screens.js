@@ -89,7 +89,7 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
         : null))),
     book ? el('button', { class: 'tile book-row', type: 'button', onclick: onBook },
       el('span', { html: BOOK }),
-      el('span', { class: 'book-text' }, el('span', { class: 'book-title' }, 'Sorting book'), el('span', { class: 'meta' }, book.text)),
+      el('span', { class: 'book-text' }, el('span', { class: 'book-title' }, 'Sorting Book'), el('span', { class: 'meta' }, book.text)),
       el('span', { class: 'bookbar' }, el('b', { style: { width: `${book.percent}%` } }))) : null,
     el('div', { class: 'links' },
       onLeaderboard ? el('button', { class: 'link', type: 'button', onclick: onLeaderboard }, el('span', { html: TROPHY }), el('span', {}, 'Leaderboards')) : null,
@@ -156,7 +156,7 @@ export function showStreakLine(root, streak) {
 export function renderTutorial(root, { tutorial, onStart, onSkip, onBack }) {
   mount(root, el('div', { class: 'screen menu tutorial-screen' },
 
-    band({ title: `${tutorial.band}: how to play`, back: { label: 'Back to home', onClick: onBack } }),
+    band({ title: `${tutorial.band}: How to Play`, back: { label: 'Back to Home', onClick: onBack } }),
 
     el('div', { class: 'tutorial-content' },
 
@@ -237,7 +237,7 @@ export function renderTutorialComplete(root, {
         class: 'btn',
         type: 'button',
         onclick: onReplay
-      }, 'Replay tutorial'),
+      }, 'Replay Tutorial'),
 
       el('button', {
         class: 'btn btn-ghost',
@@ -265,44 +265,43 @@ export function renderLevels(root, {
 }) {
   // One star icon after the count (SPEC 17.6): "0 of 12 ★".
   const pills = starsMax === null ? [] : [el('span', { class: 'pill' }, `${starsEarned} of ${starsMax} `, el('span', { class: 'pill-star', html: STAR_SVG }))];
-  mount(root, el('div', { class: 'screen menu' },
-    band({ title: title ?? modeName, tag, back: { label: 'Back to home', onClick: onBack }, pills }),
+  // Each row has the Home step row's structure: badge | name and one meta line | play button (proposals-3.html, frame 1).
+  mount(root, el('div', { class: 'screen menu level-screen' },
+    band({ title: title ?? modeName, tag, back: { label: 'Back to Home', onClick: onBack }, pills }),
 
-    el('ul', { class: 'card-list', role: 'list' }, levels.map((l) => {
+    el('ul', { class: 'level-list', role: 'list' }, levels.map((l, i) => {
       const open = l.count > 0;
-
+      const meta = [];
+      if (l.recommended) meta.push(el('span', { class: 'chip level-chip' }, 'Recommended'));
+      if (l.best != null) meta.push(el('span', { class: 'level-stars' }, starsEl(l.stars, 15)));
+      meta.push(el('span', {}, l.best == null ? 'Not played yet' : `Best ${percent(l.best)}`));
+      meta.push(el('span', {}, `${l.count} items`));
+      const parts = [];
+      meta.forEach((m, k) => {
+        if (k > 0) parts.push(el('span', { class: 'level-dot', 'aria-hidden': 'true' }, '·'));
+        parts.push(m);
+      });
       return el('li', {},
         el('button', {
-          class: `card${l.recommended ? ' is-recommended' : ''}`,
+          class: `tile level-row${l.recommended ? ' is-recommended' : ''}${l.cleared ? ' is-cleared' : ''}`,
           type: 'button',
           disabled: !open,
           onclick: open ? () => onPick(l.level) : null,
         },
-
-        el('span', { class: 'card-title' }, l.name),
-
-        // The chip sits under the title, so it never meets the stars (at the right of the row).
-        l.recommended ? el('span', { class: 'recommended-badge' }, 'Recommended') : null,
-
-        el('span', { class: 'card-sub' },
-          `${l.count} items · ${l.best == null ? 'not played yet' : `best ${percent(l.best)}`}`),
-
-        el('span', { class: 'card-stars' }, starsEl(l.stars, 20)),
-
-        l.tip ? el('span', { class: 'card-tip' }, l.tip) : null
-        )
-      );
+        el('span', { class: `level-badge${l.cleared ? ' is-done' : ''}`, 'aria-hidden': 'true' },
+          l.cleared ? el('span', { html: CHECK_SVG }) : String(i + 1)),
+        el('span', { class: 'level-body' },
+          el('span', { class: 'level-name' }, l.name),
+          el('span', { class: 'level-meta' }, ...parts),
+          l.tip ? el('span', { class: 'card-tip' }, l.tip) : null),
+        el('span', { class: `level-play${l.recommended ? ' is-solid' : ''}`, 'aria-hidden': 'true', html: PLAY })));
     })),
 
-    el('div', { class: 'actions tutorial-level-actions' },
-      el('button', {
-        class: 'btn btn-ghost',
-        type: 'button',
-        onclick: onTutorial
-      }, 'How to play')
-    )
+    el('button', { class: 'btn btn-outline tutorial-level-btn', type: 'button', onclick: onTutorial }, 'How to Play')
   ));
 }
+
+const CHECK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 const STAR_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 5.9 6.5.85-4.75 4.5 1.2 6.45L12 17.2l-5.8 3.1 1.2-6.45-4.75-4.5 6.5-.85z" fill="#ffd166" stroke="#c99a2e" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 
@@ -326,15 +325,15 @@ export function renderSummary(root, {
   // Under 70% the primary button is "Try again"; at 70% or more, the next level (or All levels).
   const primary = practice ? (next ?? { label: 'All levels', onClick: onLevels })
     : cleared ? (next ?? { label: 'All levels', onClick: onLevels })
-      : { label: 'Try again', onClick: onReplay };
+      : { label: 'Try Again', onClick: onReplay };
 
   mount(root, el('div', { class: 'screen menu' },
-    band({ title, tag: practice ? 'Practice, not counted' : null, back: { label: 'Back to levels', onClick: onLevels } }),
+    band({ title, tag: practice ? 'Practice, not counted' : null, back: { label: 'Back to Levels', onClick: onLevels } }),
 
     el('section', { class: 'tile sum' },
       stars === null ? null : el('div', { class: 'summary-stars' }, starsEl(stars, 40)),
       el('h1', { class: 'sum-heading', tabindex: '-1', 'data-autofocus': true },
-        practice ? 'Practice done' : levelHeading(accuracy, levelName)),
+        practice ? 'Practice Done' : levelHeading(accuracy, levelName)),
       el('p', { class: 'sum-meta' }, `${correct} of ${total} right · Score ${score}`),
       missed.length ? null : el('p', { class: 'sum-nice' }, 'Every item in the right bin. Nice!'),
       // The server's lines (points, streak, rank) follow when it has answered (showDailyLines).
@@ -348,24 +347,24 @@ export function renderSummary(root, {
 
       // Under 70% "Try again" is the primary button, so "Play again" would repeat it.
       cleared || practice
-        ? el('button', { class: 'btn', type: 'button', onclick: onReplay }, 'Play again')
+        ? el('button', { class: 'btn', type: 'button', onclick: onReplay }, 'Play Again')
         : null,
 
       missed.length && !practice
-        ? el('button', { class: 'btn-link', type: 'button', onclick: onPractice }, 'Practice missed items')
+        ? el('button', { class: 'btn-link', type: 'button', onclick: onPractice }, 'Practice Missed Items')
         : null)));
 }
 
 
 // Today's sort summary (SPEC.md 17.1): the lines fill in from the server (showDailyLines);
-// Home is the main button, "Replay today's items" a small link.
+// Home is the main button, "Replay Today's Items" a small link.
 export function renderDailySummary(root, { summary, binLabel, onHome, onReplay, onReview = null }) {
   const { correct, total, accuracy, score, missed } = summary;
 
   mount(root, el('div', { class: 'screen menu' },
-    band({ title: "Today's sort", back: { label: 'Back to home', onClick: onHome } }),
+    band({ title: "Today's Sort", back: { label: 'Back to Home', onClick: onHome } }),
     el('section', { class: 'tile sum' },
-      el('h1', { class: 'sum-heading', tabindex: '-1', 'data-autofocus': true }, 'Done for today'),
+      el('h1', { class: 'sum-heading', tabindex: '-1', 'data-autofocus': true }, 'Done for Today'),
       el('p', { class: 'sum-meta' }, `${correct} of ${total} right · Score ${score}`),
       missed.length ? null : el('p', { class: 'sum-nice' }, 'Every item in the right bin. Nice!'),
       // The other lines follow when the server has answered.
@@ -375,7 +374,7 @@ export function renderDailySummary(root, { summary, binLabel, onHome, onReplay, 
 
     el('div', { class: 'actions' },
       el('button', { class: 'btn btn-primary', type: 'button', onclick: onHome }, 'Home'),
-      el('button', { class: 'btn btn-ghost', type: 'button', onclick: onReplay }, "Replay today's items"))));
+      el('button', { class: 'btn btn-ghost', type: 'button', onclick: onReplay }, "Replay Today's Items"))));
 }
 
 // "Worth another look": at most three missed items, then a link to the book (SPEC 17.7).
@@ -447,7 +446,7 @@ export function renderError(root, { onRetry }) {
         class: 'btn btn-primary',
         type: 'button',
         onclick: onRetry
-      }, 'Try again')
+      }, 'Try Again')
     )
   ));
 }

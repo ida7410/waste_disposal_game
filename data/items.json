@@ -270,7 +270,7 @@
   "chapters": [
     {
       "chapter": 1,
-      "name": "Danger first",
+      "name": "Danger First",
       "introduces": [
         "q-hazard",
         "q-alcohol"
@@ -285,7 +285,7 @@
     },
     {
       "chapter": 2,
-      "name": "What is it mostly?",
+      "name": "What Is It Mostly?",
       "introduces": [
         "q-mostly"
       ],

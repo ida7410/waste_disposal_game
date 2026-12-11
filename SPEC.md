@@ -591,7 +591,15 @@ The spacing and layout rules (ui-layout). They apply to every screen.
 - **Today's sort summary when the API is unreachable:** the three rows are a skeleton while the run is sent (retries: 1.5 s and 4 s, then up to 8 s per request). When the retries give up, one muted line says "Couldn’t save online." and the rows keep their height. With online play off, the skeleton is cleared at once. The nickname is asked for together with the run, not after it.
 - **Titles and their lines:** Baloo titles (step names, book titles, level names, the nickname label, the summary heading, the lead title) sit --space-2 above the line under them. Pills never wrap (`white-space: nowrap`), checked at a 195 px viewport (200% zoom).
 - **Game screen** (U3 design): the band, then the item (picture, name, one line of state such as "Has water in it · lid off"), then the question or prep. The bins are a bottom sheet in a **row 1: three equal tiles; row 2: two tiles, each half the width**, each a full-colour tile with its icon and label. After an answer the **result card** replaces the bins in that sheet: the heading ("✓ Right!" or "↻ Not quite") and the bin as a chip on one line, the reason, and one primary button. A longer explanation (a later chapter, an exception, "Garbage is OK") sits under the reason. **Good to know**: a toggle, closed by default, that shows the exit leaf's note (the data's note, never new copy). It is shown only when that leaf has a note; the card has no other note box. Only the Learn the Rules result uses it.
-- **Bin Day scene**: the bottle, the sink and the **Tilt** handle sit in one white tile. The handle has the word "Tilt", never covers the item name, and turns the bottle with a circular turn of more than 100° (pour.js). The hint line names the next step for this item. At 600 px tall or less the bin tray is sticky to the bottom, with compact bins (56 px, still 44 px targets, icon and label), so the item and a bin can be on screen together while the scene scrolls.
+- **Bin Day scene:** the rules are in section 16.4a (one scene box, item slots, the over-sink position, the one message line and the tool labels).
+
+### 16.4b Copy case and one type scale (ui-fixes-3)
+- **Title Case** for titles, headings and button labels: "Done for Today", "Today's Sort", "Sorting Book", "How to Play", "Replay", "Back to Home", "Try Again". Body text, hints, reasons and feedback sentences stay sentence case.
+- **Navigation:** Back returns to the screen the player came from (a simple screen history in `js/main.js`). Games and summaries are not remembered, so Back never re-runs a finished game.
+- **Tutorial once per step:** a step's tutorial shows the first time, whichever way the player enters (step card, play button, level row). It comes before the level the player chose; finishing or skipping it marks the step seen. After that it never shows automatically; "How to Play" still replays it.
+- **Level list** (proposals-3.html frame 1): one row structure (badge, name, one meta line, play button); the "Recommended" chip and the stars or best % sit in the meta line.
+- **Today's Sort and Done for Today** (frame 2): one shape and height; the five marks and a compact Replay sit in the action row.
+- **Sorting Book tiles and item sheet** (frame 3): see the book rules in section 17.7; the bin chip sits right after the item name.
 
 ### 16.4a Bin Day scene (ui-fixes-2)
 The Bin Day workstation (Prep & Sort) is one picture. Target: `docs/design/binday-target.html`.
@@ -758,7 +766,6 @@ Each: tests pass with no network and no database (14.11), including: the same da
 - **Card padding on Home** (lead card, done card, step rows, book row): --space-4 from the text to the white edge, equal top and bottom (not counting the flat bottom edge). Shorter at medium heights (--space-3).
 - **Title to the line under it:** a Baloo title and the line under it have one fixed gap. Step names, book and level titles: 4 px (--space-1) from the title's baseline to the next line's cap height. Lead titles and summary headings: 8 px from the baseline, so their descenders clear the line below (about 4 px visible).
 - **Done card score:** the count, the ticks and the score come from one stored record (score, correct, total, marks), made from one summary. A run with one wrong answer is stored as 4 of 5 with score 35 (+10 for each right answer, −5 for the wrong one). Tested in tests/daily-result.test.mjs.
-- **Bin Day:** the scene sits in the item card. The item and sink stand on one counter line. The Tilt handle shows only while the item is over the sink. Over the sink, the hint line is replaced by the sink's message (one hint line). The docked item sits below the title, so it never covers the name. Pour out, Lid on and Can't empty it now stay on one row at 360 px and wider.
 - **Game screens fill the height** above the bottom sheet; the item is centred in its tile.
 - **Play triangles** are 1 px lower and 1 px right of their box centre.
 - **Redeem line:** "Redeem points: coming soon", on one line at 375 px. The explanation under it is unchanged.
@@ -766,7 +773,6 @@ Each: tests pass with no network and no database (14.11), including: the same da
 
 ### Round 4 (ui-fixes-2): drag, lead cards, bins, gaps
 - **Bins (replaces "3 + 2 centred"):** row 1 is three equal tiles; row 2 (Special drop-off, Return for deposit) fills the width, one half each.
-- **Bin Day drag:** the scene does not move while dragging. The sink, the title and the hint keep their place before, during and after a drag. The hint and the sink's message share one slot two lines tall, so a message change does not re-flow the card. The docked item sits below the title.
 - **Lead card (Today's sort and Done for today):** one structure and one height: title, one line of detail, one action row. Today's row is the gold Play button (56 px). The done row is the five marks with a 44 px Replay button at the right, in the same 56 px row. Both cards are the same height (149 px at 390 wide; 136 px at 375 wide).
 - **Done card detail:** "4 of 5 right · Score 35 · next in 7 h". The score comes from the same stored record as the count and the marks.
 - **Card padding:** big cards (lead card, Profile points card, summary hero) use --space-5 top and bottom from 461 px tall and up; at medium heights (461–720 px) the lead card uses --space-4, to keep Home within 375×667. List rows (step rows, book row, Profile rows) use --space-4 (medium: --space-3).

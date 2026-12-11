@@ -16,7 +16,7 @@ const FOCUS_MS = 3000;
 
 export function renderLeaderboard(root, { board, period, state, onBoard, onPeriod, onBack, onAddNickname = null }) {
   mount(root, el('div', { class: 'screen menu leaderboard' },
-    band({ title: 'Leaderboards', back: { label: 'Back to home', onClick: onBack } }),
+    band({ title: 'Leaderboards', back: { label: 'Back to Home', onClick: onBack } }),
     segmented('Board', [['Score', 'score'], ['Streaks', 'streaks']], board, onBoard),
     board === 'score' ? segmented('Period', [['This week', 'week'], ['All time', 'all']], period, onPeriod) : null,
     body(state, { board, period, onRetry: onPeriod, onAddNickname })));
@@ -68,7 +68,7 @@ function body(state, { board, period, onRetry, onAddNickname }) {
   if (state.status === 'error') {
     return el('div', { class: 'actions' },
       el('p', { role: 'status' }, 'Couldn’t load the leaderboard. Check your connection and try again.'),
-      el('button', { class: 'btn btn-primary', type: 'button', onclick: () => onRetry(period) }, 'Try again'));
+      el('button', { class: 'btn btn-primary', type: 'button', onclick: () => onRetry(period) }, 'Try Again'));
   }
   if (!state.entries.length) {
     // The empty state: what it is, what to do, and the button that does it.

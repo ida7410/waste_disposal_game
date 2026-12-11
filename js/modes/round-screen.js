@@ -76,7 +76,7 @@ export function createRoundFrame(root, cfg) {
       const header = band({
         title,
         tag: practice && !tutorial ? 'Practice, not counted' : null,
-        back: { label: tutorial ? 'Back to the tutorial' : 'Back to levels', onClick: exit },
+        back: { label: tutorial ? 'Back to the tutorial' : 'Back to Levels', onClick: exit },
         pills: tutorial ? [] : [scoreEl],
         progress: seg,
       });
@@ -138,7 +138,14 @@ export function createRoundFrame(root, cfg) {
      * `speech` is what screen readers say.
      */
     showFeedback({ correct, heading, short = null, chip = null, reason, top = [], bottom = [], tip = null, speech }) {
+      // The result card takes exactly the bins' area height, so the item above never moves (ui-fixes-3, point 9).
+      const bins = sheetEl?.querySelector('.bins');
+      const areaHeight = bins ? bins.getBoundingClientRect().height : 0;
       feedback.className = `feedback ${correct ? 'is-good' : 'is-try'}`;
+      if (areaHeight) {
+        feedback.style.height = `${areaHeight}px`;
+        feedback.style.overflowY = 'auto';
+      }
       // The short heading and the bin once, as a chip, on one line (SPEC 16.4, the reference).
       const head = el('div', { class: 'feedback-hd' },
         el('h2', { class: 'feedback-title' }, short ?? `${correct ? '✓' : '↻'} ${heading}`),
