@@ -17,7 +17,7 @@ function skelBar(cls) {
 const NO_NICKNAME_NOTE = 'No nickname yet. Players without one won’t be shown on leaderboards.';
 
 /** online: js/online.js client. onDeleted: clear this device, after the server deleted the player. */
-export function showProfile(root, { online, onHome, onDeleted }) {
+export function showProfile(root, { online, onHome, onDeleted, focus = null }) {
   const status = el('p', { class: 'profile-status', role: 'status' });
   // The balance reads "–" until it loads, so the tile never looks empty.
   const balance = el('p', { class: 'pts-big', 'aria-label': 'Sortify points balance' }, '–');
@@ -67,6 +67,8 @@ export function showProfile(root, { online, onHome, onDeleted }) {
       el('button', { class: 'btn', type: 'button', onclick: () => toggleConfirm(false) }, 'Cancel')));
   const askDelete = el('button', { class: 'btn btn-danger-outline', type: 'button', onclick: () => toggleConfirm(true) }, 'Delete my data');
 
+  // From the points pill (round 5): the points card is brought into view and focused once the screen is drawn.
+  if (focus === 'points') requestAnimationFrame(() => focusPointsCard(root));
   mount(root, el('div', { class: 'screen menu profile' },
     band({ title: 'Your Profile', back: { label: 'Back to Home', onClick: onHome } }),
     el('section', { class: 'tile ptsbox', 'aria-labelledby': 'points-title' },
@@ -192,4 +194,12 @@ export function showProfile(root, { online, onHome, onDeleted }) {
   }
 
   void load();
+}
+
+function focusPointsCard(root) {
+  const box = root.querySelector('.ptsbox');
+  if (!box) return;
+  box.tabIndex = -1;
+  box.scrollIntoView?.({ block: 'start' });
+  box.focus({ preventScroll: true });
 }

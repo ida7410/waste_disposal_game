@@ -40,7 +40,9 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
     className: 'screen play ask',
     stageClass: 'stage ask-stage',
     stageLabel: 'Item',
-    stage: [el('div', { class: 'ask-item' }, artEl, el('div', { class: 'ask-item-info' }, nameEl, labelBtn)), labelText, trailEl, qCard, frame.feedback],
+    stage: [el('div', { class: 'ask-item' }, artEl, el('div', { class: 'ask-item-info' }, nameEl, labelBtn)), labelText, trailEl, qCard],
+    // The result card sits under the stage (round 5), so it is never cut off by the stage's room on short screens.
+    after: [frame.feedback],
   });
 
   const onKey = (e) => {
@@ -88,6 +90,13 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
     qText.textContent = prompt.text;
     qNote.textContent = prompt.examples ? `For example: ${prompt.examples}` : '';
     qNote.hidden = !prompt.examples;
+    // A choice's examples also go in the note (round 5): on short screens the option buttons show only their label, and the
+    // note (which scrolls) carries the examples. On tall screens the note's list is hidden (CSS).
+    if (prompt.kind === 'choice') {
+      qNote.hidden = false;
+      qNote.replaceChildren(...prompt.options.filter((o) => o.examples).map((o) => el('span', { class: 'choice-ex' },
+        el('b', {}, o.label), `: ${o.examples}`)));
+    }
     answersEl.className = `answers${prompt.kind === 'choice' ? ' is-choice' : ''}`;
     answersEl.replaceChildren(...prompt.options.map((o, i) => el('button', {
       class: 'btn answer', type: 'button', 'data-answer': o.answer,

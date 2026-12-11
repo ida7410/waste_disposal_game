@@ -196,6 +196,54 @@ async function checkWhichBin(browser, W, H, failures) {
   }
 }
 
+
+// ui-fluid, round 5: on short screens (300 x 420) the four game screens fit without a page scroll, and no band title on
+// any level has an ellipsis (a long title moves its level to the line under the progress bar).
+async function checkShortScreens(browser, failures) {
+  const context = await browser.newContext({ viewport: { width: 300, height: 420 }, deviceScaleFactor: 1, isMobile: true });
+  const page = await context.newPage();
+  const noScroll = async (tag) => {
+    const over = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+    if (over > 1) failures.push(`300x420 ${tag}: the page scrolls ${over}px (must fit)`);
+    return over;
+  };
+  const titleFits = async (tag) => {
+    const over = await page.evaluate(() => { const t = document.querySelector('.band-title'); return t ? t.scrollWidth - t.clientWidth : 0; });
+    if (over > 1) failures.push(`300x420 ${tag}: the band title is cut off (${over}px)`);
+  };
+  const home = async () => { await page.goto(APP); await page.waitForSelector('.step-main'); };
+  try {
+    await openHome(page);
+    await page.evaluate(() => localStorage.setItem('sortright.tutorials.v1', JSON.stringify({ 'ask-questions': true, 'quick-sort': true, 'prep-sort': true })));
+    await page.evaluate(() => localStorage.removeItem('sortright.daily.v1'));
+    // Today's Sort (the lead card's Play).
+    await home();
+    await page.locator('.lead-card .btn.gold').click();
+    await page.waitForSelector('.bin'); await page.waitForTimeout(300);
+    await noScroll("Today's Sort");
+    // Which Bin? and Bin Day and Learn the Rules: every level's title, and the page fit on the first level.
+    for (const [step, name] of [[0, 'Learn the Rules'], [1, 'Which Bin?'], [2, 'Bin Day']]) {
+      await home();
+      await page.locator('.step-row').nth(step).locator('.step-main').click();
+      await page.waitForSelector('.level-row');
+      const count = await page.locator('.level-row').count();
+      for (let i = 0; i < count; i++) {
+        await home();
+        await page.locator('.step-row').nth(step).locator('.step-main').click();
+        await page.waitForSelector('.level-row');
+        await page.locator('.level-row').nth(i).click();
+        await page.waitForSelector('.band-title, .bin, .answer');
+        await page.waitForTimeout(250);
+        await titleFits(`${name} level ${i + 1}`);
+        if (i === 0) await noScroll(name);
+      }
+    }
+    console.log("300x420 short screens: Today's Sort, Learn the Rules, Which Bin?, Bin Day fit; every level title fits");
+  } finally {
+    await context.close();
+  }
+}
+
 async function run() {
   let browser;
   try {
@@ -281,10 +329,11 @@ async function run() {
     await page.locator('.step-main').first().click();
     await page.waitForSelector('.level-row');
     const levels = await page.evaluate(LEVEL_CHECK);
-    for (const r of levels) if (!r.hasChip && Math.abs(r.gap - 6) > 1) failures.push(`${W}x${H} levels: visible gap ${r.gap}px (6) in ${r.text}`);
+    for (const r of levels) if (Math.abs(r.gap - 6) > 1) failures.push(`${W}x${H} levels: visible gap ${r.gap}px (6) in ${r.text}`);
     await context.close();
     // Short screens: the quick-sort screens fit without scrolling.
     if (H <= 460) await checkWhichBin(browser, W, H, failures);
+    if (W === 300 && H === 420) await checkShortScreens(browser, failures);
   }
   await browser.close();
   for (const { tag, v } of report) {

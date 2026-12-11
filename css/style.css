@@ -298,6 +298,8 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .question-text { font-size: clamp(1.3rem, calc(1.3rem + (100vw - 18.75rem) * 0.021081), 1.495rem); line-height: 1.2; }
 .question .card-kicker { text-transform: none; letter-spacing: 0; font-size: clamp(0.9rem, calc(0.9rem + (100vw - 18.75rem) * 0.014595), 1.035rem); }
 .question-note { font-size: clamp(0.9rem, calc(0.9rem + (100vw - 18.75rem) * 0.014595), 1.035rem); color: var(--color-muted); }
+/* The choice examples in the note are for short screens only (the option buttons carry them on taller ones). */
+.choice-ex { display: none; }
 .answers { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin-top: var(--space-1); }
 .answer { min-height: 56px; font-size: clamp(1.15rem, calc(1.15rem + (100vw - 18.75rem) * 0.018649), 1.3225rem); color: var(--color-text); background: var(--color-surface); border-color: var(--color-border); }
 .answer:not(:disabled):hover { border-color: var(--color-muted); }
@@ -1700,3 +1702,84 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   .screen.play .bin-icon { width: 22px; height: 22px; }
   .screen.play .bin-icon svg { width: 16px; height: 16px; }
 }
+
+/* ---- ui-fluid, round 5: Learn the Rules on short screens (460 px tall or less) ----
+   The item tile takes the space left (at least 64 px; "Read label" stays under the name). The question card keeps its
+   question and its answer buttons on screen; the examples scroll inside the card. "What is it mostly?" is a 2 x 2 grid. */
+@media (max-height: 460px) {
+  .screen.ask > .stage.ask-stage { flex: 1 1 0; min-height: 0; justify-content: flex-start; gap: var(--space-1); padding: var(--space-1) var(--space-3) var(--space-2); overflow: hidden; }
+  .screen.ask > .stage.ask-stage > .ask-item { flex: 1 1 0; min-height: auto; padding: var(--space-1) var(--space-2); gap: 2px; justify-content: center; }
+  .screen.ask .ask-art { flex: 1 1 0; min-height: 64px; width: 100%; height: auto; aspect-ratio: auto; }
+  .screen.ask .ask-art svg { height: 100%; width: auto; margin: 0 auto; }
+  .screen.ask .ask-item .item-name { font-size: clamp(1rem, calc(1rem + (100vw - 18.75rem) * 0.016216), 1.15rem); line-height: 1.2; margin: 0; }
+  .screen.ask .ask-item-info { gap: 2px; }
+  .screen.ask .question { flex: 0 1 auto; min-height: 0; gap: var(--space-1); padding: var(--space-2) var(--space-3); }
+  .screen.ask .question-text { font-size: clamp(1.05rem, calc(1.05rem + (100vw - 18.75rem) * 0.016216), 1.2rem); line-height: 1.2; }
+  .screen.ask .question-note { flex: 0 1 auto; min-height: 0; overflow-y: auto; line-height: 1.3; }
+  .screen.ask .answers { flex: none; grid-template-columns: 1fr 1fr; gap: var(--space-1); margin-top: 0; }
+  .screen.ask .answer { min-height: 44px; padding: var(--space-1) var(--space-2); font-size: clamp(0.95rem, calc(0.95rem + (100vw - 18.75rem) * 0.014595), 1.1rem); }
+  .screen.ask .answers.is-choice { grid-template-columns: 1fr 1fr; }
+  .screen.ask .answers.is-choice .answer { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 0; padding: var(--space-1) var(--space-2); }
+  .screen.ask .answers.is-choice .answer-key { display: none; }
+  .screen.ask .answers.is-choice .answer-examples { display: none; }
+  .screen.ask .answers.is-choice .answer { min-height: 40px; justify-content: center; }
+  .screen.ask .choice-ex { display: block; font-size: var(--fs-body-min); line-height: 1.25; margin-top: 2px; }
+  .screen.ask .choice-ex b { font-weight: 700; }
+  .screen.ask .answer-examples { font-size: var(--fs-body-min); font-weight: 400; line-height: 1.2; }
+  .screen.ask .trail { max-height: 48px; overflow-y: auto; flex: 0 1 auto; min-height: 0; }
+  /* The result card: a fixed box under the stage; its heading and Next stay in view, the reason scrolls inside. */
+  .screen.ask > .feedback { flex: none; height: 150px; min-height: 0; overflow: hidden; justify-content: flex-start; padding: var(--space-2) var(--space-3); gap: var(--space-1); }
+  .screen.ask > .feedback .feedback-body { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-1); }
+  .screen.ask > .feedback .btn { flex: none; margin-top: 0; min-height: 44px; }
+  .screen.ask > .feedback .feedback-hd { flex-wrap: nowrap; min-width: 0; }
+}
+/* With the result card showing, the answer trail goes (the card has the reason): the stage keeps its room for the item. */
+@media (max-height: 460px) {
+  .screen.ask:has(> .feedback:not([hidden])) .trail { display: none; }
+}
+
+/* ---- ui-fluid, round 5 ---- */
+/* Level list: the name and the Recommended chip share the title line (the chip is Home's Start Here chip, with its flag). */
+.level-title { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.level-title > .level-name { flex: 0 1 auto; }
+.level-body .level-chip { flex: none; display: inline-flex; align-items: center; gap: 4px; margin: -3px 0; white-space: nowrap; }
+.level-chip.is-icon-only { padding: 2px 6px; }
+.level-chip.is-icon-only .start-text { display: none; }
+/* Name to meta: 6 px visible gap, as Home's step rows. */
+.level-meta { margin-top: -0.19em; }
+/* The stars pill "0 of 12 ★": nudged 2 px right, so the star's weight does not pull it off centre. */
+.band .pill.pill-stars { padding-left: calc(var(--space-3) + 2px); padding-right: calc(var(--space-3) - 2px); }
+
+/* Summaries: the hero's lines have 8 px between them; the "Worth another look" section has the section gap above it
+   (at 300 x 420 too). */
+.sum { gap: var(--space-2); }
+@media (max-height: 460px) { .missed { margin-top: var(--space-5); } }
+/* The outline buttons at the bottom are full width. */
+.screen.menu .actions > .btn-outline { width: 100%; }
+
+/* Profile: the redeem row's heading is the body size (14 px at 300 px); it wraps only if it still cannot fit. */
+.soon-title { font-size: var(--fs-body-min); }
+
+/* The band's sub-line: the level, when the step and the level do not both fit in the title. */
+.band-sub { margin: 2px 0 0; font-size: var(--fs-body-min); color: var(--color-band-text-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The progress label carries the level before "Item n of m" when the title moved it (js/band.js). */
+
+/* The points pill is a button: a 44 px tap area, the pill looks the same. */
+.band .points-pill { position: relative; border: 0; font: inherit; cursor: pointer; }
+.band .points-pill::after { content: ''; position: absolute; left: -6px; right: -6px; top: 50%; height: 44px; transform: translateY(-50%); }
+.band .points-pill:disabled { cursor: default; }
+
+/* The sorting book: a tile has a row for the "Try Again" tag, so the tag sits inside the tile at every width. */
+.book-screen .book-tile:not(.is-hidden) { height: 150px; }
+.book-screen .book-open { grid-template-rows: 56px 2.3em 12px 16px; gap: 3px; padding: var(--space-2) var(--space-1); }
+.book-screen .book-art svg { width: 48px; height: 48px; }
+.book-name { display: flex; flex-direction: column; justify-content: center; -webkit-line-clamp: unset; -webkit-box-orient: horizontal; display: flex; overflow: hidden; line-height: 1.15; }
+.book-try-tag {
+  justify-self: center; align-self: center; font-family: var(--font-game); font-weight: 800; font-size: clamp(0.68rem, calc(0.68rem + (100vw - 18.75rem) * 0.011027), 0.782rem);
+  line-height: 16px; padding: 0 6px; border-radius: 999px; background: var(--color-try); color: #fff; white-space: nowrap;
+}
+.book-try-tag:empty { display: none; }
+/* The sheet's visually hidden Close button keeps its place for keyboard and screen-reader users only. */
+.book-sheet .book-close { position: absolute; }
+/* Two tile columns at 340 px or less (SPEC 16.4): a name needs the width for two full lines. */
+@media (max-width: 340px) { .book-screen .book-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -327,11 +327,12 @@ function acceptPrivacy() {
   });
 }
 
-function openProfile() {
+function openProfile(opts = {}) {
   enter(openProfile);
   leaveMode();
   showProfile(root, {
     online,
+    focus: opts?.focus ?? null,
     onHome: showHome,
     // The server has deleted the player: clear this device too (SPEC.md 14.8).
     onDeleted: () => {

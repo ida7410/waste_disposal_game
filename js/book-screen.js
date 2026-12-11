@@ -8,7 +8,6 @@ import { drawPrepItem } from './art/prep-art.js';
 import { binIconSvg } from './art/bins.js';
 import { band } from './band.js';
 
-const CLOSE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
 
 /**
  * items: data.items; bins: data.bins; book: the merged book; highlight: item ids to show
@@ -45,8 +44,10 @@ export function renderBook(root, { items, bins, book, highlight = [], onBack }) 
     sheet = el('div', { class: 'book-sheet-wrap' },
       el('div', { class: 'book-dim', 'aria-hidden': 'true', onclick: closeSheet }),
       el('div', { class: 'book-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': item.name },
+        // No visible close button: a tap outside, a swipe down and Esc close the sheet. The visually hidden Close is the
+        // first control, so keyboard and screen-reader users reach it first.
+        el('button', { class: 'sr-only book-close', type: 'button', onclick: closeSheet }, 'Close'),
         el('div', { class: 'book-grab', 'aria-hidden': 'true' }),
-        el('button', { class: 'book-sheet-x', type: 'button', 'aria-label': 'Close', onclick: closeSheet, html: CLOSE_SVG }),
         el('div', { class: 'book-sheet-hero', 'aria-hidden': 'true', html: drawPrepItem(item, createItemState(item)).svg }),
         el('div', { class: 'book-sheet-name-row' },
           el('h3', { class: 'book-sheet-name' }, item.name),
@@ -57,7 +58,8 @@ export function renderBook(root, { items, bins, book, highlight = [], onBack }) 
           el('p', {}, item.reason))));
     root.append(sheet);
     document.addEventListener('keydown', onKey, true);
-    sheet.querySelector('.book-sheet-x')?.focus({ preventScroll: true });
+    attachSwipeDown(sheet.querySelector('.book-sheet'), closeSheet);
+    sheet.querySelector('.book-close')?.focus({ preventScroll: true });
   };
   const sections = bins.map((bin) => {
     const list = items.filter((it) => it.bin === bin.id);
@@ -75,6 +77,8 @@ export function renderBook(root, { items, bins, book, highlight = [], onBack }) 
   const percent = total ? Math.round((100 * mastered) / total) : 0;
   // The gold bar sits inside the band, under the count.
   const bar = el('div', { class: 'book-bar', 'aria-hidden': 'true' }, el('b', { style: { width: `${percent}%` } }));
+  requestAnimationFrame(() => fitBookNames(root));
+  document.fonts?.ready?.then(() => fitBookNames(root));
   mount(root, el('div', { class: 'screen menu book-screen' },
     band({ title: 'Sorting Book', tag: `${mastered} of ${total} mastered`, back: { label: 'Back to Home', onClick: onBack }, progress: { el: bar } }),
     mastered === total && total > 0
@@ -83,6 +87,44 @@ export function renderBook(root, { items, bins, book, highlight = [], onBack }) 
     ...sections));
 
   root.querySelector('.is-highlight')?.scrollIntoView?.({ block: 'center' });
+}
+
+/** A swipe down of more than 60 px on the sheet closes it (pointer events: touch, pen and mouse share one path). */
+function attachSwipeDown(node, close) {
+  let startY = null;
+  node.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button, a')) return;
+    startY = e.clientY;
+    node.setPointerCapture?.(e.pointerId);
+  });
+  node.addEventListener('pointermove', (e) => {
+    if (startY !== null) node.style.transform = `translateY(${Math.max(0, e.clientY - startY)}px)`;
+  });
+  const end = (e) => {
+    if (startY === null) return;
+    const dy = e.clientY - startY;
+    startY = null;
+    node.style.transform = '';
+    if (dy > 60) close();
+  };
+  node.addEventListener('pointerup', end);
+  node.addEventListener('pointercancel', () => { startY = null; node.style.transform = ''; });
+}
+
+// Tile names: two full lines, the text made smaller when it needs to (never a clipped line). The floor is 12.8 px.
+const NAME_FLOOR_REM = 0.8;
+export function fitBookNames(root) {
+  for (const name of root.querySelectorAll('.book-name')) {
+    name.style.fontSize = '';
+    if (name.scrollHeight <= name.clientHeight + 1) continue;
+    const base = parseFloat(getComputedStyle(name).fontSize);
+    const floor = NAME_FLOOR_REM * parseFloat(getComputedStyle(document.documentElement).fontSize);
+    let size = base;
+    for (let i = 0; i < 14 && size > floor && name.scrollHeight > name.clientHeight + 1; i++) {
+      size = Math.max(floor, size - 0.5);
+      name.style.fontSize = `${size}px`;
+    }
+  }
 }
 
 function dots(marks) {
@@ -107,9 +149,11 @@ function tile(item, v, highlighted, onOpen) {
       el('span', { class: 'book-marks', 'aria-hidden': 'true' }));
   }
   const classes = ['book-tile', highlighted ? 'is-highlight' : '', v.mastered ? 'is-mastered' : ''].filter(Boolean).join(' ');
+  // "Try Again" is a small tag inside the tile (SPEC 17.7): a row of its own, so it never overlaps the picture.
   return el('li', { class: classes },
-    el('button', { class: 'book-open', type: 'button', onclick: (e) => onOpen(item, v, e.currentTarget), 'aria-label': `${item.name}: ${v.marks} of ${MARKS_TO_MASTER} marks` },
+    el('button', { class: 'book-open', type: 'button', onclick: (e) => onOpen(item, v, e.currentTarget), 'aria-label': `${item.name}: ${v.marks} of ${MARKS_TO_MASTER} marks${v.tryAgain ? ', Try Again' : ''}` },
       el('span', { class: 'book-art', 'aria-hidden': 'true', html: drawPrepItem(item, createItemState(item)).svg }),
       el('span', { class: 'book-name' }, item.name),
-      el('span', { class: 'book-marks', 'aria-hidden': 'true' }, dots(v.marks))));
+      el('span', { class: 'book-marks', 'aria-hidden': 'true' }, dots(v.marks)),
+      el('span', { class: 'book-try-tag', 'aria-hidden': 'true' }, v.tryAgain ? 'Try Again' : '')));
 }

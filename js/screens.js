@@ -38,7 +38,11 @@ const BOOK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.
 export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLeaderboard = null, onBook = null, startHere = false, lead = null, book = null }) {
   // After the rows are drawn: if "Start here" would wrap, it takes the count's place on the name line (and again on resize).
   const streakPill = el('span', { class: 'pill streak-pill', hidden: true }, el('span', { html: FLAME }), el('span', { class: 'streak-text' }));
-  const pointsPill = el('span', { class: 'pill gold points-pill', hidden: true }, el('span', { html: SPARKLE }), el('span', { class: 'points-text' }));
+  // The points pill opens Profile at the points card (round 5): a 44 px tap area, named by showPoints.
+  const pointsPill = el('button', {
+    class: 'pill gold points-pill', type: 'button', hidden: true, disabled: !onProfile,
+    onclick: onProfile ? () => onProfile({ focus: 'points' }) : null,
+  }, el('span', { html: SPARKLE }), el('span', { class: 'points-text' }));
   // Measured once the layout and the fonts are in: the chip and Replay depend on the real widths.
   requestAnimationFrame(() => fitHomeRows(root));
   document.fonts?.ready?.then(() => fitHomeRows(root));
@@ -119,9 +123,27 @@ function marksRow(marks) {
  * the chip shows the flag only (the words stay for screen readers). Measured on the drawn row, so it follows any width.
  */
 /**
+ * The Recommended chip on a level's title line (as Home's Start Here): the words and the flag when they end before the
+ * play button (8 px short of it); the flag alone; hidden when even the flag does not fit. Never on a line of its own.
+ */
+export function fitLevelChips(root) {
+  for (const chip of root.querySelectorAll('.level-chip')) {
+    const play = chip.closest('.level-row')?.querySelector('.level-play');
+    chip.classList.remove('is-icon-only');
+    chip.style.display = '';
+    if (!play) continue;
+    const limit = play.getBoundingClientRect().left - 8;
+    const fits = () => chip.getBoundingClientRect().right <= limit + 0.5;
+    if (!fits()) chip.classList.add('is-icon-only');
+    if (!fits()) chip.style.display = 'none';
+  }
+}
+
+/**
  * A level's meta line ("Not played yet · 12 items"): when it wraps, the dots go, so a line never starts or ends with "·".
  */
 export function fitLevelMeta(root) {
+  fitLevelChips(root);
   for (const meta of root.querySelectorAll('.level-meta')) {
     meta.classList.remove('is-wrapped');
     const first = meta.querySelector('.level-item');
@@ -202,7 +224,7 @@ export function showPoints(root, balance) {
   const pill = root.querySelector('.points-pill');
   if (!pill) return;
   pill.querySelector('.points-text').textContent = String(balance ?? '');
-  pill.setAttribute('aria-label', typeof balance === 'number' ? balanceText(balance) : 'Sortify points');
+  pill.setAttribute('aria-label', typeof balance === 'number' ? `Sortify points: ${balance}, open Profile` : 'Sortify points');
   pill.hidden = typeof balance !== 'number';
 }
 
@@ -338,7 +360,7 @@ export function renderLevels(root, {
   onTutorial
 }) {
   // One star icon after the count (SPEC 17.6): "0 of 12 ★".
-  const pills = starsMax === null ? [] : [el('span', { class: 'pill' }, `${starsEarned} of ${starsMax} `, el('span', { class: 'pill-star', html: STAR_SVG }))];
+  const pills = starsMax === null ? [] : [el('span', { class: 'pill pill-stars' }, `${starsEarned} of ${starsMax} `, el('span', { class: 'pill-star', html: STAR_SVG }))];
   // Each row has the Home step row's structure: badge | name and one meta line | play button (proposals-3.html, frame 1).
   requestAnimationFrame(() => fitLevelMeta(root));
   document.fonts?.ready?.then(() => fitLevelMeta(root));
@@ -367,8 +389,12 @@ export function renderLevels(root, {
         el('span', { class: `level-badge${l.cleared ? ' is-done' : ''}`, 'aria-hidden': 'true' },
           l.cleared ? el('span', { html: CHECK_SVG }) : String(i + 1)),
         el('span', { class: 'level-body' },
-          el('span', { class: 'level-name' }, ...keepHyphenWordsWhole(l.name)),
-          l.recommended ? el('span', { class: 'chip level-chip' }, 'Recommended') : null,
+          el('span', { class: 'level-title' },
+            el('span', { class: 'level-name' }, ...keepHyphenWordsWhole(l.name)),
+            // The chip sits on the name's line, with the flag, as Home's Start Here does (fitLevelChips).
+            l.recommended ? el('span', { class: 'start-chip level-chip' },
+              el('span', { class: 'start-flag', 'aria-hidden': 'true', html: flagSvg(12) }),
+              el('span', { class: 'start-text' }, 'Recommended')) : null),
           el('span', { class: 'level-meta' }, ...parts),
           l.tip ? el('span', { class: 'card-tip' }, el('span', { class: 'tip-bulb', html: BULB_SVG }), el('span', {}, l.tip)) : null),
         el('span', { class: `level-play${l.recommended ? ' is-solid' : ''}`, 'aria-hidden': 'true', html: PLAY })));
@@ -418,18 +444,20 @@ export function renderSummary(root, {
       dailyLinesBox()
     ),
 
-    worthAnotherLook(missed, binLabel, onReview),
+    worthAnotherLook(missed, binLabel, null),
 
+    // The buttons at the bottom (round 5): the primary, then the outline buttons, full width. Under 70% "Try again" is
+    // the primary button, so "Play again" would repeat it.
     el('div', { class: 'actions' },
       el('button', { class: 'btn btn-primary', type: 'button', onclick: primary.onClick }, primary.label),
-
-      // Under 70% "Try again" is the primary button, so "Play again" would repeat it.
       cleared || practice
-        ? el('button', { class: 'btn', type: 'button', onclick: onReplay }, 'Play Again')
+        ? el('button', { class: 'btn btn-outline', type: 'button', onclick: onReplay }, 'Play Again')
         : null,
-
       missed.length && !practice
-        ? el('button', { class: 'btn-link', type: 'button', onclick: onPractice }, 'Practice Missed Items')
+        ? el('button', { class: 'btn btn-outline', type: 'button', onclick: onPractice }, 'Practice Missed Items')
+        : null,
+      missed.length > 3 && !practice && onReview
+        ? el('button', { class: 'btn btn-outline', type: 'button', onclick: onReview }, `Review All ${missed.length} in Your Sorting Book`)
         : null)));
 }
 
