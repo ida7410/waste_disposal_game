@@ -268,7 +268,7 @@ Build these **logic first**. Screens get plain, functional UI now (text, numbers
 
 ### 14.2 Architecture
 ```
-Vercel: one website (https://wastedisposalgame.vercel.app)
+Vercel: one website (https://sortify-capstone.vercel.app)
    ├─ the game (static files)
    └─ the API (/api, serverless functions, Node 22): holds MONGODB_URI, never sent to the browser
         ▼

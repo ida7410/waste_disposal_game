@@ -20,7 +20,7 @@ node scripts/validate.mjs
 ```
 
 ## Deploy
-The live site is **https://wastedisposalgame.vercel.app**: Vercel serves the game and the API together and redeploys from `main` on every push. GitHub Pages is not used.
+The live site is **https://sortify-capstone.vercel.app**: Vercel serves the game and the API together and redeploys from `main` on every push. GitHub Pages is not used.
 
 ## Adding or editing items
 All answers live in `data/items.json`. Rules were checked on 2026-11-26 against City of Toronto and Circular Materials guidance.
@@ -40,8 +40,8 @@ A host app can serve the same JSON from its own server by setting `window.Sortif
 ## Online features (API)
 The game works fully without a connection. Online, every device gets an anonymous player, finished levels are re-scored and saved by the server, and the daily streak is kept there (SPEC.md section 14). The API lives in `/api` on the same Vercel site, with MongoDB Atlas.
 
-**QR codes for venues:** link to `https://wastedisposalgame.vercel.app/?group=venue-a` (lower case letters, digits and `-`, up to 32). Each phone that scans it becomes a player tagged `venue-a`, so results can be compared by venue. The tag isn't a secret.
+**QR codes for venues:** link to `https://sortify-capstone.vercel.app/?group=venue-a` (lower case letters, digits and `-`, up to 32). Each phone that scans it becomes a player tagged `venue-a`, so results can be compared by venue. The tag isn't a secret.
 
-**Vercel settings** (Project → Settings → Environment Variables, then redeploy): `MONGODB_URI` (secret), optional `DB_NAME` (default `sortright`), optional `ALLOWED_ORIGINS` (only for a game served from another website, e.g. the partner app later). Check `https://wastedisposalgame.vercel.app/api/health` returns `{"ok":true,...}`.
+**Vercel settings** (Project → Settings → Environment Variables, then redeploy): `MONGODB_URI` (secret), optional `DB_NAME` (default `sortright`), optional `ALLOWED_ORIGINS` (only for a game served from another website, e.g. the partner app later). Check `https://sortify-capstone.vercel.app/api/health` returns `{"ok":true,...}`.
 
 **Against the real database locally:** put `MONGODB_URI` in a `.env` file (git ignores it), run `npm install`, then `node --env-file=.env scripts/dev-api.mjs`.
