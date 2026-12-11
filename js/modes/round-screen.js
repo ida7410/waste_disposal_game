@@ -162,8 +162,9 @@ export function createRoundFrame(root, cfg) {
       feedback.replaceChildren(...cardParts([head, body, nextBtn]));
       feedback.hidden = false;
       // The reason (and notes) scroll in whole lines, with a fade while there is more (round 6).
-      wholeLines(body, 'Reason and notes');
+      // After the bins are hidden (is-result): the box is measured with the room the result card really has.
       sheetEl?.classList.add('is-result');
+      wholeLines(body, 'Reason and notes');
       if (markStageFeedback) root.querySelector('.stage')?.classList.add('has-feedback');
       scoreEl.textContent = `Score ${score(round)}`;
       refitBand(header);

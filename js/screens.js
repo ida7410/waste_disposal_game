@@ -470,6 +470,8 @@ export function renderDailySummary(root, { summary, binLabel, onHome, onReplay, 
   mount(root, el('div', { class: 'screen menu' },
     band({ title: "Today's Sort", back: { label: 'Back to Home', onClick: onHome } }),
     el('section', { class: 'tile sum' },
+      // Today's five marks sit where a level's stars sit (round 7): the same marks as the Done for Today card.
+      summary.marks?.length ? el('div', { class: 'sum-marks' }, marksRow(summary.marks)) : null,
       el('h1', { class: 'sum-heading', tabindex: '-1', 'data-autofocus': true }, 'Done for Today'),
       el('p', { class: 'sum-meta' }, `${correct} of ${total} right · Score ${score}`),
       missed.length ? null : el('p', { class: 'sum-nice' }, 'Every item in the right bin. Nice!'),
@@ -508,9 +510,7 @@ export function showDailyLines(root, lines) {
   if (!box) return;
   const rows = lines.map((line) => (typeof line === 'string' ? dailyLine(line)
     : el('p', { class: 'daily-line' }, el('button', { class: 'btn-link', type: 'button', onclick: line.onClick }, line.text))));
-  // Always three rows (points, streak, rank or nickname): empty ones keep the height, so nothing moves.
-  // With no lines at all (a level result has no points line) the box closes up instead of leaving a blank space.
-  if (rows.length) while (rows.length < SUMMARY_ROWS) rows.push(el('p', { class: 'daily-line is-empty', 'aria-hidden': 'true' }));
+  // Only the lines there are (round 7): no blank rows, so the hero has no empty space under its content.
   box.classList.toggle('is-none', rows.length === 0);
   box.replaceChildren(...rows);
   box.removeAttribute('aria-busy');

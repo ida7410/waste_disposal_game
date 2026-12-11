@@ -306,6 +306,131 @@ async function checkResultNext(browser, failures) {
   }
 }
 
+
+// Round 7 helpers: the game screens fit the visible height (iPhone toolbars: a viewport shorter than the layout viewport),
+// the question card on the taller screens, and the taller Which Bin? sheet.
+async function gameFits(page, tag, failures) {
+  const r = await page.evaluate(() => {
+    const H = innerHeight;
+    let bottom = 0;
+    for (const e of document.querySelectorAll('.app button, .app .bin, .app .answer, .app .sheet, .app .question, .app .stage')) {
+      if (!e.offsetParent && getComputedStyle(e).position !== 'fixed') continue;
+      const r = e.getBoundingClientRect(); if (r.height && r.width) bottom = Math.max(bottom, r.bottom);
+    }
+    return { bottom, H, over: document.documentElement.scrollHeight - innerHeight };
+  });
+  if (r.over > 1) failures.push(`${tag}: the page scrolls ${r.over}px`);
+  if (r.bottom > r.H + 0.5) failures.push(`${tag}: a control is below the visible screen (${Math.round(r.bottom)} of ${r.H})`);
+  return r;
+}
+
+async function gotoLevel(page, step, index) {
+  await page.goto(APP); await page.waitForSelector('.step-main');
+  await page.locator('.step-row').nth(step).locator('.step-main').click();
+  await page.waitForSelector('.level-row');
+  await page.locator('.level-row').nth(index).click();
+  await page.waitForSelector('.bin, .answer');
+  await page.waitForTimeout(300);
+}
+
+// The game screens at a visible height shorter than the layout viewport (390 x 750 is an iPhone with its toolbars shown).
+async function checkVisibleHeight(browser, failures) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 750 }, deviceScaleFactor: 1, isMobile: true });
+  const page = await context.newPage();
+  const tag = '390x750 (visible)';
+  try {
+    await openHome(page);
+    await page.evaluate(() => localStorage.setItem('sortright.tutorials.v1', JSON.stringify({ 'ask-questions': true, 'quick-sort': true, 'prep-sort': true })));
+    await page.evaluate(() => localStorage.removeItem('sortright.daily.v1'));
+    await page.reload(); await page.waitForSelector('.step-main');
+    await gotoLevel(page, 1, 0); await gameFits(page, `${tag} Which Bin?`, failures);
+    await page.locator('.bin:not([disabled])').first().click(); await page.waitForTimeout(300);
+    await gameFits(page, `${tag} Which Bin? after an answer`, failures);
+    await page.goto(APP); await page.waitForSelector('.lead-card .btn.gold');
+    await page.locator('.lead-card .btn.gold').click(); await page.waitForSelector('.bin'); await page.waitForTimeout(300);
+    await gameFits(page, `${tag} Today's Sort`, failures);
+    await gotoLevel(page, 2, 0); await gameFits(page, `${tag} Bin Day`, failures);
+    await gotoLevel(page, 0, 0); await gameFits(page, `${tag} Learn the Rules`, failures);
+    await gotoLevel(page, 0, 1);
+    for (let i = 0; i < 12; i++) {
+      if (await page.locator('.answers.is-choice').count()) break;
+      const r = await page.evaluate(() => {
+        const nx = [...document.querySelectorAll('.feedback button')].find((b) => /Next|See results/.test(b.textContent));
+        if (nx) { nx.click(); return 'next'; }
+        const no = [...document.querySelectorAll('.answer:not([disabled])')].find((b) => b.dataset.answer === 'no');
+        if (no) { no.click(); return 'no'; }
+        return 'none';
+      });
+      if (r === 'none') break;
+      await page.waitForTimeout(250);
+    }
+    if (await page.locator('.answers.is-choice').count()) await gameFits(page, `${tag} What is it mostly?`, failures);
+  } finally {
+    await context.close();
+  }
+}
+
+// Learn the Rules on the taller screens: the question card with its answers on screen, and the item tile at least 64 px.
+async function checkLearnTall(browser, W, H, failures) {
+  const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, isMobile: true });
+  const page = await context.newPage();
+  const tag = `${W}x${H} Learn the Rules`;
+  try {
+    await openHome(page);
+    await page.evaluate(() => localStorage.setItem('sortright.tutorials.v1', JSON.stringify({ 'ask-questions': true, 'quick-sort': true, 'prep-sort': true })));
+    await page.reload(); await page.waitForSelector('.step-main');
+    await gotoLevel(page, 0, 1);
+    for (let i = 0; i < 12; i++) {
+      if (await page.locator('.answers.is-choice').count()) break;
+      const r = await page.evaluate(() => {
+        const nx = [...document.querySelectorAll('.feedback button')].find((b) => /Next|See results/.test(b.textContent));
+        if (nx) { nx.click(); return 'next'; }
+        const no = [...document.querySelectorAll('.answer:not([disabled])')].find((b) => b.dataset.answer === 'no');
+        if (no) { no.click(); return 'no'; }
+        return 'none';
+      });
+      if (r === 'none') break;
+      await page.waitForTimeout(250);
+    }
+    await page.waitForTimeout(300);
+    const choice = await page.locator('.answers.is-choice').count();
+    if (!choice) failures.push(`${tag}: What is it mostly? was not reached`);
+    await gameFits(page, `${tag}${choice ? ' What is it mostly?' : ''}`, failures);
+    const tile = await page.evaluate(() => document.querySelector('.ask-art').getBoundingClientRect().height);
+    if (tile < 63) failures.push(`${tag}: the item tile is ${Math.round(tile)}px (at least 64)`);
+  } finally {
+    await context.close();
+  }
+}
+
+// Which Bin? on a taller phone: the item does not move when the result appears, and Next is in view.
+async function checkTallWhichBin(browser, W, H, failures) {
+  const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, isMobile: true });
+  const page = await context.newPage();
+  const tag = `${W}x${H} Which Bin?`;
+  try {
+    await openHome(page);
+    await page.evaluate(() => localStorage.setItem('sortright.tutorials.v1', JSON.stringify({ 'ask-questions': true, 'quick-sort': true, 'prep-sort': true })));
+    await page.reload(); await page.waitForSelector('.step-main');
+    await gotoLevel(page, 1, 2);
+    const before = await page.evaluate(() => document.querySelector('.item').getBoundingClientRect().top);
+    await page.locator('.bin:not([disabled])').first().click(); await page.waitForTimeout(400);
+    const after = await page.evaluate(() => {
+      const item = document.querySelector('.item').getBoundingClientRect().top;
+      const body = document.querySelector('.feedback-body');
+      const nx = [...document.querySelectorAll('.feedback button')].find((b) => /Next|See results/.test(b.textContent)).getBoundingClientRect();
+      const card = document.querySelector('.sheet .feedback').getBoundingClientRect();
+      return { item, nextBottom: nx.bottom, cardBottom: card.bottom, body: body.clientHeight, bodyFull: body.scrollHeight, H: innerHeight };
+    });
+    if (Math.abs(before - after.item) > 0.5) failures.push(`${tag}: the item moved when the result appeared (${before} to ${after.item})`);
+    if (after.nextBottom > after.H + 0.5 || after.nextBottom > after.cardBottom + 0.5) failures.push(`${tag}: Next is not in view`);
+    if (after.body < Math.min(66, after.bodyFull) - 1) failures.push(`${tag}: the reason shows ${after.body}px (three lines: 66)`);
+    console.log(`${tag}: the item stays at ${Math.round(before)}; the reason box shows ${Math.round(after.body)}px; Next ends at ${Math.round(after.nextBottom)} of ${after.H}`);
+  } finally {
+    await context.close();
+  }
+}
+
 async function run() {
   let browser;
   try {
@@ -397,7 +522,11 @@ async function run() {
     if (H <= 460) await checkWhichBin(browser, W, H, failures);
     if (W === 300 && H === 420) await checkShortScreens(browser, failures);
     if (W === 390 && H === 844) await checkResultNext(browser, failures);
+    if (H > 460 && W !== 1280) await checkLearnTall(browser, W, H, failures);
+    if (H > 460 && W === 1280) await checkLearnTall(browser, W, H, failures);
+    if (W === 390 && H === 844) await checkTallWhichBin(browser, W, H, failures);
   }
+  await checkVisibleHeight(browser, failures);
   await browser.close();
   for (const { tag, v } of report) {
     console.log(`${tag}: card ${v.cardH}px, padding ${v.padT}/${v.padB}/${v.padL}/${v.padR}, gap ${v.descToActions}, Play ${v.playWidth}/${v.contentW}, title gap ${v.titleGap}, rows ${v.rows.map((r) => `${r.text} ${r.gap} [${r.insets?.left}/${r.insets?.right}]`).join(', ')}, book [${v.book?.insets?.left}/${v.book?.insets?.right}], scroll ${v.scrollW}/${v.viewportW}${v.short && v.compactShort !== undefined && tag.endsWith("done") ? `, one-line ${v.compactShort ? "short" : "full"}` : ""}`);
