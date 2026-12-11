@@ -115,11 +115,18 @@ function marksRow(marks) {
  * the chip shows the flag only (the words stay for screen readers). Measured on the drawn row, so it follows any width.
  */
 export function fitStartChips(root) {
-  for (const name of root.querySelectorAll('.step-name')) {
-    const chip = name.querySelector('.start-chip');
+  for (const row of root.querySelectorAll('.step-row')) {
+    const chip = row.querySelector('.start-chip');
     if (!chip) continue;
+    const play = row.querySelector('.play-sm');
     chip.classList.remove('is-icon-only');
-    if (name.scrollWidth > name.clientWidth + 1) chip.classList.add('is-icon-only');
+    chip.style.display = '';
+    // The chip must end before the play button, with a gap (the text column's real right edge).
+    const gap = 8;
+    const limit = (play ? play.getBoundingClientRect().left : row.getBoundingClientRect().right) - gap;
+    const fits = () => chip.getBoundingClientRect().right <= limit + 0.5;
+    if (!fits()) chip.classList.add('is-icon-only');
+    if (!fits()) chip.style.display = 'none';
   }
 }
 

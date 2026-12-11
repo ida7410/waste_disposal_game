@@ -1513,3 +1513,27 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .lead-card .btn-replay.is-icon-only > span:not(.btn-icon) { display: none; }
 /* The action row fills the card (the compact layout had given it an auto left margin, so it shrank to its content). */
 .lead-card .actions.lead-row { width: 100%; margin-left: 0; margin-right: 0; }
+
+/* ---- ui-fixes-3, round 6 ---- */
+/* Lead cards: the content is centred (top and bottom padding equal). The description line reserves two lines, so Today's
+   Sort (which can wrap) and Done for Today are the same height. */
+.home .lead-card { justify-content: center; }
+.home .lead-card .lead-sub { line-height: 1.4; min-height: calc(2 * 1.4em); }
+/* Today's Sort: Play is full width at every size. */
+.home .lead-card:not(.is-plain) .actions { display: flex; }
+.home .lead-card:not(.is-plain) .actions .btn.gold { flex: 1 1 auto; width: 100%; }
+/* Done for Today: Replay sits after the marks, its right edge on the card's content edge at every width. */
+.home .lead-card.is-plain .actions .marks-row { margin-right: var(--space-3); }
+.lead-card .btn-replay { flex: 0 0 auto; max-width: none; width: auto; margin-left: auto; }
+/* Step rows and the Sorting Book row: 20 px from the card edge to the badge or icon. */
+.home .step-main, .home .book-row { padding-left: 20px; }
+/* One rule for title and description: normal line heights (no trimmed boxes), 4 px between the two text boxes. */
+.home .step-name, .home .step-title, .home .step-line, .home .step-line > span, .home .book-title, .home .book-text .meta {
+  text-box: normal; line-height: normal;
+}
+.home .step-line, .home .book-text .meta { margin-top: 4px; }
+.home .book-text { gap: 0; }
+/* A long title shrinks with an ellipsis, so the count and the chip keep their place on the title line. */
+.home .step-title { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The Sorting Book row: the title and its description stack at every width (the compact layout had put them side by side). */
+.home .book-text { flex-direction: column; align-items: stretch; white-space: normal; }
