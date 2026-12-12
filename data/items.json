@@ -374,7 +374,7 @@
     },
     {
       "id": "cereal-box",
-      "name": "Cereal Box",
+      "name": "Empty Cereal Box",
       "level": 1,
       "bin": "blue",
       "exitNode": "leaf-paper-blue",
@@ -637,7 +637,7 @@
     },
     {
       "id": "chip-bag",
-      "name": "Chip Bag",
+      "name": "Empty Chip Bag",
       "level": 3,
       "bin": "blue",
       "exitNode": "leaf-packaging-blue",
@@ -674,7 +674,7 @@
     },
     {
       "id": "grocery-bag",
-      "name": "Plastic Grocery Bag",
+      "name": "Empty Plastic Grocery Bag",
       "level": 3,
       "bin": "blue",
       "exitNode": "leaf-packaging-blue",
@@ -718,7 +718,7 @@
     },
     {
       "id": "compostable-cup",
-      "name": "Cup With a Label",
+      "name": "Empty Cup With a Label",
       "level": 3,
       "bin": "garbage",
       "exitNode": "leaf-compostable-garbage",
