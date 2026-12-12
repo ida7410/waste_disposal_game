@@ -1946,7 +1946,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .wt-content {
   width: min(100%, 42rem);
   margin: 0 auto;
-  padding: var(--space-5) 0 var(--space-3);
+  padding: var(--space-4) 0 var(--space-3);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -1975,8 +1975,8 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 
 /* The item: one size per phone, the same on every page; the name is the largest text. */
 .wt-item { text-align: center; }
-.wt-art { height: clamp(110px, 20dvh, 190px); display: grid; place-items: center; }
-.wt-big .wt-art { height: clamp(150px, 28dvh, 240px); }
+.wt-art { height: clamp(96px, 16dvh, 170px); display: grid; place-items: center; }
+.wt-big .wt-art { height: clamp(130px, 23dvh, 220px); }
 .wt-art svg { height: 100%; width: auto; }
 .wt-name { font: 800 1.625rem/1.1 var(--font-game); margin: var(--space-2) 0 0; }
 
@@ -1998,7 +1998,8 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 
 /* The question */
 .wt-kicker { font: 800 1.0625rem/1.2 var(--font-game); color: var(--color-muted); margin: 0; }
-.wt-qtext { font: 800 1.25rem/1.2 var(--font-game); margin: var(--space-1) 0 var(--space-2); }
+/* Scoped to the card: the general .wt-card h2 rule would otherwise win (the question was showing at 1.4 rem). */
+.wt-card .wt-qtext { font: 800 1.2rem/1.2 var(--font-game); margin: var(--space-1) 0 var(--space-2); }
 .wt-note { color: var(--color-muted); font-size: 0.92rem; margin: 0 0 var(--space-4); }
 .wt-answers { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
 .wt-answer {
@@ -2014,7 +2015,9 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   text-align: center;
   cursor: default;
 }
-.wt-choice .wt-answer { text-align: left; font-size: 1rem; display: block; }
+.wt-choice .wt-answer { text-align: left; font-size: 0.92rem; display: block; padding: var(--space-2); }
+/* The question card with four choices is a little narrower inside, so "Paper or cardboard" stays on one line. */
+.wt-card:has(.wt-choice) { padding-inline: var(--space-3); }
 .wt-answer small { display: block; margin-top: 2px; font: 400 0.85rem/1.25 var(--font); color: var(--color-muted); }
 /* Only the glowing answer works. The others are faded and inert (no wrong sign). */
 .wt-answer.wt-off { opacity: 0.35; }
@@ -2058,7 +2061,8 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .wt-prev:disabled { opacity: 0.4; }
 
 /* The result */
-.wt-result { font: 800 1.4rem/1.2 var(--font-game); margin: var(--space-1) 0 var(--space-3); }
+/* The bin chip sits on the text's centre line, with room before Finish Tutorial (round 11 review). */
+.wt-card .wt-result { font: 800 1.3rem/1.2 var(--font-game); margin: var(--space-1) 0 var(--space-4); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
 .wt-bin {
   display: inline-flex;
   align-items: center;
@@ -2066,7 +2070,8 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   color: #fff;
   font: 800 1rem var(--font-game);
   border-radius: 999px;
-  padding: 2px var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  line-height: 1.2;
 }
 .wt-finish { width: 100%; }
 
