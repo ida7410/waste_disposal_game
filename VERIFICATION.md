@@ -3,6 +3,13 @@
 **Checked:** 2026-11-26, City of Toronto Waste Wizard (toronto.ca/WasteWizard)
 **Result:** 40/40 items match Waste Wizard after the fixes below.
 
+## "What is it mostly?" examples (version 0.3.3, 2026-12-12, wording only)
+No rule, bin or route changed. A pizza box read as a takeout container, so players picked Packaging.
+| Option | Before | After |
+|---|---|---|
+| Paper or cardboard | not cups or cartons | boxes, not cups or cartons |
+| Packaging | … carton, takeout container | … carton, plastic or foam takeout container |
+
 ## Bin colours (version 0.3.2, 2026-12-10, colours only)
 No rule changed. Only the colours of two bin buttons, so white text on them reaches 4.5:1 (SPEC 16.3).
 | Bin | Before | After | White text |

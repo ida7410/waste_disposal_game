@@ -2091,3 +2091,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .band .pill.pill-score { display: inline-grid; justify-items: center; }
 .pill-score > span { grid-area: 1 / 1; }
 .pill-score-room { visibility: hidden; }
+
+/* The band and the row under it never shrink (round 14 fixes): in a screen taller than the phone (Learn's "What is it
+   mostly?" card), the flex column used to squeeze the band from 60 px to 44 px. The page scrolls instead. */
+.band, .band-under { flex: none; }
