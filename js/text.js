@@ -204,7 +204,7 @@ export function nicknameLine(nickname) {
   return nickname ? `Nickname: ${nickname}` : 'No nickname yet. Players without one won’t be shown on leaderboards.';
 }
 
-/** "The tricky one was “What is it mostly?” For this item: Packaging." */
+/** "The tricky one was “Is it paper or cardboard?” For this item: No." */
 export function missedQuestionText(question, expectedLabels) {
   return `The tricky one was “${question}” For this item: ${expectedLabels.join(' or ')}.`;
 }

@@ -71,8 +71,7 @@ The three modes are steps on one learning path. Home lists them in this order, n
 
 ### 4.3 Step 1: Learn the Rules (`ask-questions`, decision flow)
 - The player gets an item and walks the flow tree from `flowStart`, one node at a time.
-  - `question` nodes: Yes / No buttons.
-  - `choice` node ("What is it mostly?"): one button per option (four), each showing its `examples`.
+  - `question` nodes: Yes / No buttons, with the node's `examples` under the question ("For example: …"). Every question is Yes / No.
   - `prep` node: "Is it empty?" Yes continues to `ifReady`. No asks `prepQuestion` ("Can you empty it now?"): Yes shows the prep (liquid to the sink, scraps to the `scrapsTo` bin) and continues to `ifReady`; No ends at `cantEmptyTo` with partial points (+5), same as Prep & Sort. "Yes" (`expectedPrepAnswer`) is the full-points answer, but No is never marked wrong. If the node has no `cantEmptyTo`, No is not offered.
     - "Is it empty?" is judged against the item's `start` state: with `liquid` or `food` true, the right answer is No; otherwise Yes. Answering Yes for a full item, or No for an empty one, is a miss at this node (show the item's state, e.g. "It still has coffee in it."). The `prepQuestion` answer is a player choice, so it is never a miss.
 - The game stops at a leaf and shows the bin, the leaf's `note` (e.g. the Blue Bin's note about lids) and the item's `reason`.
@@ -153,7 +152,7 @@ From `items.json` → `chapters[]` (section 8). Each chapter **introduces** some
 | Chapter | Name | Introduces | Its items |
 |---|---|---|---|
 | 1 | Danger first | Hazardous? Alcohol? | 10 items whose route ends there, plus 5 ordinary items to rule out |
-| 2 | What is it mostly? | The four-way choice (food/organics, paper, packaging, something else) | 15 food/organics and something-else items, plus 2 paper/packaging items that stop at the next chapter |
+| 2 | What Is It Made Of? | Food, a diaper or pet waste? Paper or cardboard? Did it hold or wrap something you bought? (asked in that order; No to all three is Garbage) | 15 food/organics and garbage items, plus 2 paper/packaging items that stop at the next chapter |
 | 3 | Paper | Tissue/napkin? Chemicals? Dirty from food? | 10 |
 | 4 | Packaging | Empty? Compostable? | 10 |
 
@@ -174,7 +173,6 @@ Key fields (see file for full schema):
 - `flowStart`: id of the first node.
 - `flowNodes[]`: the decision tree. Every node has `id` and `type`:
   - `question`: `question`, optional `examples`, `options` = exactly `yes` and `no`, each with `next` (node id).
-  - `choice`: `question`, `options[]` each with `answer`, `label`, optional `examples`, `next`.
   - `prep`: `question` ("Is it empty?"), `prepQuestion`, `expectedPrepAnswer`, `liquidTo` (display text only, e.g. "sink" in "Pour it into the sink"; not a bin and not validated), `ifReady` (node id). Optional `cantEmptyTo`: a leaf with `partial: true` where an item ends if the player can't empty it now (Prep & Sort's "Can't empty it now → Garbage"); if it's missing, only "Carry it" is offered. Optional `scrapsTo` (bin id): where scraped-out food goes (the scrape gesture flicks scraps there); if it's missing, scraps just disappear. Prep & Sort reads both from this node.
   - `leaf`: `bin`, optional `note`, optional `partial: true` (player-choice outcome worth +5; no item may end there).
   The tree must be a real tree: every node reachable from `flowStart`, reached from exactly one place, no loops.
@@ -442,7 +440,7 @@ The partner's Bike Share screens use a different green (`#2c5c27`), which belong
 
 **Green Bin vs. brand green.** With a green brand, colour must never be the only thing that identifies the Green Bin, and UI chrome must not look like a bin:
 - Bin buttons keep their `items.json` colours, icon and label. The Green Bin (`#2A8035`, changed from `#2E8B3A` in U3 for contrast; 16.3) is a different hue from the brand's teal green, and it always shows its leaf icon and label.
-- Answer buttons (Yes/No, the four "What is it mostly?" options) use a **neutral** style (surface + border), never brand green, so colour never hints at an answer.
+- Answer buttons (Yes / No) use a **neutral** style (surface + border), never brand green, so colour never hints at an answer.
 - Correct/try-again feedback keeps `--color-good` / `--color-try` plus a ✓ / ↺ symbol and text.
 
 All text and controls must still pass section 11 contrast. Add a small test or script that checks the contrast ratio of each text/background token pair listed above.
@@ -480,12 +478,12 @@ Each step has a short intro ("How to Play": the rules, "Your First Try", **Try t
 - Tutorials never count: no score, no points, no sorting book marks.
 
 **Learn the Rules: a step-by-step walkthrough** (round 11; the approved design is `docs/mockups/learn-tutorial-compact.html`)
-- **Pages:** Meet the Item (the cup, in the same item card as every page; three numbered points: what it is, coffee still in it, its label says nothing special; **Start**), then one page per question of the coffee cup's route (6), then the Result (the Blue Bin, **Finish Tutorial**), then Tutorial Complete.
-- **Each question page** is a fixed snapshot: the item card (same size on every page, no Read Label), the question card ("Question N", the question, "For example: …", the answers; the same item card, question card and answer buttons as the game, 16.4 "Learn layout rules"), and the explanation card under it with a pointer up to it: the reason in at most two lines, then `‹ Prev`, "N of 7" and `Next ›` (`Finish` on the last page); Prev and Next are both 90 px wide. Skip is at the top right of the band.
+- **Pages:** Meet the Item (the cup, in the same item card as every page; three numbered points: what it is, coffee still in it, its label says nothing special; **Start**), then one page per question of the coffee cup's route (8), then the Result (the Blue Bin, **Finish Tutorial**), then Tutorial Complete.
+- **Each question page** is a fixed snapshot: the item card (same size on every page, no Read Label), the question card ("Question N", the question, "For example: …", the answers; the same item card, question card and answer buttons as the game, 16.4 "Learn layout rules"), and the explanation card under it with a pointer up to it: the reason in at most two lines, then `‹ Prev`, "N of 9" and `Next ›` (`Finish` on the last page); Prev and Next are both 90 px wide. Skip is at the top right of the band.
 - **Only the right answer works.** It glows (gold outline, pulsing; still under reduced motion). The other answers are faded and do nothing, with no wrong sign. Tapping the right answer turns it green with a check for 450 ms, then opens the next page. Next always moves on; Prev opens the page before in its first state (Prev is off on Question 1).
-- **"What is it mostly?":** a 2 × 2 grid with a short example under each label (no number boxes); the explanation says why it's Packaging, not Paper.
+- **"Is it paper or cardboard?":** the cup answers No; the explanation says a paper cup has a plastic lining inside. The next page ("Did it hold or wrap something you bought?") answers Yes, because it held the coffee.
 - **The cup is drawn empty** from the page after "Can you empty it now?".
-- **Data:** the questions, examples and options come from the real flow (`js/flow.js`), walking the coffee cup, so they always match the game. `tutorial-data.js` holds only the walkthrough's own text: the meet points, each page's right answer and explanation, the short examples for "What is it mostly?", and the closing line "Tap Finish". The result's explanation is the item's `reason` from `items.json`, and the bin on the result card comes from the item too, so no bin is named in the copy. The walkthrough is `js/tutorials/learn-walkthrough.js`.
+- **Data:** the questions, examples and options come from the real flow (`js/flow.js`), walking the coffee cup, so they always match the game. `tutorial-data.js` holds only the walkthrough's own text: the meet points, each page's right answer and explanation, and the closing line "Tap Finish". The result's explanation is the item's `reason` from `items.json`, and the bin on the result card comes from the item too, so no bin is named in the copy. The walkthrough is `js/tutorials/learn-walkthrough.js`.
 - **Fit:** every page fits without scrolling at 390 × 660 (an iPhone with Safari's bars). Smaller phones may scroll a little; the item is never shrunk to fit.
 
 **Which Bin? and Bin Day: the coach** (until their own walkthroughs are designed)
@@ -608,9 +606,9 @@ One current rule per topic. (The round-by-round history is in the git log.)
 - **Learn the Rules:** the item and question card sit on the gutter, built and sized by the Learn layout rules below. The stage and the item card keep their own height, so the result card takes the question card's place, 12 px under the item card; a long result card can make the page scroll a little; over 460 px tall the answer trail shows only the latest answer, and is hidden under 700 px tall; at 460 px or less the trail is hidden. The question card fits without a page scroll at 300 × 420, 360 × 640, 375 × 667, 390 × 844 and 1280 × 800.
 - **Learn layout rules** (round 14): one set of rules for all of Learn, every chapter, every question and the How to Play walkthrough. One module, `js/learn-cards.js`, builds the item card, the question card and the answer buttons; both screens carry the `learn` class, and the CSS is one block, "Learn: one set of rules", at the end of `css/style.css`.
   1. **Item card:** the picture is 17% of the screen's height, at least 64 px and at most 160 px; the name has one size; "Read label" under it.
-  2. **Question card:** the same padding, "Question N" line, question size and spacing for every question; "What is it mostly?" has no special case.
-  3. **Answer buttons:** one white button for every answer (16 px corners, bold, dark green edge). Yes / No sit side by side; the four choices are a 2 × 2 grid of the same button with a small grey examples line.
-  4. **Only the screen's height changes them:** short (460 px or less: a 64 px picture, smaller type, no "Question N", answers 44 px tall with labels only and a choice's examples in the scrolling note) or taller. Never by chapter, level or kind of question.
+  2. **Question card:** the same padding, "Question N" line, question size and spacing for every question.
+  3. **Answer buttons:** one white button for every answer (16 px corners, bold, dark green edge). Yes / No sit side by side.
+  4. **Only the screen's height changes them:** short (460 px or less: a 64 px picture, smaller type, no "Question N", answers 44 px tall) or taller. Never by chapter, level or kind of question.
   5. **No copies:** a new Learn screen uses these parts and this block; never add a rule for one chapter or one question.
 - **Bin Day:** the scene rules are in 16.4a. A long reason scrolls inside the result card at 300 × 420 (accepted).
 - **Names stay whole:** a bin name never breaks; "Propane Cylinder → Special Drop-Off" may wrap before the bin name; a hyphenated level name stays whole.

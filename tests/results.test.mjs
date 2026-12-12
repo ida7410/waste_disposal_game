@@ -225,7 +225,7 @@ test('an Ask walk must follow the questions and reach the end', async () => {
   const db = await setup();
   const { player } = await newPlayer(db);
   const make = (fn) => itemsOf(1, 'ask-questions').map((it, i) => (i === 0 ? fn(askAnswer(it)) : askAnswer(it)));
-  const wrongNode = make((a) => ({ ...a, walk: [{ node: 'q-mostly', answer: 'paper' }, ...a.walk.slice(1)] }));
+  const wrongNode = make((a) => ({ ...a, walk: [{ node: 'q-food', answer: 'yes' }, ...a.walk.slice(1)] }));
   // Dropping the last answer leaves a walk that stops early (a chapter stop needs the walk to reach it).
   const cutShort = make((a) => ({ ...a, walk: a.walk.slice(0, -1) }));
   const badAnswer = make((a) => ({ ...a, walk: [{ node: a.walk[0].node, answer: 'maybe' }] }));

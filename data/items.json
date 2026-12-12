@@ -63,37 +63,60 @@
         {
           "answer": "no",
           "label": "No",
-          "next": "q-mostly"
+          "next": "q-food"
         }
       ]
     },
     {
-      "id": "q-mostly",
-      "type": "choice",
-      "question": "What is it mostly?",
+      "id": "q-food",
+      "type": "question",
+      "question": "Is it food, a diaper or pet waste?",
+      "examples": "scraps, bones, eggshells, coffee grounds, tea bags",
       "options": [
         {
-          "answer": "organics",
-          "label": "Food or organics",
-          "examples": "scraps, coffee grounds, diapers, pet waste",
+          "answer": "yes",
+          "label": "Yes",
           "next": "leaf-organics-green"
         },
         {
-          "answer": "paper",
-          "label": "Paper or cardboard",
-          "examples": "boxes, not cups or cartons",
+          "answer": "no",
+          "label": "No",
+          "next": "q-paper"
+        }
+      ]
+    },
+    {
+      "id": "q-paper",
+      "type": "question",
+      "question": "Is it paper or cardboard?",
+      "examples": "boxes, flyers, paper plates, tissues. Paper cups and cartons have a plastic lining, so answer No.",
+      "options": [
+        {
+          "answer": "yes",
+          "label": "Yes",
           "next": "q-paper-tissue"
         },
         {
-          "answer": "packaging",
-          "label": "Packaging",
-          "examples": "bottle, can, jar, tub, tube, bag, wrapper, cup, carton, plastic or foam takeout container",
+          "answer": "no",
+          "label": "No",
+          "next": "q-packaging"
+        }
+      ]
+    },
+    {
+      "id": "q-packaging",
+      "type": "question",
+      "question": "Did it hold or wrap something you bought?",
+      "examples": "bottle, can, jar, tub, tube, bag, wrapper, cup, carton, takeout container",
+      "options": [
+        {
+          "answer": "yes",
+          "label": "Yes",
           "next": "q-empty"
         },
         {
-          "answer": "other",
-          "label": "Something else",
-          "examples": "clothes, toys, dishes and drinking glasses, wood, wipes, masks, hair",
+          "answer": "no",
+          "label": "No",
           "next": "leaf-other-garbage"
         }
       ]
@@ -285,9 +308,11 @@
     },
     {
       "chapter": 2,
-      "name": "What Is It Mostly?",
+      "name": "What Is It Made Of?",
       "introduces": [
-        "q-mostly"
+        "q-food",
+        "q-paper",
+        "q-packaging"
       ],
       "alsoPlays": [
         "flyers",

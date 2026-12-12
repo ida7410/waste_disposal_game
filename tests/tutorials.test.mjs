@@ -64,9 +64,6 @@ test('Learn the Rules: every right answer is an option the flow offers on its pa
   t.walkthrough.steps.forEach((s, k) => {
     const prompt = currentPrompt(flow, walkThrough(flow, item, t.walkthrough.steps.slice(0, k)));
     assert.ok(prompt.options.some((o) => o.answer === s.right), `page ${k + 1}: "${s.right}" is not an option`);
-    if (prompt.kind === 'choice') {
-      assert.deepEqual(Object.keys(s.short ?? {}).sort(), prompt.options.map((o) => o.answer).sort(), `page ${k + 1}: a short example per option`);
-    }
   });
 });
 

@@ -24,8 +24,8 @@ function richText(s) {
 }
 
 /**
- * steps: the walkthrough data from tutorial-data.js ({ meet, steps: [{ right, tip, short? }], result }).
- * `short` on a choice step maps each answer to its short example. onFinish runs after the last page;
+ * steps: the walkthrough data from tutorial-data.js ({ meet, steps: [{ right, tip }], result }).
+ * onFinish runs after the last page;
  * onSkip (the band's Skip) and onLeave (the band's back arrow) leave the walkthrough.
  * Returns { stop } so the caller can end it (cancels a pending page change).
  */
@@ -92,7 +92,6 @@ export function startLearnWalkthrough(root, { item, data, steps, onFinish, onSki
     const prompt = currentPrompt(flow, walk);
     // The cup is drawn empty from the page after "Can you empty it now?" (the walk has poured it).
     const state = walk.prepped ? applyAction(createItemState(item), 'pour').state : createItemState(item);
-    const choice = prompt.kind === 'choice';
     // The question card and its buttons are the game's (js/learn-cards.js); only the right answer works (it glows).
     const { card, parts } = questionCard({ id: 'wt-q' });
     fillQuestionCard(parts, prompt, k + 1, (o) => {
@@ -101,7 +100,6 @@ export function startLearnWalkthrough(root, { item, data, steps, onFinish, onSki
         class: right ? 'wt-glow' : 'wt-off',
         disabled: !right,
         onclick: right ? (e) => pick(e.currentTarget) : null,
-        examples: choice ? s.short?.[o.answer] ?? '' : undefined,
       };
     });
     return el('div', { class: 'wt-content' },
