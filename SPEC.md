@@ -75,7 +75,7 @@ The three modes are steps on one learning path. Home lists them in this order, n
   - `prep` node: "Is it empty?" Yes continues to `ifReady`. No asks `prepQuestion` ("Can you empty it now?"): Yes shows the prep (liquid to the sink, scraps to the `scrapsTo` bin) and continues to `ifReady`; No ends at `cantEmptyTo` with partial points (+5), same as Prep & Sort. "Yes" (`expectedPrepAnswer`) is the full-points answer, but No is never marked wrong. If the node has no `cantEmptyTo`, No is not offered.
     - "Is it empty?" is judged against the item's `start` state: with `liquid` or `food` true, the right answer is No; otherwise Yes. Answering Yes for a full item, or No for an empty one, is a miss at this node (show the item's state, e.g. "It still has coffee in it."). The `prepQuestion` answer is a player choice, so it is never a miss.
 - The game stops at a leaf and shows the bin, the leaf's `note` (e.g. the Blue Bin's note about lids) and the item's `reason`.
-- **Correct** = the leaf reached is the item's `exitNode` or one of its `alsoExitNodes`. Two routes that reach the same bin are both fair (e.g. cereal box as paper or as packaging), so never mark one of them wrong.
+- **Correct** = the leaf reached is the item's `exitNode`. Every item has one route (0.4.0): the questions are asked in a set order, so a cardboard box is paper, never packaging.
 - **Exceptions:** if an item has `exception: true`, the flow's leaf is not its bin. When the player reaches the `exitNode`, show "Good reasoning, but this one is an exception" plus the real bin and `reason`, and count it correct.
 - If the player goes wrong, show the first node where their answer left the item's route, and the `reason`.
 - Purpose: teach a method that works for unknown items.
@@ -152,7 +152,7 @@ From `items.json` → `chapters[]` (section 8). Each chapter **introduces** some
 | Chapter | Name | Introduces | Its items |
 |---|---|---|---|
 | 1 | Danger first | Hazardous? Alcohol? | 10 items whose route ends there, plus 5 ordinary items to rule out |
-| 2 | What Is It Made Of? | Food, a diaper or pet waste? Paper or cardboard? Did it hold or wrap something you bought? (asked in that order; No to all three is Garbage) | 15 food/organics and garbage items, plus 2 paper/packaging items that stop at the next chapter |
+| 2 | What Is It Made Of? | Food, a diaper or pet waste? Paper or cardboard? Is it packaging? (asked in that order; No to all three is Garbage) | 15 food/organics and garbage items, plus 2 paper/packaging items that stop at the next chapter |
 | 3 | Paper | Tissue/napkin? Chemicals? Dirty from food? | 10 |
 | 4 | Packaging | Empty? Compostable? | 10 |
 
@@ -179,12 +179,11 @@ Key fields (see file for full schema):
 - `actions[]`: allowed action ids (remove-lid action has been added).
 - `chapters[]` (Learn the Rules, section 7.2): `{ chapter, name, introduces: [node ids], alsoPlays: [item ids] }`. Validator rules: every non-leaf node is introduced by exactly one chapter; a node's chapter is never lower than its parent's; chapters are numbered 1, 2, 3… in order; `alsoPlays` items exist and belong to a later chapter; each item appears in at most one `alsoPlays`.
 - `version`: `major.minor.patch`. Bump **minor** when items, levels, chapters, routes or scoring change (resets device progress and leaderboards, sections 7.3 and 14.7). Bump **patch** for wording-only fixes.
-- `items[]`: `id`, `name`, `level`, `bin`, `exitNode` (the leaf its correct route ends at), `reason`, `start` (state flags), `steps` (ordered action ids), optional `alsoExitNodes`, `note`, `exception`, `verified`.
+- `items[]`: `id`, `name`, `level`, `bin`, `exitNode` (the leaf its correct route ends at), `reason`, `start` (state flags), `steps` (ordered action ids), optional `note`, `exception`, `verified`.
 
 State flags used: `liquid`, `food`, `dirty`, `lid` (`false` means lid is off and must be put on), `terminals` (battery exposed). Removed in 0.3.1: the `parts` flag (with the `separate` action) and the item field `altBin` (never read). The validator rejects both with a message saying they were removed.
 
 Optional item fields:
-- `alsoExitNodes`: other leaves that are a fair route for this item. Each must end in the item's `bin`.
 - `exception: true`: the item really breaks the flow's rule, so its `exitNode` leaf's bin differs from its `bin` (e.g. "compostable" coffee pods → Blue Bin, while the flow sends compostable items to Garbage). The `reason` must explain the exception.
 - `verified: false`: not yet checked against Waste Wizard; validator warns.
 
@@ -199,7 +198,7 @@ Process:
 3. Open a pull request. The template asks for Waste Wizard results for each new item.
 4. A GitHub Action runs the validator on every PR. A teammate reviews and merges. Vercel redeploys the game and the API from `main` automatically, so the server always scores against the same `items.json` the players see.
 
-`scripts/validate.mjs` (rules in `js/validate-core.js`) fails on: unknown bins/actions/levels/state flags; duplicate or badly formatted ids; missing or empty `reason`; a flow that isn't a tree (unknown targets, unreachable nodes, a node reached from two places, loops); questions without exactly Yes/No; a `cantEmptyTo` that isn't a partial leaf, or a `scrapsTo` that isn't a bin; an `exitNode` that isn't a leaf, is a partial leaf, or leads to a different bin (unless `exception: true`); `exception: true` on an item the flow already gets right; `alsoExitNodes` ending in a different bin; steps that don't match the start state (e.g. liquid but no `pour`); and the removed fields (`flow`, `exitStep`, `altBin`, `start.parts`). It warns on `verified: false`, levels with fewer than 10 items, and items with food or liquid whose route skips the "empty it" node.
+`scripts/validate.mjs` (rules in `js/validate-core.js`) fails on: unknown bins/actions/levels/state flags; duplicate or badly formatted ids; missing or empty `reason`; a flow that isn't a tree (unknown targets, unreachable nodes, a node reached from two places, loops); questions without exactly Yes/No; a `cantEmptyTo` that isn't a partial leaf, or a `scrapsTo` that isn't a bin; an `exitNode` that isn't a leaf, is a partial leaf, or leads to a different bin (unless `exception: true`); `exception: true` on an item the flow already gets right; any `alsoExitNodes` (removed in 0.4.0: an item has one route); steps that don't match the start state (e.g. liquid but no `pour`); and the removed fields (`flow`, `exitStep`, `altBin`, `start.parts`). It warns on `verified: false`, levels with fewer than 10 items, and items with food or liquid whose route skips the "empty it" node.
 
 ### 8.2 Data source is swappable (future API)
 All loading goes through one function: `loadGameData(url)` in `js/data.js`.
@@ -481,7 +480,7 @@ Each step has a short intro ("How to Play": the rules, "Your First Try", **Try t
 - **Pages:** Meet the Item (the cup, in the same item card as every page; three numbered points: what it is, coffee still in it, its label says nothing special; **Start**), then one page per question of the coffee cup's route (8), then the Result (the Blue Bin, **Finish Tutorial**), then Tutorial Complete.
 - **Each question page** is a fixed snapshot: the item card (same size on every page, no Read Label), the question card ("Question N", the question, "For example: …", the answers; the same item card, question card and answer buttons as the game, 16.4 "Learn layout rules"), and the explanation card under it with a pointer up to it: the reason in at most two lines, then `‹ Prev`, "N of 9" and `Next ›` (`Finish` on the last page); Prev and Next are both 90 px wide. Skip is at the top right of the band.
 - **Only the right answer works.** It glows (gold outline, pulsing; still under reduced motion). The other answers are faded and do nothing, with no wrong sign. Tapping the right answer turns it green with a check for 450 ms, then opens the next page. Next always moves on; Prev opens the page before in its first state (Prev is off on Question 1).
-- **"Is it paper or cardboard?":** the cup answers No; the explanation says a paper cup has a plastic lining inside. The next page ("Did it hold or wrap something you bought?") answers Yes, because it held the coffee.
+- **"Is it paper or cardboard?":** the cup answers No; the explanation says a paper cup has a plastic lining inside. The next page ("Is it packaging?") answers Yes: a coffee cup is packaging for the coffee.
 - **The cup is drawn empty** from the page after "Can you empty it now?".
 - **Data:** the questions, examples and options come from the real flow (`js/flow.js`), walking the coffee cup, so they always match the game. `tutorial-data.js` holds only the walkthrough's own text: the meet points, each page's right answer and explanation, and the closing line "Tap Finish". The result's explanation is the item's `reason` from `items.json`, and the bin on the result card comes from the item too, so no bin is named in the copy. The walkthrough is `js/tutorials/learn-walkthrough.js`.
 - **Fit:** every page fits without scrolling at 390 × 660 (an iPhone with Safari's bars). Smaller phones may scroll a little; the item is never shrunk to fit.

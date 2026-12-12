@@ -106,8 +106,8 @@
     {
       "id": "q-packaging",
       "type": "question",
-      "question": "Did it hold or wrap something you bought?",
-      "examples": "bottle, can, jar, tub, tube, bag, wrapper, cup, carton, takeout container",
+      "question": "Is it packaging?",
+      "examples": "bottle, can, jar, tub, tube, cup, carton, takeout container, wrapper, chip bag, grocery bag",
       "options": [
         {
           "answer": "yes",
@@ -378,9 +378,6 @@
       "level": 1,
       "bin": "blue",
       "exitNode": "leaf-paper-blue",
-      "alsoExitNodes": [
-        "leaf-packaging-blue"
-      ],
       "reason": "Clean boxboard is recyclable.",
       "start": {},
       "steps": [],
@@ -779,9 +776,6 @@
       "level": 4,
       "bin": "blue",
       "exitNode": "leaf-paper-blue",
-      "alsoExitNodes": [
-        "leaf-packaging-blue"
-      ],
       "reason": "The cardboard roll is recyclable, even though paper towels themselves go in the Green Bin. Flatten it.",
       "start": {},
       "steps": [],
@@ -815,9 +809,6 @@
       "level": 4,
       "bin": "blue",
       "exitNode": "leaf-paper-blue",
-      "alsoExitNodes": [
-        "leaf-packaging-blue"
-      ],
       "reason": "The box is clean boxboard, so it's recyclable, even though used tissues go in the Green Bin. Flatten it.",
       "start": {},
       "steps": [],

@@ -1,6 +1,6 @@
 // Ask the Questions (SPEC.md 4.3): walk the question tree from flowStart.
 // Yes/No for every question, and the two-part "Is it empty?" prep node.
-// Stops at a leaf, or at the first answer that leaves every fair route.
+// Stops at a leaf, or at the first answer that leaves the item's route.
 // Keys: Y / N.
 import { el, announce } from '../dom.js';
 import { record, currentItem } from '../round.js';

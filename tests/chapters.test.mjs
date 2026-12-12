@@ -77,13 +77,6 @@ test('without a chapter (no stop) the walk keeps asking, as before', () => {
   assert.equal(currentPrompt(flow, w).node.id, 'q-food');
 });
 
-test('the cereal box (chapter 3) can also be walked by its packaging route, which stops at chapter 4', () => {
-  let w = startWalk(flow, byId('cereal-box'), 3);
-  for (const a of ['no', 'no', 'no', 'no', 'yes']) w = answerWalk(flow, w, a);
-  assert.equal(w.outcome, 'later-chapter');
-  assert.equal(w.laterChapter, 4);
-});
-
 test('levelsFor: Which Bin? and Bin Day use levels; Learn the Rules uses chapters', () => {
   const quick = levelsFor(real, 'quick-sort');
   assert.deepEqual(quick.map((l) => l.name), real.levels.map((l) => l.name));

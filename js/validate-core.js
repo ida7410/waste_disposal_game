@@ -247,14 +247,7 @@ function checkAnswer(it, ctx, err, warn) {
     err(': "exception": true but the flow already gives the right bin. Remove it.');
   }
 
-  if (it.alsoExitNodes !== undefined && !Array.isArray(it.alsoExitNodes)) err(': alsoExitNodes must be an array.');
-  for (const alt of Array.isArray(it.alsoExitNodes) ? it.alsoExitNodes : []) {
-    const altLeaf = exitLeaf(alt, 'alsoExitNodes', ctx, err);
-    if (alt === it.exitNode) err(': alsoExitNodes repeats exitNode.');
-    if (altLeaf && altLeaf.bin !== it.bin) {
-      err(`: alsoExitNodes "${alt}" leads to "${altLeaf.bin}", not "${it.bin}". A second route must end in the same bin.`);
-    }
-  }
+  if (it.alsoExitNodes !== undefined) err(': "alsoExitNodes" was removed in 0.4.0. An item has one route.');
 }
 
 function checkStateAndSteps(it, ctx, err, warn) {

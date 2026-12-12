@@ -40,29 +40,22 @@ test('next() and routeTo() follow the tree', () => {
   assert.equal(routeTo(flow, 'leaf-nowhere'), null);
 });
 
-test('all 40 items reach their own bin, by every fair route', () => {
+test('every item reaches its own bin by its one route', () => {
   for (const item of real.items) {
-    for (const leaf of [item.exitNode, ...(item.alsoExitNodes ?? [])]) {
-      const w = walkTo(item, leaf);
-      assert.equal(w.outcome, 'correct', `${item.id} via ${leaf}`);
-      assert.equal(w.leaf.id, leaf, item.id);
-      assert.equal(destinationOf(w), item.bin, item.id);
-    }
+    const w = walkTo(item);
+    assert.equal(w.outcome, 'correct', item.id);
+    assert.equal(w.leaf.id, item.exitNode, item.id);
+    assert.equal(destinationOf(w), item.bin, item.id);
   }
 });
 
-test('cereal box: Yes and No are both fair at "Is it paper or cardboard?"', () => {
+test('cereal box: cardboard, so No to "Is it paper or cardboard?" is a miss', () => {
   const box = byId('cereal-box');
-  const paper = walkTo(box, 'leaf-paper-blue');
-  const packaging = walkTo(box, 'leaf-packaging-blue');
-  assert.equal(paper.outcome, 'correct');
-  assert.equal(packaging.outcome, 'correct');
-  assert.equal(paper.answers.find((a) => a.node === 'q-paper').answer, 'yes');
-  assert.equal(packaging.answers.find((a) => a.node === 'q-paper').answer, 'no');
-  const w = walkTo(box, 'leaf-paper-blue', { 'q-food': 'yes' });
+  assert.equal(walkTo(box).outcome, 'correct');
+  const w = walkTo(box, undefined, { 'q-paper': 'no' });
   assert.equal(w.outcome, 'missed');
-  assert.equal(w.missed.node.id, 'q-food');
-  assert.deepEqual(w.missed.expected, ['no']);
+  assert.equal(w.missed.node.id, 'q-paper');
+  assert.deepEqual(w.missed.expected, ['yes']);
 });
 
 test('the walk stops at the first answer that leaves the route', () => {
@@ -119,7 +112,7 @@ test('prompts: Yes/No questions with examples, and the two-part prep node', () =
   assert.deepEqual(food.options.map((o) => o.label), ['Yes', 'No']);
   assert.ok(food.examples.includes('eggshells'));
   w = answerWalk(flow, answerWalk(flow, w, 'no'), 'no');
-  assert.equal(currentPrompt(flow, w).text, 'Did it hold or wrap something you bought?');
+  assert.equal(currentPrompt(flow, w).text, 'Is it packaging?');
   w = answerWalk(flow, w, 'yes');
   assert.equal(currentPrompt(flow, w).text, 'Is it empty, with no food or liquid left?');
   w = answerWalk(flow, w, 'no');

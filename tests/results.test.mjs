@@ -139,13 +139,13 @@ test('a score, accuracy or streak sent by the client is ignored', async () => {
   assert.equal(res.streak.current, 0, 'a level run does not move the streak (SPEC 14.3)');
 });
 
-test('the cereal box counts as correct by either fair route', async () => {
+test('the cereal box has one route: its packaging route is a miss (0.4.0)', async () => {
   const db = await setup();
   const { player } = await newPlayer(db);
-  // Chapter 3: the cereal box has a second fair route (packaging), which passes a chapter 4 question.
+  // Chapter 3: No to "Is it paper or cardboard?" leaves the cereal box's route, so the walk stops there as a miss.
   const answers = itemsOf(3, 'ask-questions').map((it) => (it.id === 'cereal-box' ? askAnswer(it, 'leaf-packaging-blue', 3) : askAnswer(it, undefined, 3)));
   const res = await submitRun(db, player, body('ask-questions', 3, answers), NOW);
-  assert.equal(res.correct, res.total);
+  assert.equal(res.correct, res.total - 1);
 });
 
 test('"Can\'t empty it now" is +5, and only allowed while there is something to empty', async () => {

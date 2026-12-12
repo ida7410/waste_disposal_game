@@ -28,18 +28,12 @@ test('exitNode leading to the wrong bin is an item error', () => {
   assert.equal(r.validItems.length, good.items.length - 1);
 });
 
-test('second route ending in a different bin is an item error', () => {
+test('alsoExitNodes was removed: an item has one route', () => {
   const d = copy();
-  item(d, 'cereal-box').alsoExitNodes = ['leaf-paper-green'];
+  item(d, 'cereal-box').alsoExitNodes = ['leaf-packaging-blue'];
   const r = validateData(d);
-  assert.ok(hasError(r, 'alsoExitNodes "leaf-paper-green" leads to "green", not "blue"'));
+  assert.ok(hasError(r, '"alsoExitNodes" was removed in 0.4.0'));
   assert.ok(!r.validItems.some((i) => i.id === 'cereal-box'));
-});
-
-test('second route ending in the same bin is fine', () => {
-  const r = validateData(good);
-  assert.deepEqual(item(good, 'cereal-box').alsoExitNodes, ['leaf-packaging-blue']);
-  assert.ok(r.validItems.some((i) => i.id === 'cereal-box'));
 });
 
 test('an item may not end at the partial "can\'t empty" leaf', () => {

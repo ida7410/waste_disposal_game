@@ -87,7 +87,7 @@ export const TUTORIALS = {
         { right: 'no', tip: 'It held coffee, not alcohol. Tap **No**.' },
         { right: 'no', tip: 'A coffee cup isn’t food, even with coffee in it. Tap **No**.' },
         { right: 'no', tip: 'It looks like paper, but it has a plastic lining inside. Tap **No**.' },
-        { right: 'yes', tip: 'It held the coffee you bought. Tap **Yes**.' },
+        { right: 'yes', tip: 'A coffee cup is packaging for the coffee. Tap **Yes**.' },
         { right: 'no', tip: 'Look at the cup: there’s still coffee in it. Tap **No**.' },
         { right: 'yes', tip: 'Pour the coffee down the sink first. Tap **Yes**.' },
         { right: 'no', tip: 'Remember: its label says nothing special. Tap **No**.' },

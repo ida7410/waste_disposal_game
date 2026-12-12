@@ -9,8 +9,8 @@ The four-way choice overlapped (a pizza box read as a takeout container), so thr
 |---|---|---|
 | Is it food, a diaper or pet waste? | scraps, bones, eggshells, coffee grounds, tea bags | Green Bin |
 | Is it paper or cardboard? | boxes, flyers, paper plates, tissues (not paper cups or cartons) | the paper questions |
-| Did it hold or wrap something you bought? | bottle, can, jar, tub, tube, bag, wrapper, cup, carton, takeout container | the packaging questions |
-No to all three goes to the Garbage. Checked on toronto.ca the same day: food-soiled pizza boxes and clean tissues go in the Green Bin.
+| Is it packaging? | bottle, can, jar, tub, tube, cup, carton, takeout container, wrapper, chip bag, grocery bag | the packaging questions |
+No to all three goes to the Garbage. Every item now has one route: the cereal box, tissue box and paper towel roll are cardboard, so they no longer also count as packaging (`alsoExitNodes` removed; both routes ended in the Blue Bin, so no bin changed). Checked on toronto.ca the same day: food-soiled pizza boxes and clean tissues go in the Green Bin.
 
 ## Bin colours (version 0.3.2, 2026-12-10, colours only)
 No rule changed. Only the colours of two bin buttons, so white text on them reaches 4.5:1 (SPEC 16.3).

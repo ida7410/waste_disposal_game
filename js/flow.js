@@ -38,9 +38,8 @@ export function routeTo(flow, leafId) {
 
 // chapter: the Learn the Rules chapter being played (null: no stopping).
 export function startWalk(flow, item, chapter = null) {
-  const leaves = [item.exitNode, ...(Array.isArray(item.alsoExitNodes) ? item.alsoExitNodes : [])];
-  const fair = leaves.map((leaf) => ({ leaf, steps: routeTo(flow, leaf) ?? [] }));
-  return { item, chapter, at: flow.start, depth: 0, stage: stageFor(nodeById(flow, flow.start)), fair, answers: [], done: false, outcome: null, missed: null, leaf: null, prepped: false, laterChapter: null };
+  const route = routeTo(flow, item.exitNode) ?? [];
+  return { item, chapter, at: flow.start, depth: 0, stage: stageFor(nodeById(flow, flow.start)), route, answers: [], done: false, outcome: null, missed: null, leaf: null, prepped: false, laterChapter: null };
 }
 
 function stageFor(node) {
@@ -75,16 +74,17 @@ export function expectedEmptyAnswer(item) {
   return needsEmptying(createItemState(item)) ? 'no' : 'yes';
 }
 
-/** Answer the current prompt. Leaving every fair route stops the walk at this node. */
+/** Answer the current prompt. Leaving the item's route stops the walk at this node. */
 export function answerWalk(flow, walk, answer) {
   if (walk.done) return walk;
   const node = nodeById(flow, walk.at);
   if (node.type === 'prep') return answerPrep(flow, walk, node, answer);
 
-  const alive = walk.fair.filter((r) => r.steps[walk.depth]?.node === node.id && r.steps[walk.depth]?.answer === answer);
-  const answers = [...walk.answers, { node: node.id, stage: 'ask', answer, ok: alive.length > 0 }];
-  if (!alive.length) return miss(walk, answers, node, 'ask', fairAnswers(walk, node));
-  return moveTo(flow, { ...walk, answers, fair: alive }, next(flow, node.id, answer));
+  const step = walk.route[walk.depth];
+  const ok = step?.node === node.id && step.answer === answer;
+  const answers = [...walk.answers, { node: node.id, stage: 'ask', answer, ok }];
+  if (!ok) return miss(walk, answers, node, 'ask', step?.node === node.id ? [step.answer] : []);
+  return moveTo(flow, { ...walk, answers }, next(flow, node.id, answer));
 }
 
 function answerPrep(flow, walk, node, answer) {
@@ -116,11 +116,6 @@ function moveTo(flow, walk, nodeId) {
 
 function miss(walk, answers, node, stage, expected) {
   return { ...walk, answers, done: true, outcome: 'missed', missed: { node, stage, expected } };
-}
-
-// The answers at `node` that stay on a fair route (more than one for e.g. the cereal box).
-function fairAnswers(walk, node) {
-  return [...new Set(walk.fair.filter((r) => r.steps[walk.depth]?.node === node.id).map((r) => r.steps[walk.depth].answer))];
 }
 
 /** Where the item really goes: its own bin (exceptions included), or the partial leaf's bin. */
