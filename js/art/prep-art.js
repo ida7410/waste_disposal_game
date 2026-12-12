@@ -57,6 +57,17 @@ const LABEL_CAPTIONS = {
   'spray-paint': 'The label says “FLAMMABLE”.',
 };
 
+// The one word Learn's label box shows for an item's drawn label (round 13 fixes 4).
+const LABEL_WORDS = {
+  'compostable-cup': 'Compostable',
+  'spray-paint': 'Flammable',
+};
+
+/** Learn's label box: the label's word, or "Nothing on the label" when the item has none. */
+export function labelWord(itemId) {
+  return LABEL_WORDS[itemId] ?? 'Nothing on the label';
+}
+
 /** Words for an item's drawn label, or '' if it has none. */
 export function labelCaption(itemId) {
   return LABEL_CAPTIONS[itemId] ?? '';

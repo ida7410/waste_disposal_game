@@ -2166,3 +2166,25 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 @media (min-height: 461px) and (max-height: 720px) { .app { padding-bottom: calc(var(--space-2) + 2px); } }
 @media (max-height: 460px) { .app { padding-bottom: 6px; } }
 .app:has(> .screen.play), .app:has(> .screen.prep), .app:has(> .screen.ask) { padding-bottom: 12px; }
+/* Learn on taller screens, once the item tile has its size for the level (round 13 fixes 4): the stage and the item card keep
+   their own height (they do not stretch or squash), so the result card sits right under the item card, with the same space
+   as between the item card and the question card (the screen's gap is larger, so the card's margin takes the difference). */
+@media (min-height: 461px) {
+  .screen.ask.is-art-locked > .stage.ask-stage { flex: 0 0 auto; }
+  .screen.ask.is-art-locked > .stage.ask-stage > .ask-item { flex: 0 0 auto; }
+  .screen.ask.is-art-locked > .feedback { margin-top: calc(var(--space-3) - var(--space-5)); }
+}
+/* Learn's label box (round 13 fixes 4): after "Read label" the picture and name sit in the left half of the item card and a
+   light green box with the label's word fills the right half; the link is gone, so the card keeps about the same height. */
+.ask-item .label-box { display: none; }
+.ask-item.is-label-read {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "art box" "info box";
+  align-items: center; justify-items: center; column-gap: var(--space-3);
+}
+.ask-item.is-label-read > .ask-art { grid-area: art; }
+.ask-item.is-label-read > .ask-item-info { grid-area: info; }
+.ask-item.is-label-read > .label-box {
+  grid-area: box; display: flex; align-items: center; justify-content: center; align-self: stretch; width: 100%;
+  margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-small);
+  background: var(--color-accent-soft); color: var(--color-text); font-weight: 700; text-align: center; line-height: 1.25;
+}

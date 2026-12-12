@@ -6,8 +6,8 @@ import { el, announce } from '../dom.js';
 import { record, currentItem } from '../round.js';
 import { createFlow, nodeById, startWalk, answerWalk, currentPrompt, destinationOf, allPrompts } from '../flow.js';
 import { scoreQuestions } from '../scoring.js';
-import { askHeading, missedQuestionText, emptyFact, prepDoneText, labelReadText, noLabelText } from '../text.js';
-import { drawPrepItem, drawWithLabelShowing, labelCaption } from '../art/prep-art.js';
+import { askHeading, missedQuestionText, emptyFact, prepDoneText } from '../text.js';
+import { drawPrepItem, drawWithLabelShowing, labelWord } from '../art/prep-art.js';
 import { createItemState } from '../state.js';
 import { createRoundFrame } from './round-screen.js';
 import { wholeLines } from '../scroll-fade.js';
@@ -27,7 +27,9 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
   const nameEl = el('p', { class: 'item-name' });
   // Same habit as Prep & Sort: the label only shows once the player checks it.
   const labelBtn = el('button', { class: 'btn-link', type: 'button', onclick: readLabel }, 'Read label');
-  const labelText = el('p', { class: 'label-text', hidden: true });
+  // After "Read label" (round 13 fixes 4): the picture and name move to the left half of the item card and this light
+  // green box shows the label's word on the right; the link goes away. The card keeps about the same height.
+  const labelBox = el('p', { class: 'label-box', hidden: true });
   const trailEl = el('ol', { class: 'trail', 'aria-label': 'Your answers' });
   const qNum = el('p', { class: 'card-kicker' });
   const qText = el('h2', { class: 'question-text', id: 'ask-q' });
@@ -35,13 +37,15 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
   const answersEl = el('div', { class: 'answers' });
   const qCard = el('section', { class: 'question', 'aria-labelledby': 'ask-q', 'data-guide': 'question' }, qNum, qText, qNote, answersEl);
 
+  const itemEl = el('div', { class: 'ask-item', 'data-guide': 'item' }, artEl, el('div', { class: 'ask-item-info' }, nameEl, labelBtn), labelBox);
+
   const frame = createRoundFrame(root, { mode: MODE, level, title, items, practice, tutorial, resume, onAnswer, onExit, onFinish, onStop: stop });
 
   frame.mountScreen({
     className: 'screen play ask',
     stageClass: 'stage ask-stage',
     stageLabel: 'Item',
-    stage: [el('div', { class: 'ask-item', 'data-guide': 'item' }, artEl, el('div', { class: 'ask-item-info' }, nameEl, labelBtn)), labelText, trailEl, qCard],
+    stage: [itemEl, trailEl, qCard],
     // The result card sits under the stage (round 5), so it is never cut off by the stage's room on short screens.
     after: [frame.feedback],
   });
@@ -75,7 +79,9 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
     artEl.innerHTML = drawPrepItem(item, createItemState(item)).svg;
     nameEl.textContent = item.name;
     labelBtn.disabled = false;
-    labelText.hidden = true;
+    labelBtn.hidden = false;
+    labelBox.hidden = true;
+    itemEl.classList.remove('is-label-read');
     trailEl.replaceChildren();
     qCard.hidden = false;
     frame.beginItem();
@@ -90,10 +96,12 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
     if (!item) return;
     const hasLabel = Array.isArray(item.steps) && item.steps.includes('flip');
     if (hasLabel) artEl.innerHTML = drawWithLabelShowing(item);
-    labelText.textContent = hasLabel ? labelReadText(labelCaption(item.id)) : noLabelText();
-    labelText.hidden = false;
+    labelBox.textContent = labelWord(item.id);
+    labelBox.hidden = false;
     labelBtn.disabled = true;
-    announce(labelText.textContent);
+    labelBtn.hidden = true;
+    itemEl.classList.add('is-label-read');
+    announce(hasLabel ? `The label says ${labelBox.textContent}.` : `${labelBox.textContent}.`);
   }
 
   function showPrompt(prefix = '') {
@@ -133,6 +141,8 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
   // from question to question. Measured with a hidden copy of the card; again when the screen's size changes. Short
   // screens keep their fixed 64 px tile (CSS).
   function lockArt() {
+    const screen = artEl.closest('.screen');
+    screen?.classList.remove('is-art-locked');
     artEl.style.removeProperty('flex');
     artEl.style.removeProperty('height');
     if (!tallScreen?.matches || !artEl.isConnected) return;
@@ -146,7 +156,7 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
     const prompts = allPrompts(flow);
     const trail = el('ol', { class: 'trail', 'aria-hidden': 'true' },
       el('li', { class: 'is-ok' }, el('span', { class: 'trail-q' }, prompts[0]?.text ?? ''), el('strong', {}, ' No ✓')));
-    const kept = [labelText, trailEl, qCard, frame.feedback].map((node) => [node, node.hidden]);
+    const kept = [trailEl, qCard, frame.feedback].map((node) => [node, node.hidden]);
     kept.forEach(([node]) => { node.hidden = true; });
     qCard.after(trail, card);
     let h = Infinity;
@@ -160,6 +170,8 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
     if (Number.isFinite(h) && h > 0) {
       artEl.style.flex = 'none';
       artEl.style.height = `${Math.round(h)}px`;
+      // The stage keeps its own height (it no longer stretches to the screen), so the result card sits right under the item card.
+      screen?.classList.add('is-art-locked');
     }
   }
 

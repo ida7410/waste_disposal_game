@@ -7,7 +7,7 @@ import {
 } from '../js/flow.js';
 import { scoreQuestions, POINTS } from '../js/scoring.js';
 import { askHeading, missedQuestionText, emptyFact, prepDoneText, labelReadText, noLabelText } from '../js/text.js';
-import { labelCaption } from '../js/art/prep-art.js';
+import { labelCaption, labelWord } from '../js/art/prep-art.js';
 
 const real = JSON.parse(readFileSync(new URL('../data/items.json', import.meta.url), 'utf8'));
 const flow = createFlow(real);
@@ -166,6 +166,15 @@ test('Read label: every item with a "flip" step has words for its label; others 
   assert.equal(labelCaption('milk-carton'), '');
   assert.equal(labelReadText(labelCaption('compostable-cup')), 'The label says “COMPOSTABLE”.');
   assert.ok(noLabelText().startsWith('Nothing special on the label'));
+});
+
+test('Learn label box: one word for each item with a drawn label, "Nothing on the label" for the rest', () => {
+  for (const item of real.items.filter((it) => it.steps.includes('flip'))) {
+    assert.notEqual(labelWord(item.id), 'Nothing on the label', `${item.id} needs a label word`);
+  }
+  assert.equal(labelWord('compostable-cup'), 'Compostable');
+  assert.equal(labelWord('spray-paint'), 'Flammable');
+  assert.equal(labelWord('milk-carton'), 'Nothing on the label');
 });
 
 function memoryStore() {
