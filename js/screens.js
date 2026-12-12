@@ -308,8 +308,9 @@ export function renderTutorialComplete(root, {
 }) {
   mount(root, el('div', { class: 'screen menu tutorial-screen' },
 
+    band({ title: tutorial.name, back: { label: 'Back to Home', onClick: onHome } }),
+
     el('header', { class: 'hero' },
-      el('p', { class: 'card-kicker' }, tutorial.name),
       el('h1', {
         class: 'hero-title',
         tabindex: '-1',

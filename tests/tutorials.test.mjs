@@ -1,30 +1,29 @@
 // The guided tutorials' data (SPEC.md 15.4): targets are real controls, events are real,
-// the coffee cup walks to its Blue Bin leaf with the guide's answers, and intros are short.
+// the coffee cup walks to its Blue Bin leaf with the walkthrough's answers, and intros are short.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { TUTORIALS } from '../js/tutorials/tutorial-data.js';
 import { GUIDE_EVENTS } from '../js/guide/bus.js';
 import { checkSteps } from '../js/guide/steps.js';
-import { createFlow, startWalk, answerWalk } from '../js/flow.js';
-import { chapterOfItem } from '../js/levels.js';
+import { createFlow, startWalk, answerWalk, currentPrompt } from '../js/flow.js';
 
 const data = JSON.parse(readFileSync(new URL('../data/items.json', import.meta.url), 'utf8'));
 const FIXED = new Set(['next', 'item', 'question', 'sink', 'tilt', 'cap', 'neck']);
+
+// The coach tutorials (Which Bin?, Bin Day). Learn the Rules is a walkthrough, not the coach.
+const COACH = Object.entries(TUTORIALS).filter(([mode]) => mode !== 'ask-questions');
 
 // Every target name a mode can put on a control (SPEC 15.4 data-guide).
 function validTargets() {
   const names = new Set(FIXED);
   for (const b of data.bins) names.add(`bin-${b.id}`);
   for (const a of data.actions) names.add(`tool-${a}`);
-  names.add('answer-yes');
-  names.add('answer-no');
-  for (const n of data.flowNodes) if (n.type === 'choice') for (const o of n.options) names.add(`choice-${o.answer}`);
   return names;
 }
 
 test('every guide step has text, targets that are real controls, and a known event', () => {
-  for (const [mode, t] of Object.entries(TUTORIALS)) {
+  for (const [mode, t] of COACH) {
     assert.deepEqual(checkSteps(t.guide), [], mode);
     const valid = validTargets();
     for (const s of t.guide) {
@@ -46,22 +45,36 @@ test('Bin Day: a button alternative is named in the step and counts as its targe
   assert.equal(steps[1].doneIf.event, 'poured', 'a pour made with the button already counts for the tilt step');
 });
 
-test('Learn the Rules: the coffee cup example walks to its Blue Bin leaf with the guide\'s answers', () => {
+test('Learn the Rules: the walkthrough walks the coffee cup to its Blue Bin leaf with its right answers', () => {
   const t = TUTORIALS['ask-questions'];
   assert.equal(t.exampleItemId, 'coffee-cup');
   const item = data.items.find((i) => i.id === t.exampleItemId);
   const flow = createFlow(data);
-  let walk = startWalk(flow, item, chapterOfItem(data, item));
-  for (const s of t.guide) {
-    if (s.wait.type !== 'event') continue;
-    const target = s.targets[0];
-    if (target === 'next') continue;
-    const answer = target.startsWith('choice-') ? target.slice('choice-'.length) : target.slice('answer-'.length);
-    walk = answerWalk(flow, walk, answer);
-  }
+  const walk = walkThrough(flow, item, t.walkthrough.steps);
   assert.equal(walk.done, true);
   assert.equal(walk.leaf?.id, 'leaf-packaging-blue');
   assert.equal(walk.outcome, 'correct');
+  assert.equal(walk.prepped, true, 'the cup is emptied on the way (Can you empty it now? Yes)');
+});
+
+test('Learn the Rules: every right answer is an option the flow offers on its page', () => {
+  const t = TUTORIALS['ask-questions'];
+  const item = data.items.find((i) => i.id === t.exampleItemId);
+  const flow = createFlow(data);
+  t.walkthrough.steps.forEach((s, k) => {
+    const prompt = currentPrompt(flow, walkThrough(flow, item, t.walkthrough.steps.slice(0, k)));
+    assert.ok(prompt.options.some((o) => o.answer === s.right), `page ${k + 1}: "${s.right}" is not an option`);
+    if (prompt.kind === 'choice') {
+      assert.deepEqual(Object.keys(s.short ?? {}).sort(), prompt.options.map((o) => o.answer).sort(), `page ${k + 1}: a short example per option`);
+    }
+  });
+});
+
+test('Learn the Rules: the walkthrough has 3 meet points, a tip on every question, and names no bin in its own text', () => {
+  const w = TUTORIALS['ask-questions'].walkthrough;
+  assert.equal(w.meet.length, 3);
+  for (const s of w.steps) assert.ok(s.tip && s.tip.length > 0, 'every question has a tip');
+  assert.ok(!/Bin/.test(JSON.stringify(w)), 'the bin comes from items.json (the result card), not from the copy');
 });
 
 test('the intros are 2 to 3 short lines (SPEC 15.4)', () => {
@@ -77,7 +90,7 @@ test('the Which Bin? example is still the banana peel, and Bin Day is still the 
 
 test('the copy names the real button: a step that waits for Next says {label}, filled from the control', async () => {
   const { fillLabel } = await import('../js/guide/steps.js');
-  for (const [mode, t] of Object.entries(TUTORIALS)) {
+  for (const [mode, t] of COACH) {
     for (const s of t.guide) {
       if (!s.targets.includes('next')) continue;
       assert.ok(s.text.includes('{label}'), `${mode}: "${s.text}" should use {label}`);
@@ -101,14 +114,16 @@ test('the tilt handle shows the word Tilt (SPEC 15.3: no icon-only controls)', (
   assert.ok(/data-guide': 'bottle'|'data-guide': 'bottle'/.test(station), 'the bottle is named for Show me');
 });
 
-test('round 10: every tutorial opens by pointing at the item (a "read this" step), and every Learn answer is explained first', () => {
-  for (const [mode, t] of Object.entries(TUTORIALS)) {
+test('round 10: every coach tutorial opens by pointing at the item (a "read this" step), and every coach step is an event or a read-this', () => {
+  for (const [mode, t] of COACH) {
     assert.equal(t.guide[0].wait.type, 'next', `${mode}: first step is a read-this step`);
     assert.ok(t.guide[0].targets.includes('item'), `${mode}: first step points at the item`);
   }
-  const learn = TUTORIALS['ask-questions'].guide;
-  learn.forEach((s, i) => {
-    if (s.wait.type !== 'event' || s.targets.includes('next')) return;
-    assert.equal(learn[i - 1]?.wait.type, 'next', `Learn step ${i + 1} (${s.text}) is explained by the step before it`);
-  });
 });
+
+// Answers the walk with each step's right answer, in order (what the walkthrough does when the player taps right).
+function walkThrough(flow, item, steps) {
+  let walk = startWalk(flow, item);
+  for (const s of steps) walk = answerWalk(flow, walk, s.right);
+  return walk;
+}

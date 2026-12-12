@@ -485,7 +485,7 @@ Each step has a short intro ("How to Play": the rules, "Your First Try", **Try t
 - **Only the right answer works.** It glows (gold outline, pulsing; still under reduced motion). The other answers are faded and do nothing, with no wrong sign. Tapping the right answer turns it green with a check for 450 ms, then opens the next page. Next always moves on; Prev opens the page before in its first state (Prev is off on Question 1).
 - **"What is it mostly?":** a 2 × 2 grid with a short example under each label (no number boxes); the explanation says why it's Packaging, not Paper.
 - **The cup is drawn empty** from the page after "Can you empty it now?".
-- **Data:** the questions, examples and options come from the real flow (`js/flow.js`), walking the coffee cup, so they always match the game. `tutorial-data.js` holds only the walkthrough's own text: the meet points, each page's right answer and explanation, the short examples, the result line. The walkthrough is `js/tutorials/learn-walkthrough.js`.
+- **Data:** the questions, examples and options come from the real flow (`js/flow.js`), walking the coffee cup, so they always match the game. `tutorial-data.js` holds only the walkthrough's own text: the meet points, each page's right answer and explanation, the short examples for "What is it mostly?", and the closing line "Tap Finish". The result's explanation is the item's `reason` from `items.json`, and the bin on the result card comes from the item too, so no bin is named in the copy. The walkthrough is `js/tutorials/learn-walkthrough.js`.
 - **Fit:** every page fits without scrolling at 390 × 660 (an iPhone with Safari's bars). Smaller phones may scroll a little; the item is never shrunk to fit.
 
 **Which Bin? and Bin Day: the coach** (until their own walkthroughs are designed)
@@ -509,7 +509,7 @@ Each step has a short intro ("How to Play": the rules, "Your First Try", **Try t
 | ui-fixes-2 | done, merged to `main` | 16.4a Bin Day scene (one scene box, item slots, over-sink position, one message line), Home rows and game-screen fixes |
 | ui-fixes-3 | done, merged to `main` | 16.4 and 16.4b (Home rows and lead cards, navigation, tutorial once per step, Title Case, sorting book, result card height), `scripts/check-home-layout.mjs` |
 | domain rename | done (`rename-domain`) | The address is `https://sortify-capstone.vercel.app` in the docs and the API tests |
-| ui-fluid | rounds 1–10 done on `ui-fluid`, not merged; round 11 (Learn walkthrough) next | Fluid type and spacing, Home fit, the game screens on short and tall phones, iPhone Safari fixes, tutorials (15.4, 16.3 "Spacing", 16.4) |
+| ui-fluid | rounds 1–11 done on `ui-fluid`, not merged (round 11: Learn walkthrough, 15.4) | Fluid type and spacing, Home fit, the game screens on short and tall phones, iPhone Safari fixes, tutorials (15.4, 16.3 "Spacing", 16.4) |
 | E1 | not started (after the owner says the UI is done) | 16.5 embed mode + 16.6 daily item view |
 | E2 | not started | 16.7 demo host page with all three entry points (16.2) |
 

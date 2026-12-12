@@ -1929,9 +1929,147 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
    The content starts right under the band (no empty gap), and "Skip tutorial" is on screen without scrolling at 375 x 667
    and above (the intro's spacing is tighter than the game's cards). */
 .tutorial-screen { gap: var(--space-2); }
-.tutorial-screen .tutorial-description { margin: 0 auto var(--space-2); }
+/* 24 px from the band: the screen's own gap (--space-2) is part of it. */
+.tutorial-screen .tutorial-description { margin: calc(var(--space-5) - var(--space-2)) auto var(--space-2); }
 .tutorial-screen .tutorial-panel { margin-top: var(--space-3); padding: var(--space-3) var(--space-4); }
 .tutorial-screen .tutorial-panel h2 { margin-bottom: var(--space-2); }
 .tutorial-screen .tutorial-rule-list { margin-top: var(--space-2); gap: var(--space-2); }
 .tutorial-screen .tutorial-example { margin-top: var(--space-3); }
 .tutorial-screen .tutorial-actions { margin-top: var(--space-3); }
+
+/* =========================================================
+   Learn the Rules walkthrough (SPEC 15.4; docs/mockups/learn-tutorial-compact.html)
+   Classes are .wt-*. Colours, radii and spacing come from theme.css.
+   ========================================================= */
+/* The screen keeps the game's padding (the band runs edge to edge); the page starts 24 px under the band. */
+.wt-screen { gap: 0; }
+.wt-content {
+  width: min(100%, 42rem);
+  margin: 0 auto;
+  padding: var(--space-5) 0 var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.wt-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-tile-border);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 0 var(--color-tile-shadow);
+  padding: var(--space-4);
+}
+.wt-card h2 { font: 800 1.4rem/1.15 var(--font-game); margin: 0 0 var(--space-2); }
+.wt-skip {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 var(--space-2);
+  margin-right: calc(-1 * var(--space-2));
+  background: none;
+  border: 0;
+  color: var(--color-on-band);
+  font: 700 1rem var(--font);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* The item: one size per phone, the same on every page; the name is the largest text. */
+.wt-item { text-align: center; }
+.wt-art { height: clamp(110px, 20dvh, 190px); display: grid; place-items: center; }
+.wt-big .wt-art { height: clamp(150px, 28dvh, 240px); }
+.wt-art svg { height: 100%; width: auto; }
+.wt-name { font: 800 1.625rem/1.1 var(--font-game); margin: var(--space-2) 0 0; }
+
+/* Meet the Item */
+.wt-points { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); text-align: left; }
+.wt-points li { display: grid; grid-template-columns: 28px 1fr; gap: var(--space-2); align-items: start; }
+.wt-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--color-brand-soft);
+  color: var(--color-brand);
+  display: grid;
+  place-items: center;
+  font: 800 1rem var(--font-game);
+}
+.wt-lede { color: var(--color-muted); font-size: 0.875rem; margin: var(--space-3) 0 0; }
+.wt-start { width: 100%; min-height: 52px; }
+
+/* The question */
+.wt-kicker { font: 800 1.0625rem/1.2 var(--font-game); color: var(--color-muted); margin: 0; }
+.wt-qtext { font: 800 1.25rem/1.2 var(--font-game); margin: var(--space-1) 0 var(--space-2); }
+.wt-note { color: var(--color-muted); font-size: 0.92rem; margin: 0 0 var(--space-4); }
+.wt-answers { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+.wt-answer {
+  position: relative;
+  font: 800 1.15rem/1.15 var(--font-game);
+  min-height: 56px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 2px solid var(--color-border);
+  border-radius: 12px;
+  box-shadow: 0 3px 0 var(--color-tile-shadow);
+  padding: var(--space-2);
+  text-align: center;
+  cursor: default;
+}
+.wt-choice .wt-answer { text-align: left; font-size: 1rem; display: block; }
+.wt-answer small { display: block; margin-top: 2px; font: 400 0.85rem/1.25 var(--font); color: var(--color-muted); }
+/* Only the glowing answer works. The others are faded and inert (no wrong sign). */
+.wt-answer.wt-off { opacity: 0.35; }
+.wt-glow {
+  cursor: pointer;
+  outline: 3px solid var(--color-gold);
+  outline-offset: 3px;
+  animation: wt-pulse 1.6s ease-in-out infinite;
+}
+.wt-answer.wt-right { border-color: var(--color-good); background: var(--color-good-soft); outline: 3px solid var(--color-good); outline-offset: 3px; animation: none; }
+.wt-check { position: absolute; top: 4px; right: 8px; color: var(--color-good); font-weight: 800; }
+@keyframes wt-pulse { 50% { outline-color: var(--color-gold-shadow); outline-offset: 5px; } }
+
+/* The explanation card, under the question, pointing up to it. */
+.wt-tip {
+  position: relative;
+  background: var(--color-surface);
+  border: 2px solid var(--color-gold);
+  border-radius: var(--radius);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  box-shadow: 0 6px 18px rgb(20 30 50 / 0.12);
+}
+.wt-tip::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  background: var(--color-surface);
+  border-left: 2px solid var(--color-gold);
+  border-top: 2px solid var(--color-gold);
+  transform: translateX(-50%) rotate(45deg);
+}
+.wt-tip p { margin: 0; font-size: 1rem; }
+.wt-nav { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-top: var(--space-2); }
+.wt-nav .btn { min-height: 44px; }
+.wt-count { color: var(--color-muted); font-size: 0.92rem; white-space: nowrap; }
+.wt-prev { justify-self: start; background: none; border: 0; color: var(--color-brand); padding: 0 var(--space-2); }
+.wt-next { justify-self: end; min-width: 6.5rem; }
+.wt-prev:disabled { opacity: 0.4; }
+
+/* The result */
+.wt-result { font: 800 1.4rem/1.2 var(--font-game); margin: var(--space-1) 0 var(--space-3); }
+.wt-bin {
+  display: inline-flex;
+  align-items: center;
+  background: var(--wt-bin);
+  color: #fff;
+  font: 800 1rem var(--font-game);
+  border-radius: 999px;
+  padding: 2px var(--space-3);
+}
+.wt-finish { width: 100%; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wt-glow { animation: none; }
+}

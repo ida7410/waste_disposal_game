@@ -555,7 +555,7 @@ async function wkRun(browser, failures) {
 // ---- Round 9: each tutorial played to the end with real taps (WebKit, iPhone profiles) ----
 // The coach's bubble text says which step is open; the step's control is tapped (page tap, not a script click). Skip is
 // pressed at opts.skipAt (a step index) when given. opts.scrollBefore (a step index): the page is scrolled 100 px first.
-const TUTORIAL_STEP = { 'quick-sort': 1, 'prep-sort': 2, 'ask-questions': 0 };
+const TUTORIAL_STEP = { 'quick-sort': 1, 'prep-sort': 2 }; // the coach tutorials (Learn the Rules is a walkthrough)
 const TAP_PRIORITY = ['next', 'tool-', 'bin-', 'answer-', 'choice-'];
 
 // The bubble text of a step as a pattern: ** is removed and {label} (the control's own label) matches any text.
@@ -613,12 +613,13 @@ async function playTutorialWithTaps(browser, name, mode, opts, failures) {
 
 async function wkTutorials(browser, failures) {
   for (const name of WK_DEVICES) {
-    for (const mode of ['quick-sort', 'prep-sort', 'ask-questions']) {
+    // The coach tutorials only: Learn the Rules is a walkthrough (SPEC 15.4), not the coach.
+    for (const mode of ['quick-sort', 'prep-sort']) {
       await playTutorialWithTaps(browser, name, mode, {}, failures);
       await playTutorialWithTaps(browser, name, mode, { scrollBefore: 1 }, failures);
     }
     // Skip at step 2 and at step 4 (the tutorials with four steps or more).
-    for (const mode of ['prep-sort', 'ask-questions']) {
+    for (const mode of ['prep-sort']) {
       for (const skipAt of [1, 3]) await playTutorialWithTaps(browser, name, mode, { skipAt }, failures);
     }
   }
@@ -671,7 +672,8 @@ async function checkTutorialIntro(browser, failures) {
         const skip = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Skip Tutorial').getBoundingClientRect();
         return { gap: first.top - band.bottom, skipBottom: skip.bottom, vh: innerHeight };
       });
-      if (m.gap > 12) failures.push(`375x667 intro ${mode}: ${Math.round(m.gap)}px of empty space under the band`);
+      // SPEC 15.4: the content starts 24 px under the band (about 26 px measured with the screen's gap).
+      if (m.gap > 28) failures.push(`375x667 intro ${mode}: ${Math.round(m.gap)}px of empty space under the band`);
       if (m.skipBottom > m.vh + 0.5) failures.push(`375x667 intro ${mode}: Skip tutorial is below the screen (${Math.round(m.skipBottom)} of ${m.vh})`);
     }
   } finally {

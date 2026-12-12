@@ -48,6 +48,7 @@ import { startQuickSort } from './modes/quick-sort.js';
 import { startPrepSort, toolsForLevel } from './modes/prep-sort.js';
 import { startAskQuestions } from './modes/ask-questions.js';
 import { startCoach } from './guide/coach.js';
+import { startLearnWalkthrough } from './tutorials/learn-walkthrough.js';
 import { markTutorialSeen, stepOpensTo, tutorialSeen } from './guide/seen.js';
 
 // Every import loaded: tell js/boot-check.js not to show its "couldn't start" screen.
@@ -490,6 +491,17 @@ function showTutorial(mode, { then = null } = {}) {
 
 // ---- Launch the interactive tutorial example ----
 
+/** The tutorial is finished: it counts as seen, and the completion screen offers the next step. */
+function showTutorialComplete(mode, tutorial, then) {
+  markTutorialSeen(mode);
+  renderTutorialComplete(root, {
+    tutorial,
+    onContinue: () => (then ? then() : showLevels(mode)),
+    onReplay: () => showTutorial(mode, { then }),
+    onHome: showHome
+  });
+}
+
 function startTutorial(mode, then = null) {
   enter(() => startTutorial(mode, then), { game: true });
   leaveMode();
@@ -502,6 +514,31 @@ function startTutorial(mode, then = null) {
   }
 
   const { tutorial, example } = found;
+
+  // Learn the Rules is a step-by-step walkthrough (SPEC 15.4): no game mode, nothing recorded.
+  if (mode === 'ask-questions') {
+    active = startLearnWalkthrough(root, {
+      item: example,
+      data,
+      steps: tutorial.walkthrough,
+      onFinish: () => {
+        active = null;
+        showTutorialComplete(mode, tutorial, then);
+      },
+      onSkip: () => {
+        markTutorialSeen(mode);
+        if (then) then();
+        else showLevels(mode);
+      },
+      // The intro is on the trail only when it was opened from the level list (not from a level's Play):
+      // leave the way the intro's own back arrow does.
+      onLeave: () => {
+        if (!then) trail.pop();
+        goBack();
+      }
+    });
+    return;
+  }
 
   // The tutorial runs one real item through the existing game mode. Learn the Rules
   // counts by chapter, so its level is the example's chapter.
@@ -522,17 +559,7 @@ function startTutorial(mode, then = null) {
     onFinish: () => {
       active = null;
       coach?.stop();
-      markTutorialSeen(mode);
-
-      renderTutorialComplete(root, {
-        tutorial,
-
-        onContinue: () => (then ? then() : showLevels(mode)),
-
-        onReplay: () => showTutorial(mode, { then }),
-
-        onHome: showHome
-      });
+      showTutorialComplete(mode, tutorial, then);
     }
   };
 
