@@ -621,12 +621,12 @@ One current rule per topic. (The round-by-round history is in the git log.)
 - **Headings:** 70% or more: "<Level> Cleared". Under 70%: "Not Cleared Yet". Today's Sort: "Done for Today" (Home is primary).
 - **Worth another look:** at most three missed items with their reasons (one at 460 px tall or less, with `--space-5` above it).
 - **Buttons (round 13):** a level's buttons are one row, the last part of the hero tile (after the points and streak rows). They follow the level's **best** stars, so once it has 2 stars it keeps the second form:
-  - 1 star or less: **Try Again** (primary, the rest of the row) and a ⌂ **Home** icon button.
-  - 2 stars or more: **Next: <the next level in order>** (primary), a ↻ **Try Again** icon button and ⌂ **Home**.
-  - The step's last level at 2 stars or more: **Finish the Course** (primary, goes Home) and ↻ **Try Again**; no ⌂.
-  - Under the tile, **Practice Missed Items** (full-width white button), only when something was missed. No Play Again, no "Review All N in Your Sorting Book" button, no "All levels" button (the back arrow does that).
-  - A **practice** summary (Practice Missed Items, or Today's Sort played again): **Try Again** and ⌂ **Home** in the tile, nothing else. Today's Sort played again has "Back to Home" in the band.
-  - The ↻ and ⌂ icon buttons are white squares as tall as the main button (about 52 px at 390 px wide, never under 44 px), with a name for screen readers and a tooltip.
+  - 1 star or less: **Try Again** (primary, the whole row).
+  - 2 stars or more: **Next: <the next level in order>** (primary) and a ↻ **Try Again** icon button.
+  - The step's last level at 2 stars or more: **Finish the Course** (primary, goes Home) and ↻ **Try Again**; no Return to Home.
+  - Under the tile (after Worth another look), **Practice Missed Items** (full-width white button), only when something was missed, then **Return to Home** (full-width green button, round 13 fixes 6) on every summary except Finish the Course; there is no ⌂ button in the tile. No Play Again, no "Review All N in Your Sorting Book" button, no "All levels" button (the back arrow does that).
+  - A **practice** summary (Practice Missed Items, or Today's Sort played again): **Try Again** in the tile and **Return to Home** under it, nothing else. Today's Sort played again has "Back to Home" in the band.
+  - The ↻ icon button is a white square as tall as the main button (about 52 px at 390 px wide, never under 44 px), with a name for screen readers and a tooltip.
   - Try Again on a practice summary plays the whole level again (Practice Missed Items already repeats the missed items).
 - **Today's Sort online lines:** a skeleton of three rows while the run is sent (retries at 1.5 s and 4 s, up to 8 s each); when they give up, one muted line "Couldn't save online." and the rows keep their height; with online play off the skeleton is cleared at once. **Practice runs are never sent,** so a practice summary shows no skeleton at all. The nickname is asked for with the run.
 

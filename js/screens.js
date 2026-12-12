@@ -389,8 +389,9 @@ const STAR_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="t
 
 // A level's summary (SPEC.md 14.5, 17.5): the same lines as Today's sort (score, points, rank), then one row of buttons
 // at the bottom of the result card (round 13), set by the level's best stars:
-//   1 star or less: [Try Again][⌂]; 2 stars or more: [Next: …][↻][⌂]; the last level at 2 stars: [Finish the Course][↻].
-// A practice run: [Try Again][⌂]. Under the card, "Practice Missed Items" when something was missed (not in practice).
+//   1 star or less: [Try Again]; 2 stars or more: [Next: …][↻]; the last level at 2 stars: [Finish the Course][↻].
+// A practice run: [Try Again]. Under the card, "Practice Missed Items" when something was missed (not in practice),
+// then a green "Return to Home" (round 13 fixes 6; not after Finish the Course, which already goes Home).
 export function renderSummary(root, {
   summary,
   title,
@@ -409,12 +410,16 @@ export function renderSummary(root, {
     class: 'btn btn-square', type: 'button', 'aria-label': label, title: label, onclick: onClick,
   }, el('span', { class: 'btn-icon', 'aria-hidden': 'true', html: svg }));
   const tryAgain = el('button', { class: 'btn btn-primary', type: 'button', onclick: onReplay }, 'Try Again');
-  const home = iconBtn('Home', HOME_SVG, onHome);
   const replay = iconBtn('Try Again', RETRY, onReplay);
   let row;
-  if (practice || (stars ?? 0) < 2) row = [tryAgain, home];
-  else if (next) row = [el('button', { class: 'btn btn-primary', type: 'button', onclick: next.onClick }, next.label), replay, home];
+  const finishCourse = !practice && (stars ?? 0) >= 2 && !next;
+  if (practice || (stars ?? 0) < 2) row = [tryAgain];
+  else if (next) row = [el('button', { class: 'btn btn-primary', type: 'button', onclick: next.onClick }, next.label), replay];
   else row = [el('button', { class: 'btn btn-primary', type: 'button', onclick: onHome }, 'Finish the Course'), replay];
+  const practiceBtn = missed.length && !practice
+    ? el('button', { class: 'btn btn-outline', type: 'button', onclick: onPractice }, 'Practice Missed Items')
+    : null;
+  const homeBtn = finishCourse ? null : el('button', { class: 'btn btn-primary', type: 'button', onclick: onHome }, 'Return to Home');
 
   mount(root, el('div', { class: 'screen menu' },
     band({ title, back: { label: backLabel, onClick: onLevels } }),
@@ -433,13 +438,9 @@ export function renderSummary(root, {
 
     worthAnotherLook(missed, binLabel, null),
 
-    missed.length && !practice
-      ? el('div', { class: 'actions' },
-        el('button', { class: 'btn btn-outline', type: 'button', onclick: onPractice }, 'Practice Missed Items'))
-      : null));
+    practiceBtn || homeBtn ? el('div', { class: 'actions' }, practiceBtn, homeBtn) : null));
 }
 
-const HOME_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5L12 4.5l8 7M6.5 9.5V19.5h4v-5h3v5h4V9.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 
 // Today's sort summary (SPEC.md 17.1): the lines fill in from the server (showDailyLines);

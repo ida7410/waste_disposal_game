@@ -1729,7 +1729,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .sum { gap: var(--space-2); }
 @media (max-height: 460px) { .missed { margin-top: var(--space-5); } }
 /* The outline buttons at the bottom are full width. */
-.screen.menu .actions > .btn-outline { width: 100%; }
+.screen.menu .actions > .btn-outline, .screen.menu .actions > .btn-primary { width: 100%; }
 
 /* Profile: the redeem row's heading is the body size (14 px at 300 px); it wraps only if it still cannot fit. */
 .soon-title { font-size: var(--fs-body-min); }
@@ -2169,12 +2169,12 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 /* Learn on taller screens (round 13 fixes 5): one fixed rule for the item tile, the same in every chapter and at every
    question: 17% of the screen's height, at least 64 px and at most 160 px. The stage and the item card keep their own
    height (they do not stretch or squash), so the tile never changes size and the picture stays inside its card; the result
-   card takes the question card's place, at the same top (the screen's gap is larger, so the card's margin takes the difference). */
+   card takes the question card's place, at the same top: 12 px under the item card (the play screen's gap is --space-3, the
+   same as the stage's gap, so the card needs no margin of its own). */
 @media (min-height: 461px) {
   .screen.ask .ask-art { flex: none; height: clamp(64px, 17dvh, 160px); min-height: 0; }
   .screen.ask > .stage.ask-stage { flex: 0 0 auto; }
   .screen.ask > .stage.ask-stage > .ask-item { flex: 0 0 auto; min-height: 0; }
-  .screen.ask > .feedback { margin-top: calc(var(--space-3) - var(--space-5)); }
 }
 /* Learn's label tag (round 13 fixes 5): after "Read label" a light green tag with the label's word sits to the right of the
    picture, inside the picture's box; the box widens and stays centred, so only the picture moves left. Its height does not
