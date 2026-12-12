@@ -1,7 +1,7 @@
-// Cleared levels, stars, the recommended level and tips (SPEC.md 17.5, 17.6). No DOM.
+// Cleared levels, stars and the recommended level (SPEC.md 17.5, 17.6). No DOM.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isCleared, starsFor, recommendedLevel, tipFor, CLEARED_ACCURACY } from '../js/recommend.js';
+import { isCleared, starsFor, recommendedLevel, CLEARED_ACCURACY } from '../js/recommend.js';
 
 const LEVELS = [{ level: 1, name: 'Basics' }, { level: 2, name: 'Everyday mix-ups' }, { level: 3, name: 'Toronto surprises' }, { level: 4, name: 'Details matter' }];
 const bests = (map) => (lv) => map[lv] ?? null;
@@ -18,30 +18,14 @@ test('stars: 70% = 1, 85% = 2, 100% = 3; nothing below 70%', () => {
   assert.equal(starsFor(null), 0);
 });
 
-test('the recommended level is the first one not cleared in the step', () => {
+test('the recommended level is the first one without 2 stars in the step (round 13)', () => {
   assert.equal(recommendedLevel(LEVELS, bests({})), 1, 'nothing played: the first');
-  assert.equal(recommendedLevel(LEVELS, bests({ 1: 0.9 })), 2);
-  assert.equal(recommendedLevel(LEVELS, bests({ 1: 0.9, 3: 0.95 })), 2, 'a later clear does not skip the gap');
-  assert.equal(recommendedLevel(LEVELS, bests({ 1: 0.7, 2: 0.7, 3: 0.7, 4: 0.7 })), null, 'all cleared');
-});
-
-test('tips name the recommended level, and show only on the row right after it', () => {
-  const none = bests({});
-  assert.equal(tipFor(LEVELS, 1, none), null, 'the recommended level itself has no tip');
-  assert.equal(tipFor(LEVELS, 2, none), 'Basics', 'the row right after the recommended one');
-  assert.equal(tipFor(LEVELS, 3, none), null, 'no tip on the rows after that');
-  assert.equal(tipFor(LEVELS, 4, none), null);
-  // Basics cleared: Everyday mix-ups is recommended; only the row right after it gets a tip.
-  const basicsDone = bests({ 1: 0.9 });
-  assert.equal(tipFor(LEVELS, 1, basicsDone), null, 'a cleared level before the recommendation: no tip');
-  assert.equal(tipFor(LEVELS, 2, basicsDone), null);
-  assert.equal(tipFor(LEVELS, 3, basicsDone), 'Everyday mix-ups');
-  assert.equal(tipFor(LEVELS, 4, basicsDone), null);
-});
-
-test('no tip once the whole step is cleared', () => {
-  const all = bests({ 1: 0.7, 2: 0.7, 3: 0.7, 4: 0.7 });
-  assert.equal(tipFor(LEVELS, 4, all), null);
+  assert.equal(recommendedLevel(LEVELS, bests({ 1: 0.7 })), 1, 'cleared with 1 star: it stays recommended');
+  assert.equal(recommendedLevel(LEVELS, bests({ 1: 0.84 })), 1);
+  assert.equal(recommendedLevel(LEVELS, bests({ 1: 0.85 })), 2, '2 stars: the next level');
+  assert.equal(recommendedLevel(LEVELS, bests({ 1: 0.9, 3: 0.95 })), 2, 'a later 2 stars does not skip the gap');
+  assert.equal(recommendedLevel(LEVELS, bests({ 1: 0.7, 2: 0.7, 3: 0.7, 4: 0.7 })), 1, 'all cleared at 1 star: still the first');
+  assert.equal(recommendedLevel(LEVELS, bests({ 1: 0.85, 2: 0.9, 3: 1, 4: 0.85 })), null, 'all at 2 stars or more');
 });
 
 test('the step card line counts the cleared levels, or the stars once all are cleared', async () => {

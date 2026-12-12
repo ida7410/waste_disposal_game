@@ -5,12 +5,13 @@
 //
 //   node scripts/check-home-layout.mjs              # checks only
 //   node scripts/check-home-layout.mjs --shots out/  # also saves Home screenshots in out/
+//   node scripts/check-home-layout.mjs --no-webkit   # skips the WebKit (iPhone) checks
 //
 // Exits 1 when a check fails. It checks: no sideways scroll; no two text boxes overlap; nothing (play button, chip,
 // Replay) outside its card; the lead card's description to action row gap is 12 px; the action row is 56 px; equal
 // padding on all four sides; Play spans the card's content box; both lead-card states the same height; the visible
-// gap from the title's baseline to the description's cap height is 6 px (step rows, the Sorting Book row, the level rows
-// without a chip); the Start Here chip never overlaps the play button; step rows hold the play button inside them.
+// gap from the title's baseline to the description's cap height is 8 px on step rows and level rows and 6 px on the
+// Sorting Book row (round 13); each step's level list fits the screen without scrolling (not at 300x420); the Start Here chip never overlaps the play button; step rows hold the play button inside them.
 import { chromium, webkit, devices } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -20,6 +21,7 @@ const APP = process.env.APP_URL ?? 'http://localhost:8787/';
 const shotsArg = process.argv.indexOf('--shots');
 const shotsDir = shotsArg > -1 ? process.argv[shotsArg + 1] : null;
 if (shotsDir) mkdirSync(shotsDir, { recursive: true });
+const noWebkit = process.argv.includes('--no-webkit');
 
 const SIZES = [[300, 420], [360, 640], [375, 667], [390, 844], [1280, 800]];
 
@@ -120,7 +122,7 @@ const PAGE_CHECK = () => {
   };
 };
 
-// The level rows (without a Recommended chip): title to description, measured the same way.
+// The level rows: title to description, measured the same way.
 const LEVEL_CHECK = () => {
   const metrics = (el, isTitle) => {
     const cs = getComputedStyle(el); const c = document.createElement('canvas').getContext('2d');
@@ -132,7 +134,7 @@ const LEVEL_CHECK = () => {
   };
   return [...document.querySelectorAll('.level-row')].map((r) => {
     const n = r.querySelector('.level-name'), m = r.querySelector('.level-meta');
-    return { text: n.textContent, hasChip: !!r.querySelector('.level-chip'), gap: Math.round((metrics(m, false).capTop - metrics(n, true).baseline) * 10) / 10 };
+    return { text: n.textContent, gap: Math.round((metrics(m, false).capTop - metrics(n, true).baseline) * 10) / 10 };
   });
 };
 
@@ -717,6 +719,30 @@ async function checkTutorialIntro(browser, failures) {
   }
 }
 
+// Round 13: each step's level list fits the screen without scrolling (How to Play included), at every size but 300x420.
+const LIST_FIT_SIZES = [[360, 640], [375, 667], [390, 660], [390, 844], [1280, 800]];
+async function checkLevelListsFit(browser, failures) {
+  for (const [W, H] of LIST_FIT_SIZES) {
+    const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: W >= 1000 ? 1 : 2, isMobile: W < 1000 });
+    const page = await context.newPage();
+    try {
+      await openHome(page);
+      await page.evaluate(() => localStorage.setItem('sortright.tutorials.v1', JSON.stringify({ 'ask-questions': true, 'quick-sort': true, 'prep-sort': true })));
+      for (let step = 0; step < 3; step++) {
+        await page.goto(APP);
+        await page.waitForSelector('.step-main');
+        await page.locator('.step-row').nth(step).locator('.step-main').click();
+        await page.waitForSelector('.tutorial-row');
+        await page.waitForTimeout(300);
+        const m = await page.evaluate(() => ({ h: document.documentElement.scrollHeight, vh: innerHeight }));
+        if (m.h > m.vh + 1) failures.push(`${W}x${H} step ${step + 1} level list scrolls ${m.h - m.vh}px (must fit ${m.vh}px)`);
+      }
+    } finally {
+      await context.close();
+    }
+  }
+}
+
 async function run() {
   let browser;
   try {
@@ -774,7 +800,7 @@ async function run() {
       if (!v.short && Math.abs(v.titleBoxGap - 4) > 0.5) failures.push(`${tag}: lead title to description box gap ${v.titleBoxGap}px (4)`);
       if (!v.short && (v.titleGap === null || v.titleGap <= 0)) failures.push(`${tag}: lead title and description touch (visible gap ${v.titleGap}px)`);
       for (const r of v.rows) {
-        if (r.gap !== null && Math.abs(r.gap - 6) > 1) failures.push(`${tag}: visible gap ${r.gap}px (6) in ${r.text}`);
+        if (r.gap !== null && Math.abs(r.gap - 8) > 1) failures.push(`${tag}: visible gap ${r.gap}px (8) in ${r.text}`);
         if (r.insets) {
           if (Math.abs(r.insets.left - 10) > 1) failures.push(`${tag}: badge inset ${r.insets.left}px (10) in ${r.text}`);
           if (Math.abs(r.insets.right - 10) > 1) failures.push(`${tag}: play inset ${r.insets.right}px (10) in ${r.text}`);
@@ -795,14 +821,14 @@ async function run() {
     // Lead-card heights match between the two states at this width.
     const [today, done] = report.slice(-2).map((r) => r.v);
     if (Math.abs(today.cardH - done.cardH) > 0.5) failures.push(`${W}x${H}: lead cards differ in height (${today.cardH} / ${done.cardH})`);
-    // The level list (no Recommended chip) and its visible gap.
+    // The level list and its visible gap (8 px, round 13).
     await page.evaluate(() => localStorage.removeItem('sortright.daily.v1'));
     await page.goto(APP);
     await page.waitForSelector('.step-main');
     await page.locator('.step-main').first().click();
     await page.waitForSelector('.level-row');
     const levels = await page.evaluate(LEVEL_CHECK);
-    for (const r of levels) if (Math.abs(r.gap - 6) > 1) failures.push(`${W}x${H} levels: visible gap ${r.gap}px (6) in ${r.text}`);
+    for (const r of levels) if (Math.abs(r.gap - 8) > 1) failures.push(`${W}x${H} levels: visible gap ${r.gap}px (8) in ${r.text}`);
     await context.close();
     // Short screens: the quick-sort screens fit without scrolling.
     if (H <= 460) await checkWhichBin(browser, W, H, failures);
@@ -815,10 +841,11 @@ async function run() {
   await checkVisibleHeight(browser, failures);
   await checkTutorialIntro(browser, failures);
   await checkBandHeights(browser, failures);
+  await checkLevelListsFit(browser, failures);
   await browser.close();
   // WebKit (the iPhone profiles): its own browser, so a missing install is reported as such.
   let wk = null;
-  try { wk = await webkit.launch(); } catch (e) { failures.push('WebKit is not installed (run: npx playwright install webkit): ' + e.message.split('\n')[0]); }
+  if (!noWebkit) try { wk = await webkit.launch(); } catch (e) { failures.push('WebKit is not installed (run: npx playwright install webkit): ' + e.message.split('\n')[0]); }
   if (wk) { await wkRun(wk, failures); await wkTutorials(wk, failures); for (const name of WK_DEVICES) await wkWrongTapAndBack(wk, name, failures); await wk.close(); }
   for (const { tag, v } of report) {
     console.log(`${tag}: card ${v.cardH}px, padding ${v.padT}/${v.padB}/${v.padL}/${v.padR}, gap ${v.descToActions}, Play ${v.playWidth}/${v.contentW}, title gap ${v.titleGap}, rows ${v.rows.map((r) => `${r.text} ${r.gap} [${r.insets?.left}/${r.insets?.right}]`).join(', ')}, book [${v.book?.insets?.left}/${v.book?.insets?.right}], scroll ${v.scrollW}/${v.viewportW}${v.short && v.compactShort !== undefined && tag.endsWith("done") ? `, one-line ${v.compactShort ? "short" : "full"}` : ""}`);

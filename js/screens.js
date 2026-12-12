@@ -79,7 +79,7 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
           ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: lead.link.onClick }, lead.link.label)
           : null)) : null,
     el('h2', { class: 'home-label' }, 'Practice'),
-    el('ul', { class: 'step-list', role: 'list' }, steps.map((s, i) => el('li', { class: 'tile step-row' },
+    el('ul', { class: 'step-list', role: 'list' }, steps.map((s, i) => el('li', { class: `tile step-row${s.recommended ? ' is-recommended' : ''}` },
       // The row's own tap target opens the step's level list (SPEC.md 16.4, 17.5).
       el('button', {
         class: 'step-main', type: 'button', disabled: !s.ready,
@@ -123,27 +123,9 @@ function marksRow(marks) {
  * the chip shows the flag only (the words stay for screen readers). Measured on the drawn row, so it follows any width.
  */
 /**
- * The Recommended chip on a level's title line (as Home's Start Here): the words and the flag when they end before the
- * play button (8 px short of it); the flag alone; hidden when even the flag does not fit. Never on a line of its own.
- */
-export function fitLevelChips(root) {
-  for (const chip of root.querySelectorAll('.level-chip')) {
-    const play = chip.closest('.level-row')?.querySelector('.level-play');
-    chip.classList.remove('is-icon-only');
-    chip.style.display = '';
-    if (!play) continue;
-    const limit = play.getBoundingClientRect().left - 8;
-    const fits = () => chip.getBoundingClientRect().right <= limit + 0.5;
-    if (!fits()) chip.classList.add('is-icon-only');
-    if (!fits()) chip.style.display = 'none';
-  }
-}
-
-/**
  * A level's meta line ("Not played yet · 12 items"): when it wraps, the dots go, so a line never starts or ends with "·".
  */
 export function fitLevelMeta(root) {
-  fitLevelChips(root);
   for (const meta of root.querySelectorAll('.level-meta')) {
     meta.classList.remove('is-wrapped');
     const first = meta.querySelector('.level-item');
@@ -158,7 +140,7 @@ export function fitLevelMeta(root) {
 
 /** A hyphenated word stays on one line ("mix-ups" is not split at its hyphen). Text is set as text nodes only. */
 function keepHyphenWordsWhole(text) {
-  return text.split(/(s+)/).map((w) => (w && !/^s+$/.test(w) && w.includes('-') ? el('span', { class: 'nobreak' }, w) : w));
+  return text.split(/(\s+)/).map((w) => (w && !/^\s+$/.test(w) && w.includes('-') ? el('span', { class: 'nobreak' }, w) : w));
 }
 
 export function fitStartChips(root) {
@@ -382,12 +364,9 @@ export function renderLevels(root, {
         el('span', { class: 'level-body' },
           el('span', { class: 'level-title' },
             el('span', { class: 'level-name' }, ...keepHyphenWordsWhole(l.name)),
-            // The chip sits on the name's line, with the flag, as Home's Start Here does (fitLevelChips).
-            l.recommended ? el('span', { class: 'start-chip level-chip' },
-              el('span', { class: 'start-flag', 'aria-hidden': 'true', html: flagSvg(12) }),
-              el('span', { class: 'start-text' }, 'Recommended')) : null),
-          el('span', { class: 'level-meta' }, ...parts),
-          l.tip ? el('span', { class: 'card-tip' }, el('span', { class: 'tip-bulb', html: BULB_SVG }), el('span', {}, l.tip)) : null),
+            // The green border marks the recommended level (round 13); screen readers hear it here.
+            l.recommended ? el('span', { class: 'sr-only' }, ', Recommended') : null),
+          el('span', { class: 'level-meta' }, ...parts)),
         el('span', { class: `level-play${l.recommended ? ' is-solid' : ''}`, 'aria-hidden': 'true', html: PLAY })));
     })),
 
@@ -403,14 +382,15 @@ export function renderLevels(root, {
 
 const PLAY_CIRCLE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 8.8v6.4l5.2-3.2z" fill="currentColor"/></svg>';
 const CHEVRON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const BULB_SVG ='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3zM9.5 19h5M10.5 21.5h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const CHECK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 const STAR_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 5.9 6.5.85-4.75 4.5 1.2 6.45L12 17.2l-5.8 3.1 1.2-6.45-4.75-4.5 6.5-.85z" fill="#ffd166" stroke="#c99a2e" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 
 
-// A level's summary (SPEC.md 14.5, 17.5): the same lines as Today's sort (score, points, rank),
-// then one primary button for the next recommended level, and small links for the rest.
+// A level's summary (SPEC.md 14.5, 17.5): the same lines as Today's sort (score, points, rank), then one row of buttons
+// at the bottom of the result card (round 13), set by the level's best stars:
+//   1 star or less: [Try Again][⌂]; 2 stars or more: [Next: …][↻][⌂]; the last level at 2 stars: [Finish the Course][↻].
+// A practice run: [Try Again][⌂]. Under the card, "Practice Missed Items" when something was missed (not in practice).
 export function renderSummary(root, {
   summary,
   title,
@@ -418,20 +398,26 @@ export function renderSummary(root, {
   binLabel,
   stars = null,
   next = null,
+  backLabel = 'Back to Levels',
   onPractice,
   onReplay,
   onLevels,
-  onReview = null
+  onHome,
 }) {
   const { correct, total, accuracy, score, missed, practice } = summary;
-  const cleared = accuracy >= 0.7;
-  // Under 70% the primary button is "Try again"; at 70% or more, the next level (or All levels).
-  const primary = practice ? (next ?? { label: 'All levels', onClick: onLevels })
-    : cleared ? (next ?? { label: 'All levels', onClick: onLevels })
-      : { label: 'Try Again', onClick: onReplay };
+  const iconBtn = (label, svg, onClick) => el('button', {
+    class: 'btn btn-square', type: 'button', 'aria-label': label, title: label, onclick: onClick,
+  }, el('span', { class: 'btn-icon', 'aria-hidden': 'true', html: svg }));
+  const tryAgain = el('button', { class: 'btn btn-primary', type: 'button', onclick: onReplay }, 'Try Again');
+  const home = iconBtn('Home', HOME_SVG, onHome);
+  const replay = iconBtn('Try Again', RETRY, onReplay);
+  let row;
+  if (practice || (stars ?? 0) < 2) row = [tryAgain, home];
+  else if (next) row = [el('button', { class: 'btn btn-primary', type: 'button', onclick: next.onClick }, next.label), replay, home];
+  else row = [el('button', { class: 'btn btn-primary', type: 'button', onclick: onHome }, 'Finish the Course'), replay];
 
   mount(root, el('div', { class: 'screen menu' },
-    band({ title, back: { label: 'Back to Levels', onClick: onLevels } }),
+    band({ title, back: { label: backLabel, onClick: onLevels } }),
     practice ? pageLede('Practice, Not Counted') : null,
 
     el('section', { class: 'tile sum' },
@@ -441,25 +427,19 @@ export function renderSummary(root, {
       el('p', { class: 'sum-meta' }, `${correct} of ${total} right · Score ${score}`),
       missed.length ? null : el('p', { class: 'sum-nice' }, 'Every item in the right bin. Nice!'),
       // The server's lines (points, streak, rank) follow when it has answered (showDailyLines).
-      dailyLinesBox()
+      dailyLinesBox(),
+      el('div', { class: 'sum-actions' }, row)
     ),
 
     worthAnotherLook(missed, binLabel, null),
 
-    // The buttons at the bottom (round 5): the primary, then the outline buttons, full width. Under 70% "Try again" is
-    // the primary button, so "Play again" would repeat it.
-    el('div', { class: 'actions' },
-      el('button', { class: 'btn btn-primary', type: 'button', onclick: primary.onClick }, primary.label),
-      cleared || practice
-        ? el('button', { class: 'btn btn-outline', type: 'button', onclick: onReplay }, 'Play Again')
-        : null,
-      missed.length && !practice
-        ? el('button', { class: 'btn btn-outline', type: 'button', onclick: onPractice }, 'Practice Missed Items')
-        : null,
-      missed.length > 3 && !practice && onReview
-        ? el('button', { class: 'btn btn-outline', type: 'button', onclick: onReview }, `Review All ${missed.length} in Your Sorting Book`)
-        : null)));
+    missed.length && !practice
+      ? el('div', { class: 'actions' },
+        el('button', { class: 'btn btn-outline', type: 'button', onclick: onPractice }, 'Practice Missed Items'))
+      : null));
 }
+
+const HOME_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5L12 4.5l8 7M6.5 9.5V19.5h4v-5h3v5h4V9.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 
 // Today's sort summary (SPEC.md 17.1): the lines fill in from the server (showDailyLines);

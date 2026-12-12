@@ -400,18 +400,9 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   margin-top: var(--space-5);
 }
 
-.tutorial-level-actions {
-  justify-content: flex-end;
-  margin: var(--space-2) 0 var(--space-4);
-}
-
 @media (max-width: 600px) {
   .tutorial-panel {
     padding: var(--space-4);
-  }
-
-  .tutorial-level-actions {
-    justify-content: center;
   }
 
   .tutorial-actions .btn {
@@ -473,7 +464,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   margin-left: 0; padding: var(--space-1) var(--space-2); border-radius: 999px; font-size: clamp(0.75rem, calc(0.75rem + (100vw - 18.75rem) * 0.012162), 0.8625rem);
   background: var(--color-accent-soft); color: var(--color-accent);
 }
-.card-tip { color: var(--color-muted); font-size: clamp(0.9rem, calc(0.9rem + (100vw - 18.75rem) * 0.014595), 1.035rem); }
 /* Sortify points (SPEC.md 17.2): plain for now. */
 .points-history { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .points-history li { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); justify-content: space-between; }
@@ -1065,7 +1055,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .lead-card .lead-sub { margin-top: 0; }
 .lead-card .lead-sub + .lead-sub, .lead-card .lead-sub + .done-foot, .lead-card .done-marks + .lead-sub { margin-top: var(--space-1); }
 .lead-card .actions { margin-top: var(--space-3); }
-.card-sub + .card-tip { margin-top: var(--space-1); }
 .sum .sum-heading + .sum-meta { margin-top: var(--space-1); }
 /* A step name whose "Start here" chip does not fit beside it: the count gives way to the chip (set by screens.js). */
 /* Bin Day: an empty line in the card (no result, no note) takes no space, so nothing sits under the hint. */
@@ -1370,10 +1359,8 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .level-body { display: block; min-width: 0; }
 .level-name { display: block; font-family: var(--font-game); font-weight: 800; font-size: clamp(1.125rem, calc(1.125rem + (100vw - 18.75rem) * 0.018243), 1.29375rem); line-height: 1.15; }
 .level-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); margin-top: 5px; font-size: clamp(0.875rem, calc(0.875rem + (100vw - 18.75rem) * 0.014189), 1.00625rem); color: var(--color-muted); }
-.level-chip { font-size: clamp(0.78rem, calc(0.78rem + (100vw - 18.75rem) * 0.012649), 0.897rem); }
 .level-stars { display: inline-flex; }
 .level-dot { color: var(--color-muted); }
-.level-row .card-tip { display: block; margin-top: var(--space-1); font-size: clamp(0.85rem, calc(0.85rem + (100vw - 18.75rem) * 0.013784), 0.9775rem); }
 .level-play {
   width: 48px; height: 48px; border-radius: 13px; background: var(--color-surface); border: 2px solid var(--color-brand);
   color: var(--color-brand); display: grid; place-items: center;
@@ -1431,8 +1418,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .book-sheet-why { margin-top: var(--space-4); padding: var(--space-3) var(--space-4); border-radius: 14px; background: var(--color-sheet); }
 .book-sheet-why b { display: block; font-family: var(--font-game); font-weight: 800; font-size: clamp(0.95rem, calc(0.95rem + (100vw - 18.75rem) * 0.015405), 1.0925rem); margin-bottom: 4px; }
 .book-sheet-why p { margin: 0; line-height: 1.45; font-size: clamp(0.95rem, calc(0.95rem + (100vw - 18.75rem) * 0.015405), 1.0925rem); }
-/* ui-fixes-3: the level list's chip, and the band pill on one line ("2 of 12 ★"). */
-.level-chip { display: inline-block; padding: 2px 9px; border-radius: 999px; background: var(--color-brand-soft); color: var(--color-brand); font-family: var(--font-game); font-weight: 800; font-size: clamp(0.78rem, calc(0.78rem + (100vw - 18.75rem) * 0.012649), 0.897rem); line-height: 1.3; white-space: nowrap; }
+/* ui-fixes-3: the band pill on one line ("2 of 12 ★"). */
 .band .pill { white-space: nowrap; display: inline-flex; align-items: center; gap: var(--space-1); }
 .band .pill .pill-star { display: inline-flex; margin: 0; }
 /* ui-fixes-3: the sheet's bin icon takes the bin's colour inside its white disc. */
@@ -1442,13 +1428,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .scene-slot > * { grid-area: 1 / 1; min-width: 0; height: 100%; }
 
 /* ---- ui-fixes-3, round 2 ---- */
-/* Level list: the Recommended chip on its own line under the name; the meta line stays one line below it. */
-.level-chip { display: table; margin: var(--space-1) 0 0; }
 .level-meta { margin-top: var(--space-1); }
-/* The tip with the lightbulb, only on the row right after the recommended one. */
-.level-row .card-tip { display: flex; align-items: center; gap: var(--space-1); }
-.tip-bulb { display: inline-flex; flex: none; width: 16px; height: 16px; color: var(--color-muted); }
-.tip-bulb svg { width: 16px; height: 16px; display: block; }
 /* Lead cards: the action row is 56 px in both cards; Replay is a compact outline button, 44 px, icon and label centred. */
 .home .lead-card .actions { height: 56px; min-height: 56px; margin-top: var(--space-3); padding-top: 0; align-items: center; }
 .lead-card .btn-replay { height: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 var(--space-3); }
@@ -1634,10 +1614,10 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 @media (max-height: 460px) { .home .links { padding-top: 0; padding-bottom: 0; } }
 
 /* ---- ui-fluid, round 2: the floors (every body text at least 14 px; every tap target at least 44 px) ----
-   Body text uses --fs-body-min: the step descriptions, the book count line, the level tips, the step and bin counts.
-   Labels (chips such as "Start Here" and "Recommended", pill numbers, the badge numbers) are not body text and keep their
+   Body text uses --fs-body-min: the step descriptions, the book count line, the level meta lines, the step and bin counts.
+   Labels (chips such as "Start Here", pill numbers, the badge numbers) are not body text and keep their
    sizes (listed in SPEC 16.3). The step rows' text button is at least 44 px tall (its play button is 44 px). */
-.home .step-line, .home .book-text .meta, .home .step-count-label, .level-row .card-tip, .binhead-count, .level-meta { font-size: var(--fs-body-min); }
+.home .step-line, .home .book-text .meta, .home .step-count-label, .binhead-count, .level-meta { font-size: var(--fs-body-min); }
 .home .step-main { min-height: 44px; }
 /* The one-line lead text is only shown on short screens (see the block above). */
 .home .lead-card .lead-compact { display: none; }
@@ -1736,12 +1716,9 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 }
 
 /* ---- ui-fluid, round 5 ---- */
-/* Level list: the name and the Recommended chip share the title line (the chip is Home's Start Here chip, with its flag). */
+/* Level list: the name's line (round 13: the green border marks the recommended level; there is no chip). */
 .level-title { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .level-title > .level-name { flex: 0 1 auto; }
-.level-body .level-chip { flex: none; display: inline-flex; align-items: center; gap: 4px; margin: -3px 0; white-space: nowrap; }
-.level-chip.is-icon-only { padding: 2px 6px; }
-.level-chip.is-icon-only .start-text { display: none; }
 /* Name to meta: 6 px visible gap, as Home's step rows. */
 .level-meta { margin-top: -0.19em; }
 /* The stars pill "0 of 12 ★": nudged 2 px right, so the star's weight does not pull it off centre. */
@@ -2108,3 +2085,50 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .tutorial-badge svg { width: 24px; height: 24px; }
 .tutorial-chevron { color: var(--color-muted); display: grid; place-items: center; }
 .tutorial-chevron svg { width: 20px; height: 20px; }
+
+/* =========================================================
+   ui-fluid, round 13 (SPEC 16.3, 16.4)
+   ========================================================= */
+/* The level list fits one screen without scrolling at 360x640 and up (it may still scroll at 300x420). How to Play sits
+   one screen gap under the levels, and the screen ends with 16 px of its own space (about 34 px with the app's padding). */
+.tutorial-row { margin-top: 0; }
+.level-screen { padding-bottom: var(--space-4); }
+@media (min-height: 461px) and (max-height: 720px) {
+  .level-row { padding-top: var(--space-3); padding-bottom: var(--space-3); }
+  .level-list { gap: var(--space-2); }
+}
+
+/* Home: the recommended step (the first one whose levels are not all at 2 stars) has the level list's green border and
+   dark green edge. The border is 0.5 px wider than a tile's, so the padding gives the 0.5 px back and nothing moves. */
+.home .step-row.is-recommended { border: 2px solid var(--color-brand); box-shadow: 0 4px 0 var(--color-brand-dark); padding: 10.5px 9.5px 8.5px 0; }
+.home .step-row.is-recommended > .step-main { padding-left: 9.5px; }
+@media (max-height: 460px) {
+  .home .step-row.is-recommended { padding: calc(var(--space-1) + 0.5px) 9.5px calc(var(--space-1) - 1.5px) 0; }
+}
+
+/* 2 px more between a card's title and its description: Home's step rows, the level rows and How to Play
+   (not the Sorting Book card, the lead card or questions). The visible gap is 8 px. */
+.home .step-line { margin-top: calc(-0.125em + 2px); }
+.level-meta { margin-top: calc(-0.19em + 2px); }
+
+/* White buttons (plain, outline, Replay, small, the square icon buttons): 16 px corners, bold labels and a dark green
+   4 px edge like the tiles; pressed, the button moves down 3 px onto a 1 px edge. Green, red, gold, ghost, the Learn
+   answers, the tools and Delete My Data keep their own look. */
+.btn:not(.btn-primary, .btn-ghost, .btn-danger, .btn-danger-outline, .gold, .tool, .answer) {
+  border-radius: 16px; font-weight: 800; box-shadow: 0 4px 0 var(--color-brand-dark);
+}
+.btn:not(.btn-primary, .btn-ghost, .btn-danger, .btn-danger-outline, .gold, .tool, .answer):active:not(:disabled) {
+  transform: translateY(3px); box-shadow: 0 1px 0 var(--color-brand-dark);
+}
+.btn:not(.btn-primary, .btn-ghost, .btn-danger, .btn-danger-outline, .gold, .tool, .answer):disabled { box-shadow: none; }
+
+/* A square icon button (↻ Try Again, ⌂ Home): at least 44 x 44, the icon centred. */
+.btn-square { flex: none; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; display: grid; place-items: center; }
+.btn-square .btn-icon, .btn-square svg { display: block; width: 22px; height: 22px; }
+
+/* Summaries: the button row is the last part of the result card, under the points and streak lines. The main button
+   takes the rest of the row; the square buttons are as tall as it and as wide as its one-line height (its line, its
+   padding and its border), so they stay square. */
+.sum-actions { display: flex; align-items: stretch; gap: var(--space-2); width: 100%; margin-top: var(--space-2); }
+.sum-actions .btn-primary { flex: 1 1 auto; min-width: 0; }
+.sum-actions .btn-square { align-self: stretch; height: auto; width: calc(1.4em + 2 * var(--space-3) + 4px); min-width: 44px; }

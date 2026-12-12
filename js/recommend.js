@@ -1,4 +1,4 @@
-// Which levels count as cleared, the step's recommended level, stars and tips
+// Which levels count as cleared, the step's recommended level and stars
 // (SPEC.md 17.5, 17.6). No DOM. Accuracy is the best result kept on the device.
 
 /** A level or chapter is cleared at 70% (the same mark as before, SPEC.md 7.3). */
@@ -15,23 +15,10 @@ export function starsFor(best) {
 }
 
 /**
- * The level to play next in a step: the first one not cleared yet, or null once
- * every level is cleared. `levels` is [{ level }] in order; `bestOf(level)` gives the best accuracy.
+ * The level to play next in a step: the first one without 2 stars yet, or null once every level has 2 stars.
+ * `levels` is [{ level }] in order; `bestOf(level)` gives the best accuracy.
  */
 export function recommendedLevel(levels, bestOf) {
-  return levels.find((l) => !isCleared(bestOf(l.level)))?.level ?? null;
-}
-
-/**
- * The tip for a level: name the recommended level, on the levels after it only.
- * Returns the recommended level's name, or null (no tip for it, or the step is fully cleared).
- */
-export function tipFor(levels, level, bestOf) {
-  const rec = recommendedLevel(levels, bestOf);
-  if (rec === null) return null;
-  const recIndex = levels.findIndex((l) => l.level === rec);
-  const index = levels.findIndex((l) => l.level === level);
-  // Only the row right after the recommended one (proposals-3.html, frame 1).
-  if (index !== recIndex + 1) return null;
-  return levels[recIndex].name;
+  // The recommendation moves on at 2 stars (85%), not at "cleared" (70%) (round 13).
+  return levels.find((l) => starsFor(bestOf(l.level)) < 2)?.level ?? null;
 }

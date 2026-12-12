@@ -27,7 +27,7 @@ const UI_STRINGS = [
   'Practice Missed Items', 'Practice Done', 'Not Cleared Yet', 'Done for Today', 'Today’s Sort', 'How to Play',
   'Sorting Book', 'Back to Home', 'Back to Levels', 'Try Again', 'Your Profile', 'Redeem Points: Coming Soon',
   'Recommended', 'Leaderboards', 'Blue Bin', 'Green Bin', 'Garbage', 'Special Drop-Off', 'Return for Deposit',
-  'Next', 'Good to Know', 'Put Lid On', 'Sorting Book', 'Practice',
+  'Next', 'Good to Know', 'Put Lid On', 'Sorting Book', 'Practice', 'Finish the Course', 'Home',
 ];
 
 const items = JSON.parse(readFileSync(new URL('../data/items.json', import.meta.url), 'utf8'));
