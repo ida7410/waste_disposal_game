@@ -2078,3 +2078,22 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 @media (prefers-reduced-motion: reduce) {
   .wt-glow { animation: none; }
 }
+
+/* Tutorial Complete (SPEC 15.4): one card with the title and, for Learn the Rules, the path the example took. */
+.tutorial-complete .tc-card {
+  margin-top: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-tile-border);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 0 var(--color-tile-shadow);
+  padding: var(--space-4);
+}
+.tutorial-complete .tc-title { font: 800 1.4rem/1.15 var(--font-game); margin: 0 0 var(--space-2); }
+.tutorial-complete .tc-sub { margin: 0; color: var(--color-muted); }
+.tc-path { list-style: none; margin: var(--space-2) 0 0; padding: 0; }
+.tc-path li { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); padding: var(--space-1) 0; font-size: 0.875rem; line-height: 1.3; border-bottom: 1px solid var(--color-tile-border); }
+.tc-path li:last-child { border-bottom: 0; }
+.tc-path span { color: var(--color-muted); }
+.tc-path strong { font-family: var(--font-game); font-weight: 800; color: var(--color-good); white-space: nowrap; }
+.tc-path .tc-bin strong { color: var(--color-text); }
+.tutorial-complete .tutorial-actions { margin-top: var(--space-3); gap: var(--space-2); }

@@ -131,7 +131,7 @@ export function startLearnWalkthrough(root, { item, data, steps, onFinish, onSki
       el('section', { class: 'wt-card' },
         el('p', { class: 'wt-kicker' }, 'Result'),
         el('h2', { class: 'wt-result' }, 'It goes in the ', chip),
-        el('button', { class: 'btn btn-primary wt-finish wt-glow', type: 'button', onclick: () => leave(onFinish) }, 'Finish Tutorial')),
+        el('button', { class: 'btn btn-primary wt-finish wt-glow', type: 'button', onclick: () => leave(finish) }, 'Finish Tutorial')),
       tipCard([item.reason, steps.result].join(' '), total));
   }
 
@@ -142,8 +142,20 @@ export function startLearnWalkthrough(root, { item, data, steps, onFinish, onSki
       el('div', { class: 'wt-nav' },
         el('button', { class: 'btn wt-prev', type: 'button', disabled: n === 1, onclick: () => show(page - 1) }, '‹ Prev'),
         el('span', { class: 'wt-count' }, `${n} of ${total}`),
-        el('button', { class: 'btn btn-primary wt-next', type: 'button', onclick: () => (page === last ? leave(onFinish) : show(page + 1)) },
+        el('button', { class: 'btn btn-primary wt-next', type: 'button', onclick: () => (page === last ? leave(finish) : show(page + 1)) },
           page === last ? 'Finish' : 'Next ›')));
+  }
+
+  // Finishing hands the path the item took (each question and its right answer, then the bin) to the
+  // completion screen.
+  function finish() {
+    const lines = steps.steps.map((s, n) => {
+      const prompt = currentPrompt(flow, walkAfter(flow, item, steps.steps, n));
+      return { question: prompt.text, answer: prompt.options.find((o) => o.answer === s.right)?.label ?? s.right };
+    });
+    const binId = destinationOf(walkAfter(flow, item, steps.steps, count));
+    const bin = data.bins.find((b) => b.id === binId);
+    onFinish?.({ itemName: item.name, lines, bin: bin?.label ?? binId });
   }
 
   show(0);

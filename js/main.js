@@ -492,10 +492,11 @@ function showTutorial(mode, { then = null } = {}) {
 // ---- Launch the interactive tutorial example ----
 
 /** The tutorial is finished: it counts as seen, and the completion screen offers the next step. */
-function showTutorialComplete(mode, tutorial, then) {
+function showTutorialComplete(mode, tutorial, then, path = null) {
   markTutorialSeen(mode);
   renderTutorialComplete(root, {
     tutorial,
+    path,
     onContinue: () => (then ? then() : showLevels(mode)),
     onReplay: () => showTutorial(mode, { then }),
     onHome: showHome
@@ -521,9 +522,9 @@ function startTutorial(mode, then = null) {
       item: example,
       data,
       steps: tutorial.walkthrough,
-      onFinish: () => {
+      onFinish: (path) => {
         active = null;
-        showTutorialComplete(mode, tutorial, then);
+        showTutorialComplete(mode, tutorial, then, path);
       },
       onSkip: () => {
         markTutorialSeen(mode);

@@ -302,46 +302,33 @@ export function renderTutorial(root, { tutorial, onStart, onSkip, onBack }) {
 
 export function renderTutorialComplete(root, {
   tutorial,
+  path = null,
   onContinue,
   onReplay,
   onHome
 }) {
-  mount(root, el('div', { class: 'screen menu tutorial-screen' },
+  // Learn the Rules shows the path its example took (each question and its answer, then the bin), SPEC 15.4.
+  const pathList = path
+    ? el('ol', { class: 'tc-path' },
+      ...path.lines.map((l) => el('li', {}, el('span', {}, l.question), el('strong', {}, `${l.answer} ✓`))),
+      el('li', { class: 'tc-bin' }, el('span', {}, 'The bin'), el('strong', {}, path.bin)))
+    : null;
+
+  mount(root, el('div', { class: 'screen menu tutorial-screen tutorial-complete' },
 
     band({ title: tutorial.name, back: { label: 'Back to Home', onClick: onHome } }),
 
-    el('header', { class: 'hero' },
-      el('h1', {
-        class: 'hero-title',
-        tabindex: '-1',
-        'data-autofocus': true
-      }, 'Tutorial complete!'),
-
-      el('p', { class: 'hero-sub' },
-        'Great work! You have completed the example and learned the basics.'
-      )
-    ),
+    el('section', { class: 'tc-card' },
+      el('h1', { class: 'tc-title', tabindex: '-1', 'data-autofocus': true }, 'Tutorial Complete!'),
+      el('p', { class: 'tc-sub' }, path
+        ? `The path the ${path.itemName.toLowerCase()} took:`
+        : 'Great work! You finished the example and learned the basics.'),
+      pathList),
 
     el('div', { class: 'actions tutorial-actions' },
-
-      el('button', {
-        class: 'btn btn-primary',
-        type: 'button',
-        onclick: onContinue
-      }, 'Choose a level'),
-
-      el('button', {
-        class: 'btn',
-        type: 'button',
-        onclick: onReplay
-      }, 'Replay Tutorial'),
-
-      el('button', {
-        class: 'btn btn-ghost',
-        type: 'button',
-        onclick: onHome
-      }, 'Home')
-    )
+      el('button', { class: 'btn btn-primary', type: 'button', onclick: onContinue }, 'Choose a Level'),
+      el('button', { class: 'btn', type: 'button', onclick: onReplay }, 'Replay Tutorial'),
+      el('button', { class: 'btn btn-ghost', type: 'button', onclick: onHome }, 'Home'))
   ));
 }
 
