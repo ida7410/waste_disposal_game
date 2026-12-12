@@ -2156,3 +2156,13 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 @media (max-height: 460px) {
   .screen.play .sheet .feedback, .screen.ask > .feedback { padding-top: calc(var(--space-2) + 2px); padding-bottom: calc(var(--space-2) + 2px); }
 }
+
+/* ---- Round 13 fixes 3 ----
+   Learn's walkthrough: ‹ Prev and Next › are the same size, 90 px wide (Next was at least 104 px; Prev had no width). */
+.wt-nav .wt-prev, .wt-nav .wt-next { width: 90px; min-width: 0; padding-inline: var(--space-2); }
+/* Bottom space (round 13 fixes 3): the game screens have 12 px in every height band (the cards' soft shadow takes about 10 px,
+   so 2 px stays clear); the other screens have 6 px on short screens (a card's 4 px edge, then 2 px clear). */
+.app { padding-bottom: calc(var(--space-4) + 2px); }
+@media (min-height: 461px) and (max-height: 720px) { .app { padding-bottom: calc(var(--space-2) + 2px); } }
+@media (max-height: 460px) { .app { padding-bottom: 6px; } }
+.app:has(> .screen.play), .app:has(> .screen.prep), .app:has(> .screen.ask) { padding-bottom: 12px; }

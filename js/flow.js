@@ -127,3 +127,16 @@ function fairAnswers(walk, node) {
 export function destinationOf(walk) {
   return walk.outcome === 'gave-up' ? walk.leaf?.bin ?? walk.item.bin : walk.item.bin;
 }
+
+/** Every prompt the tree can show (each question and choice, and both steps of the prep node), for sizing the question card. */
+export function allPrompts(flow) {
+  const out = [];
+  for (const node of flow.nodes.values()) {
+    if (node.type === 'prep') {
+      for (const stage of ['empty', 'can-empty']) out.push(currentPrompt(flow, { done: false, at: node.id, stage }));
+    } else if (node.type === 'question' || node.type === 'choice') {
+      out.push(currentPrompt(flow, { done: false, at: node.id, stage: 'ask' }));
+    }
+  }
+  return out;
+}

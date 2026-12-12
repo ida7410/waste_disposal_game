@@ -4,7 +4,7 @@
 // the first answer that leaves every fair route. Keys: Y / N, or 1-4.
 import { el, announce } from '../dom.js';
 import { record, currentItem } from '../round.js';
-import { createFlow, nodeById, startWalk, answerWalk, currentPrompt, destinationOf } from '../flow.js';
+import { createFlow, nodeById, startWalk, answerWalk, currentPrompt, destinationOf, allPrompts } from '../flow.js';
 import { scoreQuestions } from '../scoring.js';
 import { askHeading, missedQuestionText, emptyFact, prepDoneText, labelReadText, noLabelText } from '../text.js';
 import { drawPrepItem, drawWithLabelShowing, labelCaption } from '../art/prep-art.js';
@@ -55,6 +55,17 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
     if (byKey) respond(byKey.answer);
   };
   document.addEventListener('keydown', onKey);
+  const tallScreen = globalThis.matchMedia?.('(min-height: 461px)') ?? null;
+  let relockQueued = false;
+  function relock() {
+    if (relockQueued) return;
+    relockQueued = true;
+    requestAnimationFrame(() => { relockQueued = false; lockArt(); });
+  }
+  globalThis.addEventListener?.('resize', relock);
+  tallScreen?.addEventListener?.('change', relock);
+  // The game font changes the card's height once it has loaded.
+  globalThis.document?.fonts?.ready?.then(relock);
 
   frame.start(showItem);
 
@@ -68,6 +79,7 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
     trailEl.replaceChildren();
     qCard.hidden = false;
     frame.beginItem();
+    lockArt();
     showPrompt(`Item ${frame.round.index + 1} of ${frame.round.items.length}: ${item.name}.`);
   }
 
@@ -87,27 +99,68 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
   function showPrompt(prefix = '') {
     prompt = currentPrompt(flow, walk);
     // Numbered by how many have been asked, never "of N": that would give the route away.
-    qNum.textContent = `Question ${walk.answers.length + 1}`;
-    qText.textContent = prompt.text;
-    qNote.textContent = prompt.examples ? `For example: ${prompt.examples}` : '';
-    qNote.hidden = !prompt.examples;
-    // A choice's examples also go in the note (round 5): on short screens the option buttons show only their label, and the
-    // note (which scrolls) carries the examples. On tall screens the note's list is hidden (CSS).
-    if (prompt.kind === 'choice') {
-      qNote.hidden = false;
-      qNote.replaceChildren(...prompt.options.filter((o) => o.examples).map((o) => el('span', { class: 'choice-ex' },
-        el('b', {}, o.label), `: ${o.examples}`)));
-    }
-    answersEl.className = `answers${prompt.kind === 'choice' ? ' is-choice' : ''}`;
-    answersEl.replaceChildren(...prompt.options.map((o, i) => el('button', {
-      class: 'btn answer', type: 'button', 'data-answer': o.answer,
-      'data-guide': prompt.kind === 'choice' ? targetOf.choice(o.answer) : targetOf.answer(o.answer),
-      onclick: () => respond(o.answer),
-    }, prompt.kind === 'choice' ? el('span', { class: 'answer-key', 'aria-hidden': 'true' }, `${i + 1}`) : null,
-    el('span', { class: 'answer-label' }, o.label),
-    o.examples ? el('span', { class: 'answer-examples' }, o.examples) : null)));
+    fillCard({ num: qNum, text: qText, note: qNote, answers: answersEl }, prompt, walk.answers.length + 1, respond);
     wholeLines(qNote, 'Examples');
     announce(`${prefix} ${prompt.text}${prompt.examples ? ` For example: ${prompt.examples}.` : ''}`);
+  }
+
+  // Fills a question card's parts for one prompt. onPick: the answer buttons' handler (none for the sizing copy).
+  function fillCard({ num, text, note, answers }, p, n, onPick) {
+    num.textContent = `Question ${n}`;
+    text.textContent = p.text;
+    note.textContent = p.examples ? `For example: ${p.examples}` : '';
+    note.hidden = !p.examples;
+    // A choice's examples also go in the note (round 5): on short screens the option buttons show only their label, and the
+    // note (which scrolls) carries the examples. On tall screens the note's list is hidden (CSS).
+    if (p.kind === 'choice') {
+      note.hidden = false;
+      note.replaceChildren(...p.options.filter((o) => o.examples).map((o) => el('span', { class: 'choice-ex' },
+        el('b', {}, o.label), `: ${o.examples}`)));
+    }
+    answers.className = `answers${p.kind === 'choice' ? ' is-choice' : ''}`;
+    answers.replaceChildren(...p.options.map((o, i) => el('button', {
+      class: 'btn answer', type: 'button', 'data-answer': o.answer,
+      'data-guide': onPick ? (p.kind === 'choice' ? targetOf.choice(o.answer) : targetOf.answer(o.answer)) : null,
+      tabindex: onPick ? null : '-1',
+      onclick: onPick ? () => onPick(o.answer) : null,
+    }, p.kind === 'choice' ? el('span', { class: 'answer-key', 'aria-hidden': 'true' }, `${i + 1}`) : null,
+    el('span', { class: 'answer-label' }, o.label),
+    o.examples ? el('span', { class: 'answer-examples' }, o.examples) : null)));
+  }
+
+  // Taller screens (461 px and up): the item tile keeps one size for the whole level (round 13 fixes 3). It is the size the
+  // tile shrinks to with the tallest question card the tree can show (and a line of the answer trail), so it never changes
+  // from question to question. Measured with a hidden copy of the card; again when the screen's size changes. Short
+  // screens keep their fixed 64 px tile (CSS).
+  function lockArt() {
+    artEl.style.removeProperty('flex');
+    artEl.style.removeProperty('height');
+    if (!tallScreen?.matches || !artEl.isConnected) return;
+    const parts = {
+      num: el('p', { class: 'card-kicker' }),
+      text: el('h2', { class: 'question-text' }),
+      note: el('p', { class: 'question-note' }),
+      answers: el('div', { class: 'answers' }),
+    };
+    const card = el('section', { class: 'question', 'aria-hidden': 'true', inert: true }, parts.num, parts.text, parts.note, parts.answers);
+    const prompts = allPrompts(flow);
+    const trail = el('ol', { class: 'trail', 'aria-hidden': 'true' },
+      el('li', { class: 'is-ok' }, el('span', { class: 'trail-q' }, prompts[0]?.text ?? ''), el('strong', {}, ' No ✓')));
+    const kept = [labelText, trailEl, qCard, frame.feedback].map((node) => [node, node.hidden]);
+    kept.forEach(([node]) => { node.hidden = true; });
+    qCard.after(trail, card);
+    let h = Infinity;
+    for (const p of prompts) {
+      fillCard(parts, p, 9, null);
+      h = Math.min(h, artEl.getBoundingClientRect().height);
+    }
+    trail.remove();
+    card.remove();
+    kept.forEach(([node, was]) => { node.hidden = was; });
+    if (Number.isFinite(h) && h > 0) {
+      artEl.style.flex = 'none';
+      artEl.style.height = `${Math.round(h)}px`;
+    }
   }
 
   function respond(answer) {
@@ -176,6 +229,8 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
 
   function stop() {
     document.removeEventListener('keydown', onKey);
+    globalThis.removeEventListener?.('resize', relock);
+    tallScreen?.removeEventListener?.('change', relock);
     prompt = null;
   }
 
