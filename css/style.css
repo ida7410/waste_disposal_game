@@ -2018,7 +2018,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .wt-nav { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-top: var(--space-2); }
 .wt-nav .btn { min-height: 44px; }
 .wt-count { color: var(--color-muted); font-size: 0.92rem; white-space: nowrap; }
-.wt-prev { justify-self: start; background: none; border: 0; color: var(--color-brand); padding: 0 var(--space-2); }
+.wt-prev { justify-self: start; }
 .wt-next { justify-self: end; min-width: 6.5rem; }
 .wt-prev:disabled { opacity: 0.4; }
 
@@ -2132,3 +2132,17 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .sum-actions { display: flex; align-items: stretch; gap: var(--space-2); width: 100%; margin-top: var(--space-2); }
 .sum-actions .btn-primary { flex: 1 1 auto; min-width: 0; }
 .sum-actions .btn-square { align-self: stretch; height: auto; width: calc(1.4em + 2 * var(--space-3) + 4px); min-width: 44px; }
+
+/* ---- Round 13 fixes ---- */
+/* Green buttons look like Home's green play button in the Practice list (its 3 px band-colour edge), with 16 px corners like the
+   white buttons (the play button itself keeps 12 px). Labels and press behaviour stay as they were. */
+:root { --green-btn-radius: 16px; }
+.btn-primary { border-radius: var(--green-btn-radius); box-shadow: 0 3px 0 var(--color-band); }
+.btn-primary:disabled { box-shadow: none; }
+
+/* The main box's bottom padding is 2 px more in every height band (16 + 2, 8 + 2, 0 + 2), so the last tile's edge never
+   meets the bottom of the screen on iPhone Safari. The game screens keep 0: their answer sheet touches the bottom edge
+   (the .app:has(> .screen.play / .prep) rules above are more specific, so they still win). */
+.app { padding-bottom: calc(var(--space-4) + 2px); }
+@media (min-height: 461px) and (max-height: 720px) { .app { padding-bottom: calc(var(--space-2) + 2px); } }
+@media (max-height: 460px) { .app { padding-bottom: 2px; } }

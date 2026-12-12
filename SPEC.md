@@ -557,6 +557,8 @@ Chosen direction: chunky, tactile game tiles on the host's light background, wit
 
 **Shapes**
 - Tiles: white, 16 px radius, 1.5 px border `#e3e7ec`, and a **flat bottom edge** instead of a soft shadow: `box-shadow: 0 4px 0 var(--color-tile-shadow)`. Pressing a tile moves it down 3 px and shrinks the edge (instant under reduced motion).
+- **Green (primary) buttons** (round 13 fixes): 16 px radius and a 3 px flat edge in the band colour, like Home's green play button in the Practice list (which keeps its 12 px corners); no movement when pressed, labels unchanged; a disabled one has no edge. Learn's **‹ Prev** is a white button.
+- **Bottom space:** the main box's bottom padding is 2 px more than the band's spacing (18, 10 and 2 px in the full, medium and compact bands); the game screens keep 0, since their answer sheet touches the bottom edge.
 - **White buttons** (round 13: plain, outline, Replay, small, and the square ↻ and ⌂ icon buttons): 16 px radius, bold (800) labels, the 2 px brand border and a dark green flat edge `0 4px 0 var(--color-brand-dark)`. Pressed, the button moves down 3 px onto a 1 px edge, with no transition; a disabled one has no edge. Green (primary), red, gold and ghost buttons, the Learn answers, Bin Day's tools and **Delete My Data** keep their own look.
 - Bin buttons: their bin colour, an icon above the label, the same flat bottom edge in a darker shade of the bin colour. Layout: **row 1: three equal tiles; row 2: two tiles, each half the width** (Blue, Green, Garbage / Special drop-off, Return for deposit). Never one row of five.
 - Progress inside a level: a **segmented bar**, one segment per item: done = gold, current = white, upcoming = translucent white.
