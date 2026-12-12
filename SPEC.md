@@ -476,7 +476,7 @@ Each step has a short intro ("How to Play": the rules, "Your First Try", **Try t
 - **Skip** (intro or example) marks the tutorial seen and goes on (to the chosen level, or the level list). Finishing marks it seen too.
 - **The band's back arrow always leaves the tutorial** without marking it seen, back to the screen the tutorial was opened from.
 - **Nothing scrolls by itself** while the player reads or scrolls, and nothing locks scrolling (16.4, "iPhone Safari").
-- **Tutorial Complete** has the band (title = the step's name, back arrow to Home), then **Choose a Level**, **Replay Tutorial** and **Home**.
+- **Tutorial Complete** has the band (title = the step's name, back arrow to the screen the tutorial was opened from, 16.4b), then **Choose a Level**, **Replay Tutorial** and **Home**.
 - Tutorials never count: no score, no points, no sorting book marks.
 
 **Learn the Rules: a step-by-step walkthrough** (round 11; the approved design is `docs/mockups/learn-tutorial-compact.html`)
@@ -586,8 +586,8 @@ The spacing and layout rules (ui-layout). They apply to every screen.
 One current rule per topic. (The round-by-round history is in the git log.)
 
 **Band** (`js/band.js`, `--color-brand`, white text)
-- Back ‹ (a 44 px icon button with a name); the title; the streak and points pills, or the score pill in a game; on game screens a segmented progress bar and "Item 4 of 12". Tutorial examples read `Learn: Example`, `Which Bin?: Example`, `Bin Day: Example` and show no counter and no score. **✕ close** on the right in embed mode (E1).
-- **Title:** one line, never wrapped. It starts at 1.5 rem (fluid) and shrinks to a floor of 1.2 rem until it fits, keeping at least 8 px from the Score pill. If "Step · Level" still doesn't fit, only the step stays in the title and the level moves to the line under the progress bar ("Toronto Surprises · Item 1 of 12"), or under the title on a summary. An ellipsis is only a last-resort safety in the CSS.
+- **One band, the same height on every screen:** 60 px, or 48 px on screens 460 px tall or less (the same on all of them). It holds only Back ‹ (a 44 px icon button with a name), the title, and on the right the pills (the streak and points, or the score in a game) or a Skip. Nothing else goes in the band. A description is the first line of the page (muted, 16 px under the band). A game's progress bar and "Item 4 of 12", and the Sorting Book's count and gold bar, sit in a row just under the band on the gutter. Tutorial examples read `Learn: Example`, `Which Bin?: Example`, `Bin Day: Example` and show no counter and no score. **✕ close** on the right in embed mode (E1).
+- **Title:** one line, never wrapped. It starts at 1.5 rem (fluid) and shrinks to a floor of 1.2 rem until it fits, keeping at least 8 px from the Score pill. If "Step · Level" still doesn't fit, only the step stays in the title and the level moves to the row under the band ("Toronto Surprises · Item 1 of 12"). An ellipsis is only a last-resort safety in the CSS.
 - **Points pill:** a button (44 px tap area, name "Sortify points: N, open Profile") that opens Profile with the points card in view and focused. Pills never wrap (checked at a 195 px viewport).
 
 **Home** (measured at 300 × 420, 360 × 640, 375 × 667, 390 × 844 and 1280 × 800; fits without scrolling at all five in both lead-card states, checked by `scripts/check-home-layout.mjs`)
@@ -619,7 +619,7 @@ One current rule per topic. (The round-by-round history is in the git log.)
 - **Buttons, in order:** the primary (Next or Try Again), Play Again (cleared levels and practice), then **Practice Missed Items** and **Review All N in Your Sorting Book** (more than three missed) as full-width outline buttons. No "All levels" button (the back arrow does that).
 - **Today's Sort online lines:** a skeleton of three rows while the run is sent (retries at 1.5 s and 4 s, up to 8 s each); when they give up, one muted line "Couldn't save online." and the rows keep their height; with online play off the skeleton is cleared at once. **Practice runs are never sent,** so a practice summary shows no skeleton at all. The nickname is asked for with the run.
 
-**Level list:** one row structure (badge, name, one meta line, play button). The "Recommended" chip sits on the name's line with its flag, fitted like Start Here. The stars or best % are in the meta line; a 6 px visible gap from the name. The meta line ("Not Played Yet · 12 Items") wraps only between parts, and the dots go when it wraps.
+**Level list:** the step's description is the first line of the page. One row structure (badge, name, one meta line, play button). Last comes **How to Play**: a tile like the rows, with a 44 px round badge (play-circle icon on brand-soft), the name in the row title size, "Replay the tutorial · about 1 min" under it, and a › chevron. The whole tile is one button, with the same insets as the rows. The "Recommended" chip sits on the name's line with its flag, fitted like Start Here. The stars or best % are in the meta line; a 6 px visible gap from the name. The meta line ("Not Played Yet · 12 Items") wraps only between parts, and the dots go when it wraps.
 
 **Sorting Book:** the band shows "n of m mastered" and a gold bar. Each bin has a header (colour square, name, "n of m mastered"). Tiles: three per row, two at 340 px wide or less. Seen: picture, name (two full lines, made smaller if needed, never clipped) and three gold marks; hidden: a dashed tile with "?"; mastered: a gold border; "Try Again" is a row inside the tile. Tapping a seen tile opens its sheet: the bin chip right after the name, the reason; no visible ✕ (tap outside, swipe down over 60 px, or Esc closes it; a visually hidden "Close" button comes first).
 
@@ -629,7 +629,17 @@ One current rule per topic. (The round-by-round history is in the git log.)
 
 ### 16.4b Copy case and navigation
 - **Title Case** for titles, headings, button and chip labels, and item and bin names: every word capitalised except a, an, the, and, or, for, of, to, in, at, by in the middle; the first and last word always; both halves of a hyphenated word ("Special Drop-Off", "Return for Deposit", "Done for Today", "Put Lid On", "Start Here"). Body text, hints, reasons and feedback sentences stay sentence case. `tests/title-case.test.mjs` checks the strings.
-- **Navigation:** Back returns to the screen the player came from (a screen history in `js/main.js`). Games and summaries are not remembered, so Back never re-runs a finished game.
+- **Navigation: Back is "up one level", not history.** Each screen has one fixed parent (`js/nav.js`, DOM-free; `tests/nav.test.mjs`), so Back never returns to a finished tutorial, game or summary.
+
+| Screen | Back goes to |
+|---|---|
+| Home | no Back |
+| A level list (any step) | Home |
+| How to Play, the example (Learn walkthrough or coach), Tutorial Complete | the screen the tutorial was opened from (a level list or Home). Once the player leaves the tutorial, its screens are never returned to |
+| A level being played, and its summary | that step's level list |
+| Today's Sort and its summary | Home |
+| Profile, Leaderboards | Home |
+| Sorting Book | Home, or, when opened from a summary ("Review …"), that summary |
 
 ### 16.4a Bin Day scene (ui-fixes-2)
 The Bin Day workstation (Prep & Sort) is one picture. Target: `docs/design/binday-target.html`.

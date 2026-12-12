@@ -7,24 +7,35 @@ const BACK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7
 const TITLE_FLOOR_REM = 1.2;
 
 /**
- * title: "Step · Level" (or a single name). tag: an optional small line under it.
- * back: { label, onClick } (an icon button with a name). pills: pill nodes.
- * progress: a segmentBar() (game screens only).
- * When the title does not fit at the floor size, only the step stays in the band; the level moves to the line under the
- * progress bar ("Toronto surprises · Item 1 of 12") or, without a bar, to a line under the title.
+ * The band (SPEC 16.4): one row, the same height on every screen. It holds only the back arrow, the title and the
+ * pills (score, points, streak), or a Skip. Descriptions and progress are not in the band: they go on the page
+ * (pageLede) or in the row under it (bandUnder).
+ * title: "Step · Level". back: { label, onClick } (an icon button with a name). pills: pill nodes.
+ * onSplit(levelText | null): when the title is too long even at its floor size, the level moves to the row under the
+ * band (the game's progress row) and the title keeps only the step; null when the full title fits.
  */
-export function band({ title, tag = null, back = null, pills = [], progress = null }) {
+export function band({ title, back = null, pills = [], onSplit = null }) {
   const row = el('div', { class: 'band-row' },
     back ? el('button', { class: 'iconbtn', type: 'button', 'aria-label': back.label, onclick: back.onClick, html: BACK_ICON }) : null,
     el('h1', { class: 'band-title', tabindex: '-1', 'data-autofocus': true }, title),
     ...pills);
-  const header = el('header', { class: back ? 'band has-back' : 'band' }, row, tag ? el('p', { class: 'band-tag' }, tag) : null, progress?.el ?? null);
-  const ctx = { title, progress, header, row };
+  const header = el('header', { class: back ? 'band has-back' : 'band' }, row);
+  const ctx = { title, onSplit, header, row };
   CONTEXTS.set(row, ctx);
   // Measured once the layout and the fonts are in: the title shrinks, then splits, when the pills leave too little room.
   requestAnimationFrame(() => fitBandTitle(ctx));
   document.fonts?.ready?.then(() => fitBandTitle(ctx));
   return header;
+}
+
+/** A line of muted text on the page, just under the band (a description, a count). */
+export function pageLede(text) {
+  return el('p', { class: 'page-lede' }, text);
+}
+
+/** The row under the band (the game's progress bar, the book's bar): on the gutter, not in the band. */
+export function bandUnder(...children) {
+  return el('div', { class: 'band-under' }, ...children);
 }
 
 /** Refits the band's title (after the pills change width, e.g. the score). */
@@ -40,13 +51,12 @@ function splitTitle(title) {
 
 /** The title on one line: its font shrinks to the floor (1.2 rem); past that, the level moves out of the title. */
 export function fitBandTitle(ctx) {
-  const { title, progress, header, row } = ctx;
+  const { title, onSplit, row } = ctx;
   const t = row?.querySelector('.band-title');
   if (!t?.isConnected) return;
   const fits = () => t.scrollWidth <= t.clientWidth + 1;
   // Start from the full title at the base size each time (a resize may give more room).
-  progress?.setPrefix?.(null);
-  header?.querySelector('.band-sub')?.remove();
+  onSplit?.(null);
   t.textContent = title;
   t.style.fontSize = '';
   if (!fits()) shrinkToFloor(t);
@@ -55,8 +65,7 @@ export function fitBandTitle(ctx) {
     t.textContent = parts.step;
     t.style.fontSize = '';
     if (!fits()) shrinkToFloor(t);
-    if (progress?.setPrefix) progress.setPrefix(parts.level);
-    else header?.insertBefore(el('p', { class: 'band-sub' }, parts.level), row.nextSibling);
+    onSplit?.(parts.level);
   }
   if (!window.__fitBandTitle) {
     window.__fitBandTitle = true;

@@ -6,7 +6,7 @@ import { el, mount, announce } from '../dom.js';
 import { createRound, next, isDone, summarize, score, startRound } from '../round.js';
 import { emit } from '../events.js';
 import { emitGuide, guideAllows } from '../guide/bus.js';
-import { band, segmentBar, refitBand } from '../band.js';
+import { band, bandUnder, segmentBar, refitBand } from '../band.js';
 import { binIconSvg } from '../art/bins.js';
 import { cardParts } from './feedback-parts.js';
 import { wholeLines } from '../scroll-fade.js';
@@ -75,17 +75,21 @@ export function createRoundFrame(root, cfg) {
 
     /** Builds the top bar and the stage. `stage` holds the mode's nodes (include frame.feedback). */
     mountScreen({ className, stageClass, stageLabel, stage, after = [], bins = null, sheetTop = [] }) {
+      // The row under the band (SPEC 16.4): "Item n of m", with the practice note and, when the title is too long, the level.
+      let levelLine = null;
+      const showBarLine = () => seg?.setPrefix([practice && !tutorial ? 'Practice, Not Counted' : null, levelLine].filter(Boolean).join(' · ') || null);
       header = band({
         title,
-        tag: practice && !tutorial ? 'Practice, Not Counted' : null,
-        back: { label: tutorial ? 'Back to the tutorial' : 'Back to Levels', onClick: exit },
+        back: { label: tutorial ? 'Back' : 'Back to Levels', onClick: exit },
         pills: tutorial ? [] : [scoreEl],
-        progress: seg,
+        onSplit: (lv) => { levelLine = lv; showBarLine(); },
       });
+      showBarLine();
+      const under = seg ? bandUnder(seg.el) : null;
       const section = el('section', { class: stageClass, 'aria-label': stageLabel }, ...stage);
       // The bottom sheet: the bins, and where the result card takes their place (SPEC 15.3, U3 item 5).
       if (bins) sheetEl = el('div', { class: 'sheet' }, ...sheetTop, bins, feedback);
-      mount(root, el('div', { class: className }, header, section, ...after, sheetEl ?? bins));
+      mount(root, el('div', { class: className }, header, under, section, ...after, sheetEl ?? bins));
     },
 
     /** Emits level_start and shows the first item. */

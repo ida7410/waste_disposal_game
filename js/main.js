@@ -49,6 +49,7 @@ import { startPrepSort, toolsForLevel } from './modes/prep-sort.js';
 import { startAskQuestions } from './modes/ask-questions.js';
 import { startCoach } from './guide/coach.js';
 import { startLearnWalkthrough } from './tutorials/learn-walkthrough.js';
+import { backOf, homeScreen, levelsScreen, tutorialScreen, playScreen, summaryScreen, homeChildScreen, bookScreen } from './nav.js';
 import { markTutorialSeen, stepOpensTo, tutorialSeen } from './guide/seen.js';
 
 // Every import loaded: tell js/boot-check.js not to show its "couldn't start" screen.
@@ -100,35 +101,29 @@ function leaveMode() {
   active = null;
 }
 
-// Screen history (SPEC 16.4a): Back returns to the screen the player came from. Games and summaries are not
-// remembered, so Back never re-runs a finished game. Home is the root and starts a fresh trail.
-const trail = [];
-let current = null;
-let restoring = false;
-function enter(shower, { game = false, root = false } = {}) {
-  if (root && !restoring) trail.length = 0;
-  if (!restoring && current && !current.game) trail.push(current.shower);
-  current = { shower, game };
-}
+// Back = up one level (SPEC 16.4b, js/nav.js): each screen has a fixed parent, so Back never
+// returns to a finished tutorial, game or summary by itself. `here` is the screen on show.
+const HOME = homeScreen(() => showHome());
+let here = HOME;
 function goBack() {
-  const prev = trail.pop();
-  if (!prev) {
-    showHome();
-    return;
-  }
-  restoring = true;
-  try {
-    prev();
-  } finally {
-    restoring = false;
-  }
+  (backOf(here) ?? HOME).show();
+}
+
+// The server's lines on the summary on screen (Today's Sort, or a level). Kept, so Back to a summary shows them again.
+let summaryLines = null;
+function setSummaryLines(lines) {
+  summaryLines = lines;
+  showDailyLines(root, lines);
+}
+function paintSummaryLines() {
+  if (summaryLines) showDailyLines(root, summaryLines);
 }
 
 
 // ---- Home ----
 
 function showHome() {
-  enter(showHome, { root: true });
+  here = HOME;
   leaveMode();
 
   renderHome(root, {
@@ -250,7 +245,7 @@ function resumeRun(saved) {
 
 /** Today's sort: the five items for today, Which Bin? style. Practice is never saved or sent (17.1). */
 function startDaily({ items = dailyItems(data.items, torontoDay(new Date())), practice = false, resume = null } = {}) {
-  enter(() => startDaily({ items, practice, resume }), { game: true });
+  here = homeChildScreen('daily', () => startDaily({ items, practice, resume }), HOME);
   leaveMode();
   const day = resume?.day ?? torontoDay(new Date());
   const startedAt = resume?.startedAt ?? new Date().toISOString();
@@ -285,13 +280,14 @@ function startDaily({ items = dailyItems(data.items, torontoDay(new Date())), pr
 
     onFinish: (summary) => {
       active = null;
+      summaryLines = null;
       if (!practice) {
         clearRun();
         // One record from the one summary: the score, the count and the marks are stored together.
         markDailyDone(new Date(), undefined, dailyRecord(summary));
       }
       if (practice) {
-        renderSummary(root, {
+        const showSummary = () => renderSummary(root, {
           summary,
           title: "Today's Sort",
           binLabel,
@@ -302,14 +298,22 @@ function startDaily({ items = dailyItems(data.items, torontoDay(new Date())), pr
           onReplay: () => startDaily({ practice: true }),
           onLevels: showHome,
         });
+        here = summaryScreen(showSummary, HOME);
+        showSummary();
       } else {
-        renderDailySummary(root, {
-          summary,
-          binLabel,
-          onHome: showHome,
-          onReplay: () => startDaily({ practice: true }),
-          onReview: summary.missed.length ? () => showBook(summary.missed.map((m) => m.id)) : null,
-        });
+        // Back from the book returns to this summary (`here` is it when the book opens).
+        const showSummary = () => {
+          renderDailySummary(root, {
+            summary,
+            binLabel,
+            onHome: showHome,
+            onReplay: () => startDaily({ practice: true }),
+            onReview: summary.missed.length ? () => showBook(summary.missed.map((m) => m.id), here) : null,
+          });
+          paintSummaryLines();
+        };
+        here = summaryScreen(showSummary, HOME);
+        showSummary();
         sendDaily(summary, day);
       }
     },
@@ -329,7 +333,7 @@ function acceptPrivacy() {
 }
 
 function openProfile(opts = {}) {
-  enter(openProfile);
+  here = homeChildScreen('profile', () => openProfile(opts), HOME);
   leaveMode();
   showProfile(root, {
     online,
@@ -356,14 +360,14 @@ function showStreak() {
 
 function sendRun(mode, level, summary) {
   // Online off: no result line, and the skeleton is cleared (it never stays forever).
-  if (!onlineOn()) { showDailyLines(root, []); return; }
+  if (!onlineOn()) { setSummaryLines([]); return; }
   const body = { runId: newRunId(), mode, level, dataVersion: data.version, answers: summary.answers };
   void online.submitRun(body).then((res) => {
     if (!res.ok) {
-      showDailyLines(root, [serverResultText(res)]);
+      setSummaryLines([serverResultText(res)]);
       return;
     }
-    showDailyLines(root, levelLines(res.data));
+    setSummaryLines(levelLines(res.data));
     rememberBalance(res.data);
   });
 }
@@ -380,7 +384,7 @@ function rememberBalance(data) {
 
 /** Today's sort goes to the server as one daily run (SPEC.md 14.5, 17.1). Practice never does. */
 function sendDaily(summary, day) {
-  if (!onlineOn()) { showDailyLines(root, []); return; }
+  if (!onlineOn()) { setSummaryLines([]); return; }
   const body = { runId: newRunId(), mode: 'daily', day, dataVersion: data.version, answers: summary.answers };
   // The nickname is asked for at the same time as the run, not after it (no extra wait on the summary).
   const meAsked = online.me();
@@ -388,14 +392,14 @@ function sendDaily(summary, day) {
     // Counted already (here or on another device): Home shows it as done too.
     if (res.code === 'already_played') markDailyDone(new Date());
     if (!res.ok) {
-      showDailyLines(root, [serverResultText(res)]);
+      setSummaryLines([serverResultText(res)]);
       return;
     }
     // The nickname decides whether the summary asks for one.
     const me = await meAsked;
     const lines = dailyLines(res.data, me.ok ? (me.data?.nickname ?? null) : undefined)
       .map((line) => (line === NICKNAME_NOTE ? { text: line, onClick: openProfile } : line));
-    showDailyLines(root, lines);
+    setSummaryLines(lines);
     rememberBalance(res.data);
   });
 }
@@ -419,8 +423,8 @@ async function catchUpBook(afterMerge) {
 }
 
 /** The sorting book, opened from Home or from a summary (highlight: the items missed). */
-function showBook(highlight = []) {
-  enter(() => showBook(highlight));
+function showBook(highlight = [], from = HOME) {
+  here = bookScreen(() => showBook(highlight, from), from);
   leaveMode();
   const render = () => renderBook(root, {
     items: data.items,
@@ -459,9 +463,12 @@ function tutorialExample(mode) {
   return { tutorial, example };
 }
 
-function showTutorial(mode, { then = null } = {}) {
-  // A tutorial on its way to a level is a detour: Back from the level returns to where the player tapped Play.
-  enter(() => showTutorial(mode, { then }), { game: Boolean(then) });
+/**
+ * How to Play. `from` is the screen it was opened from (a level list or Home): Back returns there, and so do the
+ * example and Tutorial Complete. The Replay button passes the same `from` along.
+ */
+function showTutorial(mode, { then = null, from = here } = {}) {
+  here = tutorialScreen(() => showTutorial(mode, { then, from }), from);
   leaveMode();
 
   const found = tutorialExample(mode);
@@ -474,7 +481,7 @@ function showTutorial(mode, { then = null } = {}) {
   renderTutorial(root, {
     tutorial: found.tutorial,
 
-    onStart: () => startTutorial(mode, then),
+    onStart: () => startTutorial(mode, then, from),
 
     // The intro's Skip counts as seeing the tutorial (SPEC 15.4). Then the player goes on to the level they chose,
     // or to the level list when the tutorial was opened from a step.
@@ -492,19 +499,22 @@ function showTutorial(mode, { then = null } = {}) {
 // ---- Launch the interactive tutorial example ----
 
 /** The tutorial is finished: it counts as seen, and the completion screen offers the next step. */
-function showTutorialComplete(mode, tutorial, then, path = null) {
+function showTutorialComplete(mode, tutorial, then, path, from) {
   markTutorialSeen(mode);
+  here = tutorialScreen(() => showTutorialComplete(mode, tutorial, then, path, from), from);
   renderTutorialComplete(root, {
     tutorial,
     path,
+    // The band's back arrow: the screen the tutorial was opened from.
+    onBack: goBack,
     onContinue: () => (then ? then() : showLevels(mode)),
-    onReplay: () => showTutorial(mode, { then }),
+    onReplay: () => showTutorial(mode, { then, from }),
     onHome: showHome
   });
 }
 
-function startTutorial(mode, then = null) {
-  enter(() => startTutorial(mode, then), { game: true });
+function startTutorial(mode, then = null, from = HOME) {
+  here = tutorialScreen(() => startTutorial(mode, then, from), from);
   leaveMode();
 
   const found = tutorialExample(mode);
@@ -524,19 +534,15 @@ function startTutorial(mode, then = null) {
       steps: tutorial.walkthrough,
       onFinish: (path) => {
         active = null;
-        showTutorialComplete(mode, tutorial, then, path);
+        showTutorialComplete(mode, tutorial, then, path, from);
       },
       onSkip: () => {
         markTutorialSeen(mode);
         if (then) then();
         else showLevels(mode);
       },
-      // The intro is on the trail only when it was opened from the level list (not from a level's Play):
-      // leave the way the intro's own back arrow does.
-      onLeave: () => {
-        if (!then) trail.pop();
-        goBack();
-      }
+      // The band's back arrow: the screen the tutorial was opened from, without marking it seen.
+      onLeave: goBack
     });
     return;
   }
@@ -560,7 +566,7 @@ function startTutorial(mode, then = null) {
     onFinish: () => {
       active = null;
       coach?.stop();
-      showTutorialComplete(mode, tutorial, then);
+      showTutorialComplete(mode, tutorial, then, null, from);
     }
   };
 
@@ -657,7 +663,7 @@ function enterLevel(mode, level) {
 }
 
 function showLevels(mode) {
-  enter(() => showLevels(mode));
+  here = levelsScreen(() => showLevels(mode), HOME);
   leaveMode();
 
   const list = levelsFor(data, mode);
@@ -704,7 +710,7 @@ function showLevels(mode) {
 
 /** The general leaderboards (SPEC.md 14.7): points (week or all time) or streaks. Opens on this week's points. */
 async function showLeaderboard(board = 'score', period = 'week') {
-  enter(() => showLeaderboard(board, period));
+  here = homeChildScreen('leaderboard', () => showLeaderboard(board, period), HOME);
   leaveMode();
   const run = leaderboardRun;
   const draw = (state) => renderLeaderboard(root, {
@@ -733,7 +739,8 @@ async function showLeaderboard(board = 'score', period = 'week') {
 // ---- Normal gameplay ----
 
 function play(mode, level, items = levelItemsFor(data, mode, level), practice = false, resume = null) {
-  enter(() => play(mode, level, items, practice, resume), { game: true });
+  // A level's Back is its level list (SPEC 16.4b); so is its summary's.
+  here = playScreen(() => play(mode, level, items, practice, resume), levelsScreen(() => showLevels(mode), HOME));
   leaveMode();
 
   const title = bandTitle(mode, level);
@@ -767,6 +774,7 @@ function play(mode, level, items = levelItemsFor(data, mode, level), practice = 
 
     onFinish: (summary) => {
       active = null;
+      summaryLines = null;
 
       if (!practice) {
         clearRun();
@@ -776,21 +784,27 @@ function play(mode, level, items = levelItemsFor(data, mode, level), practice = 
       // The next recommended level of this step (17.5), as the primary button.
       const bestOf = (lv) => bestAccuracy(mode, lv);
       const rec = recommendedLevel(levelsFor(data, mode), bestOf);
-      renderSummary(root, {
-        summary,
-        title,
-        levelName: levelName(mode, level),
-        binLabel,
-        stars: practice ? null : starsFor(bestAccuracy(mode, level)),
-        next: rec === null ? null : { label: `Next: ${levelName(mode, rec)}`, onClick: () => play(mode, rec) },
+      const showSummary = () => {
+        renderSummary(root, {
+          summary,
+          title,
+          levelName: levelName(mode, level),
+          binLabel,
+          stars: practice ? null : starsFor(bestAccuracy(mode, level)),
+          next: rec === null ? null : { label: `Next: ${levelName(mode, rec)}`, onClick: () => play(mode, rec) },
 
-        onPractice: () => play(mode, level, summary.missed, true),
+          onPractice: () => play(mode, level, summary.missed, true),
 
-        onReplay: () => play(mode, level),
+          onReplay: () => play(mode, level),
 
-        onLevels: () => showLevels(mode),
-        onReview: summary.missed.length ? () => showBook(summary.missed.map((m) => m.id)) : null,
-      });
+          onLevels: () => showLevels(mode),
+          // Back from the book returns to this summary (`here` is it when the book opens).
+          onReview: summary.missed.length ? () => showBook(summary.missed.map((m) => m.id), here) : null,
+        });
+        paintSummaryLines();
+      };
+      here = summaryScreen(showSummary, levelsScreen(() => showLevels(mode), HOME));
+      showSummary();
 
       // Full, non-practice levels go to the server for re-scoring (SPEC.md 14.5).
       // The summary above is already showing; this only adds a line to it.

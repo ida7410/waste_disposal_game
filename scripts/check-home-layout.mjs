@@ -484,7 +484,7 @@ async function wkRun(browser, failures) {
       await page.waitForTimeout(300);
       if (await page.locator('.tutorial-screen').count()) failures.push(`${name}: Skip Tutorial (intro) did not leave the intro`);
       // The coach's Skip on each of the three tutorials.
-      for (const step of [0, 1, 2]) {
+      for (const step of [1, 2]) { // the coach tutorials: Learn the Rules is a walkthrough
         await page.goto(APP); await page.waitForSelector('.step-main');
         // Each tutorial shows once per step: clear the seen flags so the intro comes back.
         await page.evaluate(() => localStorage.removeItem('sortright.tutorials.v1'));
@@ -656,6 +656,42 @@ async function wkWrongTapAndBack(browser, name, failures) {
 }
 
 // The intro (the tutorial screen) at 375 x 667: the content starts under the band and Skip tutorial is on screen.
+// Round 12: the band is one height on every screen (SPEC 16.4): Home, a level list, How to Play and a game.
+async function checkBandHeights(browser, failures) {
+  for (const [W, H] of [[300, 420], [360, 640], [390, 844], [1280, 800]]) {
+    const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, isMobile: W < 1000 });
+    const page = await context.newPage();
+    try {
+      await openHome(page);
+      await page.evaluate(() => localStorage.setItem('sortright.tutorials.v1', JSON.stringify({ 'ask-questions': true, 'quick-sort': true, 'prep-sort': true })));
+      await page.reload(); await page.waitForSelector('.step-main');
+      const band = () => page.evaluate(() => Math.round(document.querySelector('.band').getBoundingClientRect().height * 10) / 10);
+      const heights = { home: await band() };
+      await page.locator('.step-row').nth(1).locator('.step-main').click();
+      await page.waitForSelector('.level-screen');
+      heights.levels = await band();
+      await page.getByRole('button', { name: 'How to Play' }).click();
+      await page.waitForSelector('.tutorial-screen');
+      heights.howToPlay = await band();
+      await page.getByRole('button', { name: 'Back', exact: true }).click();
+      await page.waitForSelector('.level-screen');
+      await page.getByRole('button', { name: 'Back to Home' }).first().click();
+      await page.waitForSelector('.step-main');
+      await page.locator('.step-row').nth(1).locator('.step-main').click();
+      await page.waitForSelector('.level-screen');
+      await page.locator('.level-row').nth(0).click();
+      await page.waitForSelector('.band-row');
+      await page.waitForTimeout(300);
+      heights.game = await band();
+      const values = Object.values(heights);
+      if (new Set(values).size !== 1) failures.push(`${W}x${H}: the band is not one height (${JSON.stringify(heights)})`);
+      else console.log(`${W}x${H}: the band is ${values[0]} px on every screen`);
+    } finally {
+      await context.close();
+    }
+  }
+}
+
 async function checkTutorialIntro(browser, failures) {
   const context = await browser.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 1, isMobile: true });
   const page = await context.newPage();
@@ -778,6 +814,7 @@ async function run() {
   }
   await checkVisibleHeight(browser, failures);
   await checkTutorialIntro(browser, failures);
+  await checkBandHeights(browser, failures);
   await browser.close();
   // WebKit (the iPhone profiles): its own browser, so a missing install is reported as such.
   let wk = null;

@@ -6,7 +6,7 @@ import { itemView, masteredCount, MARKS_TO_MASTER } from './book.js';
 import { createItemState } from './state.js';
 import { drawPrepItem } from './art/prep-art.js';
 import { binIconSvg } from './art/bins.js';
-import { band } from './band.js';
+import { band, bandUnder } from './band.js';
 
 
 /**
@@ -75,12 +75,13 @@ export function renderBook(root, { items, bins, book, highlight = [], onBack }) 
   });
 
   const percent = total ? Math.round((100 * mastered) / total) : 0;
-  // The gold bar sits inside the band, under the count.
+  // The count and the gold bar sit in the row under the band (SPEC 16.4).
   const bar = el('div', { class: 'book-bar', 'aria-hidden': 'true' }, el('b', { style: { width: `${percent}%` } }));
   requestAnimationFrame(() => fitBookNames(root));
   document.fonts?.ready?.then(() => fitBookNames(root));
   mount(root, el('div', { class: 'screen menu book-screen' },
-    band({ title: 'Sorting Book', tag: `${mastered} of ${total} mastered`, back: { label: 'Back to Home', onClick: onBack }, progress: { el: bar } }),
+    band({ title: 'Sorting Book', back: { label: 'Back', onClick: onBack } }),
+    bandUnder(el('p', { class: 'band-count' }, `${mastered} of ${total} mastered`), bar),
     mastered === total && total > 0
       ? el('p', { class: 'book-complete' }, 'Sorting book complete: every item mastered.')
       : null,

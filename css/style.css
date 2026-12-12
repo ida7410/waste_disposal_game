@@ -550,11 +550,9 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 
 /* The top band (SPEC 16.4): full width, the title never truncates. */
 .screen > .band:first-child { margin: calc(-1 * var(--space-3)) calc(-1 * var(--gutter)) 0; }
-.band { background: var(--color-brand); color: var(--color-on-band); padding: var(--space-2) var(--gutter); }
-.band-row { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; }
+.band { background: var(--color-brand); color: var(--color-on-band); height: var(--band-height); padding: 0 var(--gutter); display: flex; align-items: center; }
+.band-row { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 44px; }
 .band-title { flex: 1; min-width: 0; font-size: clamp(1.5rem, calc(1.5rem + (100vw - 18.75rem) * 0.024324), 1.725rem); line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: clip; }
-.band-tag { font-size: clamp(0.85rem, calc(0.85rem + (100vw - 18.75rem) * 0.013784), 0.9775rem); color: var(--color-band-text-soft); margin: 0; }
-.band.has-back .band-tag { margin-left: 0; }
 /* The back arrow: its 44 px box starts 16 px left of the gutter so the chevron sits on the gutter; the box's right
    edge is pulled 10 px in so the title follows the arrow at --space-2 (the chevron is inset in its 24 px icon). */
 .band.has-back .band-row { gap: 0; }
@@ -611,12 +609,10 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   .screen.menu { gap: var(--space-2); }
   .app { padding-bottom: var(--space-2); }
   .links { margin-top: 0; padding-top: 0; }
-  .band { padding: var(--space-1) var(--gutter); }
-  .band .band-tag, .home-label, .step-body .bar, .step-line .stars { display: none; }
+  .page-lede, .home-label, .step-body .bar, .step-line .stars { display: none; }
   .step-row { padding-right: var(--space-2); }
   .step-list { gap: var(--space-1); }
   .step-main { padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2); }
-  .band-row { min-height: 36px; }
   .band .pill { font-size: clamp(0.78rem, calc(0.78rem + (100vw - 18.75rem) * 0.012649), 0.897rem); padding: var(--space-1) var(--space-2); }
   .lead-card { flex-direction: row; align-items: center; gap: var(--space-3); padding: var(--space-1) var(--space-3); }
   .lead-card .actions { margin: 0; }
@@ -660,10 +656,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   .screen.prep .bin-icon { width: 28px; height: 28px; }
   .screen.prep .bin-icon svg { width: 20px; height: 20px; }
   .screen.prep .bin-label { font-size: clamp(0.72rem, calc(0.72rem + (100vw - 18.75rem) * 0.011676), 0.828rem); }
-  .screen.prep > .band { padding: var(--space-1) var(--gutter); }
-  .screen.prep > .band .band-row { min-height: 36px; }
-  .screen.prep > .band .seg-wrap { margin-top: var(--space-1); }
-  .screen.prep > .band .seg-label { margin-top: var(--space-1); font-size: clamp(0.74rem, calc(0.74rem + (100vw - 18.75rem) * 0.012000), 0.851rem); }
   .screen.prep .item-name { font-size: clamp(1.05rem, calc(1.05rem + (100vw - 18.75rem) * 0.017027), 1.2075rem); }
   .screen.prep .item-state { margin: 0; font-size: clamp(0.8rem, calc(0.8rem + (100vw - 18.75rem) * 0.012973), 0.92rem); }
   .screen.prep .station { padding: var(--space-2) var(--space-2); }
@@ -785,8 +777,8 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .profile .confirm-box { margin-top: 0; }
 
 /* Sorting book */
-.band .book-bar { height: 8px; border-radius: 4px; background: rgb(255 255 255 / .2); margin-top: var(--space-2); overflow: hidden; }
-.band .book-bar b { display: block; height: 100%; background: var(--color-gold); }
+.band-under .book-bar { height: 8px; border-radius: 4px; background: var(--color-tile-shadow); overflow: hidden; }
+.band-under .book-bar b { display: block; height: 100%; background: var(--color-gold); }
 .binhead { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-4) 0 var(--space-2); font-family: var(--font-game); font-weight: 800; font-size: clamp(1.05rem, calc(1.05rem + (100vw - 18.75rem) * 0.017027), 1.2075rem); }
 .binhead i { width: 14px; height: 14px; border-radius: 4px; background: var(--bin); flex: none; }
 .binhead-count { margin-left: auto; font-family: var(--font); font-size: clamp(0.85rem, calc(0.85rem + (100vw - 18.75rem) * 0.013784), 0.9775rem); font-weight: 600; color: var(--color-muted); }
@@ -845,7 +837,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 
 /* Home at the medium height band (461-720 px tall): no tagline, tighter lead card, step rows without the bar. */
 @media (min-height: 461px) and (max-height: 720px) {
-  .home .band .band-tag { display: none; }
+  .home .page-lede { display: none; }
   .home .lead-card { padding: var(--space-3) var(--space-4); gap: var(--space-1); }
   .home .lead-card .lead-sub { font-size: clamp(0.9rem, calc(0.9rem + (100vw - 18.75rem) * 0.014595), 1.035rem); }
   .home .lead-card .actions { margin-top: var(--space-1); }
@@ -930,7 +922,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 @media (min-height: 461px) and (max-height: 720px) {
   .home { gap: var(--space-3); }
   .app { padding-bottom: var(--space-2); }
-  .band { padding: var(--space-1) var(--gutter); }
   .home .step-main { padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4); }
 }
 @media (min-height: 721px) and (max-height: 820px) {
@@ -938,7 +929,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 }
 .home .lead-card.is-done .btn { min-height: 48px; }
 @media (min-height: 721px) { .home .step-main { padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); } }
-@media (min-height: 721px) and (max-height: 820px) { .band { padding: var(--space-1) var(--gutter); } }
 @media (min-height: 461px) and (max-height: 720px) {
   .home .lead-card { padding: var(--space-2) var(--space-4); }
   .home .lead-card .marks-row { margin-top: 0; }
@@ -1390,7 +1380,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 }
 .level-play.is-solid { background: var(--color-brand); color: var(--color-on-brand); box-shadow: 0 4px 0 var(--color-brand-dark); }
 .level-play svg { width: 18px; height: 18px; }
-.tutorial-level-btn { width: 100%; margin-top: var(--space-3); }
 
 /* ---- ui-fixes-3: the sorting book (every tile identical) and the item sheet (proposals-3.html, frame 3) ---- */
 .book-screen .book-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
@@ -1692,9 +1681,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   /* The sheet ends at the screen's bottom edge with no negative margin: a negative margin made the page 16 px taller than the screen. */
   .sheet { margin-bottom: 0; }
   .screen.play { gap: var(--space-2); }
-  .screen.play > .band { padding: var(--space-1) var(--gutter); }
-  .screen.play > .band .band-row { min-height: 36px; }
-  .screen.play > .band .seg-wrap { margin-top: var(--space-1); }
   .screen.play > .stage:not(.ask-stage) { flex: 1 1 0; min-height: 0; padding: var(--space-2) var(--space-3); gap: var(--space-1); justify-content: center; }
   .screen.play > .stage:not(.ask-stage) .item { flex: 1 1 0; min-height: 64px; width: 100%; height: auto; aspect-ratio: auto; }
   .screen.play > .stage:not(.ask-stage) .item-name { font-size: clamp(1.05rem, calc(1.05rem + (100vw - 18.75rem) * 0.016216), 1.2rem); line-height: 1.2; }
@@ -1772,7 +1758,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .soon-title { font-size: var(--fs-body-min); }
 
 /* The band's sub-line: the level, when the step and the level do not both fit in the title. */
-.band-sub { margin: 2px 0 0; font-size: var(--fs-body-min); color: var(--color-band-text-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* The progress label carries the level before "Item n of m" when the title moved it (js/band.js). */
 
 /* The points pill is a button: a 44 px tap area, the pill looks the same. */
@@ -1934,7 +1919,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .tutorial-screen .tutorial-panel { margin-top: var(--space-3); padding: var(--space-3) var(--space-4); }
 .tutorial-screen .tutorial-panel h2 { margin-bottom: var(--space-2); }
 .tutorial-screen .tutorial-rule-list { margin-top: var(--space-2); gap: var(--space-2); }
-.tutorial-screen .tutorial-example { margin-top: var(--space-3); }
+.tutorial-screen .tutorial-example { margin-top: var(--space-2); }
 .tutorial-screen .tutorial-actions { margin-top: var(--space-3); }
 
 /* =========================================================
@@ -2097,3 +2082,29 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .tc-path strong { font-family: var(--font-game); font-weight: 800; color: var(--color-good); white-space: nowrap; }
 .tc-path .tc-bin strong { color: var(--color-text); }
 .tutorial-complete .tutorial-actions { margin-top: var(--space-3); gap: var(--space-2); }
+
+/* =========================================================
+   Round 12: one band height on every screen (SPEC 16.4). The band is the back arrow, the title and the
+   pills or Skip. What was in it (the description, the progress bar, the book's count) sits on the page
+   or in the row under the band, on the gutter.
+   ========================================================= */
+/* Short phones (460 px tall or less): a shorter band on every screen, so Home fits (16.4). */
+@media (max-height: 460px) { :root { --band-height: 3rem; } }
+.band-under { padding: var(--space-2) var(--gutter) 0; }
+.band-under .seg-wrap { margin-top: 0; }
+.band-under .seg { gap: var(--space-1); }
+.band-under .seg i { height: 8px; border-radius: 4px; background: var(--color-tile-shadow); }
+.band-under .seg i.done { background: var(--color-brand); }
+.band-under .seg i.now { background: var(--color-gold); }
+.band-under .seg-label { color: var(--color-muted); margin-top: var(--space-1); }
+.band-under .book-bar { margin-top: 0; }
+.band-count { margin: 0 0 var(--space-1); color: var(--color-muted); font-size: 0.92rem; }
+.page-lede { margin: calc(var(--space-4) - var(--space-5)) 0 0; /* 16 px under the band: the screen gap is --space-5 */ color: var(--color-muted); font-size: 0.95rem; text-align: center; }
+
+/* How to Play: a tile like the level rows, under the levels (SPEC 16.4). */
+.tutorial-row { margin-top: var(--space-3); grid-template-columns: 44px minmax(0, 1fr) 24px; width: 100%; }
+.tutorial-row:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.tutorial-badge { width: 44px; height: 44px; border-radius: 50%; background: var(--color-brand-soft); color: var(--color-brand); display: grid; place-items: center; }
+.tutorial-badge svg { width: 24px; height: 24px; }
+.tutorial-chevron { color: var(--color-muted); display: grid; place-items: center; }
+.tutorial-chevron svg { width: 20px; height: 20px; }

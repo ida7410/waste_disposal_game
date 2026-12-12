@@ -1,6 +1,6 @@
 // Menu screens: home, tutorial, level picker, end-of-level summary, load error.
 import { el, mount } from './dom.js';
-import { band, segmentBar } from './band.js';
+import { band, pageLede, segmentBar } from './band.js';
 import { pointsCoinSvg, flameSvg, flagSvg } from './icons.js';
 import { percent, levelHeading } from './text.js';
 import { starsEl } from './stars.js';
@@ -49,9 +49,9 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
   mount(root, el('div', { class: 'screen menu home' },
     band({
       title: 'Sortify',
-      tag: 'Practise sorting household waste the Toronto way.',
       pills: [streakPill, pointsPill],
     }),
+    pageLede('Practise sorting household waste the Toronto way.'),
     // The lead card has one structure for both states: title, one line of detail, one action row (the gold Play, or the
     // marks and the Replay button). Same height in both states.
     lead ? el('section', { class: `tile lead-card${lead.marks ? ' is-plain' : ''}`, 'aria-label': 'Next up' },
@@ -252,7 +252,7 @@ export function showStreakLine(root, streak) {
 export function renderTutorial(root, { tutorial, onStart, onSkip, onBack }) {
   mount(root, el('div', { class: 'screen menu tutorial-screen' },
 
-    band({ title: `${tutorial.band}: How to Play`, back: { label: 'Back to Home', onClick: onBack } }),
+    band({ title: `${tutorial.band}: How to Play`, back: { label: 'Back', onClick: onBack } }),
 
     el('div', { class: 'tutorial-content' },
 
@@ -303,6 +303,7 @@ export function renderTutorial(root, { tutorial, onStart, onSkip, onBack }) {
 export function renderTutorialComplete(root, {
   tutorial,
   path = null,
+  onBack,
   onContinue,
   onReplay,
   onHome
@@ -316,7 +317,8 @@ export function renderTutorialComplete(root, {
 
   mount(root, el('div', { class: 'screen menu tutorial-screen tutorial-complete' },
 
-    band({ title: tutorial.name, back: { label: 'Back to Home', onClick: onHome } }),
+    // The back arrow returns to the screen the tutorial was opened from (SPEC 16.4b).
+    band({ title: tutorial.name, back: { label: 'Back', onClick: onBack } }),
 
     el('section', { class: 'tc-card' },
       el('h1', { class: 'tc-title', tabindex: '-1', 'data-autofocus': true }, 'Tutorial Complete!'),
@@ -353,7 +355,8 @@ export function renderLevels(root, {
   requestAnimationFrame(() => fitLevelMeta(root));
   document.fonts?.ready?.then(() => fitLevelMeta(root));
   mount(root, el('div', { class: 'screen menu level-screen' },
-    band({ title: title ?? modeName, tag, back: { label: 'Back to Home', onClick: onBack }, pills }),
+    band({ title: title ?? modeName, back: { label: 'Back to Home', onClick: onBack }, pills }),
+    tag ? pageLede(tag) : null,
 
     el('ul', { class: 'level-list', role: 'list' }, levels.map((l, i) => {
       const open = l.count > 0;
@@ -388,11 +391,19 @@ export function renderLevels(root, {
         el('span', { class: `level-play${l.recommended ? ' is-solid' : ''}`, 'aria-hidden': 'true', html: PLAY })));
     })),
 
-    el('button', { class: 'btn btn-outline tutorial-level-btn', type: 'button', onclick: onTutorial }, 'How to Play')
+    // A tile like the level rows (SPEC 16.4, level list): badge, name, one meta line, a chevron. One button.
+    el('button', { class: 'tile level-row tutorial-row', type: 'button', onclick: onTutorial },
+      el('span', { class: 'tutorial-badge', 'aria-hidden': 'true', html: PLAY_CIRCLE_SVG }),
+      el('span', { class: 'level-body' },
+        el('span', { class: 'level-title' }, el('span', { class: 'level-name' }, 'How to Play')),
+        el('span', { class: 'level-meta' }, 'Replay the tutorial · about 1 min')),
+      el('span', { class: 'tutorial-chevron', 'aria-hidden': 'true', html: CHEVRON_SVG }))
   ));
 }
 
-const BULB_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3zM9.5 19h5M10.5 21.5h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const PLAY_CIRCLE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 8.8v6.4l5.2-3.2z" fill="currentColor"/></svg>';
+const CHEVRON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const BULB_SVG ='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3zM9.5 19h5M10.5 21.5h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const CHECK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 const STAR_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 5.9 6.5.85-4.75 4.5 1.2 6.45L12 17.2l-5.8 3.1 1.2-6.45-4.75-4.5 6.5-.85z" fill="#ffd166" stroke="#c99a2e" stroke-width="1.6" stroke-linejoin="round"/></svg>';
@@ -420,7 +431,8 @@ export function renderSummary(root, {
       : { label: 'Try Again', onClick: onReplay };
 
   mount(root, el('div', { class: 'screen menu' },
-    band({ title, tag: practice ? 'Practice, Not Counted' : null, back: { label: 'Back to Levels', onClick: onLevels } }),
+    band({ title, back: { label: 'Back to Levels', onClick: onLevels } }),
+    practice ? pageLede('Practice, Not Counted') : null,
 
     el('section', { class: 'tile sum' },
       stars === null ? null : el('div', { class: 'summary-stars' }, starsEl(stars, 40)),
