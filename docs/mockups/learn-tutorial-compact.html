@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sortify: Learn Tutorial Mockup (Compact)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-2@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-2@5/800.css">
+<style>
+  :root {
+    --gutter: clamp(12px, 4vw, 18px);
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-game: "Baloo 2", system-ui, sans-serif;
+    --brand: #006f51; --brand-soft: #e0f0ea; --bg: #f6f7fa; --surface: #fff; --text: #1d2433;
+    --muted: #5b5d70; --border: #d6dae1; --tile-shadow: #cfd5dc; --tile-border: #e3e7ec;
+    --good: #1d7a46; --good-soft: #e3f3e9; --gold: #ffd166; --gold-edge: #c99a2e; --blue-bin: #1f5fb8;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.4 var(--font); -webkit-text-size-adjust: 100%; }
+  .app { max-width: 480px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; }
+
+  .band { position: sticky; top: 0; z-index: 5; background: var(--brand); color: #fff; display: flex; align-items: center; gap: 8px; padding: 6px var(--gutter); min-height: 56px; }
+  .band button { background: none; border: 0; color: #fff; width: 44px; height: 44px; margin-left: -12px; display: grid; place-items: center; cursor: pointer; }
+  .band h1 { font: 800 1.45rem/1.1 var(--font-game); margin: 0; flex: 1; }
+  .band .skip { width: auto; margin: 0 -8px 0 0; padding: 0 8px; font: 700 1rem var(--font); color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+  .content { flex: 1; padding: 24px var(--gutter) 6px; display: flex; flex-direction: column; gap: 10px; }
+  .lede { color: var(--muted); text-align: center; margin: 0; }
+  .card { background: var(--surface); border: 1px solid var(--tile-border); border-radius: var(--radius); box-shadow: 0 4px 0 var(--tile-shadow); padding: 16px; }
+  .card h2 { font: 800 1.4rem/1.15 var(--font-game); margin: 0 0 8px; }
+  .card p { margin: 0; }
+
+  .btn { font: 700 1.05rem var(--font); min-height: 52px; border-radius: 12px; border: 2px solid transparent; padding: 0 16px; cursor: pointer; }
+  .btn-primary { background: var(--brand); color: #fff; box-shadow: 0 4px 0 #004d39; }
+  .btn-primary:active { transform: translateY(2px); box-shadow: 0 2px 0 #004d39; }
+  .btn-outline { background: var(--surface); color: var(--brand); border-color: var(--brand); }
+  .btn-link { background: none; border: 0; color: var(--brand); font: 700 1rem var(--font); min-height: 44px; cursor: pointer; padding: 0 8px; }
+  .btn:disabled { opacity: .4; box-shadow: none; cursor: default; }
+  .stack { display: grid; gap: 12px; margin-top: 8px; }
+
+  /* Checkmark lists (the rules) and numbered points (Meet the Item). */
+  .rules { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  .rules li { display: grid; grid-template-columns: 24px 1fr; gap: 8px; }
+  .rules li::before { content: "✓"; color: var(--good); font-weight: 800; }
+  .points { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  .points li { display: grid; grid-template-columns: 28px 1fr; gap: 8px; align-items: start; }
+  .dot { width: 28px; height: 28px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; font: 800 1rem var(--font-game); }
+
+  /* The item: one size per phone, the same on every step. */
+  .item { text-align: center; padding: 16px 16px 18px; }
+  .item .art { height: clamp(110px, 20dvh, 190px); display: grid; place-items: center; }
+  .item.big .art { height: clamp(150px, 28dvh, 240px); }
+  .item .art svg { height: 100%; width: auto; }
+  .item .name { font: 800 1.625rem/1.1 var(--font-game); margin: 8px 0 0; }
+  .label-text { margin: 8px 0 0; color: var(--muted); font-size: .95rem; text-align: left; background: var(--bg); border-radius: 10px; padding: 8px 12px; }
+
+  /* The question */
+  .kicker { font: 800 1.0625rem var(--font-game); color: var(--muted); margin: 0; }
+  .card .qtext { font: 800 1.25rem/1.2 var(--font-game); margin: 2px 0 10px; }
+  .card .qnote { color: var(--muted); font-size: .92rem; margin: 0 0 16px; }
+  .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .answers.choice { grid-template-columns: 1fr 1fr; }
+  .answer { font: 800 1.15rem var(--font-game); min-height: 56px; background: var(--surface); color: var(--text); border: 2px solid var(--border); border-radius: 12px; box-shadow: 0 3px 0 var(--tile-shadow); padding: 6px 12px; text-align: center; }
+  .answers.choice .answer { min-height: 56px; text-align: left; display: block; font-size: 1rem; line-height: 1.15; padding: 8px; }
+  .answers.choice .key { width: 26px; height: 26px; }
+  .answer small { display: block; margin-top: 2px; font: 400 .85rem/1.25 var(--font); color: var(--muted); }
+  .key { width: 28px; height: 28px; border-radius: 8px; background: var(--bg); display: grid; place-items: center; font-size: 1rem; }
+  /* Only the glowing answer works. The others are faded and do nothing (no wrong sign). */
+  .answer.off { opacity: .35; pointer-events: none; }
+  .answer.glow { cursor: pointer; outline: 3px solid var(--gold); outline-offset: 3px; animation: pulse 1.6s ease-in-out infinite; }
+  .answer.is-right { border-color: var(--good); background: var(--good-soft); outline-color: var(--good); animation: none; }
+  .answers:not(.choice) .answer.is-right::after { content: " ✓"; color: var(--good); }
+  .answers.choice .answer.is-right .key { background: var(--good); color: #fff; }
+  @keyframes pulse { 50% { outline-color: var(--gold-edge); outline-offset: 5px; } }
+
+  /* The explanation card: in the page under the question, so it never covers anything. */
+  .tip { position: relative; background: var(--surface); border: 2px solid var(--gold); border-radius: var(--radius); padding: 14px 16px 16px; box-shadow: 0 6px 18px rgb(20 30 50 / .12); }
+  .tip::before { content: ""; position: absolute; top: -10px; left: 50%; width: 16px; height: 16px; background: var(--surface); border-left: 2px solid var(--gold); border-top: 2px solid var(--gold); transform: translateX(-50%) rotate(45deg); }
+  .tip p { margin: 0; font-size: 1rem; }
+  .tip-nav { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-top: 8px; }
+  .tip-nav .count { color: var(--muted); font-size: .92rem; white-space: nowrap; }
+  .tip-nav .prev { justify-self: start; }
+  .tip-nav .next { justify-self: end; }
+  .tip-nav .btn { min-height: 44px; }
+  .tip-nav .prev { background: none; color: var(--brand); padding: 0 8px; }
+  .tip-nav .next { min-width: 6.5rem; min-height: 44px; }
+  .tip-skip { display: block; margin: 2px auto 0; font-weight: 600; color: var(--muted); }
+
+  .bin-chip { display: inline-flex; align-items: center; background: var(--blue-bin); color: #fff; font: 800 1rem var(--font-game); border-radius: 999px; padding: 2px 12px; }
+  .finish.glow { outline: 3px solid var(--gold); outline-offset: 3px; animation: pulse 1.6s ease-in-out infinite; }
+  .path { list-style: none; margin: 0; padding: 0; }
+  .path li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--tile-border); }
+  .path li:last-child { border-bottom: 0; }
+  .path span { color: var(--muted); }
+  .path strong { font-family: var(--font-game); color: var(--good); white-space: nowrap; }
+  .note { text-align: center; color: var(--muted); font-size: .8rem; margin: 4px 0 0; }
+  :focus-visible { outline: 3px solid #1a73e8; outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main class="app" id="app"></main>
+<script>
+{
+const CUP = (full) => `<svg viewBox="0 0 120 120" aria-hidden="true"><defs><clipPath id="c"><path d="M34 28h52l-7 76H41z"/></clipPath></defs><path d="M34 28h52l-7 76H41z" fill="#e9dcc6" stroke="#2b3442" stroke-width="2.5" stroke-linejoin="round"/>${full ? '<rect clip-path="url(#c)" x="0" y="34" width="120" height="70" fill="#6b3f22" opacity=".9"/><path d="M34 28h52l-7 76H41z" fill="none" stroke="#2b3442" stroke-width="2.5" stroke-linejoin="round"/>' : ''}<rect x="30" y="20" width="60" height="10" rx="3" fill="#f2f2f2" stroke="#2b3442" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
+const BACK = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+const LABEL = 'Nothing special on the label: no “compostable” or “biodegradable”, and no hazard symbol.';
+const YN = [['yes', 'Yes'], ['no', 'No']];
+
+// One step per question. `tip` is the explanation card; `right` is the only button that works.
+const STEPS = [
+  { q: 'Is it a battery, electronic, or hazardous?', note: 'e.g. medicine, needle, paint, propane, any light bulb, a hazard symbol', options: YN, right: 'no',
+    tip: 'A coffee cup isn’t any of these. Tap <b>No</b>.' },
+  { q: 'Is it a container for alcohol?', note: 'e.g. wine, beer or liquor bottles and cans', options: YN, right: 'no',
+    tip: 'It held coffee, not alcohol. Tap <b>No</b>.' },
+  { q: 'What is it mostly?', choice: true, right: 'packaging',
+    options: [['organics', 'Food or organics', 'food scraps'], ['paper', 'Paper or cardboard', 'newspaper, boxes'],
+              ['packaging', 'Packaging', 'cups, bottles, cans'], ['other', 'Something else', 'not listed here']],
+    tip: 'It’s paper, but it holds a drink, so it’s <b>Packaging</b>, not Paper.' },
+  { q: 'Is it empty, with no food or liquid left?', options: YN, right: 'no',
+    tip: 'Look at the cup: there’s still coffee in it. Tap <b>No</b>.' },
+  { q: 'Can you empty it now?', options: YN, right: 'yes',
+    tip: 'Pour the coffee down the sink first. Tap <b>Yes</b>.' },
+  { q: 'Is it labelled “compostable” or “biodegradable”?', options: YN, right: 'no', empty: true, label: true,
+    tip: 'Remember: its label says nothing special. Tap <b>No</b>.' },
+];
+// Pages: 'intro', 'meet', 0..5 (the questions), 'result', 'done'.
+const ORDER = ['intro', 'meet', 0, 1, 2, 3, 4, 5, 'result', 'done', 'left'];
+const TOTAL = STEPS.length + 1; // the questions and the result
+let at = 0;
+let labelOpen = false;
+let moving = false;
+const app = document.getElementById('app');
+
+const band = (title, skip = false) => `<header class="band"><button aria-label="Back" data-go="back">${BACK}</button><h1>${title}</h1>${skip ? '<button class="skip" data-go="skip">Skip</button>' : ''}</header>`;
+const item = (full, big = false, label = true) => `<section class="card item${big ? ' big' : ''}" aria-label="The item">
+  <div class="art">${CUP(full)}</div><p class="name">Paper Coffee Cup</p>
+  ${label ? (labelOpen ? `<p class="label-text">${LABEL}</p>` : '<button class="btn-link" data-go="label" style="text-decoration:underline">Read Label</button>') : ''}</section>`;
+const tip = (html, n) => `<div class="tip" role="status"><p>${html}</p>
+  <div class="tip-nav"><button class="btn prev" data-go="prev" ${n === 1 ? 'disabled' : ''}>‹ Prev</button>
+  <span class="count">${n} of ${TOTAL}</span>
+  <button class="btn btn-primary next" data-go="next">${n === TOTAL ? 'Finish' : 'Next ›'}</button></div></div>`;
+
+function render() {
+  const page = ORDER[at];
+  if (page === 'intro') {
+    app.innerHTML = band('Learn: How to Play') + `<div class="content">
+      <p class="lede">Learn the questions that sort anything.</p>
+      <section class="card"><h2>The Rules</h2><ul class="rules">
+        <li>Answer the questions about the item.</li>
+        <li>Follow the path until you reach the bin.</li>
+        <li>If an item isn’t hazardous or alcohol, you’ll move on. That’s still correct.</li></ul></section>
+      <section class="card"><h2>Your First Try</h2><p>Follow the questions to sort a paper coffee cup.</p></section>
+      <div class="stack"><button class="btn btn-primary" data-go="next">Try the Example</button>
+      <button class="btn-link" data-go="skip">Skip Tutorial</button></div>
+      <p class="note">Mockup only (compact version): the steps of the Learn tutorial.</p></div>`;
+    return;
+  }
+  if (page === 'meet') {
+    app.innerHTML = band('Learn: Example', true) + `<div class="content">
+      ${item(true, true, false)}
+      <section class="card"><h2>Meet the Item</h2>
+        <ul class="points">
+          <li><span class="dot">1</span><span>It’s a <b>paper coffee cup</b>.</span></li>
+          <li><span class="dot">2</span><span>There’s <b>still coffee</b> in it.</span></li>
+          <li><span class="dot">3</span><span>Its label says <b>nothing special</b>: not compostable, not biodegradable.</span></li>
+        </ul>
+        <p style="margin-top:12px;color:var(--muted);font-size:.875rem">Next, you’ll answer questions about it, one at a time.</p></section>
+      <button class="btn btn-primary" data-go="next">Start</button></div>`;
+    return;
+  }
+  if (typeof page === 'number') {
+    const s = STEPS[page];
+    const answers = s.options.map(([v, label, ex], k) => {
+      const ok = v === s.right;
+      const attrs = ok ? 'class="answer glow" data-go="answer"' : 'class="answer off" tabindex="-1" aria-disabled="true"';
+      return s.choice
+        ? `<button ${attrs}><span>${label}<small>${ex}</small></span></button>`
+        : `<button ${attrs}>${label}</button>`;
+    }).join('');
+    app.innerHTML = band('Learn: Example', true) + `<div class="content">
+      ${item(!s.empty, false, false)}
+      <section class="card" aria-labelledby="q"><p class="kicker">Question ${page + 1}</p><h2 class="qtext" id="q">${s.q}</h2>
+        ${s.note ? `<p class="qnote">${s.note}</p>` : ''}<div class="answers${s.choice ? ' choice' : ''}">${answers}</div></section>
+      ${tip(s.tip, page + 1)}</div>`;
+    return;
+  }
+  if (page === 'result') {
+    app.innerHTML = band('Learn: Example', true) + `<div class="content">
+      ${item(false, false, false)}
+      <section class="card"><p class="kicker">Result</p>
+        <h2 style="margin:2px 0 12px">It goes in the <span class="bin-chip">Blue Bin</span></h2>
+        <button class="btn btn-primary finish glow" data-go="next" style="width:100%">Finish Tutorial</button></section>
+      ${tip('Empty paper coffee cups go in the Blue Bin in Toronto. Tap <b>Finish</b>.', TOTAL)}</div>`;
+    return;
+  }
+  if (page === 'left') {
+    app.innerHTML = `<header class="band"><h1>Learn the Rules</h1></header><div class="content">
+      <section class="card"><h2>Level List</h2><p style="color:var(--muted)">Mockup: the band’s ‹ left the tutorial and brought you back here, where you started it.</p></section>
+      <button class="btn btn-primary" data-go="restart">Start the Tutorial Again</button></div>`;
+    return;
+  }
+  app.innerHTML = band('Learn the Rules') + `<div class="content">
+    <section class="card"><h2>Tutorial Complete!</h2>
+      <p style="margin-bottom:8px;color:var(--muted)">You followed the questions to the bin. Here’s the path the cup took:</p>
+      <ol class="path">${STEPS.map((s) => `<li><span>${s.q}</span><strong>${s.options.find(([v]) => v === s.right)[1]} ✓</strong></li>`).join('')}
+        <li><span>The bin</span><strong style="color:var(--blue-bin)">Blue Bin</strong></li></ol></section>
+    <div class="stack"><button class="btn btn-primary" data-go="restart">Choose a Level</button>
+    <button class="btn btn-outline" data-go="restart">Replay Tutorial</button>
+    <button class="btn-link" data-go="restart">Home</button></div>
+    <p class="note">Mockup: these buttons start again.</p></div>`;
+}
+
+// Each page opens in its first state (the label closed, nothing answered), so Prev shows a step as it began.
+function show(n) {
+  at = Math.max(0, Math.min(ORDER.length - 1, n));
+  labelOpen = false;
+  moving = false;
+  render();
+  window.scrollTo(0, 0);
+}
+
+app.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-go]');
+  if (!b || b.disabled || moving) return;
+  const go = b.dataset.go;
+  if (go === 'answer') {
+    // The right answer turns green with a check for a moment, then the next step opens.
+    moving = true;
+    b.classList.remove('glow');
+    b.classList.add('is-right');
+    setTimeout(() => show(at + 1), 450);
+  } else if (go === 'label') { labelOpen = true; render(); }
+  else if (go === 'next') show(at + 1);
+  else if (go === 'prev') show(at - 1);
+  else if (go === 'back') show(ORDER.indexOf('left'));
+  else show(0); // skip, restart
+});
+show(0);
+}
+</script>
+</body>
+</html>

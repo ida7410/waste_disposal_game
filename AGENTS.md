@@ -36,7 +36,7 @@ node scripts/validate.mjs
 
 Keep the quotes around the glob so Node expands it, not the shell (works the same on macOS, Linux and Windows).
 
-Before finishing any task: run the tests, load the page in a browser at 390×844 and at desktop width, and check the browser console has no errors.
+Before finishing any task: run the tests and the validator, and check the browser console has no errors. The owner then checks the Vercel preview on an iPhone; that is the final check for layout and touch.
 
 ## Folder structure
 ```
@@ -60,7 +60,6 @@ js/group.js            # clean the optional ?group= tag from QR links - no DOM, 
 js/online.js           # the ONLY module that calls the API: player, results (with retries), nickname, delete
 js/privacy.js          # privacy note text, the OK, clearing sortright.* keys - no DOM
 js/nickname.js         # nickname format, shared by the profile screen and the API - no DOM
-js/profile.js          # profile screen: nickname, streak, delete my data
 js/leaderboard-screen.js # leaderboard screen for one step and level (plain; textContent only)
 js/recommend.js        # cleared levels, stars, recommended level and tips - no DOM
 js/run-save.js         # the run in progress, saved after every answer (sortright.run.v1) - no DOM
@@ -85,7 +84,8 @@ js/guide/steps.js       # judging a guided step, firstOpen, checkSteps (no DOM)
 js/guide/seen.js        # the tutorial seen flag, sortright.tutorials.v1 (no DOM)
 js/guide/coach.js       # coach mark: highlight, dim, bubble, wrong-tap repeat (DOM)
 js/guide/ghost.js       # the 'Show me' ghost finger (DOM)
-js/tutorials/tutorial-data.js  # intros and the guided steps (SPEC 15.4)
+js/tutorials/tutorial-data.js  # intros, the coach steps (Which Bin?, Bin Day) and the Learn walkthrough text (SPEC 15.4)
+js/tutorials/learn-walkthrough.js # Learn the Rules tutorial: step-by-step pages (SPEC 15.4) - DOM
 js/drag.js              # Pointer Events drag helper (targets, tap, optional SVG hooks)
 js/scroll-fade.js       # scrolling text in whole lines, the bottom fade, keyboard focus when it overflows - DOM
 js/modes/round-screen.js # the frame all three modes share: top bar, pills, feedback card, Next, events
@@ -153,6 +153,7 @@ tests/
 
 ## Workflow
 - Work milestone by milestone (SPEC.md section 12, then section 14.10 for online features). Stop at the end of each milestone and summarize what was built, what is left, and anything you were unsure about.
+- **Rounds:** UI work happens in rounds on one branch (now `ui-fluid`). Each round: one commit, push, send the Vercel preview link, stop for the owner's review. Don't start the next round, or other work (e.g. E1), until the owner says so.
 - **One branch per milestone** off `main` (e.g. `online-o4`), with small, reviewable commits (e.g. `feat(pour): tilt-to-pour over sink`). No stacked branches. Merge into `main` with `--no-ff` only when the owner says so; pushing `main` deploys to Vercel.
 - If a requirement in SPEC.md is unclear or conflicts with this file, ask rather than guess. This file wins on how; SPEC.md wins on what.
 
@@ -164,8 +165,16 @@ tests/
 ## UI/UX skills
 - The UX rules are in `.ux-profile.md` (Sortify's settings and overrides) and `.claude/skills/` (VectorLab UI/UX skills, MIT; the licence is `.claude/skills/LICENSE-vectorlab-ux-skills`).
 - Before any UI, CSS or copy change, read `.ux-profile.md` and the skill that matches the task. The profile's "Agent rules" list says which: `page-patterns` for a new screen, `spacing` and `viewports` for layout, `typography`, `colour-palette`, `loaders` for anything async, `empty-states`, `verbs`, `errors` and `labels` for copy, `surfaces` for overlays, `motion`, `reduced-motion` and `transitions` for motion.
-- Before calling UI work done, run `ux-audit` on the screens you changed, with screenshots at the profile's five viewports (300×420, 360×640, 375×667, 390×844, 1280×800). Include the audit report in the UI summary.
+- Run `ux-audit` and take screenshots **only when the owner asks** (they are expensive). A normal UI round: tests, validator, a short report of what changed and what you couldn't check, then stop.
 - Where the profile's overrides and a skill's default disagree, the profile wins.
+
+## iPhone Safari rules
+The owner tests on an iPhone (Safari). These come from real-device bugs; SPEC 16.4 "iPhone Safari" has the details.
+- Never lock scrolling: no `overflow: hidden` on the app shell, screens or result card, and no `touch-action: none` or touchmove blocking above a scrolling box.
+- `100dvh` is for sizing only; content that doesn't fit still scrolls. `100vh` includes the toolbars.
+- No `visualViewport` offsets on `position: fixed`. A resize (toolbars hiding on scroll) must never scroll the page.
+- Judge taps by element (`event.target.closest(...)`), never by coordinates.
+- Desktop Chrome and WebKit emulation don't show Safari's toolbars, so say what you couldn't check instead of claiming it works.
 
 ## Layout check (dev only)
 `scripts/check-home-layout.mjs` measures Home in both lead-card states at 300, 360, 375, 390 and 1280 px: no text boxes
@@ -179,4 +188,4 @@ npm install                                    # once: installs Playwright (dev 
 node scripts/check-home-layout.mjs             # uses the Chrome on this machine
 node scripts/check-home-layout.mjs --shots out/ # also saves the Home screenshots in out/
 ```
-If Chrome isn't installed, run `npx playwright install chromium` once. The script exits 1 when a check fails.
+If Chrome isn't installed, run `npx playwright install chromium` once. The script exits 1 when a check fails. Its WebKit checks need `npx playwright install webkit`; if that download isn't possible, skip them and say so (don't retry).
