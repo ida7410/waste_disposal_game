@@ -1,5 +1,5 @@
 {
-  "version": "0.3.3",
+  "version": "0.4.0",
   "region": "Toronto, ON",
   "rulesCheckedOn": "2026-12-04",
   "sourceNote": "All 40 items checked in the City of Toronto Waste Wizard on 2026-11-26. Flow claims (tissues/paper towels and food-soiled paper plates to Green Bin; all light bulb types are household hazardous waste) checked the same day. Recycling is run by Circular Materials since Jan 1, 2026; re-check before a pilot. v0.3.0 added five paper items (paper napkin, food-soiled and clean paper plates, paper towel roll, tissue box), all checked in Waste Wizard on 2026-12-04, along with the light bulb rule.",
@@ -89,7 +89,7 @@
       "id": "q-paper",
       "type": "question",
       "question": "Is it paper or cardboard?",
-      "examples": "boxes, flyers, paper plates, tissues. Paper cups and cartons have a plastic lining, so answer No.",
+      "examples": "boxes, flyers, paper plates, tissues (not paper cups or cartons)",
       "options": [
         {
           "answer": "yes",

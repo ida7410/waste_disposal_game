@@ -3,12 +3,12 @@
 **Checked:** 2026-11-26, City of Toronto Waste Wizard (toronto.ca/WasteWizard)
 **Result:** 40/40 items match Waste Wizard after the fixes below.
 
-## Yes/no questions in place of "What is it mostly?" (version 0.3.3, 2026-12-12, questions only)
+## Yes/no questions in place of "What is it mostly?" (version 0.4.0, 2026-12-12, questions only)
 The four-way choice overlapped (a pizza box read as a takeout container), so three yes/no questions replace it, asked in order. No bin, item route ending (`exitNode`), reason or alcohol/hazard rule changed, and every item still reaches its own bin, so no item needed a new Waste Wizard check.
 | Question (Chapter 2) | Examples | Yes goes to |
 |---|---|---|
 | Is it food, a diaper or pet waste? | scraps, bones, eggshells, coffee grounds, tea bags | Green Bin |
-| Is it paper or cardboard? | boxes, flyers, paper plates, tissues; paper cups and cartons have a plastic lining, so No | the paper questions |
+| Is it paper or cardboard? | boxes, flyers, paper plates, tissues (not paper cups or cartons) | the paper questions |
 | Did it hold or wrap something you bought? | bottle, can, jar, tub, tube, bag, wrapper, cup, carton, takeout container | the packaging questions |
 No to all three goes to the Garbage. Checked on toronto.ca the same day: food-soiled pizza boxes and clean tissues go in the Green Bin.
 
