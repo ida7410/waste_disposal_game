@@ -2134,10 +2134,10 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .sum-actions .btn-square { align-self: stretch; height: auto; width: calc(1.4em + 2 * var(--space-3) + 4px); min-width: 44px; }
 
 /* ---- Round 13 fixes ---- */
-/* Green buttons look like Home's green play button in the Practice list (its 3 px band-colour edge), with 16 px corners like the
+/* Green buttons look like Home's green play button in the Practice list (its band-colour edge, 4 px like the white buttons' edge), with 16 px corners like the
    white buttons (the play button itself keeps 12 px). Labels and press behaviour stay as they were. */
 :root { --green-btn-radius: 16px; }
-.btn-primary { border-radius: var(--green-btn-radius); box-shadow: 0 3px 0 var(--color-band); }
+.btn-primary { border-radius: var(--green-btn-radius); box-shadow: 0 4px 0 var(--color-band); }
 .btn-primary:disabled { box-shadow: none; }
 
 /* The main box's bottom padding is 2 px more in every height band (16 + 2, 8 + 2, 0 + 2), so the last tile's edge never
@@ -2146,3 +2146,13 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .app { padding-bottom: calc(var(--space-4) + 2px); }
 @media (min-height: 461px) and (max-height: 720px) { .app { padding-bottom: calc(var(--space-2) + 2px); } }
 @media (max-height: 460px) { .app { padding-bottom: 2px; } }
+
+/* ---- Round 13 fixes 2 ----
+   The game screens get the same 2 px at the bottom as the other screens, so the answer sheet no longer meets the bottom
+   of the screen (these selectors match the .app:has rules above and come later, so they win). */
+.app:has(> .screen.play), .app:has(> .screen.prep), .app:has(> .screen.ask) { padding-bottom: 2px; }
+/* The result card (right or try again) has 2 px more top and bottom padding (8 + 2); its sides stay as they were. */
+.sheet .feedback { padding-top: calc(var(--space-2) + 2px); padding-bottom: calc(var(--space-2) + 2px); }
+@media (max-height: 460px) {
+  .screen.play .sheet .feedback, .screen.ask > .feedback { padding-top: calc(var(--space-2) + 2px); padding-bottom: calc(var(--space-2) + 2px); }
+}
