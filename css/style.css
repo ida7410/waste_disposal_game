@@ -268,13 +268,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 @keyframes stain { from { transform: scale(0); } }
 
 /* ---- Ask the Questions ---- */
-.ask-stage { justify-content: flex-start; gap: var(--space-3); }
-/* Learn the Rules (16.4): the item is a row, the answers so far are one-line rows, the question is a card. */
-.ask-item { display: flex; align-items: center; gap: var(--space-3); width: 100%; justify-content: flex-start; padding: var(--space-2) var(--space-3); background: var(--color-surface); border: 1.5px solid var(--color-tile-border); border-radius: var(--radius); box-shadow: 0 4px 0 var(--color-tile-shadow); }
-.ask-art { width: 64px; height: 64px; flex: none; }
-.ask-art svg { width: 100%; height: 100%; display: block; }
-.ask .item-name { text-align: left; font-size: clamp(1.2rem, calc(1.2rem + (100vw - 18.75rem) * 0.019459), 1.38rem); line-height: 1.1; }
-.ask-item-info { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
 .btn-small { padding: var(--space-2) var(--space-4); font-size: clamp(0.95rem, calc(0.95rem + (100vw - 18.75rem) * 0.015405), 1.0925rem); }
 .btn-small:disabled { opacity: .55; cursor: default; }
 .label-text {
@@ -291,30 +284,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .trail li.is-ok strong { color: var(--color-good); }
 .trail li.is-miss strong { color: var(--color-try); }
 .trail-note { width: 100%; font-size: clamp(0.85rem, calc(0.85rem + (100vw - 18.75rem) * 0.013784), 0.9775rem); color: var(--color-accent); }
-.question {
-  width: 100%; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4);
-  background: var(--color-surface); border-radius: var(--radius); box-shadow: var(--shadow);
-}
-.question-text { font-size: clamp(1.3rem, calc(1.3rem + (100vw - 18.75rem) * 0.021081), 1.495rem); line-height: 1.2; }
-.question .card-kicker { text-transform: none; letter-spacing: 0; font-size: clamp(0.9rem, calc(0.9rem + (100vw - 18.75rem) * 0.014595), 1.035rem); }
-.question-note { font-size: clamp(0.9rem, calc(0.9rem + (100vw - 18.75rem) * 0.014595), 1.035rem); color: var(--color-muted); }
-/* The choice examples in the note are for short screens only (the option buttons carry them on taller ones). */
-.choice-ex { display: none; }
-.answers { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin-top: var(--space-1); }
-.answer { min-height: 56px; font-size: clamp(1.15rem, calc(1.15rem + (100vw - 18.75rem) * 0.018649), 1.3225rem); color: var(--color-text); background: var(--color-surface); border-color: var(--color-border); }
-.answer:not(:disabled):hover { border-color: var(--color-muted); }
-/* "What is it mostly?": one row per option, label + examples, number key on the left. */
-.answers.is-choice { grid-template-columns: 1fr; gap: var(--space-2); }
-.answers.is-choice .answer {
-  display: grid; grid-template-columns: auto 1fr; column-gap: var(--space-3); align-items: center;
-  text-align: left; padding: var(--space-3) var(--space-4); font-size: clamp(1.05rem, calc(1.05rem + (100vw - 18.75rem) * 0.017027), 1.2075rem);
-}
-.answer-key {
-  grid-row: span 2; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%;
-  background: rgb(255 255 255 / .2); font-size: clamp(0.9rem, calc(0.9rem + (100vw - 18.75rem) * 0.014595), 1.035rem);
-}
-.answer-examples { grid-column: 2; font-size: clamp(0.85rem, calc(0.85rem + (100vw - 18.75rem) * 0.013784), 0.9775rem); font-weight: 500; opacity: .9; }
-@media (min-width: 600px) { .answers.is-choice { grid-template-columns: 1fr 1fr; } }
 .dest { display: flex; align-items: center; gap: var(--space-3); font-weight: 700; font-size: clamp(1.05rem, calc(1.05rem + (100vw - 18.75rem) * 0.017027), 1.2075rem); }
 
 
@@ -990,14 +959,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   width: auto; height: max(96px, calc((100dvh - 370px) * 0.4)); aspect-ratio: 1;
 }
 .screen.play > .stage:not(.ask-stage) .item-name { font-size: clamp(1.4rem, calc(1.4rem + (100vw - 18.75rem) * 0.022703), 1.61rem); }
-/* Learn the Rules: the item is a large centred hero tile; "Read label" is a small text link under the name. */
-.ask-item {
-  flex-direction: column; align-items: center; text-align: center; gap: var(--space-2);
-  padding: var(--space-4);
-}
-.ask-art { width: auto; height: clamp(120px, 24dvh, 200px); aspect-ratio: 1; }
-.ask-item-info { align-items: center; }
-.ask .item-name { text-align: center; font-size: clamp(1.4rem, calc(1.4rem + (100vw - 18.75rem) * 0.022703), 1.61rem); }
 /* Bin Day: the item is larger in the scene. */
 /* Bin Day: the item a little larger, but the sink still fits in the scene. */
 .item-holder { width: min(42vw, 190px, 28dvh); }
@@ -1096,7 +1057,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .step-line { margin-top: var(--space-1); }
 /* Game screens fill the height above the bottom sheet; the item is centred in its tile. */
 .screen.prep > .stage { flex: 1 1 auto; justify-content: center; }
-.ask-stage > .ask-item { flex: 1 1 auto; justify-content: center; }
 /* Bin Day tools: one row at 360 px and wider; two rows only below 360. */
 .tools { flex-wrap: nowrap; }
 .tools .tool { font-size: clamp(0.85rem, calc(0.85rem + (100vw - 18.75rem) * 0.013784), 0.9775rem); padding: var(--space-2) var(--space-2); white-space: nowrap; }
@@ -1680,40 +1640,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   .screen.play .bin-icon svg { width: 16px; height: 16px; }
 }
 
-/* ---- ui-fluid, round 5: Learn the Rules on short screens (460 px tall or less) ----
-   The item tile takes the space left (at least 64 px; "Read label" stays under the name). The question card keeps its
-   question and its answer buttons on screen; the examples scroll inside the card. "What is it mostly?" is a 2 x 2 grid. */
-@media (max-height: 460px) {
-  .screen.ask > .stage.ask-stage { flex: 1 1 0; min-height: 0; justify-content: flex-start; gap: var(--space-1); padding: var(--space-1) var(--space-3) var(--space-2); overflow: visible; }
-  .screen.ask > .stage.ask-stage > .ask-item { flex: 1 1 0; min-height: auto; padding: var(--space-1) var(--space-2); gap: 2px; justify-content: center; }
-  .screen.ask .ask-art { flex: 1 1 0; min-height: 64px; width: 100%; height: auto; aspect-ratio: auto; }
-  .screen.ask .ask-art svg { height: 100%; width: auto; margin: 0 auto; }
-  .screen.ask .ask-item .item-name { font-size: clamp(1rem, calc(1rem + (100vw - 18.75rem) * 0.016216), 1.15rem); line-height: 1.2; margin: 0; }
-  .screen.ask .ask-item-info { gap: 2px; }
-  .screen.ask .question { flex: 0 1 auto; min-height: 0; gap: var(--space-1); padding: var(--space-2) var(--space-3); }
-  .screen.ask .question-text { font-size: clamp(1.05rem, calc(1.05rem + (100vw - 18.75rem) * 0.016216), 1.2rem); line-height: 1.2; }
-  .screen.ask .question-note { flex: 0 1 auto; min-height: 0; overflow-y: auto; line-height: 1.3; }
-  .screen.ask .answers { flex: none; grid-template-columns: 1fr 1fr; gap: var(--space-1); margin-top: 0; }
-  .screen.ask .answer { min-height: 44px; padding: var(--space-1) var(--space-2); font-size: clamp(0.95rem, calc(0.95rem + (100vw - 18.75rem) * 0.014595), 1.1rem); }
-  .screen.ask .answers.is-choice { grid-template-columns: 1fr 1fr; }
-  .screen.ask .answers.is-choice .answer { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 0; padding: var(--space-1) var(--space-2); }
-  .screen.ask .answers.is-choice .answer-key { display: none; }
-  .screen.ask .answers.is-choice .answer-examples { display: none; }
-  .screen.ask .answers.is-choice .answer { min-height: 40px; justify-content: center; }
-  .screen.ask .choice-ex { display: block; font-size: var(--fs-body-min); line-height: 1.25; margin-top: 2px; }
-  .screen.ask .choice-ex b { font-weight: 700; }
-  .screen.ask .answer-examples { font-size: var(--fs-body-min); font-weight: 400; line-height: 1.2; }
-  .screen.ask .trail { max-height: 48px; overflow-y: auto; flex: 0 1 auto; min-height: 0; }
-  /* The result card: a fixed box under the stage; its heading and Next stay in view, the reason scrolls inside. */
-  .screen.ask > .feedback { flex: none; min-height: 150px; min-height: 0; overflow: visible; justify-content: flex-start; padding: var(--space-2) var(--space-3); gap: var(--space-1); }
-  .screen.ask > .feedback .feedback-body { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-1); }
-  .screen.ask > .feedback .btn { flex: none; margin-top: 0; min-height: 44px; }
-  .screen.ask > .feedback .feedback-hd { flex-wrap: nowrap; min-width: 0; }
-}
-/* With the result card showing, the answer trail goes (the card has the reason): the stage keeps its room for the item. */
-@media (max-height: 460px) {
-  .screen.ask:has(> .feedback:not([hidden])) .trail { display: none; }
-}
 
 /* ---- ui-fluid, round 5 ---- */
 /* Level list: the name's line (round 13: the green border marks the recommended level; there is no chip). */
@@ -1765,24 +1691,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .sheet .feedback .feedback-body { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; justify-content: safe center; gap: var(--space-2); box-sizing: border-box; }
 .sheet .feedback .btn { flex: none; }
 
-/* Learn the Rules on short screens: the gutter is the screen's own (the item and the card line up with the band). */
-@media (max-height: 460px) {
-  .screen.ask > .stage.ask-stage { padding: var(--space-1) 0 var(--space-2); }
-  .screen.ask > .stage.ask-stage > .ask-item { flex: 0 0 auto; }
-  .screen.ask .ask-art { flex: none; width: auto; height: 64px; min-height: 64px; aspect-ratio: 1; }
-  /* The answer trail is hidden on short screens: the question and its four options come first. */
-  .screen.ask .trail { display: none; }
-  /* The question card takes the room left; its answers are always whole; its examples scroll in the note. */
-  .screen.ask .question { flex: 1 1 auto; min-height: auto; }
-  .screen.ask .question-note { flex: 1 1 0; min-height: 0; overflow-y: auto; box-sizing: border-box; }
-  .screen.ask .answers { flex: none; }
-}
-.screen.ask .answers.is-choice .answer { padding: 2px var(--space-2); }
-/* Short screens: the "Question n" kicker and the item block's padding give their room to the examples note. */
-@media (max-height: 460px) {
-  .screen.ask .question .card-kicker { display: none; }
-  .screen.ask > .stage.ask-stage > .ask-item { padding: var(--space-1) var(--space-2); }
-}
 /* The result card's top and bottom padding is 8 px (its sides stay 16 px) and Next is 44 px: a little more of the reason shows. */
 .sheet .feedback { padding: var(--space-2) var(--space-4); }
 .sheet .feedback .btn { min-height: 44px; }
@@ -1810,39 +1718,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   .screen.play > .sheet > .bins { margin-top: auto; }
 }
 
-/* Learn the Rules on taller screens: the item tile is about 35% of the space under the band (the same size at every step
-   of an item), so the question card, its answers and "What is it mostly?" with each option's examples fit. */
-@media (min-height: 461px) {
-  .screen.ask .ask-art { width: auto; height: clamp(88px, calc((100dvh - 120px) * 0.35), 240px); min-height: 0; aspect-ratio: 1; }
-  .screen.ask .answers.is-choice .answer { padding: var(--space-2) var(--space-3); }
-  .screen.ask .answers.is-choice { gap: var(--space-1); }
-}
-
-/* Short screens: the "What is it mostly?" grid shows the labels only (the examples note is removed there, as decided). */
-@media (max-height: 460px) {
-  .screen.ask .question:has(.answers.is-choice) .question-note { display: none; }
-}
-/* Taller screens: "What is it mostly?" is a 2 x 2 grid of options; each shows its label and its examples. */
-@media (min-height: 461px) {
-  .screen.ask .answers.is-choice { grid-template-columns: 1fr 1fr; gap: var(--space-1); }
-  .screen.ask .answers.is-choice .answer { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; text-align: left; gap: 2px; min-height: 0; padding: var(--space-1) var(--space-2); }
-  .screen.ask .answers.is-choice .answer-key { display: none; }
-  .screen.ask .answers.is-choice .answer-label { font-size: clamp(0.95rem, calc(0.95rem + (100vw - 18.75rem) * 0.016216), 1.1rem); line-height: 1.15; }
-  .screen.ask .answers.is-choice .answer-examples { display: block; font-size: var(--fs-body-min); font-weight: 400; line-height: 1.2; color: var(--color-muted); }
-  .screen.ask > .stage.ask-stage > .ask-item { padding: var(--space-2); }
-  .screen.ask .question:has(.answers.is-choice) { padding: var(--space-3); }
-}
-/* Taller screens: the answer trail is a short list that scrolls (it grows with each answer), so the question card keeps its room. */
-@media (min-height: 461px) {
-  .screen.ask .trail { max-height: 56px; overflow-y: auto; flex: 0 1 auto; min-height: 0; }
-}
-/* Taller screens: the item tile is capped at about 35% of the space under the band, and it gives room back (down to 64 px)
-   when the question card needs it; the trail and the card keep their size. */
-@media (min-height: 461px) {
-  .screen.ask > .stage.ask-stage > .ask-item { flex: 0 1 auto; min-height: auto; }
-  .screen.ask .ask-art { flex: 0 1 auto; min-height: 64px; }
-  .screen.ask .question { flex: 0 0 auto; }
-}
 /* The game screens fill the visible height exactly (100dvh less the safe areas) and never grow the page: their stage and
    sheet take the room they are given (round 7, the iPhone toolbars). */
 .app:has(> .screen.play), .app:has(> .screen.prep), .app:has(> .screen.ask) {
@@ -1852,20 +1727,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   overflow: hidden;
 }
 .screen.play, .screen.prep, .screen.ask { min-height: 0; }
-/* Phones under 700 px tall (360 x 640, 375 x 667): the answer trail is hidden too, so the item keeps its name and its
-   "Read label" link and the question card fits. */
-@media (min-height: 461px) and (max-height: 700px) {
-  .screen.ask .trail { display: none; }
-}
-/* The item tile's size is a flex basis (not a fixed height), so it can give room back to the question card. */
-@media (min-height: 461px) {
-  .screen.ask .ask-art { height: auto; flex: 0 1 clamp(88px, calc((100dvh - 120px) * 0.35), 240px); min-height: 64px; }
-  .screen.ask .ask-art svg { height: 100%; width: auto; max-width: 100%; margin: 0 auto; display: block; }
-}
-/* The item block keeps its name and link: its minimum is the tile's floor plus the name and the link; the tile gives room back. */
-@media (min-height: 461px) {
-  .screen.ask > .stage.ask-stage > .ask-item { min-height: 150px; }
-}
 
 /* ---- ui-fluid, round 8: never lock scrolling ----
    The game screens are sized to the visible height (100dvh less the safe areas) but nothing is clipped: whatever does not
@@ -1874,15 +1735,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .sheet .feedback { overflow: visible; }
 .feedback-body, .question-note, .trail { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 .sheet .feedback .feedback-body { touch-action: pan-y; }
-/* Learn the Rules, taller screens: the answer trail shows only the most recent answer, as one line (no scroll box). */
-@media (min-height: 461px) {
-  .screen.ask .trail { max-height: none; overflow: visible; }
-  .screen.ask .trail li { display: none; }
-  .screen.ask .trail li:last-child { display: flex; flex-wrap: nowrap; white-space: nowrap; align-items: center; }
-  .screen.ask .trail li:last-child .trail-q { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .screen.ask .trail li:last-child strong { flex: none; }
-  .screen.ask .trail li:last-child .trail-note { display: none; }
-}
 /* The coach: the dimmed cells and the ring sit under the bubble, so nothing covers the bubble or its buttons (round 8). */
 .coach-block { z-index: 1; }
 .coach-bubble { z-index: 2; }
@@ -1935,12 +1787,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   cursor: pointer;
 }
 
-/* The item: one size per phone, the same on every page; the name is the largest text. */
-.wt-item { text-align: center; }
-.wt-art { height: clamp(96px, 16dvh, 170px); display: grid; place-items: center; }
-.wt-big .wt-art { height: clamp(130px, 23dvh, 220px); }
-.wt-art svg { height: 100%; width: auto; }
-.wt-name { font: 800 1.625rem/1.1 var(--font-game); margin: var(--space-2) 0 0; }
 
 /* Meet the Item */
 .wt-points { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); text-align: left; }
@@ -1960,37 +1806,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 
 /* The question */
 .wt-kicker { font: 800 1.0625rem/1.2 var(--font-game); color: var(--color-muted); margin: 0; }
-/* Scoped to the card: the general .wt-card h2 rule would otherwise win (the question was showing at 1.4 rem). */
-.wt-card .wt-qtext { font: 800 1.2rem/1.2 var(--font-game); margin: var(--space-1) 0 var(--space-2); }
-.wt-note { color: var(--color-muted); font-size: 0.92rem; margin: 0 0 var(--space-4); }
-.wt-answers { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
-.wt-answer {
-  position: relative;
-  font: 800 1.15rem/1.15 var(--font-game);
-  min-height: 56px;
-  background: var(--color-surface);
-  color: var(--color-text);
-  border: 2px solid var(--color-border);
-  border-radius: 12px;
-  box-shadow: 0 3px 0 var(--color-tile-shadow);
-  padding: var(--space-2);
-  text-align: center;
-  cursor: default;
-}
-.wt-choice .wt-answer { text-align: left; font-size: 0.92rem; display: block; padding: var(--space-2); }
-/* The question card with four choices is a little narrower inside, so "Paper or cardboard" stays on one line. */
-.wt-card:has(.wt-choice) { padding-inline: var(--space-3); }
-.wt-answer small { display: block; margin-top: 2px; font: 400 0.85rem/1.25 var(--font); color: var(--color-muted); }
-/* Only the glowing answer works. The others are faded and inert (no wrong sign). */
-.wt-answer.wt-off { opacity: 0.35; }
-.wt-glow {
-  cursor: pointer;
-  outline: 3px solid var(--color-gold);
-  outline-offset: 3px;
-  animation: wt-pulse 1.6s ease-in-out infinite;
-}
-.wt-answer.wt-right { border-color: var(--color-good); background: var(--color-good-soft); outline: 3px solid var(--color-good); outline-offset: 3px; animation: none; }
-.wt-check { position: absolute; top: 4px; right: 8px; color: var(--color-good); font-weight: 800; }
 @keyframes wt-pulse { 50% { outline-color: var(--color-gold-shadow); outline-offset: 5px; } }
 
 /* The explanation card, under the question, pointing up to it. */
@@ -2112,15 +1927,15 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .level-meta { margin-top: calc(-0.19em + 2px); }
 
 /* White buttons (plain, outline, Replay, small, the square icon buttons): 16 px corners, bold labels and a dark green
-   4 px edge like the tiles; pressed, the button moves down 3 px onto a 1 px edge. Green, red, gold, ghost, the Learn
-   answers, the tools and Delete My Data keep their own look. */
-.btn:not(.btn-primary, .btn-ghost, .btn-danger, .btn-danger-outline, .gold, .tool, .answer) {
+   4 px edge like the tiles; pressed, the button moves down 3 px onto a 1 px edge. Green, red, gold, ghost, the tools and
+   Delete My Data keep their own look (round 14: the Learn answers are white buttons too). */
+.btn:not(.btn-primary, .btn-ghost, .btn-danger, .btn-danger-outline, .gold, .tool) {
   border-radius: 16px; font-weight: 800; box-shadow: 0 4px 0 var(--color-brand-dark);
 }
-.btn:not(.btn-primary, .btn-ghost, .btn-danger, .btn-danger-outline, .gold, .tool, .answer):active:not(:disabled) {
+.btn:not(.btn-primary, .btn-ghost, .btn-danger, .btn-danger-outline, .gold, .tool):active:not(:disabled) {
   transform: translateY(3px); box-shadow: 0 1px 0 var(--color-brand-dark);
 }
-.btn:not(.btn-primary, .btn-ghost, .btn-danger, .btn-danger-outline, .gold, .tool, .answer):disabled { box-shadow: none; }
+.btn:not(.btn-primary, .btn-ghost, .btn-danger, .btn-danger-outline, .gold, .tool):disabled { box-shadow: none; }
 
 /* A square icon button (↻ Try Again, ⌂ Home): at least 44 x 44, the icon centred. */
 .btn-square { flex: none; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; display: grid; place-items: center; }
@@ -2166,27 +1981,113 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 @media (min-height: 461px) and (max-height: 720px) { .app { padding-bottom: calc(var(--space-2) + 2px); } }
 @media (max-height: 460px) { .app { padding-bottom: 6px; } }
 .app:has(> .screen.play), .app:has(> .screen.prep), .app:has(> .screen.ask) { padding-bottom: 12px; }
-/* Learn on taller screens (round 13 fixes 5): one fixed rule for the item tile, the same in every chapter and at every
-   question: 17% of the screen's height, at least 64 px and at most 160 px. The stage and the item card keep their own
-   height (they do not stretch or squash), so the tile never changes size and the picture stays inside its card; the result
-   card takes the question card's place, at the same top: 12 px under the item card (the play screen's gap is --space-3, the
-   same as the stage's gap, so the card needs no margin of its own). */
-@media (min-height: 461px) {
-  .screen.ask .ask-art { flex: none; height: clamp(64px, 17dvh, 160px); min-height: 0; }
-  .screen.ask > .stage.ask-stage { flex: 0 0 auto; }
-  .screen.ask > .stage.ask-stage > .ask-item { flex: 0 0 auto; min-height: 0; }
+
+/* =========================================================
+   Learn: one set of rules (round 14, SPEC 16.4 "Learn layout rules").
+   The item card, the question card and the answer buttons (js/learn-cards.js) look the same in every chapter, at every
+   question and in the How to Play walkthrough: both screens carry .learn. They change only with the screen's height:
+   short (460 px or less) or taller (461 px and up). Never add a rule here for one chapter, one question or one kind of
+   question.
+   ========================================================= */
+/* The item card: the picture, the name, "Read label". */
+.learn .ask-item {
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--space-2);
+  width: 100%; padding: var(--space-2);
+  background: var(--color-surface); border: 1.5px solid var(--color-tile-border); border-radius: var(--radius);
+  box-shadow: 0 4px 0 var(--color-tile-shadow);
 }
-/* Learn's label tag (round 13 fixes 5): after "Read label" a light green tag with the label's word sits to the right of the
-   picture, inside the picture's box; the box widens and stays centred, so only the picture moves left. Its height does not
-   change, so the name, the link and the card stay where they are. */
-.screen.ask .ask-art.has-tag {
-  display: flex; align-items: center; justify-content: center; gap: var(--space-3);
-  width: auto; max-width: 100%; aspect-ratio: auto;
-}
-.screen.ask .ask-art.has-tag svg { flex: none; height: 100%; width: auto; margin: 0; }
+/* The picture: 17% of the screen's height, at least 64 px and at most 160 px (round 13 fixes 5). */
+.learn .ask-art { flex: none; width: auto; height: clamp(64px, 17dvh, 160px); min-height: 0; aspect-ratio: 1; }
+.learn .ask-art svg { width: auto; height: 100%; max-width: 100%; margin: 0 auto; display: block; }
+.learn .ask-item-info { display: flex; flex-direction: column; align-items: center; gap: 0; }
+.learn .ask-item .item-name { margin: 0; text-align: center; line-height: 1.1; font-size: clamp(1.4rem, calc(1.4rem + (100vw - 18.75rem) * 0.022703), 1.61rem); }
+/* After "Read label": a light green tag with the label's word to the right of the picture, inside the picture's box (the box
+   widens and stays centred, so only the picture moves left; the name, the link and the card stay where they are). */
+.learn .ask-art.has-tag { display: flex; align-items: center; justify-content: center; gap: var(--space-3); max-width: 100%; aspect-ratio: auto; }
+.learn .ask-art.has-tag svg { flex: none; margin: 0; }
 .label-tag {
   flex: 0 1 auto; min-width: 0; padding: var(--space-1) var(--space-3); border-radius: 999px;
   background: var(--color-accent-soft); color: var(--color-text); font-weight: 700; line-height: 1.25; text-align: center;
 }
-/* The name and "Read label" sit closer: 8 px less between them (the link keeps its 44 px touch target). */
-.screen.ask .ask-item-info { gap: 0; }
+
+/* The question card: "Question N", the question, its examples, the answers. */
+.learn .question {
+  width: 100%; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4);
+  background: var(--color-surface); border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.learn .question .card-kicker { text-transform: none; letter-spacing: 0; font-size: clamp(0.9rem, calc(0.9rem + (100vw - 18.75rem) * 0.014595), 1.035rem); }
+.learn .question-text { line-height: 1.2; font-size: clamp(1.3rem, calc(1.3rem + (100vw - 18.75rem) * 0.021081), 1.495rem); }
+.learn .question-note { color: var(--color-muted); line-height: 1.3; font-size: clamp(0.9rem, calc(0.9rem + (100vw - 18.75rem) * 0.014595), 1.035rem); }
+
+/* The answer buttons: one white button for every answer (16 px corners, bold, the dark green edge of the other white
+   buttons). Yes / No sit side by side; "What is it mostly?" is a 2 x 2 grid of the same button with a grey examples line. */
+.learn .answers { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); margin-top: var(--space-1); }
+.learn .answer {
+  position: relative; min-height: 56px; padding: var(--space-2) var(--space-3); line-height: 1.15;
+  font-size: clamp(1.15rem, calc(1.15rem + (100vw - 18.75rem) * 0.018649), 1.3225rem);
+}
+.learn .answers.is-choice .answer { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; text-align: left; }
+.learn .answer-examples { display: block; color: var(--color-muted); font-weight: 400; line-height: 1.2; font-size: var(--fs-body-min); }
+
+/* The walkthrough's states on the same buttons: only the right answer works (it glows); it turns green when tapped. */
+.wt-glow { cursor: pointer; outline: 3px solid var(--color-gold); outline-offset: 3px; animation: wt-pulse 1.6s ease-in-out infinite; }
+.learn .answer.wt-off { opacity: 0.35; }
+.learn .answer.wt-right { opacity: 1; border-color: var(--color-good); background: var(--color-good-soft); outline: 3px solid var(--color-good); outline-offset: 3px; animation: none; }
+.wt-check { position: absolute; top: 4px; right: 8px; color: var(--color-good); font-weight: 800; }
+@media (prefers-reduced-motion: reduce) { .wt-glow { animation: none; } }
+/* A choice's examples in the note: shown only on short screens, where the buttons show their labels only. */
+.learn .question-note.is-choice-note { display: none; }
+.learn .choice-ex { display: block; font-size: var(--fs-body-min); line-height: 1.25; margin-top: 2px; }
+.learn .choice-ex b { font-weight: 700; }
+
+/* Short screens (460 px tall or less): a smaller picture and type, the answers' labels only, no "Question N". */
+@media (max-height: 460px) {
+  .learn .ask-item { gap: 2px; padding: var(--space-1) var(--space-2); }
+  .learn .ask-art { height: 64px; }
+  .learn .ask-item .item-name { line-height: 1.2; font-size: clamp(1rem, calc(1rem + (100vw - 18.75rem) * 0.016216), 1.15rem); }
+  .learn .question { gap: var(--space-1); padding: var(--space-2) var(--space-3); }
+  .learn .question .card-kicker { display: none; }
+  .learn .question-text { font-size: clamp(1.05rem, calc(1.05rem + (100vw - 18.75rem) * 0.016216), 1.2rem); }
+  .learn .answers { gap: var(--space-1); margin-top: 0; }
+  .learn .answer { min-height: 44px; padding: var(--space-1) var(--space-2); font-size: clamp(0.95rem, calc(0.95rem + (100vw - 18.75rem) * 0.014595), 1.1rem); }
+  .learn .answer-examples { display: none; }
+  .learn .question-note.is-choice-note:not([hidden]) { display: block; }
+}
+
+/* Learn's game screen (not the walkthrough, which scrolls as a page). The item card and the question card keep their own
+   height (they never stretch or squash), so nothing moves from question to question; the result card takes the question
+   card's place, 12 px under the item card (the play screen's gap is --space-3, the same as the stage's). */
+.screen.ask > .stage.ask-stage { flex: 0 0 auto; justify-content: flex-start; gap: var(--space-3); }
+.screen.ask > .stage.ask-stage > .ask-item { flex: 0 0 auto; }
+.screen.ask .question { flex: 0 0 auto; }
+/* Taller screens: the answer trail shows only the latest answer, on one line; under 700 px tall it is hidden. */
+@media (min-height: 461px) {
+  .screen.ask .trail { flex: 0 1 auto; min-height: 0; }
+  .screen.ask .trail li { display: none; }
+  .screen.ask .trail li:last-child { display: flex; flex-wrap: nowrap; white-space: nowrap; align-items: center; }
+  .screen.ask .trail li:last-child .trail-q { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .screen.ask .trail li:last-child strong { flex: none; }
+  .screen.ask .trail li:last-child .trail-note { display: none; }
+}
+@media (min-height: 461px) and (max-height: 700px) {
+  .screen.ask .trail { display: none; }
+}
+/* Short screens: the stage takes the room left; the question card's examples scroll inside it; no trail. The result card is
+   a box under the stage; its heading and Next stay in view, the reason scrolls inside. */
+@media (max-height: 460px) {
+  .screen.ask > .stage.ask-stage { flex: 1 1 0; min-height: 0; gap: var(--space-1); padding: var(--space-1) 0 var(--space-2); overflow: visible; }
+  .screen.ask .question { flex: 1 1 auto; min-height: auto; }
+  .screen.ask .question-note { flex: 1 1 0; min-height: 0; overflow-y: auto; box-sizing: border-box; }
+  .screen.ask .answers { flex: none; }
+  .screen.ask .trail { display: none; }
+  .screen.ask > .feedback { flex: none; min-height: 0; overflow: visible; justify-content: flex-start; gap: var(--space-1); padding: calc(var(--space-2) + 2px) var(--space-3); }
+  .screen.ask > .feedback .feedback-body { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-1); }
+  .screen.ask > .feedback .btn { flex: none; margin-top: 0; min-height: 44px; }
+  .screen.ask > .feedback .feedback-hd { flex-wrap: nowrap; min-width: 0; }
+}
+
+/* The score pill keeps one width, room for "Score 9999" (a hidden copy under the score), so the band's title is fitted once
+   and never changes size as the score grows (round 14). */
+.band .pill.pill-score { display: inline-grid; justify-items: center; }
+.pill-score > span { grid-area: 1 / 1; }
+.pill-score-room { visibility: hidden; }

@@ -7,6 +7,7 @@ import { band } from '../band.js';
 import { createFlow, startWalk, answerWalk, currentPrompt, destinationOf } from '../flow.js';
 import { createItemState, applyAction } from '../state.js';
 import { drawPrepItem } from '../art/prep-art.js';
+import { itemCard as learnItemCard, questionCard, fillQuestionCard } from '../learn-cards.js';
 
 const GREEN_MS = 450; // the right answer shows its check this long, then the next page opens
 
@@ -44,7 +45,7 @@ export function startLearnWalkthrough(root, { item, data, steps, onFinish, onSki
     if (page === 0) content = meetPage();
     else if (page === last) content = resultPage();
     else content = questionPage(page - 1);
-    root.replaceChildren(el('div', { class: 'screen wt-screen' }, chrome(), content));
+    root.replaceChildren(el('div', { class: 'screen wt-screen learn' }, chrome(), content));
     // Focus the band title as mount() does, without scrolling: each page starts at the top.
     root.querySelector('[data-autofocus]')?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
@@ -64,15 +65,17 @@ export function startLearnWalkthrough(root, { item, data, steps, onFinish, onSki
     fn();
   }
 
-  function itemCard(state, big = false) {
-    return el('section', { class: `wt-card wt-item${big ? ' wt-big' : ''}`, 'aria-label': 'The item' },
-      el('div', { class: 'wt-art', 'aria-hidden': 'true', html: drawPrepItem(item, state).svg }),
-      el('p', { class: 'wt-name' }, item.name));
+  // The item card is Learn's (js/learn-cards.js): the same size and look as in the game, on every page.
+  function itemCard(state) {
+    const { card, art, name } = learnItemCard({ label: 'The item' });
+    art.innerHTML = drawPrepItem(item, state).svg;
+    name.textContent = item.name;
+    return card;
   }
 
   function meetPage() {
     return el('div', { class: 'wt-content' },
-      itemCard(createItemState(item), true),
+      itemCard(createItemState(item)),
       el('section', { class: 'wt-card' },
         el('h2', {}, 'Meet the Item'),
         el('ol', { class: 'wt-points' },
@@ -90,24 +93,20 @@ export function startLearnWalkthrough(root, { item, data, steps, onFinish, onSki
     // The cup is drawn empty from the page after "Can you empty it now?" (the walk has poured it).
     const state = walk.prepped ? applyAction(createItemState(item), 'pour').state : createItemState(item);
     const choice = prompt.kind === 'choice';
-    const answers = prompt.options.map((o) => {
+    // The question card and its buttons are the game's (js/learn-cards.js); only the right answer works (it glows).
+    const { card, parts } = questionCard({ id: 'wt-q' });
+    fillQuestionCard(parts, prompt, k + 1, (o) => {
       const right = o.answer === s.right;
-      const short = choice ? s.short?.[o.answer] ?? '' : '';
-      return el('button', {
-        class: right ? 'wt-answer wt-glow' : 'wt-answer wt-off',
-        type: 'button',
+      return {
+        class: right ? 'wt-glow' : 'wt-off',
         disabled: !right,
-        'data-answer': o.answer,
-        onclick: right ? (e) => pick(e.currentTarget) : null
-      }, el('span', {}, o.label), short ? el('small', {}, short) : null);
+        onclick: right ? (e) => pick(e.currentTarget) : null,
+        examples: choice ? s.short?.[o.answer] ?? '' : undefined,
+      };
     });
     return el('div', { class: 'wt-content' },
       itemCard(state),
-      el('section', { class: 'wt-card', 'aria-labelledby': 'wt-q' },
-        el('p', { class: 'wt-kicker' }, `Question ${k + 1}`),
-        el('h2', { class: 'wt-qtext', id: 'wt-q' }, prompt.text),
-        prompt.examples ? el('p', { class: 'wt-note' }, `e.g. ${prompt.examples}`) : null,
-        el('div', { class: choice ? 'wt-answers wt-choice' : 'wt-answers' }, answers)),
+      card,
       tipCard(s.tip, k + 1));
   }
 
@@ -116,7 +115,7 @@ export function startLearnWalkthrough(root, { item, data, steps, onFinish, onSki
     if (timer) return;
     btn.classList.replace('wt-glow', 'wt-right');
     btn.append(el('span', { class: 'wt-check', 'aria-hidden': 'true' }, '✓'));
-    btn.closest('.wt-answers').querySelectorAll('button').forEach((b) => { b.disabled = true; });
+    btn.closest('.answers').querySelectorAll('button').forEach((b) => { b.disabled = true; });
     timer = setTimeout(() => show(page + 1), GREEN_MS);
   }
 

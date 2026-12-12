@@ -6,6 +6,7 @@ import { el, announce } from '../dom.js';
 import { record, currentItem } from '../round.js';
 import { createFlow, nodeById, startWalk, answerWalk, currentPrompt, destinationOf } from '../flow.js';
 import { scoreQuestions } from '../scoring.js';
+import { itemCard, questionCard, fillQuestionCard } from '../learn-cards.js';
 import { askHeading, missedQuestionText, emptyFact, prepDoneText } from '../text.js';
 import { drawPrepItem, drawWithLabelShowing, labelWord } from '../art/prep-art.js';
 import { createItemState } from '../state.js';
@@ -23,8 +24,6 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
   let walk = null;
   let prompt = null;
 
-  const artEl = el('div', { class: 'item ask-art', 'aria-hidden': 'true' });
-  const nameEl = el('p', { class: 'item-name' });
   // Same habit as Prep & Sort: the label only shows once the player checks it.
   const labelBtn = el('button', { class: 'btn-link', type: 'button', 'aria-expanded': 'false', onclick: toggleLabel }, 'Read label');
   // After "Read label" (round 13 fixes 5): a light green tag with the label's word sits to the right of the picture, and the
@@ -34,18 +33,15 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
   const labelTag = el('span', { class: 'label-tag' });
   let labelShown = false;
   const trailEl = el('ol', { class: 'trail', 'aria-label': 'Your answers' });
-  const qNum = el('p', { class: 'card-kicker' });
-  const qText = el('h2', { class: 'question-text', id: 'ask-q' });
-  const qNote = el('p', { class: 'question-note' });
-  const answersEl = el('div', { class: 'answers' });
-  const qCard = el('section', { class: 'question', 'aria-labelledby': 'ask-q', 'data-guide': 'question' }, qNum, qText, qNote, answersEl);
-
-  const itemEl = el('div', { class: 'ask-item', 'data-guide': 'item' }, artEl, el('div', { class: 'ask-item-info' }, nameEl, labelBtn));
+  // The item card and the question card are Learn's shared parts (js/learn-cards.js), the same as in the walkthrough.
+  const { card: itemEl, art: artEl, name: nameEl } = itemCard({ extra: [labelBtn], guide: 'item' });
+  const { card: qCard, parts: qParts } = questionCard({ id: 'ask-q', guide: 'question' });
+  const qNote = qParts.note;
 
   const frame = createRoundFrame(root, { mode: MODE, level, title, items, practice, tutorial, resume, onAnswer, onExit, onFinish, onStop: stop });
 
   frame.mountScreen({
-    className: 'screen play ask',
+    className: 'screen play ask learn',
     stageClass: 'stage ask-stage',
     stageLabel: 'Item',
     stage: [itemEl, trailEl, qCard],
@@ -104,33 +100,12 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
   function showPrompt(prefix = '') {
     prompt = currentPrompt(flow, walk);
     // Numbered by how many have been asked, never "of N": that would give the route away.
-    fillCard({ num: qNum, text: qText, note: qNote, answers: answersEl }, prompt, walk.answers.length + 1, respond);
+    fillQuestionCard(qParts, prompt, walk.answers.length + 1, (o) => ({
+      'data-guide': prompt.kind === 'choice' ? targetOf.choice(o.answer) : targetOf.answer(o.answer),
+      onclick: () => respond(o.answer),
+    }));
     wholeLines(qNote, 'Examples');
     announce(`${prefix} ${prompt.text}${prompt.examples ? ` For example: ${prompt.examples}.` : ''}`);
-  }
-
-  // Fills a question card's parts for one prompt. onPick: the answer buttons' handler (none for the sizing copy).
-  function fillCard({ num, text, note, answers }, p, n, onPick) {
-    num.textContent = `Question ${n}`;
-    text.textContent = p.text;
-    note.textContent = p.examples ? `For example: ${p.examples}` : '';
-    note.hidden = !p.examples;
-    // A choice's examples also go in the note (round 5): on short screens the option buttons show only their label, and the
-    // note (which scrolls) carries the examples. On tall screens the note's list is hidden (CSS).
-    if (p.kind === 'choice') {
-      note.hidden = false;
-      note.replaceChildren(...p.options.filter((o) => o.examples).map((o) => el('span', { class: 'choice-ex' },
-        el('b', {}, o.label), `: ${o.examples}`)));
-    }
-    answers.className = `answers${p.kind === 'choice' ? ' is-choice' : ''}`;
-    answers.replaceChildren(...p.options.map((o, i) => el('button', {
-      class: 'btn answer', type: 'button', 'data-answer': o.answer,
-      'data-guide': onPick ? (p.kind === 'choice' ? targetOf.choice(o.answer) : targetOf.answer(o.answer)) : null,
-      tabindex: onPick ? null : '-1',
-      onclick: onPick ? () => onPick(o.answer) : null,
-    }, p.kind === 'choice' ? el('span', { class: 'answer-key', 'aria-hidden': 'true' }, `${i + 1}`) : null,
-    el('span', { class: 'answer-label' }, o.label),
-    o.examples ? el('span', { class: 'answer-examples' }, o.examples) : null)));
   }
 
   function respond(answer) {

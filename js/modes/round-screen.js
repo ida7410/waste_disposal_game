@@ -29,7 +29,11 @@ export function createRoundFrame(root, cfg) {
 
   // Game screens show a segmented bar; tutorial examples show neither a counter nor a score (SPEC 15.3).
   const seg = tutorial ? null : segmentBar(cfg.items.length);
-  const scoreEl = el('span', { class: 'pill' });
+  // The score pill keeps one width (room for "Score 9999", a hidden copy under the score), so the band's title is fitted
+  // once when the screen opens and never changes size as the score grows (round 14).
+  const scoreText = el('span', { class: 'pill-score-now' });
+  const scoreEl = el('span', { class: 'pill pill-score' }, scoreText,
+    el('span', { class: 'pill-score-room', 'aria-hidden': 'true' }, 'Score 9999'));
   const nextBtn = el('button', { class: 'btn btn-primary', type: 'button', 'data-guide': 'next', onclick: nextClicked }, 'Next');
   const feedback = el('div', { class: 'feedback', hidden: true });
   let sheetEl = null; // the bottom sheet, when the screen has bins
@@ -107,7 +111,7 @@ export function createRoundFrame(root, cfg) {
       if (sheetEl) sheetEl.style.height = '';
       if (markStageFeedback) root.querySelector('.stage')?.classList.remove('has-feedback');
       seg?.mark(round.index);
-      scoreEl.textContent = `Score ${score(round)}`;
+      scoreText.textContent = `Score ${score(round)}`;
       refitBand(header);
       shownAt = performance.now();
     },
@@ -170,7 +174,7 @@ export function createRoundFrame(root, cfg) {
       sheetEl?.classList.add('is-result');
       wholeLines(body, 'Reason and notes');
       if (markStageFeedback) root.querySelector('.stage')?.classList.add('has-feedback');
-      scoreEl.textContent = `Score ${score(round)}`;
+      scoreText.textContent = `Score ${score(round)}`;
       refitBand(header);
       nextBtn.textContent = nextLabel();
       announce(speech);
