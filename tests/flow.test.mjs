@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  createFlow, nodeById, next, routeTo, startWalk, answerWalk, currentPrompt, expectedEmptyAnswer, destinationOf, allPrompts,
+  createFlow, nodeById, next, routeTo, startWalk, answerWalk, currentPrompt, expectedEmptyAnswer, destinationOf,
 } from '../js/flow.js';
 import { scoreQuestions, POINTS } from '../js/scoring.js';
 import { askHeading, missedQuestionText, emptyFact, prepDoneText, labelReadText, noLabelText } from '../js/text.js';
@@ -181,14 +181,3 @@ function memoryStore() {
   const map = new Map();
   return { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => map.set(k, String(v)) };
 }
-
-
-test('allPrompts lists every question and choice, and both prep steps (for sizing the question card)', () => {
-  const flow = createFlow(real);
-  const prompts = allPrompts(flow);
-  const asked = real.flowNodes.filter((n) => n.type === 'question' || n.type === 'choice').length;
-  const preps = real.flowNodes.filter((n) => n.type === 'prep').length;
-  assert.equal(prompts.length, asked + 2 * preps);
-  assert.ok(prompts.some((p) => p.kind === 'choice' && p.options.length === 4));
-  assert.ok(prompts.every((p) => p.text && p.options.length >= 1));
-});
