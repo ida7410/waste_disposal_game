@@ -1,13 +1,13 @@
 // Prep & Sort (SPEC.md 4.2): get the item ready (pour, lid on, ...), then put
 // it in a bin by dragging it or tapping the bin. Bins check state, not just
 // the item. "Can't empty it now" offers Carry it (comes back 2 items later)
-// or the data's fallback bin for partial points.
+// or the data's fallback bin (Garbage), a right answer.
 import { el, announce } from '../dom.js';
 import { currentItem, record, isDone, score, defer, remaining } from '../round.js';
 import { createItemState, applyAction } from '../state.js';
 import { scorePrep } from '../scoring.js';
 import {
-  actionDoneText, prepHeading, contaminationText, nextTimeSentence, stateChips, nextStepText,
+  actionDoneText, prepHeading, contaminationText, nextTimeSentence, stateChips, nextStepText, resultTitle,
 } from '../text.js';
 import { pendingSteps } from '../state.js';
 import { binIconSvg } from '../art/bins.js';
@@ -234,7 +234,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     frame.showFeedback({
       correct: r.correct,
       heading,
-      short: r.correct ? '✓ Right!' : '↻ Not quite',
+      short: resultTitle(r.outcome, r.correct),
       chip: bins.find((b) => b.id === r.correctBin) ?? null,
       reason: r.reason,
       bottom: [

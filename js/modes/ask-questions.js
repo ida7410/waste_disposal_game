@@ -7,7 +7,7 @@ import { record, currentItem } from '../round.js';
 import { createFlow, nodeById, startWalk, answerWalk, currentPrompt, destinationOf } from '../flow.js';
 import { scoreQuestions } from '../scoring.js';
 import { itemCard, questionCard, fillQuestionCard } from '../learn-cards.js';
-import { askHeading, missedQuestionText, emptyFact, prepDoneText } from '../text.js';
+import { askHeading, missedQuestionText, emptyFact, prepDoneText, resultTitle } from '../text.js';
 import { drawPrepItem, drawWithLabelShowing, labelWord } from '../art/prep-art.js';
 import { createItemState } from '../state.js';
 import { createRoundFrame } from './round-screen.js';
@@ -152,7 +152,7 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
     frame.showFeedback({
       correct: r.correct,
       heading,
-      short: r.correct ? '✓ Right!' : '↻ Not quite',
+      short: resultTitle(r.outcome, r.correct),
       chip: bin ? { id: destId, label: bin.label, color: bin.color } : null,
       reason: item.reason,
       top: [missed ? el('p', { class: 'feedback-extra' }, missed) : null],

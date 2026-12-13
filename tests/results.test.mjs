@@ -148,7 +148,7 @@ test('the cereal box has one route: its packaging route is a miss (0.4.0)', asyn
   assert.equal(res.correct, res.total - 1);
 });
 
-test('"Can\'t empty it now" is +5, and only allowed while there is something to empty', async () => {
+test('"Can\'t empty it now" is +10 and right, and only allowed while there is something to empty', async () => {
   const db = await setup();
   const { player } = await newPlayer(db);
   // Level 2 (milk carton and glass jar are there now): give up on the milk carton.
@@ -157,8 +157,8 @@ test('"Can\'t empty it now" is +5, and only allowed while there is something to 
     : prepAnswer(it)));
   const res = await submitRun(db, player, body('prep-sort', 2, answers), NOW);
   const [stored] = db.collection('results')._all();
-  assert.equal(stored.items.find((x) => x.itemId === 'milk-carton').points, 5);
-  assert.equal(res.correct, res.total - 1);
+  assert.equal(stored.items.find((x) => x.itemId === 'milk-carton').points, 10);
+  assert.equal(res.correct, res.total);
 
   const cheat = itemsOf(1).map((it) => (it.id === 'cereal-box'
     ? { itemId: it.id, ms: 2000, bin: 'garbage', actions: [], gaveUp: true }

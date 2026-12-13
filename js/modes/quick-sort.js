@@ -2,7 +2,7 @@
 // and keyboard all go through choose(). No dragging here (that's Prep & Sort).
 import { el, announce } from '../dom.js';
 import { answer, currentItem } from '../round.js';
-import { prepSentence, resultHeading } from '../text.js';
+import { prepSentence, resultHeading, resultTitle } from '../text.js';
 import { binIconSvg } from '../art/bins.js';
 import { drawWithLabelShowing } from '../art/prep-art.js';
 import { createRoundFrame } from './round-screen.js';
@@ -76,7 +76,7 @@ export function startQuickSort(root, { bins, items, level, title, practice = fal
     frame.showFeedback({
       correct: r.correct,
       heading,
-      short: r.correct ? '✓ Right!' : '↻ Not quite',
+      short: resultTitle(r.outcome, r.correct),
       chip: binOf(r.correctBin),
       reason: r.reason,
       bottom: [prep ? el('p', { class: 'feedback-prep' }, prep) : null],

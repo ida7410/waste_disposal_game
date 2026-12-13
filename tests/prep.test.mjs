@@ -139,7 +139,8 @@ test('scorePrep: wrong bin, and giving up', () => {
 
   const gaveUp = scorePrep(can, createItemState(can), 'garbage', { gaveUp: true });
   assert.equal(gaveUp.outcome, 'gave-up');
-  assert.equal(gaveUp.points, POINTS.partial);
+  assert.equal(gaveUp.points, POINTS.correct);
+  assert.equal(gaveUp.correct, true);
 });
 
 test('scorePrep: straight-in bonus only for no-prep items with no extra actions', () => {
@@ -230,4 +231,11 @@ test('the lid can only come off once: Remove lid does nothing when the lid is al
   const jar = byId('sauce-jar');
   const off = applyAction(createItemState(jar), 'remove-lid').state;
   assert.deepEqual(applyAction(off, 'remove-lid'), { state: off, changed: false });
+});
+
+test('result titles: "Can\'t empty it now" reads "✓ That’s OK" (round 18)', async () => {
+  const { resultTitle } = await import('../js/text.js');
+  assert.equal(resultTitle('gave-up', true), '✓ That’s OK');
+  assert.equal(resultTitle('correct', true), '✓ Right!');
+  assert.equal(resultTitle('wrong', false), '↻ Not quite');
 });

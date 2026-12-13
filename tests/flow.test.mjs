@@ -85,7 +85,7 @@ test('"Is it empty?" is judged against the start state', () => {
   assert.equal(empty.missed.stage, 'empty');
 });
 
-test('"Can you empty it now?": Yes preps and continues, No ends at the partial leaf (+5, never a miss)', () => {
+test('"Can you empty it now?": Yes preps and continues, No ends at the Garbage leaf (+10, a right answer)', () => {
   const bottle = byId('water-bottle');
   const yes = walkTo(bottle);
   assert.equal(yes.prepped, true);
@@ -97,8 +97,8 @@ test('"Can you empty it now?": Yes preps and continues, No ends at the partial l
   assert.equal(destinationOf(no), 'garbage');
   assert.ok(no.answers.every((a) => a.ok), 'no answer is marked wrong');
   const r = scoreQuestions(no);
-  assert.equal(r.points, POINTS.partial);
-  assert.equal(r.correct, false);
+  assert.equal(r.points, POINTS.correct);
+  assert.equal(r.correct, true);
 });
 
 test('prompts: Yes/No questions with examples, and the two-part prep node', () => {

@@ -270,6 +270,12 @@ export function stateChips(state) {
   return chips;
 }
 
+/** The result card's short title (SPEC.md 16.4). "Can't empty it now" is a right answer with its own words. */
+export function resultTitle(outcome, correct) {
+  if (outcome === 'gave-up') return '✓ That’s OK';
+  return correct ? '✓ Right!' : '↻ Not quite';
+}
+
 const PREP_HEADINGS = {
   correct: 'Right bin, ready to go!',
   partial: 'Right bin! One step was missed.',
