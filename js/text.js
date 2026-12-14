@@ -167,11 +167,6 @@ export function countdownText(ms) {
   return m === 0 ? `${h} h` : `${h} h ${m} min`;
 }
 
-/** The tip under a later level (SPEC.md 17.5): it names the step's recommended level. */
-export function tipText(recommendedName) {
-  return `Builds on “${recommendedName}”`;
-}
-
 /** Home, inside a step's card (SPEC.md 17.5): the step's next level. */
 export function nextText(label) {
   return `Next: ${label}`;

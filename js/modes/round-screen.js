@@ -6,9 +6,10 @@ import { el, mount, announce } from '../dom.js';
 import { createRound, next, isDone, summarize, score, startRound } from '../round.js';
 import { emit } from '../events.js';
 import { emitGuide, guideAllows } from '../guide/bus.js';
-import { band, segmentBar } from '../band.js';
+import { band, bandUnder, segmentBar, refitBand } from '../band.js';
 import { binIconSvg } from '../art/bins.js';
 import { cardParts } from './feedback-parts.js';
+import { wholeLines } from '../scroll-fade.js';
 
 /**
  * cfg: { mode, level, title, items, practice, tutorial, ordered, resume,
@@ -28,10 +29,15 @@ export function createRoundFrame(root, cfg) {
 
   // Game screens show a segmented bar; tutorial examples show neither a counter nor a score (SPEC 15.3).
   const seg = tutorial ? null : segmentBar(cfg.items.length);
-  const scoreEl = el('span', { class: 'pill' });
+  // The score pill keeps one width (room for "Score 9999", a hidden copy under the score), so the band's title is fitted
+  // once when the screen opens and never changes size as the score grows (round 14).
+  const scoreText = el('span', { class: 'pill-score-now' });
+  const scoreEl = el('span', { class: 'pill pill-score' }, scoreText,
+    el('span', { class: 'pill-score-room', 'aria-hidden': 'true' }, 'Score 9999'));
   const nextBtn = el('button', { class: 'btn btn-primary', type: 'button', 'data-guide': 'next', onclick: nextClicked }, 'Next');
   const feedback = el('div', { class: 'feedback', hidden: true });
   let sheetEl = null; // the bottom sheet, when the screen has bins
+  let header = null; // the band (its title fits again when the score changes)
 
   const elapsed = () => Math.round(performance.now() - shownAt);
 
@@ -73,17 +79,21 @@ export function createRoundFrame(root, cfg) {
 
     /** Builds the top bar and the stage. `stage` holds the mode's nodes (include frame.feedback). */
     mountScreen({ className, stageClass, stageLabel, stage, after = [], bins = null, sheetTop = [] }) {
-      const header = band({
+      // The row under the band (SPEC 16.4): "Item n of m", with the practice note and, when the title is too long, the level.
+      let levelLine = null;
+      const showBarLine = () => seg?.setPrefix([practice && !tutorial ? 'Practice, Not Counted' : null, levelLine].filter(Boolean).join(' · ') || null);
+      header = band({
         title,
-        tag: practice && !tutorial ? 'Practice, Not Counted' : null,
-        back: { label: tutorial ? 'Back to the tutorial' : 'Back to Levels', onClick: exit },
+        back: { label: tutorial ? 'Back' : 'Back to Levels', onClick: exit },
         pills: tutorial ? [] : [scoreEl],
-        progress: seg,
+        onSplit: (lv) => { levelLine = lv; showBarLine(); },
       });
+      showBarLine();
+      const under = seg ? bandUnder(seg.el) : null;
       const section = el('section', { class: stageClass, 'aria-label': stageLabel }, ...stage);
       // The bottom sheet: the bins, and where the result card takes their place (SPEC 15.3, U3 item 5).
       if (bins) sheetEl = el('div', { class: 'sheet' }, ...sheetTop, bins, feedback);
-      mount(root, el('div', { class: className }, header, section, ...after, sheetEl ?? bins));
+      mount(root, el('div', { class: className }, header, under, section, ...after, sheetEl ?? bins));
     },
 
     /** Emits level_start and shows the first item. */
@@ -101,7 +111,8 @@ export function createRoundFrame(root, cfg) {
       if (sheetEl) sheetEl.style.height = '';
       if (markStageFeedback) root.querySelector('.stage')?.classList.remove('has-feedback');
       seg?.mark(round.index);
-      scoreEl.textContent = `Score ${score(round)}`;
+      scoreText.textContent = `Score ${score(round)}`;
+      refitBand(header);
       shownAt = performance.now();
     },
 
@@ -148,18 +159,23 @@ export function createRoundFrame(root, cfg) {
       const head = el('div', { class: 'feedback-hd' },
         el('h2', { class: 'feedback-title' }, short ?? `${correct ? '✓' : '↻'} ${heading}`),
         chip ? binChip(chip) : null);
-      feedback.replaceChildren(...cardParts([
-        head,
+      // The middle (the reason and the notes) is its own box, so a long one scrolls inside the card and the heading and
+      // Next stay on screen (short screens, round 4).
+      const body = el('div', { class: 'feedback-body' }, ...cardParts([
         ...top,
         el('p', { class: 'feedback-reason' }, reason),
         ...bottom,
         tip ? tipBlock(tip) : null,
-        nextBtn,
       ]));
+      feedback.replaceChildren(...cardParts([head, body, nextBtn]));
       feedback.hidden = false;
+      // The reason (and notes) scroll in whole lines, with a fade while there is more (round 6).
+      // After the bins are hidden (is-result): the box is measured with the room the result card really has.
       sheetEl?.classList.add('is-result');
+      wholeLines(body, 'Reason and notes');
       if (markStageFeedback) root.querySelector('.stage')?.classList.add('has-feedback');
-      scoreEl.textContent = `Score ${score(round)}`;
+      scoreText.textContent = `Score ${score(round)}`;
+      refitBand(header);
       nextBtn.textContent = nextLabel();
       announce(speech);
       nextBtn.focus({ preventScroll: true });

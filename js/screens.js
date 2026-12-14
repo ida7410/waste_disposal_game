@@ -1,6 +1,6 @@
 // Menu screens: home, tutorial, level picker, end-of-level summary, load error.
 import { el, mount } from './dom.js';
-import { band, segmentBar } from './band.js';
+import { band, pageLede, segmentBar } from './band.js';
 import { pointsCoinSvg, flameSvg, flagSvg } from './icons.js';
 import { percent, levelHeading } from './text.js';
 import { starsEl } from './stars.js';
@@ -38,21 +38,29 @@ const BOOK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.
 export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLeaderboard = null, onBook = null, startHere = false, lead = null, book = null }) {
   // After the rows are drawn: if "Start here" would wrap, it takes the count's place on the name line (and again on resize).
   const streakPill = el('span', { class: 'pill streak-pill', hidden: true }, el('span', { html: FLAME }), el('span', { class: 'streak-text' }));
-  const pointsPill = el('span', { class: 'pill gold points-pill', hidden: true }, el('span', { html: SPARKLE }), el('span', { class: 'points-text' }));
+  // The points pill opens Profile at the points card (round 5): a 44 px tap area, named by showPoints.
+  const pointsPill = el('button', {
+    class: 'pill gold points-pill', type: 'button', hidden: true, disabled: !onProfile,
+    onclick: onProfile ? () => onProfile({ focus: 'points' }) : null,
+  }, el('span', { html: SPARKLE }), el('span', { class: 'points-text' }));
   // Measured once the layout and the fonts are in: the chip and Replay depend on the real widths.
   requestAnimationFrame(() => fitHomeRows(root));
   document.fonts?.ready?.then(() => fitHomeRows(root));
   mount(root, el('div', { class: 'screen menu home' },
     band({
       title: 'Sortify',
-      tag: 'Practise sorting household waste the Toronto way.',
       pills: [streakPill, pointsPill],
     }),
+    pageLede('Practise sorting household waste the Toronto way.'),
     // The lead card has one structure for both states: title, one line of detail, one action row (the gold Play, or the
     // marks and the Replay button). Same height in both states.
     lead ? el('section', { class: `tile lead-card${lead.marks ? ' is-plain' : ''}`, 'aria-label': 'Next up' },
       el('h3', { class: 'lead-text' }, lead.title),
       el('p', { class: 'lead-sub' }, lead.subtitle),
+      lead.compact ? el('p', { class: 'lead-compact', 'aria-hidden': 'true' },
+        el('span', { class: 'lead-done' }, lead.compact.done),
+        el('span', { class: 'lead-rest' }, lead.compact.rest),
+        el('span', { class: 'lead-rest-short' }, lead.compact.short)) : null,
       el('div', { class: `actions${lead.marks ? ' lead-row' : ''}` },
         lead.marks ? marksRow(lead.marks) : null,
         lead.primary
@@ -71,7 +79,7 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
           ? el('button', { class: 'btn btn-ghost', type: 'button', onclick: lead.link.onClick }, lead.link.label)
           : null)) : null,
     el('h2', { class: 'home-label' }, 'Practice'),
-    el('ul', { class: 'step-list', role: 'list' }, steps.map((s, i) => el('li', { class: 'tile step-row' },
+    el('ul', { class: 'step-list', role: 'list' }, steps.map((s, i) => el('li', { class: `tile step-row${s.recommended ? ' is-recommended' : ''}` },
       // The row's own tap target opens the step's level list (SPEC.md 16.4, 17.5).
       el('button', {
         class: 'step-main', type: 'button', disabled: !s.ready,
@@ -114,6 +122,27 @@ function marksRow(marks) {
  * Start Here (SPEC 16.4b): the chip stays on the title line after the count. When the flag and the words don't fit there,
  * the chip shows the flag only (the words stay for screen readers). Measured on the drawn row, so it follows any width.
  */
+/**
+ * A level's meta line ("Not played yet · 12 items"): when it wraps, the dots go, so a line never starts or ends with "·".
+ */
+export function fitLevelMeta(root) {
+  for (const meta of root.querySelectorAll('.level-meta')) {
+    meta.classList.remove('is-wrapped');
+    const first = meta.querySelector('.level-item');
+    if (!first) continue;
+    if (meta.getBoundingClientRect().height > first.getBoundingClientRect().height + 2) meta.classList.add('is-wrapped');
+  }
+  if (!window.__fitLevelMeta) {
+    window.__fitLevelMeta = true;
+    window.addEventListener('resize', () => { const list = document.querySelector('.level-screen'); if (list) fitLevelMeta(list); });
+  }
+}
+
+/** A hyphenated word stays on one line ("mix-ups" is not split at its hyphen). Text is set as text nodes only. */
+function keepHyphenWordsWhole(text) {
+  return text.split(/(\s+)/).map((w) => (w && !/^\s+$/.test(w) && w.includes('-') ? el('span', { class: 'nobreak' }, w) : w));
+}
+
 export function fitStartChips(root) {
   for (const row of root.querySelectorAll('.step-row')) {
     const chip = row.querySelector('.start-chip');
@@ -141,17 +170,31 @@ export function fitReplay(root) {
   btn.classList.remove('is-icon-only');
   btn.removeAttribute('aria-label');
   const overflows = () => btn.scrollWidth > btn.clientWidth + 1 || (row && row.scrollWidth > row.clientWidth + 1);
-  if (overflows()) {
+  // On short screens (460 px tall or less) Replay is the icon alone; otherwise only when the words don't fit.
+  const short = globalThis.matchMedia?.('(max-height: 460px)').matches;
+  if (short || overflows()) {
     btn.classList.add('is-icon-only');
     btn.setAttribute('aria-label', btn.title || 'Replay');
   }
 }
 
 /** Fits the rows that depend on width (Start Here, Replay); run after layout and on resize. */
+/**
+ * The one-line Done card (short screens): the full line ("· 3 of 5 · Next in 2 h") when it fits in the text box, else
+ * the short one ("· 3 of 5 · 2 h"). The line is never cut off with an ellipsis at the phone widths.
+ */
+export function fitLeadCompact(root) {
+  const line = root.querySelector('.lead-card .lead-compact');
+  if (!line) return;
+  line.classList.remove('is-short');
+  if (line.scrollWidth > line.clientWidth + 1) line.classList.add('is-short');
+}
+
 export function fitHomeRows(root) {
   if (!root?.isConnected) return;
   fitStartChips(root);
   fitReplay(root);
+  fitLeadCompact(root);
   if (!window.__fitHomeRows) {
     window.__fitHomeRows = true;
     window.addEventListener('resize', () => { const home = document.querySelector('.screen.home'); if (home) fitHomeRows(home); });
@@ -163,7 +206,7 @@ export function showPoints(root, balance) {
   const pill = root.querySelector('.points-pill');
   if (!pill) return;
   pill.querySelector('.points-text').textContent = String(balance ?? '');
-  pill.setAttribute('aria-label', typeof balance === 'number' ? balanceText(balance) : 'Sortify points');
+  pill.setAttribute('aria-label', typeof balance === 'number' ? `Sortify points: ${balance}, open Profile` : 'Sortify points');
   pill.hidden = typeof balance !== 'number';
 }
 
@@ -191,7 +234,7 @@ export function showStreakLine(root, streak) {
 export function renderTutorial(root, { tutorial, onStart, onSkip, onBack }) {
   mount(root, el('div', { class: 'screen menu tutorial-screen' },
 
-    band({ title: `${tutorial.band}: How to Play`, back: { label: 'Back to Home', onClick: onBack } }),
+    band({ title: `${tutorial.band}: How to Play`, back: { label: 'Back', onClick: onBack } }),
 
     el('div', { class: 'tutorial-content' },
 
@@ -241,45 +284,35 @@ export function renderTutorial(root, { tutorial, onStart, onSkip, onBack }) {
 
 export function renderTutorialComplete(root, {
   tutorial,
+  path = null,
+  onBack,
   onContinue,
   onReplay,
   onHome
 }) {
-  mount(root, el('div', { class: 'screen menu tutorial-screen' },
+  // Learn the Rules shows the path its example took (each question and its answer, then the bin), SPEC 15.4.
+  const pathList = path
+    ? el('ol', { class: 'tc-path' },
+      ...path.lines.map((l) => el('li', {}, el('span', {}, l.question), el('strong', {}, `${l.answer} ✓`))),
+      el('li', { class: 'tc-bin' }, el('span', {}, 'The bin'), el('strong', {}, path.bin)))
+    : null;
 
-    el('header', { class: 'hero' },
-      el('p', { class: 'card-kicker' }, tutorial.name),
-      el('h1', {
-        class: 'hero-title',
-        tabindex: '-1',
-        'data-autofocus': true
-      }, 'Tutorial complete!'),
+  mount(root, el('div', { class: 'screen menu tutorial-screen tutorial-complete' },
 
-      el('p', { class: 'hero-sub' },
-        'Great work! You have completed the example and learned the basics.'
-      )
-    ),
+    // The back arrow returns to the screen the tutorial was opened from (SPEC 16.4b).
+    band({ title: tutorial.name, back: { label: 'Back', onClick: onBack } }),
+
+    el('section', { class: 'tc-card' },
+      el('h1', { class: 'tc-title', tabindex: '-1', 'data-autofocus': true }, 'Tutorial Complete!'),
+      el('p', { class: 'tc-sub' }, path
+        ? `The path the ${path.itemName.toLowerCase()} took:`
+        : 'Great work! You finished the example and learned the basics.'),
+      pathList),
 
     el('div', { class: 'actions tutorial-actions' },
-
-      el('button', {
-        class: 'btn btn-primary',
-        type: 'button',
-        onclick: onContinue
-      }, 'Choose a level'),
-
-      el('button', {
-        class: 'btn',
-        type: 'button',
-        onclick: onReplay
-      }, 'Replay Tutorial'),
-
-      el('button', {
-        class: 'btn btn-ghost',
-        type: 'button',
-        onclick: onHome
-      }, 'Home')
-    )
+      el('button', { class: 'btn btn-primary', type: 'button', onclick: onContinue }, 'Choose a Level'),
+      el('button', { class: 'btn', type: 'button', onclick: onReplay }, 'Replay Tutorial'),
+      el('button', { class: 'btn btn-ghost', type: 'button', onclick: onHome }, 'Home'))
   ));
 }
 
@@ -299,18 +332,22 @@ export function renderLevels(root, {
   onTutorial
 }) {
   // One star icon after the count (SPEC 17.6): "0 of 12 ★".
-  const pills = starsMax === null ? [] : [el('span', { class: 'pill' }, `${starsEarned} of ${starsMax} `, el('span', { class: 'pill-star', html: STAR_SVG }))];
+  const pills = starsMax === null ? [] : [el('span', { class: 'pill pill-stars' }, `${starsEarned} of ${starsMax} `, el('span', { class: 'pill-star', html: STAR_SVG }))];
   // Each row has the Home step row's structure: badge | name and one meta line | play button (proposals-3.html, frame 1).
+  requestAnimationFrame(() => fitLevelMeta(root));
+  document.fonts?.ready?.then(() => fitLevelMeta(root));
   mount(root, el('div', { class: 'screen menu level-screen' },
-    band({ title: title ?? modeName, tag, back: { label: 'Back to Home', onClick: onBack }, pills }),
+    band({ title: title ?? modeName, back: { label: 'Back to Home', onClick: onBack }, pills }),
+    tag ? pageLede(tag) : null,
 
     el('ul', { class: 'level-list', role: 'list' }, levels.map((l, i) => {
       const open = l.count > 0;
       const meta = [];
       if (l.best != null) meta.push(el('span', { class: 'level-stars' }, starsEl(l.stars, 15)));
-      meta.push(el('span', {}, l.best == null ? 'Not played yet' : `Best ${percent(l.best)}`));
-      meta.push(el('span', {}, `${l.count} items`));
+      meta.push(el('span', { class: 'level-item' }, l.best == null ? 'Not played yet' : `Best ${percent(l.best)}`));
+      meta.push(el('span', { class: 'level-item' }, `${l.count} items`));
       const parts = [];
+      // Each dot stays with the item after it, so a wrapped line never starts with "·".
       meta.forEach((m, k) => {
         if (k > 0) parts.push(el('span', { class: 'level-dot', 'aria-hidden': 'true' }, '·'));
         parts.push(m);
@@ -325,25 +362,36 @@ export function renderLevels(root, {
         el('span', { class: `level-badge${l.cleared ? ' is-done' : ''}`, 'aria-hidden': 'true' },
           l.cleared ? el('span', { html: CHECK_SVG }) : String(i + 1)),
         el('span', { class: 'level-body' },
-          el('span', { class: 'level-name' }, l.name),
-          l.recommended ? el('span', { class: 'chip level-chip' }, 'Recommended') : null,
-          el('span', { class: 'level-meta' }, ...parts),
-          l.tip ? el('span', { class: 'card-tip' }, el('span', { class: 'tip-bulb', html: BULB_SVG }), el('span', {}, l.tip)) : null),
+          el('span', { class: 'level-title' },
+            el('span', { class: 'level-name' }, ...keepHyphenWordsWhole(l.name)),
+            // The green border marks the recommended level (round 13); screen readers hear it here.
+            l.recommended ? el('span', { class: 'sr-only' }, ', Recommended') : null),
+          el('span', { class: 'level-meta' }, ...parts)),
         el('span', { class: `level-play${l.recommended ? ' is-solid' : ''}`, 'aria-hidden': 'true', html: PLAY })));
     })),
 
-    el('button', { class: 'btn btn-outline tutorial-level-btn', type: 'button', onclick: onTutorial }, 'How to Play')
+    // A tile like the level rows (SPEC 16.4, level list): badge, name, one meta line, a chevron. One button.
+    el('button', { class: 'tile level-row tutorial-row', type: 'button', onclick: onTutorial },
+      el('span', { class: 'tutorial-badge', 'aria-hidden': 'true', html: PLAY_CIRCLE_SVG }),
+      el('span', { class: 'level-body' },
+        el('span', { class: 'level-title' }, el('span', { class: 'level-name' }, 'How to Play')),
+        el('span', { class: 'level-meta' }, 'Replay the tutorial · about 1 min')),
+      el('span', { class: 'tutorial-chevron', 'aria-hidden': 'true', html: CHEVRON_SVG }))
   ));
 }
 
-const BULB_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3zM9.5 19h5M10.5 21.5h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const PLAY_CIRCLE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 8.8v6.4l5.2-3.2z" fill="currentColor"/></svg>';
+const CHEVRON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const CHECK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 const STAR_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 5.9 6.5.85-4.75 4.5 1.2 6.45L12 17.2l-5.8 3.1 1.2-6.45-4.75-4.5 6.5-.85z" fill="#ffd166" stroke="#c99a2e" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 
 
-// A level's summary (SPEC.md 14.5, 17.5): the same lines as Today's sort (score, points, rank),
-// then one primary button for the next recommended level, and small links for the rest.
+// A level's summary (SPEC.md 14.5, 17.5): the same lines as Today's sort (score, points, rank), then one row of buttons
+// at the bottom of the result card (round 13), set by the level's best stars:
+//   1 star or less: [Try Again]; 2 stars or more: [Next: …][↻]; the last level at 2 stars: [Finish the Course][↻].
+// A practice run: [Try Again]. Under the card, "Practice Missed Items" when something was missed (not in practice),
+// then a green "Return to Home" (round 13 fixes 6; not after Finish the Course, which already goes Home).
 export function renderSummary(root, {
   summary,
   title,
@@ -351,20 +399,31 @@ export function renderSummary(root, {
   binLabel,
   stars = null,
   next = null,
+  backLabel = 'Back to Levels',
   onPractice,
   onReplay,
   onLevels,
-  onReview = null
+  onHome,
 }) {
   const { correct, total, accuracy, score, missed, practice } = summary;
-  const cleared = accuracy >= 0.7;
-  // Under 70% the primary button is "Try again"; at 70% or more, the next level (or All levels).
-  const primary = practice ? (next ?? { label: 'All levels', onClick: onLevels })
-    : cleared ? (next ?? { label: 'All levels', onClick: onLevels })
-      : { label: 'Try Again', onClick: onReplay };
+  const iconBtn = (label, svg, onClick) => el('button', {
+    class: 'btn btn-square', type: 'button', 'aria-label': label, title: label, onclick: onClick,
+  }, el('span', { class: 'btn-icon', 'aria-hidden': 'true', html: svg }));
+  const tryAgain = el('button', { class: 'btn btn-primary', type: 'button', onclick: onReplay }, 'Try Again');
+  const replay = iconBtn('Try Again', RETRY, onReplay);
+  let row;
+  const finishCourse = !practice && (stars ?? 0) >= 2 && !next;
+  if (practice || (stars ?? 0) < 2) row = [tryAgain];
+  else if (next) row = [el('button', { class: 'btn btn-primary', type: 'button', onclick: next.onClick }, next.label), replay];
+  else row = [el('button', { class: 'btn btn-primary', type: 'button', onclick: onHome }, 'Finish the Course'), replay];
+  const practiceBtn = missed.length && !practice
+    ? el('button', { class: 'btn btn-outline', type: 'button', onclick: onPractice }, 'Practice Missed Items')
+    : null;
+  const homeBtn = finishCourse ? null : el('button', { class: 'btn btn-primary', type: 'button', onclick: onHome }, 'Return to Home');
 
   mount(root, el('div', { class: 'screen menu' },
-    band({ title, tag: practice ? 'Practice, Not Counted' : null, back: { label: 'Back to Levels', onClick: onLevels } }),
+    band({ title, back: { label: backLabel, onClick: onLevels } }),
+    practice ? pageLede('Practice, Not Counted') : null,
 
     el('section', { class: 'tile sum' },
       stars === null ? null : el('div', { class: 'summary-stars' }, starsEl(stars, 40)),
@@ -373,23 +432,15 @@ export function renderSummary(root, {
       el('p', { class: 'sum-meta' }, `${correct} of ${total} right · Score ${score}`),
       missed.length ? null : el('p', { class: 'sum-nice' }, 'Every item in the right bin. Nice!'),
       // The server's lines (points, streak, rank) follow when it has answered (showDailyLines).
-      dailyLinesBox()
+      dailyLinesBox(),
+      el('div', { class: 'sum-actions' }, row)
     ),
 
-    worthAnotherLook(missed, binLabel, onReview),
+    worthAnotherLook(missed, binLabel, null),
 
-    el('div', { class: 'actions' },
-      el('button', { class: 'btn btn-primary', type: 'button', onclick: primary.onClick }, primary.label),
-
-      // Under 70% "Try again" is the primary button, so "Play again" would repeat it.
-      cleared || practice
-        ? el('button', { class: 'btn', type: 'button', onclick: onReplay }, 'Play Again')
-        : null,
-
-      missed.length && !practice
-        ? el('button', { class: 'btn-link', type: 'button', onclick: onPractice }, 'Practice Missed Items')
-        : null)));
+    practiceBtn || homeBtn ? el('div', { class: 'actions' }, practiceBtn, homeBtn) : null));
 }
+
 
 
 // Today's sort summary (SPEC.md 17.1): the lines fill in from the server (showDailyLines);
@@ -400,6 +451,8 @@ export function renderDailySummary(root, { summary, binLabel, onHome, onReplay, 
   mount(root, el('div', { class: 'screen menu' },
     band({ title: "Today's Sort", back: { label: 'Back to Home', onClick: onHome } }),
     el('section', { class: 'tile sum' },
+      // Today's five marks sit where a level's stars sit (round 7): the same marks as the Done for Today card.
+      summary.marks?.length ? el('div', { class: 'sum-marks' }, marksRow(summary.marks)) : null,
       el('h1', { class: 'sum-heading', tabindex: '-1', 'data-autofocus': true }, 'Done for Today'),
       el('p', { class: 'sum-meta' }, `${correct} of ${total} right · Score ${score}`),
       missed.length ? null : el('p', { class: 'sum-nice' }, 'Every item in the right bin. Nice!'),
@@ -424,7 +477,7 @@ function worthAnotherLook(missed, binLabel, onReview) {
     el('ul', { class: 'missed-list', role: 'list' }, missed.slice(0, shown).map((it) =>
       el('li', { class: 'tile missed-item' },
         el('strong', {}, it.name),
-        el('span', { class: 'missed-bin' }, ` → ${binLabel(it.bin)}`),
+        el('span', { class: 'missed-bin' }, ' → ', el('span', { class: 'nobreak' }, binLabel(it.bin))),
         el('p', {}, it.reason)))),
     missed.length > shown && onReview
       ? el('button', { class: 'btn-link', type: 'button', onclick: onReview }, `Review all ${missed.length} in your sorting book`)
@@ -438,8 +491,8 @@ export function showDailyLines(root, lines) {
   if (!box) return;
   const rows = lines.map((line) => (typeof line === 'string' ? dailyLine(line)
     : el('p', { class: 'daily-line' }, el('button', { class: 'btn-link', type: 'button', onclick: line.onClick }, line.text))));
-  // Always three rows (points, streak, rank or nickname): empty ones keep the height, so nothing moves.
-  while (rows.length < SUMMARY_ROWS) rows.push(el('p', { class: 'daily-line is-empty', 'aria-hidden': 'true' }));
+  // Only the lines there are (round 7): no blank rows, so the hero has no empty space under its content.
+  box.classList.toggle('is-none', rows.length === 0);
   box.replaceChildren(...rows);
   box.removeAttribute('aria-busy');
 }

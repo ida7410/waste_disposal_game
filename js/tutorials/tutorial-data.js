@@ -1,6 +1,8 @@
 // Tutorials (SPEC.md 15.4). The intro is short; the teaching is in `guide`: one
 // instruction at a time, pointing at the control to use. `targets` are data-guide
-// names (js/guide/bus.js); `wait` names the event that completes the step.
+// names (js/guide/bus.js); `wait` names the event that completes the step, or is
+// { type: 'next' } for a "read this" step (it points at the item or the question and
+// says why; the bubble's Next moves on). Back in the bubble shows earlier steps again.
 export const TUTORIALS = {
   'quick-sort': {
     band: 'Which Bin?',
@@ -14,8 +16,8 @@ export const TUTORIALS = {
     exampleItemId: 'banana-peel',
     exampleIntro: 'Sort a banana peel.',
     guide: [
-      { text: 'Look at the item.', targets: [], wait: { type: 'timer', ms: 2000 } },
-      { text: 'Food scraps go in the Green Bin. Tap **Green Bin**.', targets: ['bin-green'], wait: { type: 'event', event: 'answered' } },
+      { text: 'Look at the item first. This is a **banana peel**: it’s food scraps.', targets: ['item'], wait: { type: 'next' } },
+      { text: 'Food scraps go in the **Green Bin**. Tap **Green Bin**.', targets: ['bin-green'], wait: { type: 'event', event: 'answered' } },
       { text: 'Read why, then tap **{label}**.', short: 'Tap **{label}**.', targets: ['next'], wait: { type: 'event', event: 'next' } },
     ],
   },
@@ -32,6 +34,11 @@ export const TUTORIALS = {
     exampleItemId: 'water-bottle',
     exampleIntro: 'Prepare a plastic water bottle, then sort it.',
     guide: [
+      {
+        text: 'Look at the item first. This **plastic bottle** still has water in it, and its cap is off. Let’s get it ready.',
+        targets: ['item'],
+        wait: { type: 'next' },
+      },
       {
         text: 'This bottle still has water in it. Drag it over the **sink**, or tap **Pour out**.',
         targets: ['item', 'sink', 'tool-pour'],
@@ -51,7 +58,7 @@ export const TUTORIALS = {
         wait: { type: 'event', event: 'lid-on' },
         showMe: { kind: 'drag', from: 'cap', to: 'item' },
       },
-      { text: 'Ready! Drag it into the **Blue Bin**.', targets: ['item', 'bin-blue'], wait: { type: 'event', event: 'binned' } },
+      { text: 'Ready: empty, with the lid on. Plastic bottles go in the **Blue Bin**. Drag it there.', targets: ['item', 'bin-blue'], wait: { type: 'event', event: 'binned' } },
       { text: 'Keep lids on plastic bottles. Tap **{label}**.', short: 'Tap **{label}**.', targets: ['next'], wait: { type: 'event', event: 'next' } },
     ],
   },
@@ -67,19 +74,29 @@ export const TUTORIALS = {
     ],
     exampleItemId: 'coffee-cup',
     exampleIntro: 'Follow the questions to sort a paper coffee cup.',
-    guide: [
-      { text: 'It’s not a battery, electronic or hazardous. Tap **No**.', targets: ['answer-no'], wait: { type: 'event', event: 'answered' } },
-      { text: 'Not an alcohol container. Tap **No**.', targets: ['answer-no'], wait: { type: 'event', event: 'answered' } },
-      { text: 'A cup is packaging. Tap **Packaging**.', targets: ['choice-packaging'], wait: { type: 'event', event: 'answered' } },
-      { text: 'There’s still coffee in it. Tap **No**.', targets: ['answer-no'], wait: { type: 'event', event: 'answered' } },
-      { text: 'Pour it out first. Tap **Yes**.', targets: ['answer-yes'], wait: { type: 'event', event: 'answered' } },
-      { text: 'This one isn’t labelled compostable. Tap **No**.', targets: ['answer-no'], wait: { type: 'event', event: 'answered' } },
-      {
-        text: 'Paper coffee cups go in the Blue Bin in Toronto. In the real game, earlier chapters stop sooner; you’ll meet these questions one chapter at a time. Tap **{label}**.',
-        short: 'Tap **{label}**.',
-        targets: ['next'],
-        wait: { type: 'event', event: 'next' },
-      },
-    ],
+    // The Learn walkthrough (SPEC 15.4), not the coach. The questions, examples and options come from the
+    // real flow; this file holds only the walkthrough's own text. `right` is the only answer that works.
+    // `short` (choice steps only) is the short example under each answer.
+    walkthrough: {
+      meet: [
+        'It’s a **paper coffee cup**.',
+        'There’s **still coffee** in it.',
+        'Its label says **nothing special**: not compostable, not biodegradable.',
+      ],
+      steps: [
+        { right: 'no', tip: 'A coffee cup isn’t any of these. Tap **No**.' },
+        { right: 'no', tip: 'It held coffee, not alcohol. Tap **No**.' },
+        {
+          right: 'packaging',
+          short: { organics: 'food scraps', paper: 'newspaper, boxes', packaging: 'cups, bottles, cans', other: 'not listed here' },
+          tip: 'It’s paper, but it holds a drink, so it’s **Packaging**, not Paper.',
+        },
+        { right: 'no', tip: 'Look at the cup: there’s still coffee in it. Tap **No**.' },
+        { right: 'yes', tip: 'Pour the coffee down the sink first. Tap **Yes**.' },
+        { right: 'no', tip: 'Remember: its label says nothing special. Tap **No**.' },
+      ],
+      // Shown after the item's reason (its own data, so no bin is named here).
+      result: 'Tap **Finish**.',
+    },
   },
 };

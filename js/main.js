@@ -2,7 +2,7 @@
 import { loadGameData, resolveDataUrl } from './data.js';
 import { levelsFor, levelItemsFor, chapterOfItem, layoutOf } from './levels.js';
 import { bestAccuracy, recordLevel, setProgressLayout } from './progress.js';
-import { recommendedLevel, tipFor, starsFor, isCleared } from './recommend.js';
+import { recommendedLevel, starsFor, isCleared } from './recommend.js';
 import { saveRun, loadRun, clearRun } from './run-save.js';
 import { dailyItems, markDailyDone, isDailyDone, dailyResult, dailyRecord } from './daily.js';
 import { loadBook, saveBook, recordBookAnswer, mergeBooks, masteredCount } from './book.js';
@@ -42,12 +42,14 @@ let privacyAsked = false;
 
 import { TUTORIALS } from './tutorials/tutorial-data.js';
 
-import { serverResultText, streakLine, tipText, resumeTitle, resumeSubtitle, nextText, clearedText, allClearedText, countdownText, dailyLines, levelLines, NICKNAME_NOTE } from './text.js';
+import { serverResultText, streakLine, resumeTitle, resumeSubtitle, nextText, clearedText, allClearedText, countdownText, dailyLines, levelLines, NICKNAME_NOTE } from './text.js';
 
 import { startQuickSort } from './modes/quick-sort.js';
 import { startPrepSort, toolsForLevel } from './modes/prep-sort.js';
 import { startAskQuestions } from './modes/ask-questions.js';
 import { startCoach } from './guide/coach.js';
+import { startLearnWalkthrough } from './tutorials/learn-walkthrough.js';
+import { backOf, homeScreen, levelsScreen, tutorialScreen, playScreen, summaryScreen, homeChildScreen, bookScreen } from './nav.js';
 import { markTutorialSeen, stepOpensTo, tutorialSeen } from './guide/seen.js';
 
 // Every import loaded: tell js/boot-check.js not to show its "couldn't start" screen.
@@ -99,35 +101,29 @@ function leaveMode() {
   active = null;
 }
 
-// Screen history (SPEC 16.4a): Back returns to the screen the player came from. Games and summaries are not
-// remembered, so Back never re-runs a finished game. Home is the root and starts a fresh trail.
-const trail = [];
-let current = null;
-let restoring = false;
-function enter(shower, { game = false, root = false } = {}) {
-  if (root && !restoring) trail.length = 0;
-  if (!restoring && current && !current.game) trail.push(current.shower);
-  current = { shower, game };
-}
+// Back = up one level (SPEC 16.4b, js/nav.js): each screen has a fixed parent, so Back never
+// returns to a finished tutorial, game or summary by itself. `here` is the screen on show.
+const HOME = homeScreen(() => showHome());
+let here = HOME;
 function goBack() {
-  const prev = trail.pop();
-  if (!prev) {
-    showHome();
-    return;
-  }
-  restoring = true;
-  try {
-    prev();
-  } finally {
-    restoring = false;
-  }
+  (backOf(here) ?? HOME).show();
+}
+
+// The server's lines on the summary on screen (Today's Sort, or a level). Kept, so Back to a summary shows them again.
+let summaryLines = null;
+function setSummaryLines(lines) {
+  summaryLines = lines;
+  showDailyLines(root, lines);
+}
+function paintSummaryLines() {
+  if (summaryLines) showDailyLines(root, summaryLines);
 }
 
 
 // ---- Home ----
 
 function showHome() {
-  enter(showHome, { root: true });
+  here = HOME;
   leaveMode();
 
   renderHome(root, {
@@ -149,9 +145,9 @@ function showHome() {
   }
 }
 
-/** One card per step on Home (SPEC.md 16.4, 17.5): its next level, or "All cleared" with its stars. */
+/** One card per step on Home (SPEC.md 16.4, 17.5): its next level (the first without 2 stars), or "All cleared" with its stars. */
 function homeSteps() {
-  return MODES.map((m) => {
+  const steps = MODES.map((m) => {
     const list = levelsFor(data, m.id);
     const bestOf = (lv) => bestAccuracy(m.id, lv);
     const rec = recommendedLevel(list, bestOf);
@@ -171,6 +167,10 @@ function homeSteps() {
       total: list.length,
     };
   });
+  // The green border (round 13): the first ready step whose levels are not all at 2 stars.
+  const rec = steps.find((s) => s.ready && s.next);
+  if (rec) rec.recommended = true;
+  return steps;
 }
 
 /** The sorting book's progress for Home: "31 of 45 mastered" and a bar (SPEC 17.7). */
@@ -209,9 +209,20 @@ function homeLead() {
     subtitle: result
       ? `${result.correct} of ${result.total} right · Score ${result.score} · Next in ${shortNext(msUntilTorontoMidnight(now)).slice(8)}`
       : `Counted on another device · ${shortNext(msUntilTorontoMidnight(now))}`,
+    // The one-line card on short screens (460 px tall or less): "Done · 3 of 5 · Next in 2 h".
+    // "Done" (the display face), then the rest in the body font. The short form drops "Next in" when the line is too wide.
+    compact: result
+      ? { done: 'Done', rest: ` · ${result.correct} of ${result.total} · ${nextParts(now).full}`, short: ` · ${result.correct} of ${result.total} · ${nextParts(now).short}` }
+      : { done: 'Done', rest: ` · ${nextParts(now).full}`, short: ` · ${nextParts(now).short}` },
     marks: result?.marks ?? null,
     secondary: { label: "Replay Today's Items", short: 'Replay', onClick: () => startDaily({ practice: true }) },
   };
+}
+
+/** The wait until the next Toronto day: "Next in 2 h" and the short "2 h" (under one hour: "under 1 h"). */
+function nextParts(now) {
+  const h = Math.floor(msUntilTorontoMidnight(now) / 3600000);
+  return h >= 1 ? { full: `Next in ${h} h`, short: `${h} h` } : { full: 'Next in under 1 h', short: 'under 1 h' };
 }
 
 function shortNext(ms) {
@@ -238,7 +249,7 @@ function resumeRun(saved) {
 
 /** Today's sort: the five items for today, Which Bin? style. Practice is never saved or sent (17.1). */
 function startDaily({ items = dailyItems(data.items, torontoDay(new Date())), practice = false, resume = null } = {}) {
-  enter(() => startDaily({ items, practice, resume }), { game: true });
+  here = homeChildScreen('daily', () => startDaily({ items, practice, resume }), HOME);
   leaveMode();
   const day = resume?.day ?? torontoDay(new Date());
   const startedAt = resume?.startedAt ?? new Date().toISOString();
@@ -273,31 +284,45 @@ function startDaily({ items = dailyItems(data.items, torontoDay(new Date())), pr
 
     onFinish: (summary) => {
       active = null;
+      summaryLines = null;
       if (!practice) {
         clearRun();
         // One record from the one summary: the score, the count and the marks are stored together.
         markDailyDone(new Date(), undefined, dailyRecord(summary));
       }
+      // Each summary sets `here` to itself when drawn, so Back from the book (which redraws it) leaves it current.
+      let sum = null;
       if (practice) {
-        renderSummary(root, {
-          summary,
-          title: "Today's Sort",
-          binLabel,
-          stars: null,
-          replayLabel: 'Play again for practice',
-          levelsLabel: 'Home',
-          onPractice: () => startDaily({ items: summary.missed, practice: true }),
-          onReplay: () => startDaily({ practice: true }),
-          onLevels: showHome,
-        });
+        const showSummary = () => {
+          here = sum;
+          renderSummary(root, {
+            summary,
+            title: "Today's Sort",
+            binLabel,
+            stars: null,
+            backLabel: 'Back to Home',
+            onReplay: () => startDaily({ practice: true }),
+            onLevels: showHome,
+            onHome: showHome,
+          });
+        };
+        sum = summaryScreen(showSummary, HOME);
+        showSummary();
       } else {
-        renderDailySummary(root, {
-          summary,
-          binLabel,
-          onHome: showHome,
-          onReplay: () => startDaily({ practice: true }),
-          onReview: summary.missed.length ? () => showBook(summary.missed.map((m) => m.id)) : null,
-        });
+        // Back from the book returns to this summary (`here` is it when the book opens).
+        const showSummary = () => {
+          here = sum;
+          renderDailySummary(root, {
+            summary,
+            binLabel,
+            onHome: showHome,
+            onReplay: () => startDaily({ practice: true }),
+            onReview: summary.missed.length ? () => showBook(summary.missed.map((m) => m.id), here) : null,
+          });
+          paintSummaryLines();
+        };
+        sum = summaryScreen(showSummary, HOME);
+        showSummary();
         sendDaily(summary, day);
       }
     },
@@ -316,11 +341,12 @@ function acceptPrivacy() {
   });
 }
 
-function openProfile() {
-  enter(openProfile);
+function openProfile(opts = {}) {
+  here = homeChildScreen('profile', () => openProfile(opts), HOME);
   leaveMode();
   showProfile(root, {
     online,
+    focus: opts?.focus ?? null,
     onHome: showHome,
     // The server has deleted the player: clear this device too (SPEC.md 14.8).
     onDeleted: () => {
@@ -343,14 +369,14 @@ function showStreak() {
 
 function sendRun(mode, level, summary) {
   // Online off: no result line, and the skeleton is cleared (it never stays forever).
-  if (!onlineOn()) { showDailyLines(root, []); return; }
+  if (!onlineOn()) { setSummaryLines([]); return; }
   const body = { runId: newRunId(), mode, level, dataVersion: data.version, answers: summary.answers };
   void online.submitRun(body).then((res) => {
     if (!res.ok) {
-      showDailyLines(root, [serverResultText(res)]);
+      setSummaryLines([serverResultText(res)]);
       return;
     }
-    showDailyLines(root, levelLines(res.data));
+    setSummaryLines(levelLines(res.data));
     rememberBalance(res.data);
   });
 }
@@ -367,7 +393,7 @@ function rememberBalance(data) {
 
 /** Today's sort goes to the server as one daily run (SPEC.md 14.5, 17.1). Practice never does. */
 function sendDaily(summary, day) {
-  if (!onlineOn()) { showDailyLines(root, []); return; }
+  if (!onlineOn()) { setSummaryLines([]); return; }
   const body = { runId: newRunId(), mode: 'daily', day, dataVersion: data.version, answers: summary.answers };
   // The nickname is asked for at the same time as the run, not after it (no extra wait on the summary).
   const meAsked = online.me();
@@ -375,14 +401,14 @@ function sendDaily(summary, day) {
     // Counted already (here or on another device): Home shows it as done too.
     if (res.code === 'already_played') markDailyDone(new Date());
     if (!res.ok) {
-      showDailyLines(root, [serverResultText(res)]);
+      setSummaryLines([serverResultText(res)]);
       return;
     }
     // The nickname decides whether the summary asks for one.
     const me = await meAsked;
     const lines = dailyLines(res.data, me.ok ? (me.data?.nickname ?? null) : undefined)
       .map((line) => (line === NICKNAME_NOTE ? { text: line, onClick: openProfile } : line));
-    showDailyLines(root, lines);
+    setSummaryLines(lines);
     rememberBalance(res.data);
   });
 }
@@ -406,8 +432,8 @@ async function catchUpBook(afterMerge) {
 }
 
 /** The sorting book, opened from Home or from a summary (highlight: the items missed). */
-function showBook(highlight = []) {
-  enter(() => showBook(highlight));
+function showBook(highlight = [], from = HOME) {
+  here = bookScreen(() => showBook(highlight, from), from);
   leaveMode();
   const render = () => renderBook(root, {
     items: data.items,
@@ -446,9 +472,12 @@ function tutorialExample(mode) {
   return { tutorial, example };
 }
 
-function showTutorial(mode, { then = null } = {}) {
-  // A tutorial on its way to a level is a detour: Back from the level returns to where the player tapped Play.
-  enter(() => showTutorial(mode, { then }), { game: Boolean(then) });
+/**
+ * How to Play. `from` is the screen it was opened from (a level list or Home): Back returns there, and so do the
+ * example and Tutorial Complete. The Replay button passes the same `from` along.
+ */
+function showTutorial(mode, { then = null, from = here } = {}) {
+  here = tutorialScreen(() => showTutorial(mode, { then, from }), from);
   leaveMode();
 
   const found = tutorialExample(mode);
@@ -461,7 +490,7 @@ function showTutorial(mode, { then = null } = {}) {
   renderTutorial(root, {
     tutorial: found.tutorial,
 
-    onStart: () => startTutorial(mode, then),
+    onStart: () => startTutorial(mode, then, from),
 
     // The intro's Skip counts as seeing the tutorial (SPEC 15.4). Then the player goes on to the level they chose,
     // or to the level list when the tutorial was opened from a step.
@@ -478,8 +507,23 @@ function showTutorial(mode, { then = null } = {}) {
 
 // ---- Launch the interactive tutorial example ----
 
-function startTutorial(mode, then = null) {
-  enter(() => startTutorial(mode, then), { game: true });
+/** The tutorial is finished: it counts as seen, and the completion screen offers the next step. */
+function showTutorialComplete(mode, tutorial, then, path, from) {
+  markTutorialSeen(mode);
+  here = tutorialScreen(() => showTutorialComplete(mode, tutorial, then, path, from), from);
+  renderTutorialComplete(root, {
+    tutorial,
+    path,
+    // The band's back arrow: the screen the tutorial was opened from.
+    onBack: goBack,
+    onContinue: () => (then ? then() : showLevels(mode)),
+    onReplay: () => showTutorial(mode, { then, from }),
+    onHome: showHome
+  });
+}
+
+function startTutorial(mode, then = null, from = HOME) {
+  here = tutorialScreen(() => startTutorial(mode, then, from), from);
   leaveMode();
 
   const found = tutorialExample(mode);
@@ -490,6 +534,27 @@ function startTutorial(mode, then = null) {
   }
 
   const { tutorial, example } = found;
+
+  // Learn the Rules is a step-by-step walkthrough (SPEC 15.4): no game mode, nothing recorded.
+  if (mode === 'ask-questions') {
+    active = startLearnWalkthrough(root, {
+      item: example,
+      data,
+      steps: tutorial.walkthrough,
+      onFinish: (path) => {
+        active = null;
+        showTutorialComplete(mode, tutorial, then, path, from);
+      },
+      onSkip: () => {
+        markTutorialSeen(mode);
+        if (then) then();
+        else showLevels(mode);
+      },
+      // The band's back arrow: the screen the tutorial was opened from, without marking it seen.
+      onLeave: goBack
+    });
+    return;
+  }
 
   // The tutorial runs one real item through the existing game mode. Learn the Rules
   // counts by chapter, so its level is the example's chapter.
@@ -510,17 +575,7 @@ function startTutorial(mode, then = null) {
     onFinish: () => {
       active = null;
       coach?.stop();
-      markTutorialSeen(mode);
-
-      renderTutorialComplete(root, {
-        tutorial,
-
-        onContinue: () => (then ? then() : showLevels(mode)),
-
-        onReplay: () => showTutorial(mode, { then }),
-
-        onHome: showHome
-      });
+      showTutorialComplete(mode, tutorial, then, null, from);
     }
   };
 
@@ -617,26 +672,22 @@ function enterLevel(mode, level) {
 }
 
 function showLevels(mode) {
-  enter(() => showLevels(mode));
+  here = levelsScreen(() => showLevels(mode), HOME);
   leaveMode();
 
   const list = levelsFor(data, mode);
   const bestOf = (lv) => bestAccuracy(mode, lv);
   const recommended = recommendedLevel(list, bestOf);
 
-  const levels = list.map((l) => {
-    const tip = tipFor(list, l.level, bestOf);
-    return {
-      level: l.level,
-      name: l.name,
-      count: l.items.length,
-      best: bestOf(l.level),
-      stars: starsFor(bestOf(l.level)),
-      cleared: isCleared(bestOf(l.level)),
-      recommended: l.level === recommended,
-      tip: tip ? tipText(tip) : '',
-    };
-  });
+  const levels = list.map((l) => ({
+    level: l.level,
+    name: l.name,
+    count: l.items.length,
+    best: bestOf(l.level),
+    stars: starsFor(bestOf(l.level)),
+    cleared: isCleared(bestOf(l.level)),
+    recommended: l.level === recommended,
+  }));
 
   const modeName = MODES.find((m) => m.id === mode)?.name ?? '';
   const modeInfo = MODES.find((m) => m.id === mode);
@@ -664,7 +715,7 @@ function showLevels(mode) {
 
 /** The general leaderboards (SPEC.md 14.7): points (week or all time) or streaks. Opens on this week's points. */
 async function showLeaderboard(board = 'score', period = 'week') {
-  enter(() => showLeaderboard(board, period));
+  here = homeChildScreen('leaderboard', () => showLeaderboard(board, period), HOME);
   leaveMode();
   const run = leaderboardRun;
   const draw = (state) => renderLeaderboard(root, {
@@ -693,7 +744,8 @@ async function showLeaderboard(board = 'score', period = 'week') {
 // ---- Normal gameplay ----
 
 function play(mode, level, items = levelItemsFor(data, mode, level), practice = false, resume = null) {
-  enter(() => play(mode, level, items, practice, resume), { game: true });
+  // A level's Back is its level list (SPEC 16.4b); so is its summary's.
+  here = playScreen(() => play(mode, level, items, practice, resume), levelsScreen(() => showLevels(mode), HOME));
   leaveMode();
 
   const title = bandTitle(mode, level);
@@ -727,30 +779,39 @@ function play(mode, level, items = levelItemsFor(data, mode, level), practice = 
 
     onFinish: (summary) => {
       active = null;
+      summaryLines = null;
 
       if (!practice) {
         clearRun();
         recordLevel(mode, level, summary.accuracy);
       }
 
-      // The next recommended level of this step (17.5), as the primary button.
-      const bestOf = (lv) => bestAccuracy(mode, lv);
-      const rec = recommendedLevel(levelsFor(data, mode), bestOf);
-      renderSummary(root, {
-        summary,
-        title,
-        levelName: levelName(mode, level),
-        binLabel,
-        stars: practice ? null : starsFor(bestAccuracy(mode, level)),
-        next: rec === null ? null : { label: `Next: ${levelName(mode, rec)}`, onClick: () => play(mode, rec) },
+      // The buttons follow the level's best stars (round 13): Next is the next level in order; the last level has
+      // "Finish the Course" instead.
+      const list = levelsFor(data, mode);
+      const after = list[list.findIndex((l) => l.level === level) + 1] ?? null;
+      let sum = null;
+      const showSummary = () => {
+        here = sum;
+        renderSummary(root, {
+          summary,
+          title,
+          levelName: levelName(mode, level),
+          binLabel,
+          stars: practice ? null : starsFor(bestAccuracy(mode, level)),
+          next: after ? { label: `Next: ${levelName(mode, after.level)}`, onClick: () => play(mode, after.level) } : null,
 
-        onPractice: () => play(mode, level, summary.missed, true),
+          onPractice: () => play(mode, level, summary.missed, true),
 
-        onReplay: () => play(mode, level),
+          onReplay: () => play(mode, level),
 
-        onLevels: () => showLevels(mode),
-        onReview: summary.missed.length ? () => showBook(summary.missed.map((m) => m.id)) : null,
-      });
+          onLevels: () => showLevels(mode),
+          onHome: showHome,
+        });
+        paintSummaryLines();
+      };
+      sum = summaryScreen(showSummary, levelsScreen(() => showLevels(mode), HOME));
+      showSummary();
 
       // Full, non-practice levels go to the server for re-scoring (SPEC.md 14.5).
       // The summary above is already showing; this only adds a line to it.

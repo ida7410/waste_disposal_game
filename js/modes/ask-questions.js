@@ -6,10 +6,12 @@ import { el, announce } from '../dom.js';
 import { record, currentItem } from '../round.js';
 import { createFlow, nodeById, startWalk, answerWalk, currentPrompt, destinationOf } from '../flow.js';
 import { scoreQuestions } from '../scoring.js';
-import { askHeading, missedQuestionText, emptyFact, prepDoneText, labelReadText, noLabelText } from '../text.js';
-import { drawPrepItem, drawWithLabelShowing, labelCaption } from '../art/prep-art.js';
+import { itemCard, questionCard, fillQuestionCard } from '../learn-cards.js';
+import { askHeading, missedQuestionText, emptyFact, prepDoneText } from '../text.js';
+import { drawPrepItem, drawWithLabelShowing, labelWord } from '../art/prep-art.js';
 import { createItemState } from '../state.js';
 import { createRoundFrame } from './round-screen.js';
+import { wholeLines } from '../scroll-fade.js';
 import { emitGuide, guideAllows, targetOf } from '../guide/bus.js';
 
 const MODE = 'ask-questions';
@@ -22,25 +24,29 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
   let walk = null;
   let prompt = null;
 
-  const artEl = el('div', { class: 'item ask-art', 'aria-hidden': 'true' });
-  const nameEl = el('p', { class: 'item-name' });
   // Same habit as Prep & Sort: the label only shows once the player checks it.
-  const labelBtn = el('button', { class: 'btn-link', type: 'button', onclick: readLabel }, 'Read label');
-  const labelText = el('p', { class: 'label-text', hidden: true });
+  const labelBtn = el('button', { class: 'btn-link', type: 'button', 'aria-expanded': 'false', onclick: toggleLabel }, 'Read label');
+  // After "Read label" (round 13 fixes 5): a light green tag with the label's word sits to the right of the picture, and the
+  // picture moves left to make room (the two are centred together). The name and the link stay where they are; the link
+  // becomes "Hide label", which puts the item back as it was. The tag is inside the picture's box, so the card's height
+  // does not change.
+  const labelTag = el('span', { class: 'label-tag' });
+  let labelShown = false;
   const trailEl = el('ol', { class: 'trail', 'aria-label': 'Your answers' });
-  const qNum = el('p', { class: 'card-kicker' });
-  const qText = el('h2', { class: 'question-text', id: 'ask-q' });
-  const qNote = el('p', { class: 'question-note' });
-  const answersEl = el('div', { class: 'answers' });
-  const qCard = el('section', { class: 'question', 'aria-labelledby': 'ask-q' }, qNum, qText, qNote, answersEl);
+  // The item card and the question card are Learn's shared parts (js/learn-cards.js), the same as in the walkthrough.
+  const { card: itemEl, art: artEl, name: nameEl } = itemCard({ extra: [labelBtn], guide: 'item' });
+  const { card: qCard, parts: qParts } = questionCard({ id: 'ask-q', guide: 'question' });
+  const qNote = qParts.note;
 
   const frame = createRoundFrame(root, { mode: MODE, level, title, items, practice, tutorial, resume, onAnswer, onExit, onFinish, onStop: stop });
 
   frame.mountScreen({
-    className: 'screen play ask',
+    className: 'screen play ask learn',
     stageClass: 'stage ask-stage',
     stageLabel: 'Item',
-    stage: [el('div', { class: 'ask-item' }, artEl, el('div', { class: 'ask-item-info' }, nameEl, labelBtn)), labelText, trailEl, qCard, frame.feedback],
+    stage: [itemEl, trailEl, qCard],
+    // The result card sits under the stage (round 5), so it is never cut off by the stage's room on short screens.
+    after: [frame.feedback],
   });
 
   const onKey = (e) => {
@@ -59,43 +65,46 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
     const item = currentItem(frame.round);
     walk = startWalk(flow, item, level);
     artEl.innerHTML = drawPrepItem(item, createItemState(item)).svg;
+    artEl.classList.remove('has-tag');
     nameEl.textContent = item.name;
-    labelBtn.disabled = false;
-    labelText.hidden = true;
+    labelShown = false;
+    labelBtn.textContent = 'Read label';
+    labelBtn.setAttribute('aria-expanded', 'false');
     trailEl.replaceChildren();
     qCard.hidden = false;
     frame.beginItem();
     showPrompt(`Item ${frame.round.index + 1} of ${frame.round.items.length}: ${item.name}.`);
   }
 
-  // Items whose steps include "flip" have a label worth reading (it's drawn
-  // once read); every other item says there's nothing special on it.
-  function readLabel() {
+  // Items whose steps include "flip" have a label worth reading (it's drawn on the picture and named in the tag); every
+  // other item's tag says there's nothing on the label. A second tap hides it again.
+  function toggleLabel() {
     const item = walk?.item;
     if (!item) return;
     const hasLabel = Array.isArray(item.steps) && item.steps.includes('flip');
-    if (hasLabel) artEl.innerHTML = drawWithLabelShowing(item);
-    labelText.textContent = hasLabel ? labelReadText(labelCaption(item.id)) : noLabelText();
-    labelText.hidden = false;
-    labelBtn.disabled = true;
-    announce(labelText.textContent);
+    labelShown = !labelShown;
+    if (labelShown) {
+      artEl.innerHTML = hasLabel ? drawWithLabelShowing(item) : drawPrepItem(item, createItemState(item)).svg;
+      labelTag.textContent = labelWord(item.id);
+      artEl.append(labelTag);
+      artEl.classList.add('has-tag');
+      announce(hasLabel ? `The label says ${labelTag.textContent}.` : `${labelTag.textContent}.`);
+    } else {
+      artEl.innerHTML = drawPrepItem(item, createItemState(item)).svg;
+      artEl.classList.remove('has-tag');
+    }
+    labelBtn.textContent = labelShown ? 'Hide label' : 'Read label';
+    labelBtn.setAttribute('aria-expanded', String(labelShown));
   }
 
   function showPrompt(prefix = '') {
     prompt = currentPrompt(flow, walk);
     // Numbered by how many have been asked, never "of N": that would give the route away.
-    qNum.textContent = `Question ${walk.answers.length + 1}`;
-    qText.textContent = prompt.text;
-    qNote.textContent = prompt.examples ? `For example: ${prompt.examples}` : '';
-    qNote.hidden = !prompt.examples;
-    answersEl.className = `answers${prompt.kind === 'choice' ? ' is-choice' : ''}`;
-    answersEl.replaceChildren(...prompt.options.map((o, i) => el('button', {
-      class: 'btn answer', type: 'button', 'data-answer': o.answer,
+    fillQuestionCard(qParts, prompt, walk.answers.length + 1, (o) => ({
       'data-guide': prompt.kind === 'choice' ? targetOf.choice(o.answer) : targetOf.answer(o.answer),
       onclick: () => respond(o.answer),
-    }, prompt.kind === 'choice' ? el('span', { class: 'answer-key', 'aria-hidden': 'true' }, `${i + 1}`) : null,
-    el('span', { class: 'answer-label' }, o.label),
-    o.examples ? el('span', { class: 'answer-examples' }, o.examples) : null)));
+    }));
+    wholeLines(qNote, 'Examples');
     announce(`${prefix} ${prompt.text}${prompt.examples ? ` For example: ${prompt.examples}.` : ''}`);
   }
 

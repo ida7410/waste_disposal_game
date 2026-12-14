@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { emitGuide, onGuide, setGate, guideAllows, targetOf, GUIDE_EVENTS } from '../js/guide/bus.js';
-import { judge, alreadyDone, firstOpen, gateFor, checkSteps } from '../js/guide/steps.js';
+import { judge, alreadyDone, firstOpen, gateFor, checkSteps, isInfo } from '../js/guide/steps.js';
 import { markTutorialSeen, tutorialSeen, stepOpensTo, SEEN_KEY } from '../js/guide/seen.js';
 
 const answerStep = { text: 'Tap No.', targets: ['answer-no'], wait: { type: 'event', event: 'answered' } };
@@ -106,4 +106,14 @@ test('a step opens to its tutorial the first time, then straight to its levels; 
   markTutorialSeen('ask-questions', store);
   assert.equal(stepOpensTo('ask-questions', store), 'levels', 'seen: straight to the level list');
   assert.equal(stepOpensTo('quick-sort', store), 'tutorial', 'another step is still new');
+});
+
+test('round 10: a "read this" step (wait: next) is valid, waits for the bubble\'s Next, and lets nothing on the page act', () => {
+  const info = { text: 'Look at the item.', targets: ['item'], wait: { type: 'next' } };
+  assert.deepEqual(checkSteps([info]), []);
+  assert.equal(isInfo(info), true);
+  assert.equal(isInfo(answerStep), false);
+  assert.equal(judge(info, { type: 'answered', target: 'item' }), 'ignore');
+  assert.equal(gateFor(info)('item'), false);
+  assert.deepEqual(checkSteps([{ text: 'x', targets: [], wait: { type: 'nope' } }]), ['step 1: wait must be an event, a timer or next']);
 });
