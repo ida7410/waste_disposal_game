@@ -280,7 +280,6 @@ const PREP_HEADINGS = {
   correct: 'Right bin, ready to go!',
   partial: 'Right bin! One step was missed.',
   contaminated: 'Splash! It needed emptying first.',
-  'gave-up': 'Garbage is OK when you can’t empty it.',
 };
 
 export function prepHeading(outcome, correctBinLabel) {

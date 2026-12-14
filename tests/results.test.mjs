@@ -48,7 +48,7 @@ const quickAnswer = (item, bin = item.bin) => ({ itemId: item.id, ms: 1500, bin 
 
 function prepAnswer(item, { skip = [] } = {}) {
   const actions = item.steps.filter((s) => !skip.includes(s));
-  return { itemId: item.id, ms: 3000, bin: item.bin, actions, noops: 0, gaveUp: false };
+  return { itemId: item.id, ms: 3000, bin: item.bin, actions, noops: 0 };
 }
 
 // chapter: the Learn the Rules chapter the walk is played in (the server's `level`).
@@ -72,7 +72,7 @@ function clientScore(mode, item, a, level = 1) {
   if (mode === 'quick-sort') return scoreSort(item, a.bin);
   if (mode === 'prep-sort') {
     const state = a.actions.reduce((s, x) => applyAction(s, x).state, createItemState(item));
-    return scorePrep(item, state, a.bin, { gaveUp: a.gaveUp, actionsUsed: a.actions.length + (a.noops ?? 0) });
+    return scorePrep(item, state, a.bin, { actionsUsed: a.actions.length + (a.noops ?? 0) });
   }
   let w = startWalk(flow, item, level);
   for (const s of a.walk) w = answerWalk(flow, w, s.answer);
@@ -148,22 +148,14 @@ test('the cereal box has one route: its packaging route is a miss (0.4.0)', asyn
   assert.equal(res.correct, res.total - 1);
 });
 
-test('"Can\'t empty it now" is +10 and right, and only allowed while there is something to empty', async () => {
+test('Bin Day has no "Can\'t empty it now" (0.4.0): an answer that gives up is rejected', async () => {
   const db = await setup();
   const { player } = await newPlayer(db);
-  // Level 2 (milk carton and glass jar are there now): give up on the milk carton.
   const answers = itemsOf(2, 'prep-sort').map((it) => (it.id === 'milk-carton'
     ? { itemId: it.id, ms: 2000, bin: 'garbage', actions: [], gaveUp: true }
     : prepAnswer(it)));
-  const res = await submitRun(db, player, body('prep-sort', 2, answers), NOW);
-  const [stored] = db.collection('results')._all();
-  assert.equal(stored.items.find((x) => x.itemId === 'milk-carton').points, 10);
-  assert.equal(res.correct, res.total);
-
-  const cheat = itemsOf(1).map((it) => (it.id === 'cereal-box'
-    ? { itemId: it.id, ms: 2000, bin: 'garbage', actions: [], gaveUp: true }
-    : prepAnswer(it)));
-  await assert.rejects(submitRun(db, player, body('prep-sort', 1, cheat), NOW), (e) => e.code === 'invalid_run');
+  await assert.rejects(submitRun(db, player, body('prep-sort', 2, answers), NOW), (e) => e.code === 'invalid_run');
+  assert.equal(db.collection('results')._all().length, 0);
 });
 
 // ---- Rejections ----

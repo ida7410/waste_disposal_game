@@ -1,5 +1,5 @@
 // Prep & Sort workstation: the item (drag it to the sink or into a bin), the
-// sink, a loose cap, the level's tool buttons and "Can't empty it now".
+// sink, a loose cap and the level's tool buttons.
 // Nothing on screen names the item's state or the step it needs: the player
 // reads it from the drawing.
 // It runs the interactions but never changes state: finished actions are
@@ -8,7 +8,7 @@ import { el } from '../dom.js';
 import { attachDrag } from '../drag.js';
 import { drawPrepItem, setFill, itemLayout } from '../art/prep-art.js';
 import { sinkSvg } from '../art/sink.js';
-import { canApply, blockedReason, needsEmptying } from '../state.js';
+import { canApply, blockedReason } from '../state.js';
 import { toolLabel, nothingToDoText, stateChips } from '../text.js';
 import * as pour from '../interactions/pour.js';
 import * as lid from '../interactions/lid.js';
@@ -33,10 +33,10 @@ const reducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: re
 
 /**
  * tools: action ids offered in this level. binEls: drop targets. scrapsBin: bin id scraps go to.
- * Callbacks: onAction(action), onNoop(action), onBin(binId), onCantEmpty(), say(text),
+ * Callbacks: onAction(action), onNoop(action), onBin(binId), say(text),
  * onSink(text): the message while the item is over the sink ('' once it is not).
  */
-export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBin, onCantEmpty, say, onSink = () => {} }) {
+export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBin, say, onSink = () => {} }) {
   const canPour = tools.includes('pour');
   const tilt = el('div', { class: 'tilt', 'data-guide': 'bottle' });
   const itemEl = el('div', { class: 'item draggable', 'data-guide': 'item' }, tilt);
@@ -48,11 +48,9 @@ export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBi
   // Screen-reader users can't see the drawing, so they get it as hidden text.
   const stateDesc = el('p', { class: 'sr-only state-desc' });
   const toolBtns = tools.map((a) => el('button', { class: 'btn tool', type: 'button', 'data-action': a, 'data-guide': targetOf.tool(a), onclick: () => useTool(a) }, toolLabel(a)));
-  // Always shown (not only for full items), so it doesn't give the answer away.
-  const cantBtn = el('button', { class: 'btn tool tool-cant', type: 'button', 'aria-label': 'Can’t Empty It Now', onclick: cantEmpty }, 'Can’t Empty');
 
   const rootEl = el('div', { class: `station${sink ? ' has-sink' : ''}` }, stateDesc, el('div', { class: 'bench' }, holder, sink));
-  const toolsEl = el('div', { class: 'tools', role: 'group', 'aria-label': 'Prep tools' }, toolBtns, cantBtn);
+  const toolsEl = el('div', { class: 'tools', role: 'group', 'aria-label': 'Prep tools' }, toolBtns);
 
   let item = null;
   let state = null;
@@ -157,16 +155,6 @@ export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBi
     if (action === 'pour') return 'tilt';
     if (action === 'lid') return 'cap';
     return 'item';
-  }
-
-  function cantEmpty() {
-    if (!item || busy) return;
-    if (needsEmptying(state)) {
-      onCantEmpty();
-      return;
-    }
-    onNoop('cant-empty');
-    say('There’s nothing to empty out of this one.');
   }
 
   function useTool(action) {

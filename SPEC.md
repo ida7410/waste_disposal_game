@@ -67,12 +67,12 @@ The three modes are steps on one learning path. Home lists them in this order, n
 - The player must perform the item's `steps` (in any reasonable order unless the item says otherwise), then put it in the correct bin.
 - **Bins check state, not just item.** Dropping a still-full container in the Blue Bin triggers a splash animation that stains a paper item in the bin, plus an explanation of contamination.
 - **Not every item needs prep.** A clean, empty can should go straight in. Doing unnecessary steps costs a little time but is not "wrong".
-- **"Can't empty it now" button** for items with liquid or food: choices are "Carry it" (item moves to an inventory slot and comes back 2 items later) or "Put it in <bin>" (full points and counted as right, since Toronto says food and drink packaging that can't be emptied and rinsed goes in the Garbage; the bin is the one the item's `cantEmptyTo` leaf names, e.g. Garbage). Blue Bin while full = no points for that item (and a splash).
+- **No "Can't empty it now" in Bin Day** (removed in 0.4.0, round 19): the sink is right there, so the player empties the item. A full item in the Garbage is the wrong bin (−5); a full container in the Blue Bin scores 0 with a splash. Learn the Rules still asks "Can you empty it now?" (4.3), because there it's about real life.
 
 ### 4.3 Step 1: Learn the Rules (`ask-questions`, decision flow)
 - The player gets an item and walks the flow tree from `flowStart`, one node at a time.
   - `question` nodes: Yes / No buttons, with the node's `examples` under the question ("For example: …"). Every question is Yes / No.
-  - `prep` node: "Is it empty?" Yes continues to `ifReady`. No asks `prepQuestion` ("Can you empty it now?"): Yes shows the prep (liquid to the sink, scraps to the `scrapsTo` bin) and continues to `ifReady`; No ends at `cantEmptyTo` with full points (+10, counted as right), same as Prep & Sort. "Yes" (`expectedPrepAnswer`) is the usual answer, and No is a right answer too. If the node has no `cantEmptyTo`, No is not offered.
+  - `prep` node: "Is it empty?" Yes continues to `ifReady`. No asks `prepQuestion` ("Can you empty it now?"): Yes shows the prep (liquid to the sink, scraps to the `scrapsTo` bin) and continues to `ifReady`; No ends at `cantEmptyTo` with full points (+10, counted as right). Bin Day doesn't offer this (4.2). "Yes" (`expectedPrepAnswer`) is the usual answer, and No is a right answer too. If the node has no `cantEmptyTo`, No is not offered.
     - "Is it empty?" is judged against the item's `start` state: with `liquid` or `food` true, the right answer is No; otherwise Yes. Answering Yes for a full item, or No for an empty one, is a miss at this node (show the item's state, e.g. "It still has coffee in it."). The `prepQuestion` answer is a player choice, so it is never a miss.
 - The game stops at a leaf and shows the bin, the leaf's `note` (e.g. the Blue Bin's note about lids) and the item's `reason`.
 - **Correct** = the leaf reached is the item's `exitNode`. Every item has one route (0.4.0): the questions are asked in a set order, so a cardboard box is paper, never packaging.
@@ -125,7 +125,7 @@ All interactions use **Pointer Events** (one code path for touch + mouse) and ea
 ## 6. Scoring and feedback
 - +10 correct bin with correct state.
 - 0 right bin but a prep step missed: the item loses its full mark. This includes a full/dirty item in the Blue Bin (which also splashes) and a lid left off or battery ends not taped.
-- +10 for "Can't empty it now" (the bin named by the item's `cantEmptyTo` leaf, e.g. Garbage): counted as right, because Toronto says packaging that can't be emptied and rinsed goes in the Garbage. The result title is "✓ That’s OK" on the green card.
+- +10 for "Can't empty it now" in Learn the Rules (the bin named by the item's `cantEmptyTo` leaf, e.g. Garbage): counted as right, because Toronto says packaging that can't be emptied and rinsed goes in the Garbage. The result title is "✓ That’s OK" on the green card.
 - −5 wrong bin.
 - +2 straight-in bonus in Prep & Sort: an item with no prep steps, binned with no tool presses. Speed never counts (no time limit, section 14.5).
 - Every result shows the item's one-line `reason`. Feedback copy is short, friendly and never shaming.
@@ -173,7 +173,7 @@ Key fields (see file for full schema):
 - `flowStart`: id of the first node.
 - `flowNodes[]`: the decision tree. Every node has `id` and `type`:
   - `question`: `question`, optional `examples`, `options` = exactly `yes` and `no`, each with `next` (node id).
-  - `prep`: `question` ("Is it empty?"), `prepQuestion`, `expectedPrepAnswer`, `liquidTo` (display text only, e.g. "sink" in "Pour it into the sink"; not a bin and not validated), `ifReady` (node id). Optional `cantEmptyTo`: a leaf with `partial: true` where an item ends if the player can't empty it now (Prep & Sort's "Can't empty it now → Garbage"); if it's missing, only "Carry it" is offered. Optional `scrapsTo` (bin id): where scraped-out food goes (the scrape gesture flicks scraps there); if it's missing, scraps just disappear. Prep & Sort reads both from this node.
+  - `prep`: `question` ("Is it empty?"), `prepQuestion`, `expectedPrepAnswer`, `liquidTo` (display text only, e.g. "sink" in "Pour it into the sink"; not a bin and not validated), `ifReady` (node id). Optional `cantEmptyTo`: a leaf with `partial: true` where an item ends if the player answers No to "Can you empty it now?" in Learn the Rules; if it's missing, No is not offered. Optional `scrapsTo` (bin id): where scraped-out food goes (the scrape gesture flicks scraps there); if it's missing, scraps just disappear. Prep & Sort reads `scrapsTo` from this node.
   - `leaf`: `bin`, optional `note`, optional `partial: true` (the player-choice "can't empty it now" outcome, worth +10 and counted as right; no item may end there).
   The tree must be a real tree: every node reachable from `flowStart`, reached from exactly one place, no loops.
 - `actions[]`: allowed action ids (remove-lid action has been added).
@@ -314,7 +314,7 @@ After a full, non-practice level, the client sends the **answers**, not the scor
   "answers": [
     { "itemId": "water-bottle", "ms": 4200,
       "bin": "blue",                                  // quick-sort, prep-sort
-      "actions": ["pour", "lid"], "gaveUp": false,    // prep-sort, in the order done
+      "actions": ["pour", "lid"],                     // prep-sort, in the order done ("gaveUp" is rejected since 0.4.0)
       "noops": 0,                                     // prep-sort: tool presses that did nothing (they cost the straight-in bonus)
       "walk": [ { "node": "q-hazard", "answer": "no" } ]  // ask-questions, every answer in order
     }
@@ -458,7 +458,6 @@ Plain, polished mobile game, not a form. Concrete changes (from a review at 390�
 
 **Bin Day**
 - Every on-screen control is labelled or explained: the rotate handle gets a label ("Tilt"), the loose cap is visibly a draggable cap, the sink shows "Pour here" while dragging. The hint line under the scene says the **next** thing to do for this item ("Drag the bottle over the sink"), updating as steps complete.
-- "Can't empty it now" is a real secondary button, not a text link.
 
 **General**
 - One primary button per screen; secondary actions as outline buttons.
@@ -676,7 +675,7 @@ The Bin Day workstation (Prep & Sort) is one picture. Target: `docs/design/binda
 - **One message line.** One grey line (14 px; 12 px at compact sizes) with its height reserved, so nothing moves when
   the text changes. Before the item is over the sink: "Next: drag it over the sink, or tap Pour out." Over the sink:
   "Over the sink: turn the handle or tap Pour out."
-- **Tools:** "Pour Out", "Put Lid On", "Can't Empty" (accessible name "Can't Empty It Now"; the player's answer, labelled as a choice, not a command). The three buttons fill the row. Focus ring: 3 px, 2 px offset, as on the bins. Bin buttons: "Special Drop-off", "Return for Deposit" (display strings in items.json).
+- **Tools:** "Pour Out", "Put Lid On" and the level's other tools. The buttons fill the row. Focus ring: 3 px, 2 px offset, as on the bins. Bin buttons: "Special Drop-off", "Return for Deposit" (display strings in items.json).
 - **Reduced motion:** the item moves instantly.
 - **Compact (460 px tall or less):** tools 36 px visible with a 44 px touch area; bins 6 px apart; item name 17 px.
 

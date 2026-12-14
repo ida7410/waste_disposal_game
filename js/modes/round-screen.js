@@ -136,11 +136,6 @@ export function createRoundFrame(root, cfg) {
       onAnswer?.(round);
     },
 
-    /** Replaces the round without counting an answer (Prep & Sort's "carry it"). */
-    setRound(newRound) {
-      round = newRound;
-    },
-
     emitResult(fields) {
       emit('item_result', { mode, level, ...fields });
     },

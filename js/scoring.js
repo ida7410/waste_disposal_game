@@ -8,14 +8,12 @@ export const STRAIGHT_IN_BONUS = 2;
 
 /**
  * Score a Prep & Sort answer. Bins check state, not just the item:
- * - gaveUp ("Can't empty it now" -> the fallback bin, Garbage): correct. Toronto says food and drink
- *   packaging that can't be emptied and rinsed goes in the Garbage, so it's a right answer (round 18).
  * - wrong bin: contamination
  * - right bin but liquid/food/dirt left: no marks + splash
  * - right bin, other steps left (lid off, ends not taped, label unread): no marks
  * - right bin, ready: correct (+ bonus if it needed no prep and none was done)
  */
-export function scorePrep(item, state, binId, { gaveUp = false, actionsUsed = 0 } = {}) {
+export function scorePrep(item, state, binId, { actionsUsed = 0 } = {}) {
   const pending = pendingSteps(item, state);
   const dirt = contaminants(state);
   const base = {
@@ -30,7 +28,6 @@ export function scorePrep(item, state, binId, { gaveUp = false, actionsUsed = 0 
     bonus: 0,
     correct: false,
   };
-  if (gaveUp) return { ...base, outcome: 'gave-up', correct: true, points: POINTS.correct };
   if (binId !== item.bin) return { ...base, outcome: 'wrong', points: POINTS.contamination };
   if (dirt.length) return { ...base, outcome: 'contaminated', points: POINTS.missedStep, splash: true };
   if (pending.length) return { ...base, outcome: 'partial', points: POINTS.missedStep };
@@ -43,6 +40,8 @@ const WALK_POINTS = { correct: POINTS.correct, exception: POINTS.correct, 'later
 /**
  * Score a finished Ask the Questions walk (js/flow.js): right leaf (or an
  * exception reached by good reasoning, a walk that stopped at a later chapter, or "can't empty it now") +10, a miss -5.
+ * "Can't empty it now" is a right answer: Toronto says food and drink packaging that can't be emptied and
+ * rinsed goes in the Garbage (round 18). Bin Day has a sink, so it doesn't offer it (round 19).
  */
 export function scoreQuestions(walk) {
   const { item } = walk;

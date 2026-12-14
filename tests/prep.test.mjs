@@ -1,4 +1,4 @@
-// state.js, scorePrep, defer() and the Prep & Sort copy.
+// state.js, scorePrep and the Prep & Sort copy.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -6,7 +6,6 @@ import {
   createItemState, applyAction, canApply, pendingSteps, contaminants, needsEmptying, blockedReason,
 } from '../js/state.js';
 import { scorePrep, POINTS, STRAIGHT_IN_BONUS } from '../js/scoring.js';
-import { createRound, currentItem, defer, answer, next, remaining } from '../js/round.js';
 import { stateChips, prepHeading, nextTimeSentence, toolLabel, actionDoneText, nothingToDoText } from '../js/text.js';
 import { validateData } from '../js/validate-core.js';
 import { createFlow, nodeById } from '../js/flow.js';
@@ -137,10 +136,10 @@ test('scorePrep: wrong bin, and giving up', () => {
   assert.equal(wrong.points, POINTS.contamination);
   assert.equal(wrong.splash, false);
 
-  const gaveUp = scorePrep(can, createItemState(can), 'garbage', { gaveUp: true });
-  assert.equal(gaveUp.outcome, 'gave-up');
-  assert.equal(gaveUp.points, POINTS.correct);
-  assert.equal(gaveUp.correct, true);
+  // Bin Day has no "Can't empty it now" (round 19): a full can in the Garbage is just the wrong bin.
+  const full = scorePrep(can, createItemState(can), 'garbage');
+  assert.equal(full.outcome, 'wrong');
+  assert.equal(full.points, POINTS.contamination);
 });
 
 test('scorePrep: straight-in bonus only for no-prep items with no extra actions', () => {
@@ -149,24 +148,6 @@ test('scorePrep: straight-in bonus only for no-prep items with no extra actions'
   assert.equal(scorePrep(box, createItemState(box), box.bin, { actionsUsed: 1 }).points, POINTS.correct);
   const can = byId('pop-can');
   assert.equal(scorePrep(can, doAll(can), can.bin).bonus, 0);
-});
-
-test('defer moves the current item two places later, or to the end', () => {
-  const items = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, bin: 'blue' }));
-  let r = createRound(items, { rng: null });
-  r = defer(r, 2);
-  assert.deepEqual(r.items.map((i) => i.id), ['b', 'c', 'a', 'd', 'e']);
-  assert.equal(currentItem(r).id, 'b');
-
-  let end = createRound(items, { rng: null });
-  end = { ...end, index: 4 };
-  assert.equal(remaining(end), 0);
-  assert.deepEqual(defer(end, 2).items.map((i) => i.id), ['a', 'b', 'c', 'd', 'e']);
-
-  // Answered items can't be deferred.
-  const answered = answer(createRound(items, { rng: null }), 'blue').round;
-  assert.equal(defer(answered), answered);
-  assert.equal(currentItem(next(answered)).id, 'b');
 });
 
 test('Prep & Sort reads "can\'t empty" and scraps from the prep node', () => {
