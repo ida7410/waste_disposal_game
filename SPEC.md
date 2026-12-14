@@ -567,7 +567,7 @@ Chosen direction: chunky, tactile game tiles on the host's light background, wit
 - **Step rows:** see 16.4 (Home).
 - **Items are the focus:** on Which Bin? and Today's sort the item sits in a white hero tile, about 40% of the space above the bin sheet, centred. Learn the Rules shows the item as a large centred hero; "Read label" is a small text link under the name. Tapping it (round 13 fixes 5) shows a light green pill tag with the label's word ("Compostable", "Flammable" or "Nothing on the label") to the right of the picture; the picture moves left so the two are centred together, while the name (one size), the link and the card's height stay as they were. The link then reads "Hide label" and puts the item back. The name and the link sit 8 px closer than before (the link keeps its 44 px touch target). Bin Day shows the item larger in the scene. After an answer the item stays centred in the space above the result card.
 - **Hover never moves a tile or a bin.** Only a real press moves the bin down (`:active`). Hover only darkens a bin's colour slightly, inside `@media (hover: hover)`. The tutorial's target ring does not move with the bin.
-- **Resume and Start over** are 12 px apart.
+- **Resume and Start Over** share the lead card's one action row, 12 px apart: Resume fills the row and Start Over is the outline button at its right, like Replay on the Done card. When both don't fit, Start Over is the ↺ icon alone (ui-fixes-4).
 - **Delete my data** is an outline button in the danger colour (border and text), full width at the bottom of Profile. Its confirmation is unchanged.
 - **Open:** on Bin Day the sink's rim reaches the scene box's right edge (within 2 px at 390 px wide). The Which Bin? item artwork has padding inside its box, so it draws smaller than the box.
 
@@ -765,7 +765,7 @@ Not tied to the data version: re-clearing a level after a level redesign doesn't
 
 ### 17.4 Saving and resuming a run
 - After **every answer**, the run in progress is saved on the device: `sortright.run.v1` = `{ mode, level | day, dataVersion, itemIds, answers: [{ itemId, ..., ms }], startedAt }`. One run in progress at a time.
-- Closing (✕, swipe, host close, tab closed) never loses answers. Home's lead card offers **Resume: Toronto surprises, item 5 of 11**, with **Start over** as a secondary choice.
+- Closing (✕, swipe, host close, tab closed) never loses answers. Home's lead card offers **Resume: Toronto surprises, item 5 of 11**, with **Start Over** as a secondary choice.
 - A saved run expires after **24 hours**, or at the end of its Toronto day for Today's sort, or when `dataVersion`'s `major.minor` changes. Expired runs are discarded quietly.
 - Only the finished run is sent to the server (as now), with each item's real `ms`, so resuming doesn't affect scoring or the speed checks.
 
