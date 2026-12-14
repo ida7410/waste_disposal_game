@@ -161,7 +161,7 @@ export function fitStartChips(root) {
 }
 
 /**
- * Replay on the Done for Today card, and Start Over beside Resume: the words when they fit in the action row, else the ↺ icon alone (44 px, with its
+ * Replay on the Done for Today card: the words when they fit in the action row, else the ↺ icon alone (44 px, with its
  * name as a label and a tooltip). It never sticks out of the card.
  */
 export function fitReplay(root) {
@@ -172,8 +172,10 @@ export function fitReplay(root) {
   btn.removeAttribute('aria-label');
   const overflows = () => btn.scrollWidth > btn.clientWidth + 1 || (row && row.scrollWidth > row.clientWidth + 1);
   // On short screens (460 px tall or less) Replay is the icon alone; otherwise only when the words don't fit.
+  // Start Over beside Resume (is-pair) is always the icon alone (ui-fixes-4).
   const short = globalThis.matchMedia?.('(max-height: 460px)').matches;
-  if (short || overflows()) {
+  const pair = row?.classList.contains('is-pair');
+  if (pair || short || overflows()) {
     btn.classList.add('is-icon-only');
     btn.setAttribute('aria-label', btn.title || 'Replay');
   }
