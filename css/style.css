@@ -194,8 +194,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 }
 .sink { width: min(36vw, 160px); flex: none; }
 .sink svg { width: 100%; display: block; }
-.sink .stream, .sink .tap-stream { opacity: 0; transition: opacity .15s; }
-.sink.is-pouring .stream { opacity: .9; }
+.sink .tap-stream { opacity: 0; transition: opacity .15s; }
 .sink.is-rinsing .tap-stream { opacity: .9; }
 
 /* Rinse: progress ring around the item while it's held under the tap. */

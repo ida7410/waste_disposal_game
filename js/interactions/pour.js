@@ -1,13 +1,14 @@
 // Pour (SPEC.md 5.1). The player drags the container over the sink (the
 // workstation docks it there), then turns it with the tilt handle. Past
-// ~100 degrees liquid flows and the fill level drops; tilting back or being
-// off the sink stops it. Tilting away from the sink spills and shows a hint.
-// Done when the fill reaches 0. auto() is the button/keyboard alternative.
+// ~100 degrees it pours: the drawing stays full (no stream, ui-fixes-4) and
+// after DRAIN_MS of pouring it switches to the empty drawing all at once.
+// Tilting back or being off the sink pauses it. Tilting away from the sink
+// spills and shows a hint. auto() is the button/keyboard alternative.
 
 const THRESHOLD = 100; // degrees before liquid flows
 const MAX_TILT = 150;
 const AUTO_TILT = 115;
-const DRAIN_MS = 1500; // full to empty while pouring
+const DRAIN_MS = 1500; // time tipped over the sink before it is empty
 
 let ctx = null;
 
@@ -50,7 +51,6 @@ export function stop() {
   h.removeEventListener('pointermove', onMove);
   h.removeEventListener('pointerup', onUp);
   h.removeEventListener('pointercancel', onUp);
-  ctx.sinkEl?.classList.remove('is-pouring');
   ctx.itemEl.classList.remove('is-spilling');
   ctx.tiltEl.classList.remove('is-turning');
   ctx.tiltEl.style.transform = '';
@@ -110,7 +110,6 @@ function tick(now) {
   const hasLiquid = ctx.fill > 0;
   const pouring = tipped && docked && hasLiquid;
 
-  ctx.sinkEl?.classList.toggle('is-pouring', pouring);
   ctx.itemEl.classList.toggle('is-spilling', tipped && !docked && hasLiquid);
   if (tipped && !docked && hasLiquid && !ctx.spillHinted) {
     ctx.spillHinted = true;
@@ -126,9 +125,10 @@ function tick(now) {
   }
 
   if (pouring) {
-    ctx.fill = Math.max(0, ctx.fill - dt / DRAIN_MS);
-    ctx.onFill?.(ctx.fill);
-    if (ctx.fill <= 0) {
+    ctx.poured = (ctx.poured ?? 0) + dt;
+    if (ctx.poured >= DRAIN_MS) {
+      ctx.fill = 0;
+      ctx.onFill?.(0);
       finish();
       return;
     }

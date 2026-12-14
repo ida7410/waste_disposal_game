@@ -87,9 +87,10 @@ All interactions use **Pointer Events** (one code path for touch + mouse) and ea
 
 ### 5.1 Pour
 - Player drags the container over the sink zone.
-- While over the sink, rotating it (two-finger rotate, or drag horizontally while held, or a rotate handle) past ~100° makes liquid flow; the fill level drops smoothly.
-- Liquid stops if tilted back below the threshold or moved off the sink.
-- Done when fill level reaches 0. State `liquid` becomes `false`.
+- While over the sink, rotating it (two-finger rotate, or drag horizontally while held, or a rotate handle) past ~100° pours it. No stream is drawn and the drawing stays full while tipped (ui-fixes-4).
+- Pouring pauses if tilted back below the threshold or moved off the sink.
+- After about 1.5 s of pouring the drawing switches to empty all at once, then the item turns upright and leaves the
+  sink. State `liquid` becomes `false`.
 - Pouring anywhere other than the sink: liquid spills, short hint "Pour it into a sink or drain."
 - Keyboard alternative: focus item, press "Pour" button → plays the pour.
 
