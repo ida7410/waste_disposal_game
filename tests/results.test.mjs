@@ -48,7 +48,7 @@ const quickAnswer = (item, bin = item.bin) => ({ itemId: item.id, ms: 1500, bin 
 
 function prepAnswer(item, { skip = [] } = {}) {
   const actions = item.steps.filter((s) => !skip.includes(s));
-  return { itemId: item.id, ms: 3000, bin: item.bin, actions, noops: 0, gaveUp: false };
+  return { itemId: item.id, ms: 3000, bin: item.bin, actions, noops: 0 };
 }
 
 // chapter: the Learn the Rules chapter the walk is played in (the server's `level`).
@@ -72,7 +72,7 @@ function clientScore(mode, item, a, level = 1) {
   if (mode === 'quick-sort') return scoreSort(item, a.bin);
   if (mode === 'prep-sort') {
     const state = a.actions.reduce((s, x) => applyAction(s, x).state, createItemState(item));
-    return scorePrep(item, state, a.bin, { gaveUp: a.gaveUp, actionsUsed: a.actions.length + (a.noops ?? 0) });
+    return scorePrep(item, state, a.bin, { actionsUsed: a.actions.length + (a.noops ?? 0) });
   }
   let w = startWalk(flow, item, level);
   for (const s of a.walk) w = answerWalk(flow, w, s.answer);
@@ -139,31 +139,23 @@ test('a score, accuracy or streak sent by the client is ignored', async () => {
   assert.equal(res.streak.current, 0, 'a level run does not move the streak (SPEC 14.3)');
 });
 
-test('the cereal box counts as correct by either fair route', async () => {
+test('the cereal box has one route: its packaging route is a miss (0.4.0)', async () => {
   const db = await setup();
   const { player } = await newPlayer(db);
-  // Chapter 3: the cereal box has a second fair route (packaging), which passes a chapter 4 question.
+  // Chapter 3: No to "Is it paper or cardboard?" leaves the cereal box's route, so the walk stops there as a miss.
   const answers = itemsOf(3, 'ask-questions').map((it) => (it.id === 'cereal-box' ? askAnswer(it, 'leaf-packaging-blue', 3) : askAnswer(it, undefined, 3)));
   const res = await submitRun(db, player, body('ask-questions', 3, answers), NOW);
-  assert.equal(res.correct, res.total);
+  assert.equal(res.correct, res.total - 1);
 });
 
-test('"Can\'t empty it now" is +5, and only allowed while there is something to empty', async () => {
+test('Bin Day has no "Can\'t empty it now" (0.4.0): an answer that gives up is rejected', async () => {
   const db = await setup();
   const { player } = await newPlayer(db);
-  // Level 2 (milk carton and glass jar are there now): give up on the milk carton.
   const answers = itemsOf(2, 'prep-sort').map((it) => (it.id === 'milk-carton'
     ? { itemId: it.id, ms: 2000, bin: 'garbage', actions: [], gaveUp: true }
     : prepAnswer(it)));
-  const res = await submitRun(db, player, body('prep-sort', 2, answers), NOW);
-  const [stored] = db.collection('results')._all();
-  assert.equal(stored.items.find((x) => x.itemId === 'milk-carton').points, 5);
-  assert.equal(res.correct, res.total - 1);
-
-  const cheat = itemsOf(1).map((it) => (it.id === 'cereal-box'
-    ? { itemId: it.id, ms: 2000, bin: 'garbage', actions: [], gaveUp: true }
-    : prepAnswer(it)));
-  await assert.rejects(submitRun(db, player, body('prep-sort', 1, cheat), NOW), (e) => e.code === 'invalid_run');
+  await assert.rejects(submitRun(db, player, body('prep-sort', 2, answers), NOW), (e) => e.code === 'invalid_run');
+  assert.equal(db.collection('results')._all().length, 0);
 });
 
 // ---- Rejections ----
@@ -225,7 +217,7 @@ test('an Ask walk must follow the questions and reach the end', async () => {
   const db = await setup();
   const { player } = await newPlayer(db);
   const make = (fn) => itemsOf(1, 'ask-questions').map((it, i) => (i === 0 ? fn(askAnswer(it)) : askAnswer(it)));
-  const wrongNode = make((a) => ({ ...a, walk: [{ node: 'q-mostly', answer: 'paper' }, ...a.walk.slice(1)] }));
+  const wrongNode = make((a) => ({ ...a, walk: [{ node: 'q-food', answer: 'yes' }, ...a.walk.slice(1)] }));
   // Dropping the last answer leaves a walk that stops early (a chapter stop needs the walk to reach it).
   const cutShort = make((a) => ({ ...a, walk: a.walk.slice(0, -1) }));
   const badAnswer = make((a) => ({ ...a, walk: [{ node: a.walk[0].node, answer: 'maybe' }] }));

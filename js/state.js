@@ -54,7 +54,7 @@ export function contaminants(state) {
   return CONTAMINANT_FLAGS.filter((f) => state[f] === true);
 }
 
-/** SPEC.md 4.2: items with liquid or food get the "Can't empty it now" option. */
+/** Items with liquid or food: Learn the Rules asks "Can you empty it now?" (SPEC.md 4.3). */
 export function needsEmptying(state) {
   return state.liquid === true || state.food === true;
 }

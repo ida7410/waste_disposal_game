@@ -67,16 +67,15 @@ The three modes are steps on one learning path. Home lists them in this order, n
 - The player must perform the item's `steps` (in any reasonable order unless the item says otherwise), then put it in the correct bin.
 - **Bins check state, not just item.** Dropping a still-full container in the Blue Bin triggers a splash animation that stains a paper item in the bin, plus an explanation of contamination.
 - **Not every item needs prep.** A clean, empty can should go straight in. Doing unnecessary steps costs a little time but is not "wrong".
-- **"Can't empty it now" button** for items with liquid or food: choices are "Carry it" (item moves to an inventory slot and comes back 2 items later) or "Put it in <bin>" (partial points; the bin is the one the item's `cantEmptyTo` leaf names, e.g. Garbage). Blue Bin while full = no points for that item (and a splash).
+- **No "Can't empty it now" in Bin Day** (removed in 0.4.0, round 19): the sink is right there, so the player empties the item. A full item in the Garbage is the wrong bin (−5); a full container in the Blue Bin scores 0 with a splash. Learn the Rules still asks "Can you empty it now?" (4.3), because there it's about real life.
 
 ### 4.3 Step 1: Learn the Rules (`ask-questions`, decision flow)
 - The player gets an item and walks the flow tree from `flowStart`, one node at a time.
-  - `question` nodes: Yes / No buttons.
-  - `choice` node ("What is it mostly?"): one button per option (four), each showing its `examples`.
-  - `prep` node: "Is it empty?" Yes continues to `ifReady`. No asks `prepQuestion` ("Can you empty it now?"): Yes shows the prep (liquid to the sink, scraps to the `scrapsTo` bin) and continues to `ifReady`; No ends at `cantEmptyTo` with partial points (+5), same as Prep & Sort. "Yes" (`expectedPrepAnswer`) is the full-points answer, but No is never marked wrong. If the node has no `cantEmptyTo`, No is not offered.
+  - `question` nodes: Yes / No buttons, with the node's `examples` under the question ("For example: …"). Every question is Yes / No.
+  - `prep` node: "Is it empty?" Yes continues to `ifReady`. No asks `prepQuestion` ("Can you empty it now?"): Yes shows the prep (liquid to the sink, scraps to the `scrapsTo` bin) and continues to `ifReady`; No ends at `cantEmptyTo` with full points (+10, counted as right). Bin Day doesn't offer this (4.2). "Yes" (`expectedPrepAnswer`) is the usual answer, and No is a right answer too. If the node has no `cantEmptyTo`, No is not offered.
     - "Is it empty?" is judged against the item's `start` state: with `liquid` or `food` true, the right answer is No; otherwise Yes. Answering Yes for a full item, or No for an empty one, is a miss at this node (show the item's state, e.g. "It still has coffee in it."). The `prepQuestion` answer is a player choice, so it is never a miss.
 - The game stops at a leaf and shows the bin, the leaf's `note` (e.g. the Blue Bin's note about lids) and the item's `reason`.
-- **Correct** = the leaf reached is the item's `exitNode` or one of its `alsoExitNodes`. Two routes that reach the same bin are both fair (e.g. cereal box as paper or as packaging), so never mark one of them wrong.
+- **Correct** = the leaf reached is the item's `exitNode`. Every item has one route (0.4.0): the questions are asked in a set order, so a cardboard box is paper, never packaging.
 - **Exceptions:** if an item has `exception: true`, the flow's leaf is not its bin. When the player reaches the `exitNode`, show "Good reasoning, but this one is an exception" plus the real bin and `reason`, and count it correct.
 - If the player goes wrong, show the first node where their answer left the item's route, and the `reason`.
 - Purpose: teach a method that works for unknown items.
@@ -126,7 +125,7 @@ All interactions use **Pointer Events** (one code path for touch + mouse) and ea
 ## 6. Scoring and feedback
 - +10 correct bin with correct state.
 - 0 right bin but a prep step missed: the item loses its full mark. This includes a full/dirty item in the Blue Bin (which also splashes) and a lid left off or battery ends not taped.
-- +5 partial (the bin named by the item's `cantEmptyTo` leaf, e.g. Garbage, when it could not be emptied).
+- +10 for "Can't empty it now" in Learn the Rules (the bin named by the item's `cantEmptyTo` leaf, e.g. Garbage): counted as right, because Toronto says packaging that can't be emptied and rinsed goes in the Garbage. The result title is "✓ That’s OK" on the green card.
 - −5 wrong bin.
 - +2 straight-in bonus in Prep & Sort: an item with no prep steps, binned with no tool presses. Speed never counts (no time limit, section 14.5).
 - Every result shows the item's one-line `reason`. Feedback copy is short, friendly and never shaming.
@@ -153,7 +152,7 @@ From `items.json` → `chapters[]` (section 8). Each chapter **introduces** some
 | Chapter | Name | Introduces | Its items |
 |---|---|---|---|
 | 1 | Danger first | Hazardous? Alcohol? | 10 items whose route ends there, plus 5 ordinary items to rule out |
-| 2 | What is it mostly? | The four-way choice (food/organics, paper, packaging, something else) | 15 food/organics and something-else items, plus 2 paper/packaging items that stop at the next chapter |
+| 2 | What Is It Made Of? | Food, a diaper or pet waste? Paper or cardboard? Is it packaging? (asked in that order; No to all three is Garbage) | 15 food/organics and garbage items, plus 2 paper/packaging items that stop at the next chapter |
 | 3 | Paper | Tissue/napkin? Chemicals? Dirty from food? | 10 |
 | 4 | Packaging | Empty? Compostable? | 10 |
 
@@ -174,19 +173,17 @@ Key fields (see file for full schema):
 - `flowStart`: id of the first node.
 - `flowNodes[]`: the decision tree. Every node has `id` and `type`:
   - `question`: `question`, optional `examples`, `options` = exactly `yes` and `no`, each with `next` (node id).
-  - `choice`: `question`, `options[]` each with `answer`, `label`, optional `examples`, `next`.
-  - `prep`: `question` ("Is it empty?"), `prepQuestion`, `expectedPrepAnswer`, `liquidTo` (display text only, e.g. "sink" in "Pour it into the sink"; not a bin and not validated), `ifReady` (node id). Optional `cantEmptyTo`: a leaf with `partial: true` where an item ends if the player can't empty it now (Prep & Sort's "Can't empty it now → Garbage"); if it's missing, only "Carry it" is offered. Optional `scrapsTo` (bin id): where scraped-out food goes (the scrape gesture flicks scraps there); if it's missing, scraps just disappear. Prep & Sort reads both from this node.
-  - `leaf`: `bin`, optional `note`, optional `partial: true` (player-choice outcome worth +5; no item may end there).
+  - `prep`: `question` ("Is it empty?"), `prepQuestion`, `expectedPrepAnswer`, `liquidTo` (display text only, e.g. "sink" in "Pour it into the sink"; not a bin and not validated), `ifReady` (node id). Optional `cantEmptyTo`: a leaf with `partial: true` where an item ends if the player answers No to "Can you empty it now?" in Learn the Rules; if it's missing, No is not offered. Optional `scrapsTo` (bin id): where scraped-out food goes (the scrape gesture flicks scraps there); if it's missing, scraps just disappear. Prep & Sort reads `scrapsTo` from this node.
+  - `leaf`: `bin`, optional `note`, optional `partial: true` (the player-choice "can't empty it now" outcome, worth +10 and counted as right; no item may end there).
   The tree must be a real tree: every node reachable from `flowStart`, reached from exactly one place, no loops.
 - `actions[]`: allowed action ids (remove-lid action has been added).
 - `chapters[]` (Learn the Rules, section 7.2): `{ chapter, name, introduces: [node ids], alsoPlays: [item ids] }`. Validator rules: every non-leaf node is introduced by exactly one chapter; a node's chapter is never lower than its parent's; chapters are numbered 1, 2, 3… in order; `alsoPlays` items exist and belong to a later chapter; each item appears in at most one `alsoPlays`.
 - `version`: `major.minor.patch`. Bump **minor** when items, levels, chapters, routes or scoring change (resets device progress and leaderboards, sections 7.3 and 14.7). Bump **patch** for wording-only fixes.
-- `items[]`: `id`, `name`, `level`, `bin`, `exitNode` (the leaf its correct route ends at), `reason`, `start` (state flags), `steps` (ordered action ids), optional `alsoExitNodes`, `note`, `exception`, `verified`.
+- `items[]`: `id`, `name`, `level`, `bin`, `exitNode` (the leaf its correct route ends at), `reason`, `start` (state flags), `steps` (ordered action ids), optional `note`, `exception`, `verified`.
 
 State flags used: `liquid`, `food`, `dirty`, `lid` (`false` means lid is off and must be put on), `terminals` (battery exposed). Removed in 0.3.1: the `parts` flag (with the `separate` action) and the item field `altBin` (never read). The validator rejects both with a message saying they were removed.
 
 Optional item fields:
-- `alsoExitNodes`: other leaves that are a fair route for this item. Each must end in the item's `bin`.
 - `exception: true`: the item really breaks the flow's rule, so its `exitNode` leaf's bin differs from its `bin` (e.g. "compostable" coffee pods → Blue Bin, while the flow sends compostable items to Garbage). The `reason` must explain the exception.
 - `verified: false`: not yet checked against Waste Wizard; validator warns.
 
@@ -201,7 +198,7 @@ Process:
 3. Open a pull request. The template asks for Waste Wizard results for each new item.
 4. A GitHub Action runs the validator on every PR. A teammate reviews and merges. Vercel redeploys the game and the API from `main` automatically, so the server always scores against the same `items.json` the players see.
 
-`scripts/validate.mjs` (rules in `js/validate-core.js`) fails on: unknown bins/actions/levels/state flags; duplicate or badly formatted ids; missing or empty `reason`; a flow that isn't a tree (unknown targets, unreachable nodes, a node reached from two places, loops); questions without exactly Yes/No; a `cantEmptyTo` that isn't a partial leaf, or a `scrapsTo` that isn't a bin; an `exitNode` that isn't a leaf, is a partial leaf, or leads to a different bin (unless `exception: true`); `exception: true` on an item the flow already gets right; `alsoExitNodes` ending in a different bin; steps that don't match the start state (e.g. liquid but no `pour`); and the removed fields (`flow`, `exitStep`, `altBin`, `start.parts`). It warns on `verified: false`, levels with fewer than 10 items, and items with food or liquid whose route skips the "empty it" node.
+`scripts/validate.mjs` (rules in `js/validate-core.js`) fails on: unknown bins/actions/levels/state flags; duplicate or badly formatted ids; missing or empty `reason`; a flow that isn't a tree (unknown targets, unreachable nodes, a node reached from two places, loops); questions without exactly Yes/No; a `cantEmptyTo` that isn't a partial leaf, or a `scrapsTo` that isn't a bin; an `exitNode` that isn't a leaf, is a partial leaf, or leads to a different bin (unless `exception: true`); `exception: true` on an item the flow already gets right; any `alsoExitNodes` (removed in 0.4.0: an item has one route); steps that don't match the start state (e.g. liquid but no `pour`); and the removed fields (`flow`, `exitStep`, `altBin`, `start.parts`). It warns on `verified: false`, levels with fewer than 10 items, and items with food or liquid whose route skips the "empty it" node.
 
 ### 8.2 Data source is swappable (future API)
 All loading goes through one function: `loadGameData(url)` in `js/data.js`.
@@ -317,7 +314,7 @@ After a full, non-practice level, the client sends the **answers**, not the scor
   "answers": [
     { "itemId": "water-bottle", "ms": 4200,
       "bin": "blue",                                  // quick-sort, prep-sort
-      "actions": ["pour", "lid"], "gaveUp": false,    // prep-sort, in the order done
+      "actions": ["pour", "lid"],                     // prep-sort, in the order done ("gaveUp" is rejected since 0.4.0)
       "noops": 0,                                     // prep-sort: tool presses that did nothing (they cost the straight-in bonus)
       "walk": [ { "node": "q-hazard", "answer": "no" } ]  // ask-questions, every answer in order
     }
@@ -442,7 +439,7 @@ The partner's Bike Share screens use a different green (`#2c5c27`), which belong
 
 **Green Bin vs. brand green.** With a green brand, colour must never be the only thing that identifies the Green Bin, and UI chrome must not look like a bin:
 - Bin buttons keep their `items.json` colours, icon and label. The Green Bin (`#2A8035`, changed from `#2E8B3A` in U3 for contrast; 16.3) is a different hue from the brand's teal green, and it always shows its leaf icon and label.
-- Answer buttons (Yes/No, the four "What is it mostly?" options) use a **neutral** style (surface + border), never brand green, so colour never hints at an answer.
+- Answer buttons (Yes / No) use a **neutral** style (surface + border), never brand green, so colour never hints at an answer.
 - Correct/try-again feedback keeps `--color-good` / `--color-try` plus a ✓ / ↺ symbol and text.
 
 All text and controls must still pass section 11 contrast. Add a small test or script that checks the contrast ratio of each text/background token pair listed above.
@@ -457,11 +454,10 @@ Plain, polished mobile game, not a form. Concrete changes (from a review at 390�
 **Game screens (all three steps)**
 - Top bar: back, title **without truncation** (short titles: "Learn · Ch. 2", "Which Bin? · Basics", "Bin Day · Basics"), and a progress bar "Item 3 of 12" instead of the "1 / 12" chip. Score shown as "Score 120" next to it (never "pts", 17.1).
 - The item (picture + name) is the hero: larger picture, centred, name under it. "Read label" stays as a secondary button.
-- Feedback card: one heading ("Right!" / "Not quite"), the bin row once, the reason, then the Next button. Don't repeat the bin name twice.
+- Feedback card: one heading ("Right!" / "Not quite", or "That’s OK" for "Can't empty it now"), the bin row once, the reason, then the Next button. Don't repeat the bin name twice.
 
 **Bin Day**
 - Every on-screen control is labelled or explained: the rotate handle gets a label ("Tilt"), the loose cap is visibly a draggable cap, the sink shows "Pour here" while dragging. The hint line under the scene says the **next** thing to do for this item ("Drag the bottle over the sink"), updating as steps complete.
-- "Can't empty it now" is a real secondary button, not a text link.
 
 **General**
 - One primary button per screen; secondary actions as outline buttons.
@@ -480,12 +476,12 @@ Each step has a short intro ("How to Play": the rules, "Your First Try", **Try t
 - Tutorials never count: no score, no points, no sorting book marks.
 
 **Learn the Rules: a step-by-step walkthrough** (round 11; the approved design is `docs/mockups/learn-tutorial-compact.html`)
-- **Pages:** Meet the Item (the cup, in the same item card as every page; three numbered points: what it is, coffee still in it, its label says nothing special; **Start**), then one page per question of the coffee cup's route (6), then the Result (the Blue Bin, **Finish Tutorial**), then Tutorial Complete.
-- **Each question page** is a fixed snapshot: the item card (same size on every page, no Read Label), the question card ("Question N", the question, "For example: …", the answers; the same item card, question card and answer buttons as the game, 16.4 "Learn layout rules"), and the explanation card under it with a pointer up to it: the reason in at most two lines, then `‹ Prev`, "N of 7" and `Next ›` (`Finish` on the last page); Prev and Next are both 90 px wide. Skip is at the top right of the band.
+- **Pages:** Meet the Item (the cup, in the same item card as every page; three numbered points: what it is, coffee still in it, its label says nothing special; **Start**), then one page per question of the coffee cup's route (8), then the Result (the Blue Bin, **Finish Tutorial**), then Tutorial Complete.
+- **Each question page** is a fixed snapshot: the item card (same size on every page, no Read Label), the question card ("Question N", the question, "For example: …", the answers; the same item card, question card and answer buttons as the game, 16.4 "Learn layout rules"), and the explanation card under it with a pointer up to it: the reason in at most two lines, then `‹ Prev`, "N of 9" and `Next ›` (`Finish` on the last page); Prev and Next are both 90 px wide. Skip is at the top right of the band.
 - **Only the right answer works.** It glows (gold outline, pulsing; still under reduced motion). The other answers are faded and do nothing, with no wrong sign. Tapping the right answer turns it green with a check for 450 ms, then opens the next page. Next always moves on; Prev opens the page before in its first state (Prev is off on Question 1).
-- **"What is it mostly?":** a 2 × 2 grid with a short example under each label (no number boxes); the explanation says why it's Packaging, not Paper.
+- **"Is it paper or cardboard?":** the cup answers No; the explanation says a paper cup has a plastic lining inside. The next page ("Is it packaging?") answers Yes: a coffee cup is packaging for the coffee.
 - **The cup is drawn empty** from the page after "Can you empty it now?".
-- **Data:** the questions, examples and options come from the real flow (`js/flow.js`), walking the coffee cup, so they always match the game. `tutorial-data.js` holds only the walkthrough's own text: the meet points, each page's right answer and explanation, the short examples for "What is it mostly?", and the closing line "Tap Finish". The result's explanation is the item's `reason` from `items.json`, and the bin on the result card comes from the item too, so no bin is named in the copy. The walkthrough is `js/tutorials/learn-walkthrough.js`.
+- **Data:** the questions, examples and options come from the real flow (`js/flow.js`), walking the coffee cup, so they always match the game. `tutorial-data.js` holds only the walkthrough's own text: the meet points, each page's right answer and explanation, and the closing line "Tap Finish". The result's explanation is the item's `reason` from `items.json`, and the bin on the result card comes from the item too, so no bin is named in the copy. The walkthrough is `js/tutorials/learn-walkthrough.js`.
 - **Fit:** every page fits without scrolling at 390 × 660 (an iPhone with Safari's bars). Smaller phones may scroll a little; the item is never shrunk to fit.
 
 **Which Bin? and Bin Day: the coach** (until their own walkthroughs are designed)
@@ -603,14 +599,14 @@ One current rule per topic. (The round-by-round history is in the git log.)
 
 **Game screens**
 - The band, the item (picture, name, one line of state), then the question or prep. Bins sit in a bottom sheet: row 1 three equal tiles, row 2 two half-width tiles; each a full-colour tile with icon and label.
-- **Result card** (replaces the bins in that sheet): the heading ("✓ Right!" / "↻ Not Quite") and the bin chip on one line, the reason, any longer explanation, then one primary button. **Good to know** (Learn the Rules only): a closed toggle with the exit leaf's note, shown only when the leaf has one. **Next is always fully in view;** only the reason and notes scroll, in a touch-scrollable box measured after layout and on resize (`js/scroll-fade.js`), whole lines with a fade, reachable by keyboard.
+- **Result card** (replaces the bins in that sheet): the heading ("✓ Right!" / "↻ Not Quite", or "✓ That’s OK" on the green card for "Can't empty it now") and the bin chip on one line, the reason, any longer explanation, then one primary button. **Good to know** (Learn the Rules only): a closed toggle with the exit leaf's note, shown only when the leaf has one. The note's box sits right under the toggle's 44 px tap area, with no gap (about 12 px shows under the toggle's text). **Next is always fully in view;** only the reason and notes scroll, in a touch-scrollable box measured after layout and on resize (`js/scroll-fade.js`), whole lines with a fade, reachable by keyboard.
 - **Which Bin? and Today's Sort:** over 460 px tall the sheet is at least 256 px; at 460 px or less it is a sticky 160 px sheet, the item takes the space left (at least 64 px), and the page doesn't scroll at 300 × 420. The item never moves when the result appears.
 - **Learn the Rules:** the item and question card sit on the gutter, built and sized by the Learn layout rules below. The stage and the item card keep their own height, so the result card takes the question card's place, 12 px under the item card; a long result card can make the page scroll a little; over 460 px tall the answer trail shows only the latest answer, and is hidden under 700 px tall; at 460 px or less the trail is hidden. The question card fits without a page scroll at 300 × 420, 360 × 640, 375 × 667, 390 × 844 and 1280 × 800.
 - **Learn layout rules** (round 14): one set of rules for all of Learn, every chapter, every question and the How to Play walkthrough. One module, `js/learn-cards.js`, builds the item card, the question card and the answer buttons; both screens carry the `learn` class, and the CSS is one block, "Learn: one set of rules", at the end of `css/style.css`.
   1. **Item card:** the picture is 17% of the screen's height, at least 64 px and at most 160 px; the name has one size; "Read label" under it.
-  2. **Question card:** the same padding, "Question N" line, question size and spacing for every question; "What is it mostly?" has no special case.
-  3. **Answer buttons:** one white button for every answer (16 px corners, bold, dark green edge). Yes / No sit side by side; the four choices are a 2 × 2 grid of the same button with a small grey examples line.
-  4. **Only the screen's height changes them:** short (460 px or less: a 64 px picture, smaller type, no "Question N", answers 44 px tall with labels only and a choice's examples in the scrolling note) or taller. Never by chapter, level or kind of question.
+  2. **Question card:** the same padding, "Question N" line, question size and spacing for every question.
+  3. **Answer buttons:** one white button for every answer (16 px corners, bold, dark green edge). Yes / No sit side by side.
+  4. **Only the screen's height changes them:** short (460 px or less: a 64 px picture, smaller type, no "Question N", answers 44 px tall) or taller. Never by chapter, level or kind of question.
   5. **No copies:** a new Learn screen uses these parts and this block; never add a rule for one chapter or one question.
 - **Bin Day:** the scene rules are in 16.4a. A long reason scrolls inside the result card at 300 × 420 (accepted).
 - **Names stay whole:** a bin name never breaks; "Propane Cylinder → Special Drop-Off" may wrap before the bin name; a hyphenated level name stays whole.
@@ -679,7 +675,7 @@ The Bin Day workstation (Prep & Sort) is one picture. Target: `docs/design/binda
 - **One message line.** One grey line (14 px; 12 px at compact sizes) with its height reserved, so nothing moves when
   the text changes. Before the item is over the sink: "Next: drag it over the sink, or tap Pour out." Over the sink:
   "Over the sink: turn the handle or tap Pour out."
-- **Tools:** "Pour Out", "Put Lid On", "Can't Empty" (accessible name "Can't Empty It Now"; the player's answer, labelled as a choice, not a command). The three buttons fill the row. Focus ring: 3 px, 2 px offset, as on the bins. Bin buttons: "Special Drop-off", "Return for Deposit" (display strings in items.json).
+- **Tools:** "Pour Out", "Put Lid On" and the level's other tools. The buttons fill the row. Focus ring: 3 px, 2 px offset, as on the bins. Bin buttons: "Special Drop-off", "Return for Deposit" (display strings in items.json).
 - **Reduced motion:** the item moves instantly.
 - **Compact (460 px tall or less):** tools 36 px visible with a 44 px touch area; bins 6 px apart; item name 17 px.
 

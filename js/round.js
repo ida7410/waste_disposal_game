@@ -57,18 +57,6 @@ export function remaining(round) {
   return Math.max(0, round.items.length - round.index - 1);
 }
 
-/**
- * "Carry it" (SPEC.md 4.2): move the current, unanswered item `by` places
- * later, so it comes back after that many other items (or last, if fewer remain).
- */
-export function defer(round, by = 2) {
-  if (isAnswered(round) || !currentItem(round)) return round;
-  const items = [...round.items];
-  const [item] = items.splice(round.index, 1);
-  items.splice(Math.min(round.index + by, items.length), 0, item);
-  return { ...round, items };
-}
-
 export function next(round) {
   if (!isAnswered(round)) return round;
   return { ...round, index: round.index + 1 };

@@ -1,6 +1,7 @@
 // Today's sort (SPEC.md 17.1, 16.6): the same five for everyone on a Toronto date,
 // the done-today marker, the embed hook, the Toronto countdown (clock-change days),
 // and the server's rules for daily runs. No network.
+import { layoutOf } from '../js/levels.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -89,7 +90,7 @@ test('the item-of-the-day answer seeds today\'s run as item 1, so it counts in t
   const answer = { itemId: first.id, ms: 4000, bin: first.bin, correct: true };
   assert.equal(seedDailyRun(data.items, { ...answer, itemId: second.id }, { now, dataVersion: data.version, store }), false, 'not item 1');
   assert.equal(seedDailyRun(data.items, answer, { now, dataVersion: data.version, store }), true);
-  const saved = loadRun({ now, layout: '0.3', store });
+  const saved = loadRun({ now, layout: layoutOf(data.version), store });
   assert.equal(saved.mode, 'daily');
   assert.equal(saved.day, torontoDay(now));
   assert.equal(saved.results.length, 1, 'item 1 is already answered');

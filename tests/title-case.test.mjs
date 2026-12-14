@@ -22,7 +22,7 @@ export function titleCase(text) {
 
 // Button, chip and title strings the app shows (as written in the source).
 const UI_STRINGS = [
-  'Pour Out', 'Put Lid On', 'Lid Off', 'Tape Ends', 'Read Label', 'Can’t Empty', 'Can’t Empty It Now', 'Carry It',
+  'Pour Out', 'Put Lid On', 'Lid Off', 'Tape Ends', 'Read Label',
   'Start Here', 'Good to Know', 'Skip Tutorial', 'Skip', 'Replay', 'Replay Tutorial', 'Replay Today’s Items', 'Play Again',
   'Practice Missed Items', 'Practice Done', 'Not Cleared Yet', 'Done for Today', 'Today’s Sort', 'How to Play',
   'Sorting Book', 'Back to Home', 'Back to Levels', 'Try Again', 'Your Profile', 'Redeem Points: Coming Soon',

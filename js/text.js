@@ -204,7 +204,7 @@ export function nicknameLine(nickname) {
   return nickname ? `Nickname: ${nickname}` : 'No nickname yet. Players without one won’t be shown on leaderboards.';
 }
 
-/** "The tricky one was “What is it mostly?” For this item: Packaging." */
+/** "The tricky one was “Is it paper or cardboard?” For this item: No." */
 export function missedQuestionText(question, expectedLabels) {
   return `The tricky one was “${question}” For this item: ${expectedLabels.join(' or ')}.`;
 }
@@ -270,11 +270,16 @@ export function stateChips(state) {
   return chips;
 }
 
+/** The result card's short title (SPEC.md 16.4). "Can't empty it now" is a right answer with its own words. */
+export function resultTitle(outcome, correct) {
+  if (outcome === 'gave-up') return '✓ That’s OK';
+  return correct ? '✓ Right!' : '↻ Not quite';
+}
+
 const PREP_HEADINGS = {
   correct: 'Right bin, ready to go!',
   partial: 'Right bin! One step was missed.',
   contaminated: 'Splash! It needed emptying first.',
-  'gave-up': 'Garbage is OK when you can’t empty it.',
 };
 
 export function prepHeading(outcome, correctBinLabel) {

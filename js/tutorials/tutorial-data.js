@@ -76,7 +76,6 @@ export const TUTORIALS = {
     exampleIntro: 'Follow the questions to sort a paper coffee cup.',
     // The Learn walkthrough (SPEC 15.4), not the coach. The questions, examples and options come from the
     // real flow; this file holds only the walkthrough's own text. `right` is the only answer that works.
-    // `short` (choice steps only) is the short example under each answer.
     walkthrough: {
       meet: [
         'It’s a **paper coffee cup**.',
@@ -86,11 +85,9 @@ export const TUTORIALS = {
       steps: [
         { right: 'no', tip: 'A coffee cup isn’t any of these. Tap **No**.' },
         { right: 'no', tip: 'It held coffee, not alcohol. Tap **No**.' },
-        {
-          right: 'packaging',
-          short: { organics: 'food scraps', paper: 'newspaper, boxes', packaging: 'cups, bottles, cans', other: 'not listed here' },
-          tip: 'It’s paper, but it holds a drink, so it’s **Packaging**, not Paper.',
-        },
+        { right: 'no', tip: 'A coffee cup isn’t food, even with coffee in it. Tap **No**.' },
+        { right: 'no', tip: 'It looks like paper, but it has a plastic lining inside. Tap **No**.' },
+        { right: 'yes', tip: 'A coffee cup is packaging for the coffee. Tap **Yes**.' },
         { right: 'no', tip: 'Look at the cup: there’s still coffee in it. Tap **No**.' },
         { right: 'yes', tip: 'Pour the coffee down the sink first. Tap **Yes**.' },
         { right: 'no', tip: 'Remember: its label says nothing special. Tap **No**.' },

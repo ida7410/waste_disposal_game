@@ -74,14 +74,7 @@ test('without a chapter (no stop) the walk keeps asking, as before', () => {
   w = answerWalk(flow, w, 'no');
   w = answerWalk(flow, w, 'no');
   assert.equal(w.done, false);
-  assert.equal(currentPrompt(flow, w).node.id, 'q-mostly');
-});
-
-test('the cereal box (chapter 3) can also be walked by its packaging route, which stops at chapter 4', () => {
-  let w = startWalk(flow, byId('cereal-box'), 3);
-  for (const a of ['no', 'no', 'packaging']) w = answerWalk(flow, w, a);
-  assert.equal(w.outcome, 'later-chapter');
-  assert.equal(w.laterChapter, 4);
+  assert.equal(currentPrompt(flow, w).node.id, 'q-food');
 });
 
 test('levelsFor: Which Bin? and Bin Day use levels; Learn the Rules uses chapters', () => {
@@ -153,6 +146,6 @@ test('a data file without chapters is fatal', () => {
 });
 
 test('the stop message names the next chapter once, without doubled punctuation', () => {
-  const text = askHeading('later-chapter', 'Blue Bin', { chapter: 2, name: 'What is it mostly?' });
-  assert.equal(text, 'Right so far. The next question is in Chapter 2 (What is it mostly?). It goes to: Blue Bin.');
+  const text = askHeading('later-chapter', 'Blue Bin', { chapter: 2, name: 'What Is It Made Of?' });
+  assert.equal(text, 'Right so far. The next question is in Chapter 2 (What Is It Made Of?). It goes to: Blue Bin.');
 });

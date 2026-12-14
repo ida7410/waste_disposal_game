@@ -10,7 +10,6 @@ export const GUIDE_EVENTS = ['answered', 'over-sink', 'poured', 'lid-on', 'binne
 export const targetOf = {
   bin: (id) => `bin-${id}`,
   answer: (answer) => `answer-${answer}`,
-  choice: (answer) => `choice-${answer}`,
   tool: (action) => `tool-${action}`,
 };
 

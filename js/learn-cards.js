@@ -30,28 +30,18 @@ export function questionCard({ id, guide = null }) {
 }
 
 /**
- * Fills a question card for one prompt (js/flow.js currentPrompt) as question number `n`.
- * Yes / No are two buttons side by side; "What is it mostly?" is a 2 x 2 grid of the same buttons, each with a small
- * grey examples line. answer(option, index) gives each button's extra props ({ class, onclick, disabled, ... }) and,
- * optionally, `examples` to show in place of the option's own.
+ * Fills a question card for one prompt (js/flow.js currentPrompt) as question number `n`: the question, its
+ * "For example: ..." note and its answers (Yes / No side by side). answer(option, index) gives each button's extra
+ * props ({ class, onclick, disabled, ... }).
  */
 export function fillQuestionCard({ num, text, note, answers }, prompt, n, answer = () => ({})) {
-  const choice = prompt.kind === 'choice';
   num.textContent = `Question ${n}`;
   text.textContent = prompt.text;
-  answers.className = `answers${choice ? ' is-choice' : ''}`;
-  const shown = []; // [label, examples] of each choice button, for the note below
   answers.replaceChildren(...prompt.options.map((o, i) => {
-    const { class: extraClass = '', examples = o.examples, ...props } = answer(o, i) ?? {};
-    if (choice && examples) shown.push([o.label, examples]);
+    const { class: extraClass = '', ...props } = answer(o, i) ?? {};
     return el('button', { ...props, class: `btn answer${extraClass ? ` ${extraClass}` : ''}`, type: 'button', 'data-answer': o.answer },
-      el('span', { class: 'answer-label' }, o.label),
-      choice && examples ? el('span', { class: 'answer-examples' }, examples) : null);
+      el('span', { class: 'answer-label' }, o.label));
   }));
-  // A choice's examples also go in the note (as since round 5): on short screens the buttons show only their label and
-  // the note (which scrolls) carries the examples; on taller screens the buttons show them and the note is hidden (CSS).
-  if (choice) note.replaceChildren(...shown.map(([label, ex]) => el('span', { class: 'choice-ex' }, el('b', {}, label), `: ${ex}`)));
-  else note.textContent = prompt.examples ? `For example: ${prompt.examples}` : '';
-  note.hidden = choice ? !shown.length : !prompt.examples;
-  note.classList.toggle('is-choice-note', choice);
+  note.textContent = prompt.examples ? `For example: ${prompt.examples}` : '';
+  note.hidden = !prompt.examples;
 }

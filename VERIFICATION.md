@@ -3,12 +3,17 @@
 **Checked:** 2026-11-26, City of Toronto Waste Wizard (toronto.ca/WasteWizard)
 **Result:** 40/40 items match Waste Wizard after the fixes below.
 
-## "What is it mostly?" examples (version 0.3.3, 2026-12-12, wording only)
-No rule, bin or route changed. A pizza box read as a takeout container, so players picked Packaging.
-| Option | Before | After |
+## Yes/no questions in place of "What is it mostly?" (version 0.4.0, 2026-12-12, questions only)
+The four-way choice overlapped (a pizza box read as a takeout container), so three yes/no questions replace it, asked in order. No bin, item route ending (`exitNode`), reason or alcohol/hazard rule changed, and every item still reaches its own bin, so no item needed a new Waste Wizard check.
+| Question (Chapter 2) | Examples | Yes goes to |
 |---|---|---|
-| Paper or cardboard | not cups or cartons | boxes, not cups or cartons |
-| Packaging | … carton, takeout container | … carton, plastic or foam takeout container |
+| Is it food, a diaper or pet waste? | scraps, bones, eggshells, coffee grounds, tea bags | Green Bin |
+| Is it paper or cardboard? | boxes, flyers, paper plates, tissues (not paper cups or cartons) | the paper questions |
+| Is it packaging? | bottle, can, jar, tub, tube, cup, carton, takeout container, wrapper, chip bag, grocery bag | the packaging questions |
+No to all three goes to the Garbage. Every item now has one route: the cereal box, tissue box and paper towel roll are cardboard, so they no longer also count as packaging (`alsoExitNodes` removed; both routes ended in the Blue Bin, so no bin changed). Checked on toronto.ca the same day: food-soiled pizza boxes and clean tissues go in the Green Bin.
+
+## "Can't empty it now" is a right answer (version 0.4.0, 2026-12-12, scoring only)
+Toronto's Blue Bin page (toronto.ca, what goes in my blue bin, checked 2026-12-12) says food and drink packaging must be empty and rinsed, "otherwise, place in garbage", because leftovers soak into paper and can ruin a whole batch of recycling. So answering "Can't empty it now" and putting the item in the Garbage now scores +10 and counts as right (was +5 and not right), in Learn the Rules. The result title reads "✓ That’s OK" on the green card. Bin Day has a sink, so its "Can't Empty" button (with Carry It) was removed the same day: the player empties the item there. A full container in the Blue Bin still scores 0 with a splash. No item, bin or route changed.
 
 ## Bin colours (version 0.3.2, 2026-12-10, colours only)
 No rule changed. Only the colours of two bin buttons, so white text on them reaches 4.5:1 (SPEC 16.3).

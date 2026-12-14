@@ -8,13 +8,12 @@ export const STRAIGHT_IN_BONUS = 2;
 
 /**
  * Score a Prep & Sort answer. Bins check state, not just the item:
- * - gaveUp ("Can't empty it now" -> the fallback bin): partial
  * - wrong bin: contamination
  * - right bin but liquid/food/dirt left: no marks + splash
  * - right bin, other steps left (lid off, ends not taped, label unread): no marks
  * - right bin, ready: correct (+ bonus if it needed no prep and none was done)
  */
-export function scorePrep(item, state, binId, { gaveUp = false, actionsUsed = 0 } = {}) {
+export function scorePrep(item, state, binId, { actionsUsed = 0 } = {}) {
   const pending = pendingSteps(item, state);
   const dirt = contaminants(state);
   const base = {
@@ -29,7 +28,6 @@ export function scorePrep(item, state, binId, { gaveUp = false, actionsUsed = 0 
     bonus: 0,
     correct: false,
   };
-  if (gaveUp) return { ...base, outcome: 'gave-up', points: POINTS.partial };
   if (binId !== item.bin) return { ...base, outcome: 'wrong', points: POINTS.contamination };
   if (dirt.length) return { ...base, outcome: 'contaminated', points: POINTS.missedStep, splash: true };
   if (pending.length) return { ...base, outcome: 'partial', points: POINTS.missedStep };
@@ -37,15 +35,17 @@ export function scorePrep(item, state, binId, { gaveUp = false, actionsUsed = 0 
   return { ...base, outcome: 'correct', correct: true, points: POINTS.correct + bonus, bonus };
 }
 
-const WALK_POINTS = { correct: POINTS.correct, exception: POINTS.correct, 'later-chapter': POINTS.correct, 'gave-up': POINTS.partial, missed: POINTS.contamination };
+const WALK_POINTS = { correct: POINTS.correct, exception: POINTS.correct, 'later-chapter': POINTS.correct, 'gave-up': POINTS.correct, missed: POINTS.contamination };
 
 /**
  * Score a finished Ask the Questions walk (js/flow.js): right leaf (or an
- * exception reached by good reasoning, or a walk that stopped at a later chapter) +10, "can't empty it now" +5, a miss -5.
+ * exception reached by good reasoning, a walk that stopped at a later chapter, or "can't empty it now") +10, a miss -5.
+ * "Can't empty it now" is a right answer: Toronto says food and drink packaging that can't be emptied and
+ * rinsed goes in the Garbage (round 18). Bin Day has a sink, so it doesn't offer it (round 19).
  */
 export function scoreQuestions(walk) {
   const { item } = walk;
-  const correct = walk.outcome === 'correct' || walk.outcome === 'exception' || walk.outcome === 'later-chapter';
+  const correct = ['correct', 'exception', 'later-chapter', 'gave-up'].includes(walk.outcome);
   return {
     itemId: item.id,
     correctBin: item.bin,

@@ -17,6 +17,9 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { TUTORIALS } from '../js/tutorials/tutorial-data.js';
 
+// Learn Chapter 2's longest question (its examples note is the longest), used for the fit checks.
+const PAPER_Q = '.question-text:has-text("paper or cardboard")';
+
 const APP = process.env.APP_URL ?? 'http://localhost:8787/';
 const shotsArg = process.argv.indexOf('--shots');
 const shotsDir = shotsArg > -1 ? process.argv[shotsArg + 1] : null;
@@ -249,8 +252,8 @@ async function checkShortScreens(browser, failures) {
         if (i === 0) await noScroll(name);
       }
     }
-    // Learn the Rules: the gutter (the item and the card line up with the band), and Chapter 2's "What is it mostly?"
-    // (reached by No, No) with all four options on screen and no page scroll.
+    // Learn the Rules: the gutter (the item and the card line up with the band), and Chapter 2's "Is it paper or cardboard?"
+    // (its longest question, reached by answering No) with both answers on screen and no page scroll.
     await home();
     await page.locator('.step-row').nth(0).locator('.step-main').click();
     await page.locator('.level-row').nth(0).click(); await page.waitForSelector('.answer');
@@ -259,8 +262,8 @@ async function checkShortScreens(browser, failures) {
     await home();
     await page.locator('.step-row').nth(0).locator('.step-main').click();
     await page.locator('.level-row').nth(1).click(); await page.waitForSelector('.answer');
-    for (let i = 0; i < 12; i++) {
-      if (await page.locator('.answers.is-choice').count()) break;
+    for (let i = 0; i < 40; i++) {
+      if (await page.locator(PAPER_Q).count()) break;
       const r = await page.evaluate(() => {
         const nx = [...document.querySelectorAll('.feedback button')].find((b) => /Next|See results/.test(b.textContent));
         if (nx) { nx.click(); return 'next'; }
@@ -271,13 +274,13 @@ async function checkShortScreens(browser, failures) {
       if (r === 'none') break;
       await page.waitForTimeout(250);
     }
-    if (await page.locator('.answers.is-choice').count()) {
+    if (await page.locator(PAPER_Q).count()) {
       await page.waitForTimeout(300);
-      const opts = await page.evaluate(() => ({ bottoms: [...document.querySelectorAll('.answers.is-choice .answer')].map((b) => b.getBoundingClientRect().bottom), count: document.querySelectorAll('.answers.is-choice .answer').length }));
-      if (opts.count !== 4) failures.push(`300x420 What is it mostly?: ${opts.count} options (4)`);
-      if (opts.bottoms.some((b) => b > 420.5)) failures.push(`300x420 What is it mostly?: an option is below the screen (bottoms ${opts.bottoms.map(Math.round).join(', ')})`);
-      await noScroll('What is it mostly?');
-    } else failures.push('300x420: What is it mostly? was not reached on Chapter 2');
+      const opts = await page.evaluate(() => ({ bottoms: [...document.querySelectorAll('.answers .answer')].map((b) => b.getBoundingClientRect().bottom), count: document.querySelectorAll('.answers .answer').length }));
+      if (opts.count !== 2) failures.push(`300x420 Is it paper or cardboard?: ${opts.count} options (2)`);
+      if (opts.bottoms.some((b) => b > 420.5)) failures.push(`300x420 Is it paper or cardboard?: an option is below the screen (bottoms ${opts.bottoms.map(Math.round).join(', ')})`);
+      await noScroll('Is it paper or cardboard?');
+    } else failures.push('300x420: Is it paper or cardboard? was not reached on Chapter 2');
     console.log("300x420 short screens: Today's Sort, Learn the Rules, Which Bin?, Bin Day fit; every level title fits");
   } finally {
     await context.close();
@@ -355,8 +358,8 @@ async function checkVisibleHeight(browser, failures) {
     await gotoLevel(page, 2, 0); await gameFits(page, `${tag} Bin Day`, failures);
     await gotoLevel(page, 0, 0); await gameFits(page, `${tag} Learn the Rules`, failures);
     await gotoLevel(page, 0, 1);
-    for (let i = 0; i < 12; i++) {
-      if (await page.locator('.answers.is-choice').count()) break;
+    for (let i = 0; i < 40; i++) {
+      if (await page.locator(PAPER_Q).count()) break;
       const r = await page.evaluate(() => {
         const nx = [...document.querySelectorAll('.feedback button')].find((b) => /Next|See results/.test(b.textContent));
         if (nx) { nx.click(); return 'next'; }
@@ -367,7 +370,7 @@ async function checkVisibleHeight(browser, failures) {
       if (r === 'none') break;
       await page.waitForTimeout(250);
     }
-    if (await page.locator('.answers.is-choice').count()) await gameFits(page, `${tag} What is it mostly?`, failures);
+    if (await page.locator(PAPER_Q).count()) await gameFits(page, `${tag} Is it paper or cardboard?`, failures);
   } finally {
     await context.close();
   }
@@ -383,8 +386,8 @@ async function checkLearnTall(browser, W, H, failures) {
     await page.evaluate(() => localStorage.setItem('sortright.tutorials.v1', JSON.stringify({ 'ask-questions': true, 'quick-sort': true, 'prep-sort': true })));
     await page.reload(); await page.waitForSelector('.step-main');
     await gotoLevel(page, 0, 1);
-    for (let i = 0; i < 12; i++) {
-      if (await page.locator('.answers.is-choice').count()) break;
+    for (let i = 0; i < 40; i++) {
+      if (await page.locator(PAPER_Q).count()) break;
       const r = await page.evaluate(() => {
         const nx = [...document.querySelectorAll('.feedback button')].find((b) => /Next|See results/.test(b.textContent));
         if (nx) { nx.click(); return 'next'; }
@@ -396,9 +399,9 @@ async function checkLearnTall(browser, W, H, failures) {
       await page.waitForTimeout(250);
     }
     await page.waitForTimeout(300);
-    const choice = await page.locator('.answers.is-choice').count();
-    if (!choice) failures.push(`${tag}: What is it mostly? was not reached`);
-    await gameFits(page, `${tag}${choice ? ' What is it mostly?' : ''}`, failures);
+    const reached = await page.locator(PAPER_Q).count();
+    if (!reached) failures.push(`${tag}: Is it paper or cardboard? was not reached`);
+    await gameFits(page, `${tag}${reached ? ' Is it paper or cardboard?' : ''}`, failures);
     const tile = await page.evaluate(() => document.querySelector('.ask-art').getBoundingClientRect().height);
     if (tile < 63) failures.push(`${tag}: the item tile is ${Math.round(tile)}px (at least 64)`);
   } finally {
@@ -436,7 +439,7 @@ async function checkTallWhichBin(browser, W, H, failures) {
 
 
 // ---- WebKit (round 8): the iPhone profiles, on Safari's engine ----
-// The tutorials' Skip buttons are tapped, the coach's bubble is on screen, Learn the Rules' "What is it mostly?" options
+// The tutorials' Skip buttons are tapped, the coach's bubble is on screen, Learn the Rules' "Is it paper or cardboard?" answers
 // are reachable, a long reason scrolls by touch, and nothing is locked. (Playing the three tutorials to their end is not
 // automated here: it is checked by hand on the owner's iPhone.)
 const WK_DEVICES = ['iPhone SE', 'iPhone 13'];
@@ -493,14 +496,14 @@ async function wkRun(browser, failures) {
         await page.reload(); await page.waitForSelector('.step-main');
         await wkCoachSkip(page, name, step, failures);
       }
-      // Learn the Rules: "What is it mostly?" (Chapter 2, No then No): every option reachable by scrolling and tappable.
+      // Learn the Rules: "Is it paper or cardboard?" (Chapter 2, reached by answering No): every option reachable by scrolling and tappable.
       await page.goto(APP); await page.waitForSelector('.step-main');
       await page.evaluate(() => localStorage.setItem('sortright.tutorials.v1', JSON.stringify({ 'ask-questions': true, 'quick-sort': true, 'prep-sort': true })));
         await page.reload(); await page.waitForSelector('.step-main');
             await page.locator('.step-row').nth(0).locator('.step-main').tap();
       await page.locator('.level-row').nth(1).tap(); await page.waitForSelector('.answer'); await page.waitForTimeout(300);
-      for (let i = 0; i < 12; i++) {
-        if (await page.locator('.answers.is-choice').count()) break;
+      for (let i = 0; i < 40; i++) {
+        if (await page.locator(PAPER_Q).count()) break;
         const r = await page.evaluate(() => {
           const nx = [...document.querySelectorAll('.feedback button')].find((b) => /Next|See results/.test(b.textContent));
           if (nx) { nx.click(); return 'next'; }
@@ -511,9 +514,9 @@ async function wkRun(browser, failures) {
         if (r === 'none') break;
         await page.waitForTimeout(250);
       }
-      if (!(await page.locator('.answers.is-choice').count())) failures.push(`${name}: What is it mostly? was not reached`);
+      if (!(await page.locator(PAPER_Q).count())) failures.push(`${name}: Is it paper or cardboard? was not reached`);
       else {
-        const opts = await page.locator('.answers.is-choice .answer').all();
+        const opts = await page.locator('.answers .answer').all();
         for (const [k, o] of opts.entries()) {
           await o.scrollIntoViewIfNeeded();
           const hit = await o.evaluate((b) => { const r = b.getBoundingClientRect(); const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { inside: r.bottom <= innerHeight + 0.5 && r.top >= 0, hit: !!h && b.contains(h) }; });
@@ -558,7 +561,7 @@ async function wkRun(browser, failures) {
 // The coach's bubble text says which step is open; the step's control is tapped (page tap, not a script click). Skip is
 // pressed at opts.skipAt (a step index) when given. opts.scrollBefore (a step index): the page is scrolled 100 px first.
 const TUTORIAL_STEP = { 'quick-sort': 1, 'prep-sort': 2 }; // the coach tutorials (Learn the Rules is a walkthrough)
-const TAP_PRIORITY = ['next', 'tool-', 'bin-', 'answer-', 'choice-'];
+const TAP_PRIORITY = ['next', 'tool-', 'bin-', 'answer-'];
 
 // The bubble text of a step as a pattern: ** is removed and {label} (the control's own label) matches any text.
 function stepTextPattern(text) {

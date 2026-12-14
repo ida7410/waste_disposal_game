@@ -6,7 +6,7 @@ import { gameData, levelItems, levelNumbers, dailyItemsFor, MODES, DATA_VERSION 
 import { layoutOf } from '../../js/levels.js';
 import { rankFor } from './leaderboard.js';
 import { awardRun, pointsSummary } from './points.js';
-import { createItemState, applyAction, needsEmptying } from '../../js/state.js';
+import { createItemState, applyAction } from '../../js/state.js';
 import { scoreSort, scorePrep, scoreQuestions, accuracy, totalScore } from '../../js/scoring.js';
 import { startWalk, answerWalk, currentPrompt } from '../../js/flow.js';
 import { recordPlayDay, torontoDay, isoWeek, emptyStreak } from '../../js/streak.js';
@@ -80,10 +80,10 @@ function scorePrepAnswer(item, a) {
     if (!out.changed) throw invalid(`"${item.id}": "${action}" can't be done at that point.`);
     state = out.state;
   }
-  const gaveUp = a.gaveUp === true;
-  if (gaveUp && !needsEmptying(state)) throw invalid(`"${item.id}": nothing to empty, so it can't be given up.`);
-  if (!gaveUp && typeof a.bin !== 'string') throw invalid(`"${item.id}": bin is missing.`);
-  return scorePrep(item, state, a.bin ?? null, { gaveUp, actionsUsed: actions.length + noops });
+  // Bin Day has no "Can't empty it now" since 0.4.0 (round 19): the sink is right there.
+  if (a.gaveUp !== undefined) throw invalid(`"${item.id}": "Can't empty it now" isn't part of Bin Day.`);
+  if (typeof a.bin !== 'string') throw invalid(`"${item.id}": bin is missing.`);
+  return scorePrep(item, state, a.bin, { actionsUsed: actions.length + noops });
 }
 
 /**

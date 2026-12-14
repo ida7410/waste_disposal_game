@@ -31,46 +31,44 @@ function walkTo(item, leaf = item.exitNode, override = {}) {
 
 test('next() and routeTo() follow the tree', () => {
   assert.equal(next(flow, 'q-hazard', 'no'), 'q-alcohol');
-  assert.equal(next(flow, 'q-mostly', 'paper'), 'q-paper-tissue');
+  assert.equal(next(flow, 'q-paper', 'yes'), 'q-paper-tissue');
+  assert.equal(next(flow, 'q-packaging', 'no'), 'leaf-other-garbage');
   assert.equal(next(flow, 'q-empty', 'ready'), 'q-compostable');
   assert.equal(next(flow, 'q-empty', 'cant-empty'), 'leaf-cant-empty');
   assert.equal(next(flow, 'q-hazard', 'maybe'), null);
-  assert.deepEqual(routeTo(flow, 'leaf-tissue-green').map((s) => s.node), ['q-hazard', 'q-alcohol', 'q-mostly', 'q-paper-tissue', 'q-tissue-chem']);
+  assert.deepEqual(routeTo(flow, 'leaf-tissue-green').map((s) => s.node), ['q-hazard', 'q-alcohol', 'q-food', 'q-paper', 'q-paper-tissue', 'q-tissue-chem']);
   assert.equal(routeTo(flow, 'leaf-nowhere'), null);
 });
 
-test('all 40 items reach their own bin, by every fair route', () => {
+test('every item reaches its own bin by its one route', () => {
   for (const item of real.items) {
-    for (const leaf of [item.exitNode, ...(item.alsoExitNodes ?? [])]) {
-      const w = walkTo(item, leaf);
-      assert.equal(w.outcome, 'correct', `${item.id} via ${leaf}`);
-      assert.equal(w.leaf.id, leaf, item.id);
-      assert.equal(destinationOf(w), item.bin, item.id);
-    }
+    const w = walkTo(item);
+    assert.equal(w.outcome, 'correct', item.id);
+    assert.equal(w.leaf.id, item.exitNode, item.id);
+    assert.equal(destinationOf(w), item.bin, item.id);
   }
 });
 
-test('cereal box: paper and packaging are both fair at "What is it mostly?"', () => {
+test('cereal box: cardboard, so No to "Is it paper or cardboard?" is a miss', () => {
   const box = byId('cereal-box');
-  assert.equal(walkTo(box, 'leaf-paper-blue').outcome, 'correct');
-  assert.equal(walkTo(box, 'leaf-packaging-blue').outcome, 'correct');
-  const w = walkTo(box, 'leaf-paper-blue', { 'q-mostly': 'organics' });
+  assert.equal(walkTo(box).outcome, 'correct');
+  const w = walkTo(box, undefined, { 'q-paper': 'no' });
   assert.equal(w.outcome, 'missed');
-  assert.equal(w.missed.node.id, 'q-mostly');
-  assert.deepEqual(w.missed.expected.sort(), ['packaging', 'paper']);
+  assert.equal(w.missed.node.id, 'q-paper');
+  assert.deepEqual(w.missed.expected, ['yes']);
 });
 
 test('the walk stops at the first answer that leaves the route', () => {
-  const w = walkTo(byId('banana-peel'), undefined, { 'q-mostly': 'paper' });
+  const w = walkTo(byId('banana-peel'), undefined, { 'q-food': 'no' });
   assert.equal(w.done, true);
   assert.equal(w.outcome, 'missed');
-  assert.equal(w.missed.node.id, 'q-mostly');
+  assert.equal(w.missed.node.id, 'q-food');
   assert.equal(w.answers.length, 3);
-  assert.deepEqual(w.missed.expected, ['organics']);
+  assert.deepEqual(w.missed.expected, ['yes']);
   const r = scoreQuestions(w);
   assert.equal(r.correct, false);
   assert.equal(r.points, POINTS.contamination);
-  assert.equal(r.missedNode, 'q-mostly');
+  assert.equal(r.missedNode, 'q-food');
   assert.equal(r.reason, byId('banana-peel').reason);
   assert.equal(answerWalk(flow, w, 'yes'), w, 'nothing changes once done');
 });
@@ -87,7 +85,7 @@ test('"Is it empty?" is judged against the start state', () => {
   assert.equal(empty.missed.stage, 'empty');
 });
 
-test('"Can you empty it now?": Yes preps and continues, No ends at the partial leaf (+5, never a miss)', () => {
+test('"Can you empty it now?": Yes preps and continues, No ends at the Garbage leaf (+10, a right answer)', () => {
   const bottle = byId('water-bottle');
   const yes = walkTo(bottle);
   assert.equal(yes.prepped, true);
@@ -99,20 +97,23 @@ test('"Can you empty it now?": Yes preps and continues, No ends at the partial l
   assert.equal(destinationOf(no), 'garbage');
   assert.ok(no.answers.every((a) => a.ok), 'no answer is marked wrong');
   const r = scoreQuestions(no);
-  assert.equal(r.points, POINTS.partial);
-  assert.equal(r.correct, false);
+  assert.equal(r.points, POINTS.correct);
+  assert.equal(r.correct, true);
 });
 
-test('prompts: Yes/No questions, a 4-option choice, and the two-part prep node', () => {
+test('prompts: Yes/No questions with examples, and the two-part prep node', () => {
   let w = startWalk(flow, byId('sauce-jar'));
   assert.equal(currentPrompt(flow, w).kind, 'question');
   assert.ok(currentPrompt(flow, w).examples.includes('light bulb'));
   w = answerWalk(flow, answerWalk(flow, w, 'no'), 'no');
-  const choice = currentPrompt(flow, w);
-  assert.equal(choice.kind, 'choice');
-  assert.equal(choice.options.length, 4);
-  assert.ok(choice.options.every((o) => o.label && o.examples));
-  w = answerWalk(flow, w, 'packaging');
+  const food = currentPrompt(flow, w);
+  assert.equal(food.kind, 'question');
+  assert.equal(food.text, 'Is it food, a diaper or pet waste?');
+  assert.deepEqual(food.options.map((o) => o.label), ['Yes', 'No']);
+  assert.ok(food.examples.includes('eggshells'));
+  w = answerWalk(flow, answerWalk(flow, w, 'no'), 'no');
+  assert.equal(currentPrompt(flow, w).text, 'Is it packaging?');
+  w = answerWalk(flow, w, 'yes');
   assert.equal(currentPrompt(flow, w).text, 'Is it empty, with no food or liquid left?');
   w = answerWalk(flow, w, 'no');
   assert.equal(currentPrompt(flow, w).text, 'Can you empty it now?');
@@ -122,7 +123,7 @@ test('prompts: Yes/No questions, a 4-option choice, and the two-part prep node',
   delete noCant.flowNodes.find((n) => n.id === 'q-empty').cantEmptyTo;
   const f2 = createFlow(noCant);
   let w2 = startWalk(f2, byId('sauce-jar'));
-  for (const a of ['no', 'no', 'packaging', 'no']) w2 = answerWalk(f2, w2, a);
+  for (const a of ['no', 'no', 'no', 'no', 'yes', 'no']) w2 = answerWalk(f2, w2, a);
   assert.deepEqual(currentPrompt(f2, w2).options.map((o) => o.answer), ['yes'], 'no "No" without cantEmptyTo');
 });
 

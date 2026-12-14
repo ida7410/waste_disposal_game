@@ -11,7 +11,7 @@
 import { checkChapters } from './validate-chapters.js';
 
 const STATE_KEYS = ['liquid', 'food', 'dirty', 'lid', 'terminals'];
-const NODE_TYPES = ['question', 'choice', 'prep', 'leaf'];
+const NODE_TYPES = ['question', 'prep', 'leaf'];
 // Each action needs a matching starting state (lid needs lid: false).
 const ACTION_NEEDS = {
   pour: (s) => s.liquid === true,
@@ -35,7 +35,7 @@ const EXCEPTION_WORDING = /except|unlike|even though|but /i;
 
 // Outgoing edges of a flow node: [{ answer, to }].
 export function nodeEdges(node) {
-  if (node?.type === 'question' || node?.type === 'choice') {
+  if (node?.type === 'question') {
     return (Array.isArray(node.options) ? node.options : []).map((o) => ({ answer: o?.answer, to: o?.next }));
   }
   if (node?.type === 'prep') {
@@ -155,16 +155,6 @@ function checkNode(n, nodes, binIds, errors) {
     const answers = (Array.isArray(n.options) ? n.options : []).map((o) => o?.answer).sort().join(',');
     if (answers !== 'no,yes') errors.push(`${where}: a question needs exactly a "yes" and a "no" option.`);
   }
-  if (n.type === 'choice') {
-    const options = Array.isArray(n.options) ? n.options : [];
-    if (options.length < 2) errors.push(`${where}: a choice needs at least 2 options.`);
-    const seen = new Set();
-    for (const o of options) {
-      if (!o?.answer || !o?.label) errors.push(`${where}: every option needs "answer" and "label".`);
-      if (seen.has(o?.answer)) errors.push(`${where}: duplicate option "${o.answer}".`);
-      seen.add(o?.answer);
-    }
-  }
   if (n.type === 'prep') {
     if (!n.prepQuestion) errors.push(`${where}: missing prepQuestion.`);
     // Both optional (SPEC.md 8): no cantEmptyTo = only "Carry it"; no scrapsTo = scraps disappear.
@@ -257,14 +247,7 @@ function checkAnswer(it, ctx, err, warn) {
     err(': "exception": true but the flow already gives the right bin. Remove it.');
   }
 
-  if (it.alsoExitNodes !== undefined && !Array.isArray(it.alsoExitNodes)) err(': alsoExitNodes must be an array.');
-  for (const alt of Array.isArray(it.alsoExitNodes) ? it.alsoExitNodes : []) {
-    const altLeaf = exitLeaf(alt, 'alsoExitNodes', ctx, err);
-    if (alt === it.exitNode) err(': alsoExitNodes repeats exitNode.');
-    if (altLeaf && altLeaf.bin !== it.bin) {
-      err(`: alsoExitNodes "${alt}" leads to "${altLeaf.bin}", not "${it.bin}". A second route must end in the same bin.`);
-    }
-  }
+  if (it.alsoExitNodes !== undefined) err(': "alsoExitNodes" was removed in 0.4.0. An item has one route.');
 }
 
 function checkStateAndSteps(it, ctx, err, warn) {

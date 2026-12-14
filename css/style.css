@@ -249,12 +249,8 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 @keyframes pulse { 50% { transform: scale(1.08); } }
 @keyframes shake { 20%, 60% { transform: translateX(-6px) rotate(-4deg); } 40%, 80% { transform: translateX(6px) rotate(4deg); } }
 
-.carry { font-size: clamp(0.9rem, calc(0.9rem + (100vw - 18.75rem) * 0.014595), 1.035rem); font-weight: 600; color: var(--color-accent); background: var(--color-accent-soft); padding: var(--space-1) var(--space-3); border-radius: var(--radius-small); }
 .tools { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: center; }
 .tool { padding-inline: var(--space-4); }
-.tool-cant { color: var(--color-brand); text-decoration: none; }
-.cant-panel { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; justify-content: center; }
-.cant-panel p { width: 100%; text-align: center; font-weight: 600; }
 .result-art { width: min(28vw, 110px, 16dvh); }
 .result-art svg { width: 100%; height: 100%; display: block; }
 .feedback-extra { color: var(--color-try); font-weight: 600; }
@@ -601,7 +597,8 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 }
 
 /* Tip box, "Good to know" (SPEC 16.4): closed by default, shown only when the exit leaf has a note. */
-.tip { display: flex; flex-direction: column; gap: var(--space-2); }
+/* Round 15 fixes: no gap under the toggle, so about 12 px shows between its text and the box (its 44 px tap area stays). */
+.tip { display: flex; flex-direction: column; gap: 0; }
 .tip-toggle { align-self: flex-start; background: none; border: 0; padding: 0 var(--space-1); min-height: 44px; font-family: var(--font-game); font-weight: 800; font-size: clamp(1rem, calc(1rem + (100vw - 18.75rem) * 0.016216), 1.15rem); color: var(--color-brand); cursor: pointer; text-decoration: none; }
 .tip-toggle::after { content: " ▾"; }
 .tip-toggle[aria-expanded="true"]::after { content: " ▴"; }
@@ -1271,7 +1268,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   flex: 1 1 0; min-width: 0; min-height: 44px; height: 44px; margin: 0; padding: 0 12px;
   font-size: clamp(0.9375rem, calc(0.9375rem + (100vw - 18.75rem) * 0.015203), 1.07813rem); line-height: 1.2; white-space: nowrap; position: relative;
 }
-.screen.prep .sheet .tool-cant { flex-grow: 1.4; }
 /* Bins: 8 px between tiles and rows; 6 px at compact height. The bottom row is two halves (from the base rules). */
 .screen.prep .bins { gap: 8px; }
 @media (max-height: 460px) {
@@ -2020,14 +2016,12 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .learn .question-note { color: var(--color-muted); line-height: 1.3; font-size: clamp(0.9rem, calc(0.9rem + (100vw - 18.75rem) * 0.014595), 1.035rem); }
 
 /* The answer buttons: one white button for every answer (16 px corners, bold, the dark green edge of the other white
-   buttons). Yes / No sit side by side; "What is it mostly?" is a 2 x 2 grid of the same button with a grey examples line. */
+   buttons). Yes / No sit side by side. */
 .learn .answers { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); margin-top: var(--space-1); }
 .learn .answer {
   position: relative; min-height: 56px; padding: var(--space-2) var(--space-3); line-height: 1.15;
   font-size: clamp(1.15rem, calc(1.15rem + (100vw - 18.75rem) * 0.018649), 1.3225rem);
 }
-.learn .answers.is-choice .answer { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; text-align: left; }
-.learn .answer-examples { display: block; color: var(--color-muted); font-weight: 400; line-height: 1.2; font-size: var(--fs-body-min); }
 
 /* The walkthrough's states on the same buttons: only the right answer works (it glows); it turns green when tapped. */
 .wt-glow { cursor: pointer; outline: 3px solid var(--color-gold); outline-offset: 3px; animation: wt-pulse 1.6s ease-in-out infinite; }
@@ -2035,12 +2029,8 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .learn .answer.wt-right { opacity: 1; border-color: var(--color-good); background: var(--color-good-soft); outline: 3px solid var(--color-good); outline-offset: 3px; animation: none; }
 .wt-check { position: absolute; top: 4px; right: 8px; color: var(--color-good); font-weight: 800; }
 @media (prefers-reduced-motion: reduce) { .wt-glow { animation: none; } }
-/* A choice's examples in the note: shown only on short screens, where the buttons show their labels only. */
-.learn .question-note.is-choice-note { display: none; }
-.learn .choice-ex { display: block; font-size: var(--fs-body-min); line-height: 1.25; margin-top: 2px; }
-.learn .choice-ex b { font-weight: 700; }
 
-/* Short screens (460 px tall or less): a smaller picture and type, the answers' labels only, no "Question N". */
+/* Short screens (460 px tall or less): a smaller picture and type, smaller answers, no "Question N". */
 @media (max-height: 460px) {
   .learn .ask-item { gap: 2px; padding: var(--space-1) var(--space-2); }
   .learn .ask-art { height: 64px; }
@@ -2050,8 +2040,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   .learn .question-text { font-size: clamp(1.05rem, calc(1.05rem + (100vw - 18.75rem) * 0.016216), 1.2rem); }
   .learn .answers { gap: var(--space-1); margin-top: 0; }
   .learn .answer { min-height: 44px; padding: var(--space-1) var(--space-2); font-size: clamp(0.95rem, calc(0.95rem + (100vw - 18.75rem) * 0.014595), 1.1rem); }
-  .learn .answer-examples { display: none; }
-  .learn .question-note.is-choice-note:not([hidden]) { display: block; }
 }
 
 /* Learn's game screen (not the walkthrough, which scrolls as a page). The item card and the question card keep their own
@@ -2092,6 +2080,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .pill-score > span { grid-area: 1 / 1; }
 .pill-score-room { visibility: hidden; }
 
-/* The band and the row under it never shrink (round 14 fixes): in a screen taller than the phone (Learn's "What is it
-   mostly?" card), the flex column used to squeeze the band from 60 px to 44 px. The page scrolls instead. */
+/* The band and the row under it never shrink (round 14 fixes): in a screen taller than the phone (Learn's old
+   2 x 2 card), the flex column used to squeeze the band from 60 px to 44 px. The page scrolls instead. */
 .band, .band-under { flex: none; }

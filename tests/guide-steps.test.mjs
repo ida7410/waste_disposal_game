@@ -71,10 +71,9 @@ test('a listener that throws does not stop the others', () => {
   assert.deepEqual(seen, ['binned']);
 });
 
-test('target names: bin-, answer-, choice-, tool- (SPEC 15.4 data-guide)', () => {
+test('target names: bin-, answer-, tool- (SPEC 15.4 data-guide)', () => {
   assert.equal(targetOf.bin('green'), 'bin-green');
   assert.equal(targetOf.answer('no'), 'answer-no');
-  assert.equal(targetOf.choice('packaging'), 'choice-packaging');
   assert.equal(targetOf.tool('lid'), 'tool-lid');
 });
 

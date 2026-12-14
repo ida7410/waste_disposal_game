@@ -1,13 +1,13 @@
 // Ask the Questions (SPEC.md 4.3): walk the question tree from flowStart.
-// Yes/No for questions, one button per option for the "What is it mostly?"
-// choice, and the two-part "Is it empty?" prep node. Stops at a leaf, or at
-// the first answer that leaves every fair route. Keys: Y / N, or 1-4.
+// Yes/No for every question, and the two-part "Is it empty?" prep node.
+// Stops at a leaf, or at the first answer that leaves the item's route.
+// Keys: Y / N.
 import { el, announce } from '../dom.js';
 import { record, currentItem } from '../round.js';
 import { createFlow, nodeById, startWalk, answerWalk, currentPrompt, destinationOf } from '../flow.js';
 import { scoreQuestions } from '../scoring.js';
 import { itemCard, questionCard, fillQuestionCard } from '../learn-cards.js';
-import { askHeading, missedQuestionText, emptyFact, prepDoneText } from '../text.js';
+import { askHeading, missedQuestionText, emptyFact, prepDoneText, resultTitle } from '../text.js';
 import { drawPrepItem, drawWithLabelShowing, labelWord } from '../art/prep-art.js';
 import { createItemState } from '../state.js';
 import { createRoundFrame } from './round-screen.js';
@@ -52,9 +52,7 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
   const onKey = (e) => {
     if (!prompt || e.target.closest?.('input, textarea')) return;
     const k = e.key.toLowerCase();
-    const byKey = prompt.kind === 'choice'
-      ? prompt.options[Number(k) - 1]
-      : prompt.options.find((o) => (k === 'y' && o.answer === 'yes') || (k === 'n' && o.answer === 'no'));
+    const byKey = prompt.options.find((o) => (k === 'y' && o.answer === 'yes') || (k === 'n' && o.answer === 'no'));
     if (byKey) respond(byKey.answer);
   };
   document.addEventListener('keydown', onKey);
@@ -101,7 +99,7 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
     prompt = currentPrompt(flow, walk);
     // Numbered by how many have been asked, never "of N": that would give the route away.
     fillQuestionCard(qParts, prompt, walk.answers.length + 1, (o) => ({
-      'data-guide': prompt.kind === 'choice' ? targetOf.choice(o.answer) : targetOf.answer(o.answer),
+      'data-guide': targetOf.answer(o.answer),
       onclick: () => respond(o.answer),
     }));
     wholeLines(qNote, 'Examples');
@@ -111,7 +109,7 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
   function respond(answer) {
     if (!prompt || walk.done) return;
     const asked = prompt;
-    const target = asked.kind === 'choice' ? targetOf.choice(answer) : targetOf.answer(answer);
+    const target = targetOf.answer(answer);
     if (!guideAllows(target)) return;
     walk = answerWalk(flow, walk, answer);
     const last = walk.answers.at(-1);
@@ -154,7 +152,7 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
     frame.showFeedback({
       correct: r.correct,
       heading,
-      short: r.correct ? '✓ Right!' : '↻ Not quite',
+      short: resultTitle(r.outcome, r.correct),
       chip: bin ? { id: destId, label: bin.label, color: bin.color } : null,
       reason: item.reason,
       top: [missed ? el('p', { class: 'feedback-extra' }, missed) : null],

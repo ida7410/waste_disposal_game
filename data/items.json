@@ -1,5 +1,5 @@
 {
-  "version": "0.3.3",
+  "version": "0.4.0",
   "region": "Toronto, ON",
   "rulesCheckedOn": "2026-12-04",
   "sourceNote": "All 40 items checked in the City of Toronto Waste Wizard on 2026-11-26. Flow claims (tissues/paper towels and food-soiled paper plates to Green Bin; all light bulb types are household hazardous waste) checked the same day. Recycling is run by Circular Materials since Jan 1, 2026; re-check before a pilot. v0.3.0 added five paper items (paper napkin, food-soiled and clean paper plates, paper towel roll, tissue box), all checked in Waste Wizard on 2026-12-04, along with the light bulb rule.",
@@ -63,37 +63,60 @@
         {
           "answer": "no",
           "label": "No",
-          "next": "q-mostly"
+          "next": "q-food"
         }
       ]
     },
     {
-      "id": "q-mostly",
-      "type": "choice",
-      "question": "What is it mostly?",
+      "id": "q-food",
+      "type": "question",
+      "question": "Is it food, a diaper or pet waste?",
+      "examples": "scraps, bones, eggshells, coffee grounds, tea bags",
       "options": [
         {
-          "answer": "organics",
-          "label": "Food or organics",
-          "examples": "scraps, coffee grounds, diapers, pet waste",
+          "answer": "yes",
+          "label": "Yes",
           "next": "leaf-organics-green"
         },
         {
-          "answer": "paper",
-          "label": "Paper or cardboard",
-          "examples": "boxes, not cups or cartons",
+          "answer": "no",
+          "label": "No",
+          "next": "q-paper"
+        }
+      ]
+    },
+    {
+      "id": "q-paper",
+      "type": "question",
+      "question": "Is it paper or cardboard?",
+      "examples": "boxes, flyers, paper plates, tissues (not paper cups or cartons)",
+      "options": [
+        {
+          "answer": "yes",
+          "label": "Yes",
           "next": "q-paper-tissue"
         },
         {
-          "answer": "packaging",
-          "label": "Packaging",
-          "examples": "bottle, can, jar, tub, tube, bag, wrapper, cup, carton, plastic or foam takeout container",
+          "answer": "no",
+          "label": "No",
+          "next": "q-packaging"
+        }
+      ]
+    },
+    {
+      "id": "q-packaging",
+      "type": "question",
+      "question": "Is it packaging?",
+      "examples": "bottle, can, jar, tub, tube, cup, carton, takeout container, wrapper, chip bag, grocery bag",
+      "options": [
+        {
+          "answer": "yes",
+          "label": "Yes",
           "next": "q-empty"
         },
         {
-          "answer": "other",
-          "label": "Something else",
-          "examples": "clothes, toys, dishes and drinking glasses, wood, wipes, masks, hair",
+          "answer": "no",
+          "label": "No",
           "next": "leaf-other-garbage"
         }
       ]
@@ -285,9 +308,11 @@
     },
     {
       "chapter": 2,
-      "name": "What Is It Mostly?",
+      "name": "What Is It Made Of?",
       "introduces": [
-        "q-mostly"
+        "q-food",
+        "q-paper",
+        "q-packaging"
       ],
       "alsoPlays": [
         "flyers",
@@ -349,13 +374,10 @@
     },
     {
       "id": "cereal-box",
-      "name": "Cereal Box",
+      "name": "Empty Cereal Box",
       "level": 1,
       "bin": "blue",
       "exitNode": "leaf-paper-blue",
-      "alsoExitNodes": [
-        "leaf-packaging-blue"
-      ],
       "reason": "Clean boxboard is recyclable.",
       "start": {},
       "steps": [],
@@ -612,7 +634,7 @@
     },
     {
       "id": "chip-bag",
-      "name": "Chip Bag",
+      "name": "Empty Chip Bag",
       "level": 3,
       "bin": "blue",
       "exitNode": "leaf-packaging-blue",
@@ -649,7 +671,7 @@
     },
     {
       "id": "grocery-bag",
-      "name": "Plastic Grocery Bag",
+      "name": "Empty Plastic Grocery Bag",
       "level": 3,
       "bin": "blue",
       "exitNode": "leaf-packaging-blue",
@@ -693,7 +715,7 @@
     },
     {
       "id": "compostable-cup",
-      "name": "Cup With a Label",
+      "name": "Empty Cup With a Label",
       "level": 3,
       "bin": "garbage",
       "exitNode": "leaf-compostable-garbage",
@@ -754,9 +776,6 @@
       "level": 4,
       "bin": "blue",
       "exitNode": "leaf-paper-blue",
-      "alsoExitNodes": [
-        "leaf-packaging-blue"
-      ],
       "reason": "The cardboard roll is recyclable, even though paper towels themselves go in the Green Bin. Flatten it.",
       "start": {},
       "steps": [],
@@ -790,9 +809,6 @@
       "level": 4,
       "bin": "blue",
       "exitNode": "leaf-paper-blue",
-      "alsoExitNodes": [
-        "leaf-packaging-blue"
-      ],
       "reason": "The box is clean boxboard, so it's recyclable, even though used tissues go in the Green Bin. Flatten it.",
       "start": {},
       "steps": [],

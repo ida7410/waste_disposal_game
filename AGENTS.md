@@ -114,7 +114,7 @@ tests/
 
 ## Rules about disposal content (important)
 - **Never hard-code which bin an item goes in.** All rules, reasons and questions come from `data/items.json`.
-- **Do not change any `bin`, `exitNode`, `alsoExitNodes`, `exception`, `reason` or `steps` value, or the questions in `flowNodes`,** unless the human asks or gives a source. These rules are checked against City of Toronto / Circular Materials guidance.
+- **Do not change any `bin`, `exitNode`, `exception`, `reason` or `steps` value, or the questions in `flowNodes`,** unless the human asks or gives a source. These rules are checked against City of Toronto / Circular Materials guidance.
 - Do not add new items with guessed answers. If asked to add items, mark them `"verified": false` and list them in your summary for a human to check in Toronto's Waste Wizard.
 - Feedback copy: short, friendly, never shaming. Always show the item's `reason`.
 
