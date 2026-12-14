@@ -39,9 +39,8 @@ test('Bin Day: a button alternative is named in the step and counts as its targe
   const bubbles = steps.map((s) => s.text);
   assert.ok(bubbles[0].includes('Pour out') && steps[0].targets.includes('tool-pour'));
   assert.ok(bubbles[1].includes('Pour out') && steps[1].targets.includes('tool-pour'));
-  assert.ok(bubbles[2].includes('Put lid on') && steps[2].targets.includes('tool-lid'));
-  assert.ok(steps[3].targets.includes('bin-blue'));
-  assert.ok(steps[4].targets.includes('next'));
+  assert.ok(steps[2].targets.includes('bin-blue'));
+  assert.ok(steps[3].targets.includes('next'));
   assert.equal(steps[1].doneIf.event, 'poured', 'a pour made with the button already counts for the tilt step');
 });
 
@@ -80,9 +79,9 @@ test('the intros are 2 to 3 short lines (SPEC 15.4)', () => {
   }
 });
 
-test('the Which Bin? example is still the banana peel, and Bin Day is still the water bottle (their levels are unchanged)', () => {
+test('the Which Bin? example is still the banana peel, and Bin Day is the pop can (round 20: no lid in the first try)', () => {
   assert.equal(TUTORIALS['quick-sort'].exampleItemId, 'banana-peel');
-  assert.equal(TUTORIALS['prep-sort'].exampleItemId, 'water-bottle');
+  assert.equal(TUTORIALS['prep-sort'].exampleItemId, 'pop-can');
 });
 
 test('the copy names the real button: a step that waits for Next says {label}, filled from the control', async () => {
@@ -98,9 +97,9 @@ test('the copy names the real button: a step that waits for Next says {label}, f
   assert.equal(fillLabel('Tap **{label}**.', 'Finish tutorial'), 'Tap **Finish tutorial**.');
 });
 
-test('Bin Day tilt: a circular turn is the copy, the handle is labelled Tilt, and Show me goes round the bottle', () => {
+test('Bin Day tilt: a circular turn is the copy, the handle is labelled Tilt, and Show me goes round the item', () => {
   const tilt = TUTORIALS['prep-sort'].guide.find((s) => s.wait.event === 'poured');
-  assert.equal(tilt.text, 'Turn the handle around the bottle to pour it out, or tap **Pour out**.');
+  assert.equal(tilt.text, 'Turn the handle around the can to pour it out, or tap **Pour out**.');
   assert.deepEqual(tilt.showMe, { kind: 'arc', from: 'tilt', around: 'bottle' });
   assert.ok(tilt.targets.includes('tilt') && tilt.targets.includes('tool-pour'));
 });

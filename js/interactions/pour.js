@@ -12,7 +12,7 @@ const DRAIN_MS = 1500; // full to empty while pouring
 let ctx = null;
 
 /**
- * opts: { tiltEl, handleEl, sinkEl, isDocked(), onFill(fill), onSpill(), onEmpty(), reducedMotion }
+ * opts: { tiltEl, handleEl, sinkEl, isDocked(), onFill(fill), onSpill(), onEmpty(), isBlocked(), onBlocked(), reducedMotion }
  * The interaction never changes state; it calls onDone() when the container is empty.
  * It also runs for items with nothing in them (so the handle doesn't give the
  * answer away): tipping those over the sink calls onEmpty() instead.
@@ -107,7 +107,9 @@ function tick(now) {
   ctx.last = now;
   const tipped = Math.abs(ctx.tilt) >= THRESHOLD;
   const docked = ctx.isDocked();
-  const hasLiquid = ctx.fill > 0;
+  // A lid on: nothing flows; tipping it says to take the lid off first (lid twist, 0.5.0).
+  const blocked = ctx.fill > 0 && Boolean(ctx.isBlocked?.());
+  const hasLiquid = ctx.fill > 0 && !blocked;
   const pouring = tipped && docked && hasLiquid;
 
   ctx.sinkEl?.classList.toggle('is-pouring', pouring);
@@ -118,7 +120,8 @@ function tick(now) {
   }
   if (tipped && !hasLiquid && !ctx.emptyHinted) {
     ctx.emptyHinted = true;
-    ctx.onEmpty?.();
+    if (blocked) ctx.onBlocked?.();
+    else ctx.onEmpty?.();
   }
   if (!tipped) {
     ctx.spillHinted = false;

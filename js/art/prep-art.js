@@ -12,7 +12,7 @@ const LIQUID = { 'water-bottle': '#4ea3ea', 'pop-can': '#7b3f1d', 'milk-carton':
 const CONTAINERS = {
   bottle: {
     body: 'M53 21h14v10c11 5 15 11 15 20v52a5 5 0 0 1-5 5H43a5 5 0 0 1-5-5V51c0-9 4-15 15-20z',
-    liquid: [40, 108], cap: [51, 12, 18, 9], capFill: '#5a6b7d',
+    liquid: [40, 108], cap: [51, 12, 18, 9], capFill: '#5a6b7d', looseW: 16,
     over: '<rect x="38" y="62" width="44" height="16" fill="#fff" opacity=".55"/>',
   },
   can: {
@@ -21,11 +21,14 @@ const CONTAINERS = {
   },
   carton: {
     body: 'M38 36l10-20h24l10 20v68H38z', liquid: [40, 104],
+    cap: [53, 4, 14, 8], capFill: '#4a7fc1', // placeholder cap until the new drawings (0.5.0)
     over: `<path d="M48 16h24v-4H48zM38 36h44" fill="none" ${O}/>`,
   },
   cup: {
     body: 'M34 28h52l-7 76H41z', liquid: [34, 104],
-    over: `<rect x="30" y="20" width="60" height="10" rx="3" fill="#f2f2f2" ${O}/>`,
+    // A cup with a lid state draws its lid as a cap (placeholder, 0.5.0); one without keeps the plain rim.
+    over: `<rect x="30" y="20" width="60" height="10" rx="3" fill="#f2f2f2" ${O}/>`, overOnlyWithoutLid: true,
+    cap: [30, 20, 60, 10], capFill: '#f2f2f2',
   },
   jar: {
     body: 'M34 40a10 10 0 0 1 10-10h32a10 10 0 0 1 10 10v54a10 10 0 0 1-10 10H44a10 10 0 0 1-10-10z',
@@ -85,7 +88,8 @@ export function capSvg(cap, fill) {
 
 /**
  * Draw an item in its current state.
- * Returns { svg, cap: [x,y,w,h] | null, capSvg } so the lid interaction can place the loose cap.
+ * Returns { svg, cap: [x,y,w,h] | null, capSvg, looseWidth } so the lid interactions can place the loose cap.
+ * cap is null for an item with no lid state (a cup with no lid, a can), so no lid interaction starts for it.
  */
 export function drawPrepItem(item, state, fill = state.liquid ? 1 : 0) {
   const [shape, color] = artFor(item.id);
@@ -104,52 +108,18 @@ export function drawPrepItem(item, state, fill = state.liquid ? 1 : 0) {
     const blobs = c.food.map(([cx, cy, r, fill], i) => `<circle class="blob" data-i="${i}" cx="${cx}" cy="${cy}" r="${r}" fill="${fill}"/>`);
     parts.push(`<g clip-path="url(#${id})">${blobs.join('')}</g>`);
   }
-  parts.push(`<path d="${c.body}" fill="none" ${O}/>`, c.over ?? '');
+  const lidState = state.lid === true || state.lid === false;
+  parts.push(`<path d="${c.body}" fill="none" ${O}/>`, c.overOnlyWithoutLid && lidState ? '' : c.over ?? '');
 
-  // Draw exactly ONE lid, depending on the current state.
-  if (c.cap) {
-
-      // Lid is still attached to the container.
-      if (state.lid === true) {
-          const [x, y, w, h] = c.cap;
-
-          parts.push(`
-              <rect
-                  class="prep-cap"
-                  x="${x}"
-                  y="${y}"
-                  width="${w}"
-                  height="${h}"
-                  rx="2"
-                  fill="${c.capFill}"
-                  ${O}
-              />
-          `);
-      }
-
-      // Lid has been removed: show it beside the jar.
-      else if (
-          item.steps?.includes('remove-lid') &&
-          state.lid === false
-      ) {
-          parts.push(`
-              <g class="detached-cap" transform="rotate(8 102 27)">
-                  <rect
-                      x="88"
-                      y="22"
-                      width="28"
-                      height="10"
-                      rx="2"
-                      fill="${c.capFill}"
-                      ${O}
-                  />
-              </g>
-          `);
-      }
+  // The lid on the container. A lid that is off is the loose HTML cap (js/interactions/lid.js), for every item.
+  if (c.cap && state.lid === true) {
+    const [x, y, w, h] = c.cap;
+    parts.push(`<rect class="prep-cap" x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${c.capFill}" ${O}/>`);
   }
   if (LABELS[item.id] && state.labelRead) parts.push(LABELS[item.id]);
   const svg = `<svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">${parts.join('')}</svg>`;
-  return { svg, cap: c.cap ?? null, capSvg: c.cap ? capSvg(c.cap, c.capFill) : '' };
+  const cap = c.cap && lidState ? c.cap : null;
+  return { svg, cap, capSvg: cap ? capSvg(cap, c.capFill) : '', looseWidth: c.looseW ?? cap?.[2] ?? 0 };
 }
 
 function withOverlays(item, state, svg, shape) {

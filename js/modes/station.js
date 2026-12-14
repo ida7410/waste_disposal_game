@@ -19,7 +19,11 @@ import * as rinse from '../interactions/rinse.js';
 import { emitGuide, guideAllows, targetOf } from '../guide/bus.js';
 
 const EMPTY_FIRST = 'Empty it first, then put the lid on.';
-const REMOVE_LID_FIRST = 'Remove the lid before scraping out the food.';
+const REMOVE_LID_FIRST = { scrape: 'Remove the lid before scraping out the food.', pour: 'Remove the lid before pouring it out.' };
+// Emptying with the lid on (round 20): Pour out and Scrape look disabled. Up to this Bin Day level a tap says why
+// (and counts as a tool use); in harder levels nothing happens. It goes by the item's binDayLevel.
+export const LID_HINT_MAX_LEVEL = 2;
+export const lidHintFor = (item) => (item?.binDayLevel ?? 1) <= LID_HINT_MAX_LEVEL;
 function stopInteractions() {
   pour.stop();
   lid.stop();
@@ -65,19 +69,7 @@ export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBi
   });
 
   function show(nextItem, nextState) {
-    const needsLidRemoval = nextItem.steps?.includes('remove-lid');
-
-    for (const button of toolBtns) {
-        const action = button.dataset.action;
-
-        if (action === 'remove-lid') {
-            button.hidden = !needsLidRemoval;
-        }
-
-        if (action === 'lid') {
-            button.hidden = needsLidRemoval;
-        }
-    }
+    // Lid On and Remove Lid both show for every item (0.5.0): the player decides which applies.
     item = nextItem;
     // The item's size and place come from its class and measured drawing, once per item (not from its state).
     const lay = itemLayout(item.id);
@@ -99,6 +91,12 @@ export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBi
     stateDesc.textContent = words.length ? `It looks like: ${words.join(', ').toLowerCase()}.` : '';
     // The Tilt handle shows only while the item is over the sink, where tilting does something.
     handle.hidden = !(docked && sink && canPour);
+    // Emptying is off while the lid is on: the buttons look disabled but still take a tap (see useTool).
+    for (const b of toolBtns) {
+      const off = blockedReason(state, b.dataset.action) === 'remove-lid-first';
+      b.classList.toggle('is-off', off);
+      if (off) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
+    }
     stopInteractions();
     const rm = reducedMotion();
     if (sink && canPour) {
@@ -107,6 +105,8 @@ export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBi
         tiltEl: tilt, handleEl: handle, sinkEl: sink, isDocked: () => docked,
         onFill: (f) => setFill(tilt, f), onSpill: () => say('Pour it into a sink or drain.'),
         onEmpty: () => { onNoop('pour'); say(nothingToDoText('pour')); },
+        isBlocked: () => blockedReason(state, 'pour'),
+        onBlocked: () => { if (lidHintFor(item)) { onNoop('pour'); say(REMOVE_LID_FIRST.pour); } },
         reducedMotion: rm,
       });
     }
@@ -121,19 +121,17 @@ export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBi
         sinkEl: sink, isDocked: () => docked, onHint: say, reducedMotion: rm,
       });
     }
-    const needsLidRemoval = item.steps?.includes('remove-lid');
-
-    // Glass jar: drag the attached lid away.
-    if (needsLidRemoval && state.lid === true && art.cap) {
+    // Any lidded item (0.5.0): drag the attached lid away, or drag the loose lid back on.
+    if (state.lid === true && art.cap) {
         removeLid.start(holder, state, () => finished('remove-lid'));
     }
 
-    // Plastic bottle: drag the loose lid onto the neck.
-    else if (!needsLidRemoval && state.lid === false && art.cap) {
+    else if (state.lid === false && art.cap) {
         lid.start(holder, state, () => finished('lid'), {
             mode: 'attach',
             cap: art.cap,
             capSvg: art.capSvg,
+            looseWidth: art.looseWidth,
             reducedMotion: rm,
             isBlocked: () => blockedReason(state, 'lid'),
             onBlocked: () => say(EMPTY_FIRST),
@@ -160,14 +158,15 @@ export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBi
   function useTool(action) {
     if (!item || busy || !guideAllows(targetOf.tool(action))) return;
     if (!canApply(state, action)) {
-        onNoop(action);
-
         const reason = blockedReason(state, action);
+        // Harder levels: a disabled-looking button does nothing, and the tap isn't counted.
+        if (reason === 'remove-lid-first' && !lidHintFor(item)) return;
+        onNoop(action);
 
         if (reason === 'empty-first') {
             say(EMPTY_FIRST);
         } else if (reason === 'remove-lid-first') {
-            say(REMOVE_LID_FIRST);
+            say(REMOVE_LID_FIRST[action]);
         } else {
             say(nothingToDoText(action));
         }
@@ -241,6 +240,7 @@ export function createStation({ tools, binEls, scrapsBin, onAction, onNoop, onBi
   /** Stop all gestures (after the item is binned). */
   function freeze() {
     stopInteractions();
+    for (const b of toolBtns) { b.classList.remove('is-off'); b.removeAttribute('aria-disabled'); }
     item = null;
     undock();
   }

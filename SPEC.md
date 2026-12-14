@@ -63,7 +63,7 @@ The three modes are steps on one learning path. Home lists them in this order, n
 
 ### 4.2 Step 3: Bin Day (`prep-sort`, the main mode)
 - The item appears in its `start` state (e.g. bottle with liquid, lid off).
-- A small "workstation" shows the tools needed for this level: sink/tap, Green Bin for scraps, and the bins.
+- A small "workstation" shows the sink/tap, Green Bin for scraps, the bins, and **every Bin Day action in every level** (0.5.0), Lid On and Remove Lid included, so the buttons don't give the answer away. The player decides which apply.
 - The player must perform the item's `steps` (in any reasonable order unless the item says otherwise), then put it in the correct bin.
 - **Bins check state, not just item.** Dropping a still-full container in the Blue Bin triggers a splash animation that stains a paper item in the bin, plus an explanation of contamination.
 - **Not every item needs prep.** A clean, empty can should go straight in. Doing unnecessary steps costs a little time but is not "wrong".
@@ -94,16 +94,22 @@ All interactions use **Pointer Events** (one code path for touch + mouse) and ea
 - Keyboard alternative: focus item, press "Pour" button → plays the pour.
 
 ### 5.2 Lid
-- For containers that need their lids attached, a loose cap appears near the container.
+- Any lidded container whose lid is off has a loose cap near it (0.5.0: a bottle, carton, jar or cup whose lid was taken off).
 - Player drags the cap onto the container neck.
 - The cap snaps on within ~24 px.
 - State `lid` becomes `true`.
-- Plastic bottles and suitable plastic containers keep their lids on.
+- Plastic bottles and suitable plastic containers keep their lids on. A container's lid stays off a full container: "Empty it first, then put the lid on."
+- **Lid twists (0.5.0).** Which way the lid must end depends on the item, as Circular Materials' Toronto rules say: plastic bottles and cartons with the lid on; glass jars and paper cups with the lid off.
+  - **Every lidded item starts with its lid on** (owner's decision, round 20). Emptying (Pour out, Scrape) is blocked until the lid is off; the choice that counts is whether the lid goes back on.
+  - While the lid is on, Pour out and Scrape look disabled (greyed, `aria-disabled`). In Bin Day levels 1 and 2 a tap (or a tilt over the sink) says "Remove the lid before pouring it out." / "Remove the lid before scraping out the food." and counts as a tool use. In levels 3 and 4 nothing happens and nothing is counted (`LID_HINT_MAX_LEVEL`, js/modes/station.js; it goes by the item's `binDayLevel`).
+  - Water bottle and milk carton: lid off, pour, lid back on. Steps `remove-lid, pour, lid`.
+  - Coffee cup: lid off, pour, the lid stays off. Steps `remove-lid, pour`. Pasta sauce jar: lid off, scrape, the lid stays off.
+  - Only the **last** lid step in `steps` sets how the item must end (`pendingSteps`, js/state.js); an earlier one is how to get there. A lid in the wrong state is "Not quite" (0 points).
 
 ### 5.3 Remove Lid
-- For glass jars and bottles, the lid starts attached.
-- Player drags the lid away from the container.
-- The detached lid is shown beside the container.
+- Any container whose lid is on (every lidded item starts this way in 0.5.0: glass jar, water bottle, milk carton, coffee cup).
+- Player drags the lid away from the container, or taps Remove Lid.
+- The removed lid becomes the loose cap beside the container, which can be put back on (5.2).
 - State `lid` becomes `false`.
 - The player must remove the lid before scraping food residue.
 - The metal lid and empty glass container are both recyclable.
@@ -134,25 +140,35 @@ All interactions use **Pointer Events** (one code path for touch + mouse) and ea
 
 ## 7. Levels
 
-### 7.1 Which Bin? and Bin Day: four levels
-From `items.json` → `level` and `levels[]`. Levels rise in difficulty, and **every level mixes bins**, so no level can be passed by tapping the same bin each time (no bin is more than about half of a level).
+Each step gets harder in its own skill (0.5.0): Learn the Rules by the questions (7.2), Which Bin? by how tricky the bin is (7.1), Bin Day by the steps (7.1a).
+
+### 7.1 Which Bin?: four levels
+From `items.json` → `level` and `levels[]`. Levels rise in how tricky the bin is ("I thought this was recyclable but it wasn't"), and **every level mixes bins**, so no level can be passed by tapping the same bin each time (no bin is more than about half of a level).
 
 | Level | Name | What makes it harder |
 |---|---|---|
-| 1 | Basics | Obvious items, but every kind of bin appears |
-| 2 | Everyday mix-ups | Things most people get wrong anywhere (glass vs. jars, batteries, greasy boxes) |
-| 3 | Toronto surprises | Local rules that differ from elsewhere (coffee cups, chip bags, diapers, any light bulb) |
-| 4 | Details matter | Look-alikes where one detail changes the bin (clean vs. soiled plate, roll vs. used towel) |
+| 1 | Basics (13) | Obvious items, including dangerous-looking ones (lithium-ion battery, needle, spray paint), and every kind of bin appears |
+| 2 | Everyday mix-ups (13) | Things most people get wrong anywhere (plastic toy, glass vs. jars, chicken bones, batteries, greasy boxes) |
+| 3 | Toronto surprises (10) | Local rules that differ from elsewhere (coffee cups, diapers, any light bulb, wipes and hair in the garbage) |
+| 4 | Details matter (9) | Look-alikes where one detail changes the bin (clean vs. soiled plate, roll vs. used towel, a "compostable" cup, soft plastic bags) |
 
-Both steps use the same levels. Bin Day gets harder on its own as prep steps appear (glass jar in level 2, taping a lithium battery in level 4).
+### 7.1a Bin Day: four levels by the steps (0.5.0)
+From `items.json` → `binDayLevel` and `binDayLevels[]`. Only 10 items need a step, so each level mixes 2 to 4 step items with items that need nothing (already empty or already right; leaving them alone earns the +2 bonus). Items with no `binDayLevel` are not in Bin Day.
+
+| Level | Name | Step items | Nothing needed |
+|---|---|---|---|
+| 1 | Empty It | pop can, foam container | cereal box, chip bag, toothpaste tube, wine bottle |
+| 2 | Lids | pasta sauce jar and coffee cup (lid off, empty, the lid stays off) | grocery bag, flyers, paper towel roll, tissue box |
+| 3 | Lid Twists | water bottle and milk carton (lid off, empty, the lid goes back on) | clean paper plate, drinking glass, t-shirt, mask |
+| 4 | Check First | AA and lithium-ion batteries (tape), cup with a label and spray paint can (read the label) | phone charger, light bulb, propane, leftover paint |
 
 ### 7.2 Learn the Rules: chapters of the tree
 From `items.json` → `chapters[]` (section 8). Each chapter **introduces** some questions of the flow tree:
 
 | Chapter | Name | Introduces | Its items |
 |---|---|---|---|
-| 1 | Danger first | Hazardous? Alcohol? | 10 items whose route ends there, plus 5 ordinary items to rule out |
-| 2 | What Is It Made Of? | Food, a diaper or pet waste? Paper or cardboard? Is it packaging? (asked in that order; No to all three is Garbage) | 15 food/organics and garbage items, plus 2 paper/packaging items that stop at the next chapter |
+| 1 | Danger first | Hazardous? Alcohol? | 10 items whose route ends there, plus 2 ordinary items to rule out (water bottle, banana peel; 0.5.0) |
+| 2 | What Is It Made Of? | Food, a diaper or pet waste? Paper or cardboard? Is it packaging? (asked in that order; No to all three is Garbage) | 15 food/organics and garbage items (no extras since 0.5.0, to even out the chapters: 12, 15, 10, 10) |
 | 3 | Paper | Tissue/napkin? Chemicals? Dirty from food? | 10 |
 | 4 | Packaging | Empty? Compostable? | 10 |
 
@@ -179,9 +195,10 @@ Key fields (see file for full schema):
 - `actions[]`: allowed action ids (remove-lid action has been added).
 - `chapters[]` (Learn the Rules, section 7.2): `{ chapter, name, introduces: [node ids], alsoPlays: [item ids] }`. Validator rules: every non-leaf node is introduced by exactly one chapter; a node's chapter is never lower than its parent's; chapters are numbered 1, 2, 3… in order; `alsoPlays` items exist and belong to a later chapter; each item appears in at most one `alsoPlays`.
 - `version`: `major.minor.patch`. Bump **minor** when items, levels, chapters, routes or scoring change (resets device progress and leaderboards, sections 7.3 and 14.7). Bump **patch** for wording-only fixes.
-- `items[]`: `id`, `name`, `level`, `bin`, `exitNode` (the leaf its correct route ends at), `reason`, `start` (state flags), `steps` (ordered action ids), optional `note`, `exception`, `verified`.
+- `binDayLevels[]` (0.5.0): `{ level, name }`, Bin Day's own levels (7.1a).
+- `items[]`: `id`, `name`, `level` (Which Bin?), optional `binDayLevel` (Bin Day; required when `steps` isn't empty), `bin`, `exitNode` (the leaf its correct route ends at), `reason`, `start` (state flags), `steps` (ordered action ids), optional `note`, `exception`, `verified`.
 
-State flags used: `liquid`, `food`, `dirty`, `lid` (`false` means lid is off and must be put on), `terminals` (battery exposed). Removed in 0.3.1: the `parts` flag (with the `separate` action) and the item field `altBin` (never read). The validator rejects both with a message saying they were removed.
+State flags used: `liquid`, `food`, `dirty`, `lid` (`false` means the lid is off, `true` on; which way it must end comes from the last lid step, 5.2), `terminals` (battery exposed). Removed in 0.3.1: the `parts` flag (with the `separate` action) and the item field `altBin` (never read). The validator rejects both with a message saying they were removed.
 
 Optional item fields:
 - `exception: true`: the item really breaks the flow's rule, so its `exitNode` leaf's bin differs from its `bin` (e.g. "compostable" coffee pods → Blue Bin, while the flow sends compostable items to Garbage). The `reason` must explain the exception.
@@ -198,7 +215,7 @@ Process:
 3. Open a pull request. The template asks for Waste Wizard results for each new item.
 4. A GitHub Action runs the validator on every PR. A teammate reviews and merges. Vercel redeploys the game and the API from `main` automatically, so the server always scores against the same `items.json` the players see.
 
-`scripts/validate.mjs` (rules in `js/validate-core.js`) fails on: unknown bins/actions/levels/state flags; duplicate or badly formatted ids; missing or empty `reason`; a flow that isn't a tree (unknown targets, unreachable nodes, a node reached from two places, loops); questions without exactly Yes/No; a `cantEmptyTo` that isn't a partial leaf, or a `scrapsTo` that isn't a bin; an `exitNode` that isn't a leaf, is a partial leaf, or leads to a different bin (unless `exception: true`); `exception: true` on an item the flow already gets right; any `alsoExitNodes` (removed in 0.4.0: an item has one route); steps that don't match the start state (e.g. liquid but no `pour`); and the removed fields (`flow`, `exitStep`, `altBin`, `start.parts`). It warns on `verified: false`, levels with fewer than 10 items, and items with food or liquid whose route skips the "empty it" node.
+`scripts/validate.mjs` (rules in `js/validate-core.js`) fails on: unknown bins/actions/levels/state flags; duplicate or badly formatted ids; missing or empty `reason`; a flow that isn't a tree (unknown targets, unreachable nodes, a node reached from two places, loops); questions without exactly Yes/No; a `cantEmptyTo` that isn't a partial leaf, or a `scrapsTo` that isn't a bin; an `exitNode` that isn't a leaf, is a partial leaf, or leads to a different bin (unless `exception: true`); `exception: true` on an item the flow already gets right; any `alsoExitNodes` (removed in 0.4.0: an item has one route); steps that don't match the start state (e.g. liquid but no `pour`); and the removed fields (`flow`, `exitStep`, `altBin`, `start.parts`). It also fails on an unknown `binDayLevel`, or `steps` with no `binDayLevel` (0.5.0). It warns on `verified: false`, Which Bin? levels with fewer than 9 items, Bin Day levels with fewer than 5, and items with food or liquid whose route skips the "empty it" node.
 
 ### 8.2 Data source is swappable (future API)
 All loading goes through one function: `loadGameData(url)` in `js/data.js`.
@@ -485,6 +502,7 @@ Each step has a short intro ("How to Play": the rules, "Your First Try", **Try t
 - **Fit:** every page fits without scrolling at 390 × 660 (an iPhone with Safari's bars). Smaller phones may scroll a little; the item is never shrunk to fit.
 
 **Which Bin? and Bin Day: the coach** (until their own walkthroughs are designed)
+- **Examples:** Which Bin? sorts a banana peel. Bin Day prepares an aluminum pop can (pour it out over the sink, then the Blue Bin; no lid, round 20).
 - The example runs the real game mode with one item; a coach shows one instruction at a time. Steps are data in `tutorial-data.js`: `guide: [{ text, targets, wait, doneIf?, showMe?, short? }]`. `targets` are `data-guide` names (`bin-blue`, `tool-pour`, `item`, `sink`, `tilt`, `cap`, `neck`, `next`). `wait` is `{ type: 'event', event }` (`over-sink`, `poured`, `lid-on`, `binned`, `next`), `{ type: 'next' }` (a "read this" step: the bubble's Next moves on) or `{ type: 'timer', ms }`. `doneIf` skips a step an earlier event already did. `{label}` in a step's text is the real button's label.
 - **The glow is on the target itself** (class `coach-target`, a gold outline). The dim is drawn in page coordinates, so it scrolls with the page; it is visual only and never takes a tap.
 - **Taps are judged by element:** only the open step's target (the element inside its `data-guide`), the bubble and its buttons, and the band's back arrow act. Any other tap is ignored and repeats the instruction. No hit-testing by coordinates and no `visualViewport` offsets.

@@ -9,20 +9,30 @@ import { scorePrep } from '../scoring.js';
 import {
   actionDoneText, prepHeading, contaminationText, nextTimeSentence, stateChips, nextStepText, resultTitle,
 } from '../text.js';
-import { pendingSteps } from '../state.js';
+import { pendingSteps, blockedReason } from '../state.js';
 import { binIconSvg } from '../art/bins.js';
 import { drawPrepItem, splashSvg } from '../art/prep-art.js';
 import { createStation } from './station.js';
 import { createFlow, nodeById } from '../flow.js';
-import { levelItemsFor } from '../levels.js';
+import { levelsFor } from '../levels.js';
 import { createRoundFrame } from './round-screen.js';
 import { emitGuide, guideAllows, targetOf } from '../guide/bus.js';
 
 const MODE = 'prep-sort';
 
-/** Tools for a level: every action any of its items needs, in the data's action order. */
-export function toolsForLevel(data, level) {
-  const items = levelItemsFor(data, 'prep-sort', level);
+/** The next-step line. With the lid on, emptying waits, so the lid comes first (round 20: every lidded item starts capped). */
+function hintFor(item, state) {
+  const steps = pendingSteps(item, state);
+  if (steps[0] && blockedReason(state, steps[0]) === 'remove-lid-first') return nextStepText(['remove-lid']);
+  return nextStepText(steps);
+}
+
+/**
+ * Tools for Bin Day: every action any Bin Day item needs, in the data's action order, in every level (0.5.0),
+ * so the buttons don't give the answer away. `level` is kept for callers; it no longer narrows the list.
+ */
+export function toolsForLevel(data, level) { // eslint-disable-line no-unused-vars
+  const items = levelsFor(data, 'prep-sort').flatMap((l) => l.items);
 
   return data.actions.filter((a) =>
     items.some((it) => it.steps.includes(a))
@@ -39,13 +49,8 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
   // The note on the leaf the item ends at, e.g. the Blue Bin's note about lids.
   const exitNote = (item) => nodeById(flow, item.exitNode)?.note ?? '';
 
-  const levelItems = items.filter((it) => it.level === level);
-  const stationTools = [
-    ...new Set([
-      ...tools,
-      ...(levelItems.some((it) => it.steps?.includes('remove-lid')) ? ['remove-lid'] : []),
-    ]),
-  ];
+  // Every level shows every Bin Day action (0.5.0): Lid On and Remove Lid included.
+  const stationTools = [...new Set(tools)];
 
   const states = new Map(); // item id -> state
   const used = new Map(); // item id -> tool uses, for the straight-in bonus
@@ -113,7 +118,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     state = states.get(item.id) ?? createItemState(item);
     nameEl.textContent = item.name;
     stateEl.textContent = stateChips(state).join(' · ');
-    hintText = nextStepText(pendingSteps(item, state));
+    hintText = hintFor(item, state);
     station.rootEl.style.visibility = '';
     station.toolsEl.style.visibility = '';
     station.show(item, state);
@@ -142,7 +147,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     const note = ['lid', 'remove-lid'].includes(action) ? exitNote(item) : '';
     const done = actionDoneText(action, { scrapsLabel: scrapsTo ? binLabel(scrapsTo) : null });
     sinkMsg = '';
-    hintText = nextStepText(pendingSteps(item, state));
+    hintText = hintFor(item, state);
     say(note ? `${done} ${note}` : done);
     station.render(state);
     stateEl.textContent = stateChips(state).join(' · ');

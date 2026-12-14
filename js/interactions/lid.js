@@ -1,5 +1,5 @@
-// Loose lid (plastic bottle, SPEC.md 4.2): drag the lid onto the neck, or use
-// the button. The jar's lid comes off in remove-lid.js.
+// Loose lid (SPEC.md 4.2): drag the lid onto the neck, or use the button. Any
+// lidded item whose lid is off has one (0.5.0). A lid comes off in remove-lid.js.
 
 import { attachDrag } from '../drag.js';
 
@@ -48,8 +48,10 @@ function startAttachment(itemEl, onDone, opts) {
   const svg = capEl.firstElementChild;
 
   if (svg) {
-    // The loose cap is about the width of the bottle's neck (16 of the 120-unit canvas), not of the lid's full drawing.
-    svg.style.width = `${(itemEl.getBoundingClientRect().width * 16) / 120}px`;
+    // The loose cap is about the width of the neck (16 of the 120-unit canvas for the bottle), or the lid's own width.
+    const looseW = opts.looseWidth || 16;
+    svg.style.width = `${(itemEl.getBoundingClientRect().width * looseW) / 120}px`;
+    itemEl.style.setProperty('--cw', String(looseW));
   }
 
   const target = document.createElement('div');

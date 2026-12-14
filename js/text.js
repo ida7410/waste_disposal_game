@@ -50,7 +50,7 @@ const ACTION_DONE = {
   scrape: 'Scraped out.',
   rinse: 'Rinsed. A quick rinse is enough.',
   lid: 'Lid on.',
-  'remove-lid': 'Lid off. Metal lids go in the Blue Bin separately.',
+  'remove-lid': 'Lid off.', // any lidded item since 0.5.0, so no jar-only note
   tape: 'Ends taped. Taped batteries can’t spark and start a fire.',
   flip: 'Label checked. Words like “compostable” and hazard symbols change where things go.',
 };

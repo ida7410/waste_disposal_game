@@ -1249,7 +1249,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   transform: translate(-50%, -50%);
 }
 .screen.prep .station.has-sink .cap.is-loose {
-  left: calc((42 + var(--ox)) / var(--hs) * 100% + 50%); top: calc((1 - var(--bp) / var(--hs) - 0.032) * 100%);
+  left: calc((42 + (var(--cw, 16) - 16) / 2 + var(--ox)) / var(--hs) * 100% + 50%); top: calc((1 - var(--bp) / var(--hs) - 0.032) * 100%);
 }
 .screen.prep .station.has-sink .item-holder.is-docked .cap.is-loose {
   transform: translate(calc(-50% - var(--u) * var(--dx)), calc(-50% + var(--u) * 68));
@@ -2083,3 +2083,11 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 /* The band and the row under it never shrink (round 14 fixes): in a screen taller than the phone (Learn's old
    2 x 2 card), the flex column used to squeeze the band from 60 px to 44 px. The page scrolls instead. */
 .band, .band-under { flex: none; }
+
+/* 0.5.0: every Bin Day level shows all six actions, so the tools are two rows of three (the gaps come from above). */
+.screen.prep .sheet .tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.screen.prep .sheet .tools .tool { width: 100%; }
+
+/* Round 20: Pour out and Scrape while the lid is on look like a disabled button (.btn:disabled), but still take a tap
+   so the easy levels can say why. */
+.screen.prep .sheet .tools .tool.is-off { opacity: .55; cursor: default; }

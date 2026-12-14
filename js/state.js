@@ -21,13 +21,14 @@ export function createItemState(item) {
   return { ...item.start };
 }
 
-/** Why an action can't happen yet: 'empty-first' (lid on a full container), or null. */
+/** Why an action can't happen yet: 'empty-first' (lid on a full container), 'remove-lid-first' (emptying with the lid on), or null. */
 export function blockedReason(state, action) {
     if (action === 'lid' && state.lid === false && needsEmptying(state)) {
         return 'empty-first';
     }
 
-    if (action === 'scrape' && state.lid === true) {
+    // A lid on blocks emptying: pour or scrape (lid twist, 0.5.0).
+    if ((action === 'scrape' || action === 'pour') && state.lid === true) {
         return 'remove-lid-first';
     }
 
@@ -45,9 +46,17 @@ export function applyAction(state, action) {
   return { state: ACTIONS[action].apply(state), changed: true };
 }
 
-/** The item's required steps (from data) that are not done yet, in order. */
+const LID_STEPS = new Set(['lid', 'remove-lid']);
+
+/**
+ * The item's required steps (from data) that are not done yet, in order.
+ * Of the lid steps only the last one counts: "remove-lid, pour, lid" means the lid comes off to empty it and ends on
+ * (lid twist, 0.5.0); the first is how to get there, not a state the item must end in.
+ */
 export function pendingSteps(item, state) {
-  return (item.steps ?? []).filter((s) => !(ACTIONS[s]?.done(state) ?? true));
+  const steps = item.steps ?? [];
+  const lastLid = steps.findLastIndex((s) => LID_STEPS.has(s));
+  return steps.filter((s, i) => !(LID_STEPS.has(s) && i !== lastLid) && !(ACTIONS[s]?.done(state) ?? true));
 }
 
 export function contaminants(state) {

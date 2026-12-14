@@ -1,6 +1,7 @@
 // The levels of each step (SPEC.md 7.1, 7.2). No DOM. The game and the API
 // both use it, so they always agree on what a level holds.
-//   Quick Sort and Prep & Sort: the levels in items.json (`levels`, item.level).
+//   Quick Sort (Which Bin?): the levels in items.json (`levels`, item.level).
+//   Prep & Sort (Bin Day): its own levels (`binDayLevels`, item.binDayLevel), by the steps (0.5.0).
 //   Learn the Rules (ask-questions): the chapters in items.json (`chapters`).
 import { buildRoutes } from './validate-core.js';
 import { chapterItems, itemChapter, nodeChapters } from './chapters.js';
@@ -13,6 +14,13 @@ export function levelsFor(data, mode) {
       level: c.chapter,
       name: c.name,
       items: chapterItems(data, c.chapter, routes),
+    }));
+  }
+  if (mode === 'prep-sort') {
+    return (data.binDayLevels ?? []).map((l) => ({
+      level: l.level,
+      name: l.name,
+      items: data.items.filter((it) => it.binDayLevel === l.level),
     }));
   }
   return (data.levels ?? []).map((l) => ({

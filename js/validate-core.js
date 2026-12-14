@@ -17,11 +17,12 @@ const ACTION_NEEDS = {
   pour: (s) => s.liquid === true,
   scrape: (s) => s.food === true,
   rinse: (s) => s.dirty === true,
-  lid: (s) => s.lid === false,
+  // Lid off, or on a full container: it comes off to empty and goes back on (lid twist, 0.5.0).
+  lid: (s) => s.lid === false || (s.lid === true && (s.liquid === true || s.food === true)),
   'remove-lid': (s) => s.lid === true,
   tape: (s) => s.terminals === true,
 };
-const TOP_LEVEL = ['bins', 'flowNodes', 'actions', 'levels', 'chapters', 'items'];
+const TOP_LEVEL = ['bins', 'flowNodes', 'actions', 'levels', 'binDayLevels', 'chapters', 'items'];
 const ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const REQUIRED = ['id', 'name', 'level', 'bin', 'exitNode', 'reason', 'start', 'steps'];
 // Each start state must come with the step that fixes it.
@@ -95,9 +96,11 @@ export function validateData(data) {
     routes: buildRoutes(data),
     actions: new Set(data.actions),
     levels: new Set(data.levels.map((l) => l?.level)),
+    binDayLevels: new Set(data.binDayLevels.map((l) => l?.level)),
     ids: new Set(),
   };
   const perLevel = {};
+  const perBinDayLevel = {};
   const validItems = [];
 
   for (const [n, raw] of data.items.entries()) {
@@ -105,12 +108,16 @@ export function validateData(data) {
     const itemErrors = checkItem(it, n, ctx, warnings);
     if (it.verified === false) warnings.push(`${itemLabel(it, n)} is not verified yet. Check it in Toronto's Waste Wizard.`);
     perLevel[it.level] = (perLevel[it.level] ?? 0) + 1;
+    if (it.binDayLevel !== undefined) perBinDayLevel[it.binDayLevel] = (perBinDayLevel[it.binDayLevel] ?? 0) + 1;
     errors.push(...itemErrors);
     if (!itemErrors.length) validItems.push(it);
   }
 
   for (const l of ctx.levels) {
-    if ((perLevel[l] ?? 0) < 10) warnings.push(`Level ${l} has ${perLevel[l] ?? 0} items (target: at least 10).`);
+    if ((perLevel[l] ?? 0) < 9) warnings.push(`Level ${l} has ${perLevel[l] ?? 0} items (target: at least 9).`);
+  }
+  for (const l of ctx.binDayLevels) {
+    if ((perBinDayLevel[l] ?? 0) < 5) warnings.push(`Bin Day level ${l} has ${perBinDayLevel[l] ?? 0} items (target: at least 5).`);
   }
 
   return { errors, warnings, fatal, validItems: fatal ? [] : validItems };
@@ -219,6 +226,9 @@ function checkIdentity(it, ctx, err) {
   if (ctx.ids.has(it.id)) err(': duplicate id.');
   ctx.ids.add(it.id);
   if (!ctx.levels.has(it.level)) err(`: unknown level ${it.level}.`);
+  // Bin Day has its own levels (0.5.0): an item with steps must be in one; others may be.
+  if (it.binDayLevel !== undefined && !ctx.binDayLevels.has(it.binDayLevel)) err(`: unknown Bin Day level ${it.binDayLevel}.`);
+  if (it.binDayLevel === undefined && Array.isArray(it.steps) && it.steps.length) err(': has steps but no "binDayLevel".');
 }
 
 // Returns the leaf node if `leafId` is a leaf an item may end at, else null.

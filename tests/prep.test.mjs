@@ -6,7 +6,7 @@ import {
   createItemState, applyAction, canApply, pendingSteps, contaminants, needsEmptying, blockedReason,
 } from '../js/state.js';
 import { scorePrep, POINTS, STRAIGHT_IN_BONUS } from '../js/scoring.js';
-import { stateChips, prepHeading, nextTimeSentence, toolLabel, actionDoneText, nothingToDoText } from '../js/text.js';
+import { stateChips, prepHeading, nextTimeSentence, toolLabel, actionDoneText, nothingToDoText, nextStepText } from '../js/text.js';
 import { validateData } from '../js/validate-core.js';
 import { createFlow, nodeById } from '../js/flow.js';
 
@@ -15,9 +15,9 @@ const byId = (id) => real.items.find((it) => it.id === id);
 const doAll = (item) => item.steps.reduce((s, a) => applyAction(s, a).state, createItemState(item));
 
 test('state starts from item.start and is never mutated', () => {
-  const bottle = byId('water-bottle');
+  const bottle = byId('pop-can');
   const s0 = createItemState(bottle);
-  assert.deepEqual(s0, { liquid: true, lid: false });
+  assert.deepEqual(s0, { liquid: true });
   const { state: s1, changed } = applyAction(s0, 'pour');
   assert.equal(changed, true);
   assert.equal(s1.liquid, false);
@@ -36,8 +36,11 @@ test('actions that do not apply change nothing', () => {
 });
 
 test('pending steps follow the data, in order, until done', () => {
-  const bottle = byId('water-bottle');
+  // Round 20: the carton starts capped. Only the last lid step counts, so the cap already being on hides it at first.
+  const bottle = byId('milk-carton');
   let s = createItemState(bottle);
+  assert.deepEqual(pendingSteps(bottle, s), ['pour']);
+  s = applyAction(s, 'remove-lid').state;
   assert.deepEqual(pendingSteps(bottle, s), ['pour', 'lid']);
   s = applyAction(s, 'pour').state;
   assert.deepEqual(pendingSteps(bottle, s), ['lid']);
@@ -45,9 +48,11 @@ test('pending steps follow the data, in order, until done', () => {
   assert.deepEqual(pendingSteps(bottle, s), []);
 });
 
-test('plastic bottle lid is attached after emptying and glass jar lid is removed before scraping', () => {
-    // Plastic bottle: empty it before putting the lid on.
-    const bottle = createItemState(byId('water-bottle'));
+test('a carton cap is put on after emptying and glass jar lid is removed before scraping', () => {
+    // Milk carton (starts capped, round 20): cap off, then empty it before putting the cap back on.
+    const capped = createItemState(byId('milk-carton'));
+    assert.equal(blockedReason(capped, 'pour'), 'remove-lid-first');
+    const bottle = applyAction(capped, 'remove-lid').state;
 
     assert.equal(blockedReason(bottle, 'lid'), 'empty-first');
 
@@ -112,8 +117,8 @@ test('scorePrep: full container in its (recycling) bin splashes and loses its fu
 });
 
 test('scorePrep: emptied but lid off loses its full mark', () => {
-  const bottle = byId('water-bottle');
-  const s = applyAction(createItemState(bottle), 'pour').state;
+  const bottle = byId('milk-carton');
+  const s = ['remove-lid', 'pour'].reduce((st, a) => applyAction(st, a).state, createItemState(bottle));
   const r = scorePrep(bottle, s, bottle.bin);
   assert.equal(r.outcome, 'partial');
   assert.equal(r.points, 0);
@@ -173,7 +178,7 @@ test('every action in items.json has a tool label, a done line and a nothing-to-
     assert.notEqual(nothingToDoText(a), 'Nothing to do.', `${a}: no nothing-to-do text`);
   }
   assert.equal(toolLabel('remove-lid'), 'Lid Off');
-  assert.equal(actionDoneText('remove-lid'), 'Lid off. Metal lids go in the Blue Bin separately.');
+  assert.equal(actionDoneText('remove-lid'), 'Lid off.');
 });
 
 test('prep copy', () => {
@@ -219,4 +224,58 @@ test('result titles: "Can\'t empty it now" reads "✓ That’s OK" (round 18)', 
   assert.equal(resultTitle('gave-up', true), '✓ That’s OK');
   assert.equal(resultTitle('correct', true), '✓ Right!');
   assert.equal(resultTitle('wrong', false), '↻ Not quite');
+});
+
+// ---- Lid twists (0.5.0) ----
+
+test('lid twist: the water bottle starts full with its lid on: off, empty, back on', () => {
+  const bottle = byId('water-bottle');
+  let s = createItemState(bottle);
+  assert.deepEqual(s, { liquid: true, lid: true });
+  assert.equal(blockedReason(s, 'pour'), 'remove-lid-first', 'no pouring with the lid on');
+  assert.equal(applyAction(s, 'pour').changed, false);
+  assert.deepEqual(pendingSteps(bottle, s), ['pour'], 'only the last lid step counts, and the lid is on');
+  s = applyAction(s, 'remove-lid').state;
+  assert.deepEqual(pendingSteps(bottle, s), ['pour', 'lid']);
+  s = applyAction(s, 'pour').state;
+  assert.equal(scorePrep(bottle, s, 'blue').outcome, 'partial', 'lid left off');
+  s = applyAction(s, 'lid').state;
+  assert.deepEqual(pendingSteps(bottle, s), []);
+  assert.equal(scorePrep(bottle, s, 'blue').outcome, 'correct');
+});
+
+test('lid twist: the coffee cup lid comes off and stays off', () => {
+  const cup = byId('coffee-cup');
+  let s = createItemState(cup);
+  assert.deepEqual(s, { liquid: true, lid: true });
+  s = applyAction(s, 'remove-lid').state;
+  s = applyAction(s, 'pour').state;
+  assert.equal(scorePrep(cup, s, 'blue').outcome, 'correct');
+  const lidBack = applyAction(s, 'lid').state;
+  assert.equal(lidBack.lid, true);
+  assert.equal(scorePrep(cup, lidBack, 'blue').outcome, 'partial', 'a paper cup goes in with its lid off');
+  assert.deepEqual(scorePrep(cup, lidBack, 'blue').pending, ['remove-lid']);
+});
+
+test('round 20: every lidded item starts with its lid on, and emptying is blocked until it is off', () => {
+  const lidded = real.items.filter((i) => i.start && 'lid' in i.start);
+  assert.ok(lidded.length >= 4);
+  for (const it of lidded) {
+    const s = createItemState(it);
+    assert.equal(s.lid, true, `${it.id} starts capped`);
+    const empty = s.food ? 'scrape' : 'pour';
+    assert.equal(blockedReason(s, empty), 'remove-lid-first', `${it.id}: ${empty} waits for the lid`);
+  }
+});
+
+test('round 20: emptying with the lid on explains itself in Bin Day levels 1 and 2 only', () => {
+  const src = readFileSync(new URL('../js/modes/station.js', import.meta.url), 'utf8');
+  assert.match(src, /LID_HINT_MAX_LEVEL = 2;/);
+  assert.match(src, /reason === 'remove-lid-first' && !lidHintFor\(item\)\) return;/, 'a harder level ignores the tap');
+});
+
+test('round 20: the next-step line says to take the lid off first when emptying waits for it', () => {
+  const src = readFileSync(new URL('../js/modes/prep-sort.js', import.meta.url), 'utf8');
+  assert.match(src, /blockedReason\(state, steps\[0\]\) === 'remove-lid-first'\) return nextStepText\(\['remove-lid'\]\)/);
+  assert.equal(nextStepText(['remove-lid']), 'Next: take the lid off.');
 });
