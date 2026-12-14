@@ -61,7 +61,8 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
         el('span', { class: 'lead-done' }, lead.compact.done),
         el('span', { class: 'lead-rest' }, lead.compact.rest),
         el('span', { class: 'lead-rest-short' }, lead.compact.short)) : null,
-      el('div', { class: `actions${lead.marks ? ' lead-row' : ''}` },
+      // Resume and Start Over share one row (is-pair), so the row keeps the card's one fixed height.
+      el('div', { class: `actions${lead.marks ? ' lead-row' : ''}${lead.primary && lead.secondary ? ' is-pair' : ''}` },
         lead.marks ? marksRow(lead.marks) : null,
         lead.primary
           ? el('button', { class: 'btn gold', type: 'button', onclick: lead.primary.onClick },
@@ -160,7 +161,7 @@ export function fitStartChips(root) {
 }
 
 /**
- * Replay on the Done for Today card: the words when they fit in the action row, else the ↺ icon alone (44 px, with its
+ * Replay on the Done for Today card, and Start Over beside Resume: the words when they fit in the action row, else the ↺ icon alone (44 px, with its
  * name as a label and a tooltip). It never sticks out of the card.
  */
 export function fitReplay(root) {

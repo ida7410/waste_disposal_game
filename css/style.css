@@ -2083,3 +2083,11 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 /* The band and the row under it never shrink (round 14 fixes): in a screen taller than the phone (Learn's old
    2 x 2 card), the flex column used to squeeze the band from 60 px to 44 px. The page scrolls instead. */
 .band, .band-under { flex: none; }
+
+/* ---- ui-fixes-4: Resume and Start Over on one row ----
+   The action row is one fixed height (56 px, 44 px on short screens), so the saved-run card puts Start Over at the right
+   of Resume, like Replay on the Done card. Resume takes the rest of the row and never shrinks below its words; when the
+   two don't fit, fitReplay() shows Start Over as the ↺ icon alone (44 x 44, its name as a label and a tooltip). */
+.home .lead-card .actions.is-pair { flex-direction: row; align-items: center; gap: var(--space-3); }
+.home .lead-card .actions.is-pair .btn.gold { flex: 1 1 auto; width: auto; min-width: max-content; }
+.home .lead-card .actions.is-pair .btn-replay { flex: none; margin: 0; }
