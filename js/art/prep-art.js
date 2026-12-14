@@ -190,28 +190,17 @@ export function setFill(rootEl, fill) {
   rect.setAttribute('height', String(bottom - y));
 }
 
-// Bin Day item slots (docs/design/binday-target.html). Each item has a fixed slot: its height is the class share of
-// the sink's height including the tap (small 45%, medium 75%, large 90%), and its width is capped at SLOT_WIDTH units.
-// The drawing fits inside the slot keeping its proportions, so thin or wide items end up smaller and nothing overflows.
-// The slot is sized for the item's largest state (its union bounds), so the drawing never changes size during play.
+// Bin Day item slots (ui-fixes-4). Every item fits the same square box, keeping its proportions: its longer side
+// (height or width) is ITEM_BOX units, so a tall can and a wide toy read at the same size. The box is 75% of the
+// sink's height including the tap (what most items had before). The box is sized for the item's largest state (its
+// union bounds), so the drawing never changes size during play.
 // Scene units: one unit = 1/300 of the scene box width.
 import { ITEM_BOUNDS } from './item-bounds.js';
 
-const SIZE_SHARE = { small: 0.45, medium: 0.75, large: 0.9 };
-const SIZE_CLASS = {
-  'chicken-bones': 'small', 'pop-can': 'small', 'lithium-battery': 'small',
-  'water-bottle': 'medium', flyers: 'medium', 'milk-carton': 'medium',
-  paint: 'large', 'greasy-pizza-box': 'large',
-};
 export const SINK_HEIGHT_UNITS = 110; // the sink drawing, tap to basin foot (sink.js)
-export const SLOT_WIDTH = 110; // the widest an item's drawing may be (scene units)
+export const ITEM_BOX = 0.75 * SINK_HEIGHT_UNITS; // the side of every item's square box (scene units)
 const CANVAS = 120;
 const DEFAULT_BOUNDS = { x: 30, y: 20, w: 60, h: 80 }; // for an item without a measured drawing
-
-/** The item's class (small, medium or large). Unlisted items are medium. */
-export function itemClass(itemId) {
-  return SIZE_CLASS[itemId] ?? 'medium';
-}
 
 /**
  * Layout of an item in scene units. side: the square the 120-unit canvas is drawn in; offsetX: the drawing's centre
@@ -220,8 +209,7 @@ export function itemClass(itemId) {
  */
 export function itemLayout(itemId) {
   const b = ITEM_BOUNDS[itemId] ?? DEFAULT_BOUNDS;
-  const slotHeight = SIZE_SHARE[itemClass(itemId)] * SINK_HEIGHT_UNITS;
-  const scale = Math.min(slotHeight / b.h, SLOT_WIDTH / b.w); // units per canvas unit
+  const scale = ITEM_BOX / Math.max(b.h, b.w); // units per canvas unit
   return {
     side: CANVAS * scale,
     offsetX: (b.x + b.w / 2 - CANVAS / 2) * scale,

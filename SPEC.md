@@ -660,12 +660,11 @@ The Bin Day workstation (Prep & Sort) is one picture. Target: `docs/design/binda
   station, centred. The item stands on the left and the sink on the right, both on one counter line at y 170.
 - **The sink and the counter never move.** For a given screen size they are at the same place for every item, with or
   without a state line. The state line always reserves its height (empty when the item has no state).
-- **Item slots.** Each item has a fixed slot: its height is its class share of the sink's height including the tap
-  (small 45%, medium 75%, large 90%), and its width is capped at 110 units. The drawing fits inside keeping its
-  proportions, so thin or wide items end up smaller and nothing overflows. The slot is sized from the item's largest
-  state (the union of its drawings: lid on or off, liquid, food), so the drawing never changes size during play.
-  Classes: small (pop can, chicken bones, lithium battery), large (paint tin, greasy pizza box), all other items medium.
-  Classes and measured bounds live in `js/art/prep-art.js` and `js/art/item-bounds.js` (art only, not disposal data).
+- **Item box (ui-fixes-4).** Every item fits the same square box, 75% of the sink's height including the tap
+  (82.5 units). The drawing keeps its proportions and its longer side fills the box, so a tall can and a wide toy look
+  the same size and nothing overflows. The box is sized from the item's largest state (the union of its drawings: lid
+  on or off, liquid, food), so the drawing never changes size during play. The box size and measured bounds live in
+  `js/art/prep-art.js` and `js/art/item-bounds.js` (art only, not disposal data).
 - **Ready.** The item stands on the counter, left of the sink. The loose cap sits on the counter beside the bottle,
   about the width of its neck.
 - **Over the sink.** The item hovers just above the rim, centred over the basin, drawn in front of the tap (the tap may
