@@ -2156,9 +2156,15 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   .screen.prep .state-chip { padding: 1px 8px; line-height: 20px; }
 }
 /* ---- ui-fixes-4: Resume and Start Over on one row ----
-   The action row is one fixed height (56 px, 44 px on short screens), so the saved-run card puts Start Over at the right
-   of Resume. Start Over is always the ↺ icon alone (44 x 44, its name as a label and a tooltip, set by fitReplay());
-   Resume takes the rest of the row. */
-.home .lead-card .actions.is-pair { flex-direction: row; align-items: center; gap: var(--space-3); }
-.home .lead-card .actions.is-pair .btn.gold { flex: 1 1 auto; width: auto; min-width: 0; }
-.home .lead-card .actions.is-pair .btn-replay { flex: none; margin: 0; }
+   The action row is one fixed height, so the saved-run card puts Start Over at the right of Resume: [ Resume ] [ ↺ ].
+   Start Over is the ↺ icon alone (its name as label and tooltip) in a square exactly as tall as Resume: 56 px, 48 px on
+   medium Home (461-720 px tall), 44 px on short screens (460 px tall or less). Resume takes the rest of the row. */
+.home .lead-card .actions.is-pair { --pair-h: 56px; flex-direction: row; align-items: center; gap: var(--space-3); }
+@media (min-height: 461px) and (max-height: 720px) { .home .lead-card .actions.is-pair { --pair-h: 48px; } }
+@media (max-height: 460px) { .home .lead-card .actions.is-pair { --pair-h: 44px; } }
+.home .lead-card .actions.is-pair .btn.gold { flex: 1 1 auto; width: auto; min-width: 0; height: var(--pair-h); min-height: var(--pair-h); }
+.home .lead-card .actions.is-pair .btn-replay {
+  flex: none; margin: 0; padding: 0; width: var(--pair-h); min-width: var(--pair-h); max-width: var(--pair-h);
+  height: var(--pair-h); min-height: var(--pair-h); border-radius: 16px;
+}
+.home .lead-card .actions.is-pair .btn-replay .btn-icon svg { width: 24px; height: 24px; }
