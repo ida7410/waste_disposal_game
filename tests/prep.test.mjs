@@ -305,3 +305,15 @@ test('round 21: the short messages, the same for every item', () => {
   assert.equal(nothingToDoText('pour'), '', 'already empty: no message');
   assert.equal(nothingToDoText('flip'), '', 'label already read: no message');
 });
+
+test('round 22: three tools (Empty, one lid toggle, Tape Ends); Read label is a link, not a tool', async () => {
+  const { lidActionFor } = await import('../js/modes/station.js');
+  const { toolsForLevel } = await import('../js/modes/prep-sort.js');
+  for (const level of [1, 2, 3, 4]) assert.deepEqual(toolsForLevel(real, level), ['empty', 'lid', 'tape']);
+  assert.equal(lidActionFor({ lid: true }), 'remove-lid');
+  assert.equal(lidActionFor({ lid: false }), 'lid');
+  assert.equal(lidActionFor({}), 'lid', 'no lid: the button reads Put Lid On and says there is no lid');
+  assert.equal(toolLabel(lidActionFor({ lid: true })), 'Lid Off');
+  assert.equal(toolLabel(lidActionFor({ lid: false })), 'Put Lid On');
+  assert.equal(nothingToDoText('lid'), 'No lid to put on.');
+});

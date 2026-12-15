@@ -1,5 +1,7 @@
 // Bin Day workstation: the item in the middle of the scene and the tool buttons. Buttons only (round 21, owner's
-// choice): nothing is dragged; there is no sink, Tilt handle or loose lid, and the bins are tapped.
+// choice): nothing is dragged; there is no sink or Tilt handle, and the bins are tapped. Round 22 (owner's choice):
+// one lid button that toggles, a small cap lies beside the item while its lid is off, and Read label is a link under
+// the item's name (js/modes/prep-sort.js), as in Learn the Rules.
 // Nothing on screen names the item's state or the step it needs: the player reads it from the drawing.
 // It never changes state: finished actions are reported with onAction(action) (the data's actions: pour, scrape,
 // lid, remove-lid, tape, flip), and the mode calls render() with the new state.
@@ -17,6 +19,9 @@ export const LID_HINT_MAX_LEVEL = 2;
 export const lidHintFor = (item) => (item?.binDayLevel ?? 1) <= LID_HINT_MAX_LEVEL;
 const REMOVE_LID_FIRST = 'Remove the lid before emptying.';
 
+/** The lid button toggles (round 22): it takes the lid off when it's on, else puts it on. */
+export const lidActionFor = (state) => (state?.lid === true ? 'remove-lid' : 'lid');
+
 /** The data actions one Empty tap does: pour out the liquid and scrape out the food (round 21: one button). */
 export function emptyActions(state) {
   return ['pour', 'scrape'].filter((a) => canApply(state, a));
@@ -31,18 +36,20 @@ const EMPTY_MS = 500; // the contents fade out, then the empty drawing shows
 const reducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 /**
- * tools: tool ids offered (empty, lid, remove-lid, tape, flip). Callbacks: onAction(action), onNoop(action), say(text).
+ * tools: tool ids offered (empty, lid, tape; lid is the toggle). Callbacks: onAction(action), onNoop(action), say(text).
  */
 export function createStation({ tools, onAction, onNoop, say }) {
   const art = el('div', { class: 'item-art' });
   const itemEl = el('div', { class: 'item', 'data-guide': 'item' }, art);
   const holder = el('div', { class: 'item-holder', 'aria-hidden': 'true' }, itemEl);
+  // The lid that is off lies beside the item (round 22). It is only a picture: the lid button puts it back.
+  const looseCap = el('div', { class: 'loose-cap', 'aria-hidden': 'true', hidden: true });
   // State is shown in the drawing only, so the player has to notice it.
   // Screen-reader users can't see the drawing, so they get it as hidden text.
   const stateDesc = el('p', { class: 'sr-only state-desc' });
   const toolBtns = tools.map((a) => el('button', { class: 'btn tool', type: 'button', 'data-action': a, 'data-guide': targetOf.tool(a), onclick: () => useTool(a) }, toolLabel(a)));
 
-  const rootEl = el('div', { class: 'station' }, stateDesc, el('div', { class: 'bench' }, holder));
+  const rootEl = el('div', { class: 'station' }, stateDesc, el('div', { class: 'bench' }, holder, looseCap));
   const toolsEl = el('div', { class: 'tools', role: 'group', 'aria-label': 'Prep tools' }, toolBtns);
 
   let item = null;
@@ -58,6 +65,9 @@ export function createStation({ tools, onAction, onNoop, say }) {
     holder.style.setProperty('--ox', String(lay.offsetX));
     holder.style.setProperty('--bp', String(lay.bottomPad));
     holder.style.setProperty('--vh', String(lay.visibleHeight));
+    looseCap.style.setProperty('--hw', String(lay.halfWidth));
+    looseCap.style.setProperty('--vh', String(lay.visibleHeight));
+    looseCap.style.setProperty('--sc', String(lay.side / 120));
     render(nextState);
   }
 
@@ -65,11 +75,18 @@ export function createStation({ tools, onAction, onNoop, say }) {
     state = nextState;
     busy = false;
     stop();
-    art.innerHTML = drawPrepItem(item, state).svg;
+    const drawn = drawPrepItem(item, state);
+    art.innerHTML = drawn.svg;
+    const capOff = Boolean(drawn.cap) && state.lid === false;
+    looseCap.hidden = !capOff;
+    looseCap.innerHTML = capOff ? drawn.capSvg : '';
+    if (capOff) looseCap.style.setProperty('--cw', String(drawn.looseWidth || drawn.cap[2]));
     const words = stateChips(state);
     stateDesc.textContent = words.length ? `It looks like: ${words.join(', ').toLowerCase()}.` : '';
     // Empty looks disabled while the lid is on, but still takes a tap (see useTool).
     for (const b of toolBtns) setOff(b, b.dataset.action === 'empty' && emptyBlocked(state));
+    const lidBtn = toolBtns.find((b) => b.dataset.action === 'lid');
+    if (lidBtn) lidBtn.textContent = toolLabel(lidActionFor(state));
   }
 
   function setOff(b, off) {
@@ -99,17 +116,19 @@ export function createStation({ tools, onAction, onNoop, say }) {
       }, reducedMotion() ? 0 : EMPTY_MS);
       return;
     }
-    if (!canApply(state, tool)) {
-      onNoop(tool);
-      const text = nothingToDoText(tool);
+    // The lid button runs lid or remove-lid; Tape Ends runs tape; Read label (prep-sort.js) runs flip.
+    const action = tool === 'lid' ? lidActionFor(state) : tool;
+    if (!canApply(state, action)) {
+      onNoop(action);
+      const text = nothingToDoText(action);
       if (text) say(text);
       return;
     }
     busy = true;
     fallback.start(holder, state, () => {
-      onAction(tool);
-      if (tool === 'lid') emitGuide('lid-on', targetOf.tool(tool));
-    }, { action: tool, reducedMotion: reducedMotion() });
+      onAction(action);
+      if (action === 'lid') emitGuide('lid-on', targetOf.tool(tool));
+    }, { action, reducedMotion: reducedMotion() });
   }
 
   function stop() {
@@ -124,7 +143,15 @@ export function createStation({ tools, onAction, onNoop, say }) {
     stop();
     item = null;
     for (const b of toolBtns) setOff(b, false);
+    looseCap.hidden = true;
   }
 
-  return { rootEl, toolsEl, show, render, freeze, destroy: freeze };
+  /** Read label (round 22: a link under the name, prep-sort.js). Runs flip, or counts a tap that does nothing. */
+  function readLabel() {
+    if (!item || busy) return;
+    if (!canApply(state, 'flip')) { onNoop('flip'); return; }
+    onAction('flip');
+  }
+
+  return { rootEl, toolsEl, show, render, freeze, readLabel, destroy: freeze };
 }

@@ -63,7 +63,7 @@ The three modes are steps on one learning path. Home lists them in this order, n
 
 ### 4.2 Step 3: Bin Day (`prep-sort`, the main mode)
 - The item appears in its `start` state (e.g. bottle with liquid, lid off).
-- **Buttons only** (round 21): the item stands alone in the middle of the scene (no sink, no dragging). Under it are the tool buttons, then the bins. The level shows **every Bin Day action in every level** (0.5.0), Put Lid On and Lid Off included, so the buttons don't give the answer away. The player decides which apply.
+- **Buttons only** (round 21): the item stands alone in the middle of the scene (no sink, no dragging). Under it are three tool buttons in one row (Empty, the lid toggle, Tape Ends; round 22), then the bins. **Read label** is a link under the item's name, in the same place as in Learn the Rules. Every level shows every tool (0.5.0), the lid toggle included, so the buttons don't give the answer away. The player decides which apply.
 - The player must perform the item's `steps` (in any reasonable order unless the item says otherwise), then put it in the correct bin.
 - **Bins check state, not just item.** Dropping a still-full container in the Blue Bin triggers a splash animation that stains a paper item in the bin, plus an explanation of contamination.
 - **Not every item needs prep.** A clean, empty can should go straight in. Doing unnecessary steps costs a little time but is not "wrong".
@@ -92,6 +92,7 @@ Bin Day is played with buttons only (round 21, owner's decision): no dragging, n
 - Rinse was removed (round 21): no item needs it.
 
 ### 5.2 Lid
+- **One lid button that toggles** (round 22): it reads **Lid Off** while the lid is on and **Put Lid On** otherwise.
 - Tap **Put Lid On**: the item pulses and the lid is drawn on. State `lid` becomes `true`. Message: "Lid on." No lid to put on: "No lid to put on."
 - The lid can go on a full item (round 21): a button that refused would tell the player the item must be emptied first.
 - Plastic bottles and suitable plastic containers keep their lids on.
@@ -103,11 +104,11 @@ Bin Day is played with buttons only (round 21, owner's decision): no dragging, n
   - Only the **last** lid step in `steps` sets how the item must end (`pendingSteps`, js/state.js); an earlier one is how to get there. A lid in the wrong state is "Not quite" (0 points).
 
 ### 5.3 Lid Off
-- Tap **Lid Off**: the item pulses and is drawn without its lid (no loose cap is shown). State `lid` becomes `false`. Message: "Lid off." No lid on: "No lid to remove."
+- Tap **Lid Off**: the item pulses and is drawn without its lid; the lid lies beside the item, on the line it stands on (round 22; only a picture, the button puts it back). State `lid` becomes `false`. Message: "Lid off." No lid on: "No lid to remove."
 - The metal lid and empty glass container are both recyclable.
 
 ### 5.6 Fallback actions
-- `tape` (Tape Ends: "Ends taped." / "Nothing to tape."), `flip` (Read Label: "Label read."; read a label like "compostable" or a hazard symbol). The `separate` action was removed in 0.3.1 (it only existed for the greasy pizza box, which no longer has it).
+- `tape` (Tape Ends: "Ends taped." / "Nothing to tape."), `flip` (the Read label link under the name, round 22: "Label read."; read a label like "compostable" or a hazard symbol). The `separate` action was removed in 0.3.1 (it only existed for the greasy pizza box, which no longer has it).
 - Prototype: one tap + short animation + a sentence explaining the action.
 
 ## 6. Scoring and feedback
@@ -667,7 +668,8 @@ The Bin Day workstation (Prep & Sort) is one picture.
   `js/art/item-bounds.js` (art only, not disposal data).
 - **One message line.** One grey line (14 px; 12 px at compact sizes) with its height reserved, so nothing moves when
   the text changes. It shows the next step (16.4 Bin Day) or the result of the last tap.
-- **Tools:** Empty, Put Lid On, Lid Off, Tape Ends, Read Label, three to a row and the last row centred. Focus ring:
+- **Tools:** Empty, the lid toggle (Lid Off / Put Lid On) and Tape Ends in one row (round 22). Read label is a link under
+  the item's name. Focus ring:
   3 px, 2 px offset, as on the bins. Bin buttons: "Special Drop-off", "Return for Deposit" (display strings in items.json).
 - **Reduced motion:** the contents disappear at once; no pulse.
 - **Compact (460 px tall or less):** tools 36 px visible with a 44 px touch area; bins 6 px apart; item name 17 px.

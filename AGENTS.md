@@ -91,7 +91,7 @@ js/modes/round-screen.js # the frame all three modes share: top bar, pills, feed
 js/modes/quick-sort.js
 js/modes/prep-sort.js   # also toolsForLevel()
 js/modes/ask-questions.js
-js/modes/station.js     # the Bin Day workstation: buttons only, Empty fades the contents (round 21)
+js/modes/station.js     # the Bin Day workstation: buttons only, Empty fades the contents, one lid toggle (rounds 21-22)
 js/interactions/fallback.js   # one tap + short animation (lid, lid off, tape, flip)
 js/art/                 # SVG drawing functions for items and bins
 data/items.json

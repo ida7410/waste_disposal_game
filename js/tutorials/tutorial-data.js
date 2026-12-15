@@ -25,7 +25,7 @@ export const TUTORIALS = {
   'prep-sort': {
     band: 'Bin Day',
     name: 'Bin Day',
-    description: 'Pour it out, put the lid on, then sort.',
+    description: 'Get it ready, then sort.',
     rules: [
       'Some items need preparation before sorting.',
       'Use the tools to get the item ready.',

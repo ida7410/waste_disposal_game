@@ -35,9 +35,11 @@ function hintFor(item, state) {
 export function toolsForLevel(data, level) { // eslint-disable-line no-unused-vars
   const items = levelsFor(data, 'prep-sort').flatMap((l) => l.items);
 
-  // Pour out and Scrape are one Empty button (round 21); the data and the server keep pour and scrape.
+  // Pour out and Scrape are one Empty button (round 21); Lid On and Lid Off are one toggle, and Read label is a link
+  // under the name, not a tool (round 22). The data and the server keep pour, scrape, lid, remove-lid and flip.
   const used = data.actions.filter((a) => items.some((it) => it.steps.includes(a)));
-  return [...new Set(used.map((a) => (a === 'pour' || a === 'scrape' ? 'empty' : a)))];
+  const merged = { pour: 'empty', scrape: 'empty', 'remove-lid': 'lid' };
+  return [...new Set(used.filter((a) => a !== 'flip').map((a) => merged[a] ?? a))];
 }
 
 // resume and onAnswer: see startQuickSort.
@@ -59,6 +61,8 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
   let state = null;
 
   const nameEl = el('p', { class: 'item-name' });
+  // Read label sits under the name, as in Learn the Rules (round 22, owner's choice). A link, not a tool button.
+  const labelBtn = el('button', { class: 'btn-link read-label', type: 'button', 'data-guide': targetOf.tool('flip'), onclick: () => { if (guideAllows(targetOf.tool('flip'))) station.readLabel(); } }, 'Read label');
   // The state, in words, under the name (SPEC 15.3). The hint says the next step for this item.
   const stateEl = el('p', { class: 'item-state' });
   // One message line under the scene (one element, one style): the last thing that happened, else the hint for the next step.
@@ -89,7 +93,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     stageClass: 'stage',
     stageLabel: 'Workstation',
     // The hint and the last action's message share one slot: the scene never moves when a message changes.
-    stage: [nameEl, stateEl, el('div', { class: 'scene-slot' }, station.rootEl, resultArt), el('div', { class: 'hint-slot' }, msgEl)],
+    stage: [nameEl, labelBtn, stateEl, el('div', { class: 'scene-slot' }, station.rootEl, resultArt), el('div', { class: 'hint-slot' }, msgEl)],
     // The prep tools sit in the bottom sheet, above the bins: every control is in one place (SPEC 16.4).
     sheetTop: [station.toolsEl],
     bins: el('nav', { class: 'bins', 'aria-label': 'Bins', style: { '--bin-count': String(bins.length) } }, binEls),
@@ -115,6 +119,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     hintText = hintFor(item, state);
     station.rootEl.style.visibility = '';
     station.toolsEl.style.visibility = '';
+    labelBtn.style.visibility = '';
     station.show(item, state);
     resultArt.hidden = true;
     msgEl.hidden = false;
@@ -151,6 +156,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     const ms = frame.lock();
     if (ms === null) return;
     station.freeze();
+    labelBtn.style.visibility = 'hidden';
     const actionsUsed = used.get(item.id) ?? 0;
     const actions = actionLog.get(item.id) ?? [];
     const r = {
