@@ -48,13 +48,15 @@ test('pending steps follow the data, in order, until done', () => {
   assert.deepEqual(pendingSteps(bottle, s), []);
 });
 
-test('a carton cap is put on after emptying and glass jar lid is removed before scraping', () => {
-    // Milk carton (starts capped, round 20): cap off, then empty it before putting the cap back on.
+test('a carton cap can go back on full (round 21) or after emptying; a glass jar lid is removed before scraping', () => {
+    // Milk carton (starts capped, round 20): cap off, empty it, cap back on. The cap may go on a full carton too:
+    // a message saying to empty it first gave the answer away (round 21), and sorting it full is still a miss.
     const capped = createItemState(byId('milk-carton'));
     assert.equal(blockedReason(capped, 'pour'), 'remove-lid-first');
     const bottle = applyAction(capped, 'remove-lid').state;
 
-    assert.equal(blockedReason(bottle, 'lid'), 'empty-first');
+    assert.equal(blockedReason(bottle, 'lid'), null);
+    assert.equal(applyAction(bottle, 'lid').state.lid, true);
 
     const poured = applyAction(bottle, 'pour').state;
 
@@ -271,11 +273,35 @@ test('round 20: every lidded item starts with its lid on, and emptying is blocke
 test('round 20: emptying with the lid on explains itself in Bin Day levels 1 and 2 only', () => {
   const src = readFileSync(new URL('../js/modes/station.js', import.meta.url), 'utf8');
   assert.match(src, /LID_HINT_MAX_LEVEL = 2;/);
-  assert.match(src, /reason === 'remove-lid-first' && !lidHintFor\(item\)\) return;/, 'a harder level ignores the tap');
+  assert.match(src, /if \(emptyBlocked\(state\)\) \{[\s\S]*?if \(!lidHintFor\(item\)\) return;/, 'a harder level ignores the tap');
 });
 
 test('round 20: the next-step line says to take the lid off first when emptying waits for it', () => {
   const src = readFileSync(new URL('../js/modes/prep-sort.js', import.meta.url), 'utf8');
   assert.match(src, /blockedReason\(state, steps\[0\]\) === 'remove-lid-first'\) return nextStepText\(\['remove-lid'\]\)/);
-  assert.equal(nextStepText(['remove-lid']), 'Next: take the lid off.');
+  assert.equal(nextStepText(['remove-lid']), 'Remove the lid.');
+});
+
+test('round 21: one Empty button pours and scrapes, waits for the lid, and replaces Pour Out and Scrape', async () => {
+  const { emptyActions, emptyBlocked } = await import('../js/modes/station.js');
+  const { toolsForLevel } = await import('../js/modes/prep-sort.js');
+  assert.deepEqual(emptyActions({ liquid: true, food: true }), ['pour', 'scrape']);
+  assert.deepEqual(emptyActions({ food: true }), ['scrape']);
+  assert.deepEqual(emptyActions({ liquid: false }), []);
+  assert.equal(emptyBlocked({ liquid: true, lid: true }), true);
+  assert.equal(emptyBlocked({ liquid: true, lid: false }), false);
+  const tools = toolsForLevel(real, 1);
+  assert.ok(tools.includes('empty') && !tools.includes('pour') && !tools.includes('scrape') && !tools.includes('rinse'));
+  assert.equal(new Set(tools).size, tools.length);
+  assert.equal(toolLabel('empty'), 'Empty');
+});
+
+test('round 21: the short messages, the same for every item', () => {
+  assert.equal(actionDoneText('pour'), 'Emptied.');
+  assert.equal(actionDoneText('scrape'), 'Emptied.');
+  assert.equal(actionDoneText('tape'), 'Ends taped.');
+  assert.equal(actionDoneText('flip'), 'Label read.');
+  assert.equal(nothingToDoText('remove-lid'), 'No lid to remove.');
+  assert.equal(nothingToDoText('pour'), '', 'already empty: no message');
+  assert.equal(nothingToDoText('flip'), '', 'label already read: no message');
 });

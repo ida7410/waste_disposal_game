@@ -35,6 +35,7 @@ export function resultHeading(correct, correctBinLabel, n = 0) {
 // ---- Prep & Sort ----
 
 const TOOL_LABELS = {
+  empty: 'Empty', // Pour Out and Scrape as one button (round 21)
   pour: 'Pour Out',
   scrape: 'Scrape',
   rinse: 'Rinse',
@@ -44,25 +45,28 @@ const TOOL_LABELS = {
   flip: 'Read Label',
 };
 
-// What the player sees after doing an action (fallback actions use these as their explanation).
+// What the player sees after doing an action. Short and the same for every item (round 21, owner's wording): the why
+// is in the item's reason on the result card.
 const ACTION_DONE = {
-  pour: 'Poured out. Empty containers keep paper in the bin clean.',
-  scrape: 'Scraped out.',
-  rinse: 'Rinsed. A quick rinse is enough.',
+  pour: 'Emptied.',
+  scrape: 'Emptied.',
+  rinse: 'Rinsed.',
   lid: 'Lid on.',
-  'remove-lid': 'Lid off.', // any lidded item since 0.5.0, so no jar-only note
-  tape: 'Ends taped. Taped batteries can’t spark and start a fire.',
-  flip: 'Label checked. Words like “compostable” and hazard symbols change where things go.',
+  'remove-lid': 'Lid off.',
+  tape: 'Ends taped.',
+  flip: 'Label read.',
 };
 
+// A tap that does nothing. Empty on an empty item and Read Label a second time say nothing (owner's choice, round 21).
 const NOTHING_TO_DO = {
-  pour: 'Nothing to pour out.',
-  scrape: 'Nothing to scrape out.',
-  rinse: 'It’s already clean.',
+  empty: '',
+  pour: '',
+  scrape: '',
+  rinse: '',
   lid: 'No lid to put on.',
-  'remove-lid': 'No lid to take off.',
+  'remove-lid': 'No lid to remove.',
   tape: 'Nothing to tape.',
-  flip: 'You’ve already read the label.',
+  flip: '',
 };
 
 const STATE_WORDS = {
@@ -76,10 +80,8 @@ export function toolLabel(action) {
   return TOOL_LABELS[action] ?? action;
 }
 
-/** scrapsLabel: label of the bin scraps go to (from data), if known. */
-export function actionDoneText(action, { scrapsLabel } = {}) {
-  const text = ACTION_DONE[action] ?? 'Done.';
-  return action === 'scrape' && scrapsLabel ? `${text} The scraps went in the ${scrapsLabel}.` : text;
+export function actionDoneText(action) {
+  return ACTION_DONE[action] ?? 'Done.';
 }
 
 // ---- Ask the Questions ----
@@ -240,23 +242,23 @@ export function yesNo(answer) {
   return answer === 'yes' ? 'Yes' : 'No';
 }
 
-// The hint line for Bin Day: the next thing to do for this item (SPEC 15.3), in plain words.
+// The hint line for Bin Day levels 1 and 2: the next thing to do for this item (SPEC 15.3). Short and the same for
+// every item (round 21, owner's wording).
 const NEXT_STEP = {
-  pour: 'turn the handle to pour',
-  scrape: 'scrape the food out',
-  rinse: 'give it a quick rinse',
-  lid: 'put the lid on',
-  'remove-lid': 'take the lid off',
-  tape: 'tape the ends',
-  flip: 'check the label',
+  pour: 'Empty the item.',
+  scrape: 'Empty the item.',
+  rinse: 'Empty the item.',
+  lid: 'Put the lid on.',
+  'remove-lid': 'Remove the lid.',
+  tape: 'Tape the ends.',
+  flip: 'Read the label.',
 };
 
-/** "Next: put the lid on." or, when it's ready, what to do with it. */
+/** "Put the lid on." or, when it's ready, "Ready: put it in a bin." */
 export function nextStepText(pendingActions) {
   const first = pendingActions[0];
-  if (!first) return 'Ready: drag it to a bin, or tap one.';
-  if (first === 'pour') return 'Next: drag it over the sink, or tap Pour out.';
-  return `Next: ${NEXT_STEP[first] ?? first}.`;
+  if (!first) return 'Ready: put it in a bin.';
+  return NEXT_STEP[first] ?? first;
 }
 
 export function nothingToDoText(action) {

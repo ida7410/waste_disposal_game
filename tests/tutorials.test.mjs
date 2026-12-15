@@ -9,7 +9,7 @@ import { checkSteps } from '../js/guide/steps.js';
 import { createFlow, startWalk, answerWalk, currentPrompt } from '../js/flow.js';
 
 const data = JSON.parse(readFileSync(new URL('../data/items.json', import.meta.url), 'utf8'));
-const FIXED = new Set(['next', 'item', 'question', 'sink', 'tilt', 'cap', 'neck']);
+const FIXED = new Set(['next', 'item', 'question']);
 
 // The coach tutorials (Which Bin?, Bin Day). Learn the Rules is a walkthrough, not the coach.
 const COACH = Object.entries(TUTORIALS).filter(([mode]) => mode !== 'ask-questions');
@@ -18,7 +18,7 @@ const COACH = Object.entries(TUTORIALS).filter(([mode]) => mode !== 'ask-questio
 function validTargets() {
   const names = new Set(FIXED);
   for (const b of data.bins) names.add(`bin-${b.id}`);
-  for (const a of data.actions) names.add(`tool-${a}`);
+  for (const a of [...data.actions, 'empty']) names.add(`tool-${a}`);
   return names;
 }
 
@@ -33,15 +33,13 @@ test('every guide step has text, targets that are real controls, and a known eve
   }
 });
 
-test('Bin Day: a button alternative is named in the step and counts as its target, so buttons alone can finish it', () => {
-  // The "read this" steps (Next in the bubble) don't act on the bottle; the actions are checked in order.
+test('Bin Day: buttons only (round 21): tap Empty, then tap the Blue Bin', () => {
   const steps = TUTORIALS['prep-sort'].guide.filter((s) => s.wait.type === 'event');
-  const bubbles = steps.map((s) => s.text);
-  assert.ok(bubbles[0].includes('Pour out') && steps[0].targets.includes('tool-pour'));
-  assert.ok(bubbles[1].includes('Pour out') && steps[1].targets.includes('tool-pour'));
-  assert.ok(steps[2].targets.includes('bin-blue'));
-  assert.ok(steps[3].targets.includes('next'));
-  assert.equal(steps[1].doneIf.event, 'poured', 'a pour made with the button already counts for the tilt step');
+  assert.ok(steps[0].text.includes('**Empty**') && steps[0].targets.includes('tool-empty'));
+  assert.equal(steps[0].wait.event, 'emptied');
+  assert.ok(steps[1].targets.includes('bin-blue') && steps[1].text.includes('Tap'));
+  assert.ok(steps[2].targets.includes('next'));
+  for (const s of TUTORIALS['prep-sort'].guide) assert.ok(!/[Dd]rag|sink|handle/.test(s.text), `no drag in "${s.text}"`);
 });
 
 test('Learn the Rules: the walkthrough walks the coffee cup to its Blue Bin leaf with its right answers', () => {
@@ -95,19 +93,6 @@ test('the copy names the real button: a step that waits for Next says {label}, f
     }
   }
   assert.equal(fillLabel('Tap **{label}**.', 'Finish tutorial'), 'Tap **Finish tutorial**.');
-});
-
-test('Bin Day tilt: a circular turn is the copy, the handle is labelled Tilt, and Show me goes round the item', () => {
-  const tilt = TUTORIALS['prep-sort'].guide.find((s) => s.wait.event === 'poured');
-  assert.equal(tilt.text, 'Turn the handle around the can to pour it out, or tap **Pour out**.');
-  assert.deepEqual(tilt.showMe, { kind: 'arc', from: 'tilt', around: 'bottle' });
-  assert.ok(tilt.targets.includes('tilt') && tilt.targets.includes('tool-pour'));
-});
-
-test('the tilt handle shows the word Tilt (SPEC 15.3: no icon-only controls)', () => {
-  const station = readFileSync(new URL('../js/modes/station.js', import.meta.url), 'utf8');
-  assert.ok(/class: 'tilt-label' \}, 'Tilt'/.test(station), 'a visible Tilt label on the handle');
-  assert.ok(/data-guide': 'bottle'|'data-guide': 'bottle'/.test(station), 'the bottle is named for Show me');
 });
 
 test('round 10: every coach tutorial opens by pointing at the item (a "read this" step), and every coach step is an event or a read-this', () => {

@@ -88,8 +88,8 @@ export function capSvg(cap, fill) {
 
 /**
  * Draw an item in its current state.
- * Returns { svg, cap: [x,y,w,h] | null, capSvg, looseWidth } so the lid interactions can place the loose cap.
- * cap is null for an item with no lid state (a cup with no lid, a can), so no lid interaction starts for it.
+ * Returns { svg, cap: [x,y,w,h] | null, capSvg, looseWidth }. Bin Day (round 21) uses only svg; a lid that is off
+ * is simply not drawn. cap is null for an item with no lid state (a cup with no lid, a can).
  */
 export function drawPrepItem(item, state, fill = state.liquid ? 1 : 0) {
   const [shape, color] = artFor(item.id);
@@ -111,7 +111,7 @@ export function drawPrepItem(item, state, fill = state.liquid ? 1 : 0) {
   const lidState = state.lid === true || state.lid === false;
   parts.push(`<path d="${c.body}" fill="none" ${O}/>`, c.overOnlyWithoutLid && lidState ? '' : c.over ?? '');
 
-  // The lid on the container. A lid that is off is the loose HTML cap (js/interactions/lid.js), for every item.
+  // The lid on the container. A lid that is off is not drawn (round 21: no loose cap).
   if (c.cap && state.lid === true) {
     const [x, y, w, h] = c.cap;
     parts.push(`<rect class="prep-cap" x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${c.capFill}" ${O}/>`);
@@ -173,7 +173,7 @@ const SIZE_CLASS = {
   'water-bottle': 'medium', flyers: 'medium', 'milk-carton': 'medium',
   paint: 'large', 'greasy-pizza-box': 'large',
 };
-export const SINK_HEIGHT_UNITS = 110; // the sink drawing, tap to basin foot (sink.js)
+export const SINK_HEIGHT_UNITS = 110; // the old sink's height, tap to basin foot; kept as the measure for item slots
 export const SLOT_WIDTH = 110; // the widest an item's drawing may be (scene units)
 const CANVAS = 120;
 const DEFAULT_BOUNDS = { x: 30, y: 20, w: 60, h: 80 }; // for an item without a measured drawing

@@ -21,12 +21,11 @@ export function createItemState(item) {
   return { ...item.start };
 }
 
-/** Why an action can't happen yet: 'empty-first' (lid on a full container), 'remove-lid-first' (emptying with the lid on), or null. */
+/**
+ * Why an action can't happen yet: 'remove-lid-first' (emptying with the lid on), or null.
+ * The lid can go on a full container (round 21, owner's choice): a message saying to empty it first gave the answer away.
+ */
 export function blockedReason(state, action) {
-    if (action === 'lid' && state.lid === false && needsEmptying(state)) {
-        return 'empty-first';
-    }
-
     // A lid on blocks emptying: pour or scrape (lid twist, 0.5.0).
     if ((action === 'scrape' || action === 'pour') && state.lid === true) {
         return 'remove-lid-first';

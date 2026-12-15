@@ -1,5 +1,5 @@
 // Bin Day scene: the state line comes from the item's own state, item slots follow their class and measured drawing,
-// and the hint before the sink is the target copy.
+// and the next-step line.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -47,7 +47,10 @@ test("an item's slot depends on the item only: the largest state (lid on) is in 
   assert.ok(ITEM_BOUNDS['water-bottle'].y < 21);
 });
 
-test('the hint before the sink is the target copy', () => {
-  const bottle = byId('water-bottle');
-  assert.equal(nextStepText(pendingSteps(bottle, createItemState(bottle))), 'Next: drag it over the sink, or tap Pour out.');
+test('the next-step line is short and the same for every item (round 21)', () => {
+  const can = byId('pop-can');
+  assert.equal(nextStepText(pendingSteps(can, createItemState(can))), 'Empty the item.');
+  assert.equal(nextStepText(['scrape']), 'Empty the item.');
+  assert.equal(nextStepText(['lid']), 'Put the lid on.');
+  assert.equal(nextStepText([]), 'Ready: put it in a bin.');
 });

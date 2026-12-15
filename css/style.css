@@ -182,9 +182,9 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   transition: transform .35s ease;
 }
 .item-holder .item { width: 100%; height: 100%; }
-.tilt { width: 100%; height: 100%; transition: transform .3s ease; transform-origin: 50% 55%; }
+.item-art { width: 100%; height: 100%; }
 .tilt.is-turning { transition: none; }
-.tilt svg { width: 100%; height: 100%; display: block; pointer-events: none; }
+.item-art svg { width: 100%; height: 100%; display: block; pointer-events: none; }
 .tilt-handle {
   position: absolute; top: 0; right: 0; z-index: 12; width: 56px; height: 56px; box-sizing: border-box;
   display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
@@ -208,7 +208,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .rinse-ring.is-on { opacity: 1; }
 
 /* Scrape: blobs fade as they're rubbed; the scraps fly to their bin. */
-.tilt circle.blob { transition: opacity .15s; }
+.item-art circle.blob { transition: opacity .15s; }
 .item-holder.is-scraping .item { cursor: crosshair; }
 .scrap-fly {
   position: fixed; z-index: 50; width: 24px; height: 24px; border-radius: 45% 55% 50% 40%;
@@ -242,8 +242,8 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .neck-target.is-target { opacity: 1; background: rgb(52 80 122 / .12); }
 
 /* Fallback actions: short animation on the item. */
-.fx-flip .tilt { animation: flip .7s ease; }
-.fx-tape .tilt, .fx-separate .tilt { animation: pulse .7s ease; }
+.fx-flip .item-art { animation: flip .7s ease; }
+.fx-tape .item-art, .fx-separate .item-art { animation: pulse .7s ease; }
 .fx-scrape .tilt, .fx-rinse .tilt { animation: shake .7s ease; }
 @keyframes flip { 50% { transform: rotateY(180deg); } }
 @keyframes pulse { 50% { transform: scale(1.08); } }
@@ -2091,3 +2091,26 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 /* Round 20: Pour out and Scrape while the lid is on look like a disabled button (.btn:disabled), but still take a tap
    so the easy levels can say why. */
 .screen.prep .sheet .tools .tool.is-off { opacity: .55; cursor: default; }
+
+/* ---- Round 21 (Bin Day): buttons only ----
+   No sink, no Tilt handle, no loose lid: the item stands in the middle of a square scene (164 x 164 scene units, --u is
+   one unit), centred both ways from its measured drawing (--hs, --ox, --bp, --vh; js/modes/station.js). */
+.screen.prep .station:not(.has-sink) .bench {
+  --u: min(calc(100cqw / 164), calc((100cqh - 12px) / 164));
+  position: relative; flex: none; display: block; width: calc(var(--u) * 164); height: calc(var(--u) * 164);
+  margin: auto; padding: 0; gap: 0;
+}
+.screen.prep .station:not(.has-sink) .item-holder {
+  position: absolute; margin: 0; flex: none; align-self: auto; aspect-ratio: auto;
+  width: calc(var(--u) * var(--hs)); height: calc(var(--u) * var(--hs));
+  left: calc(var(--u) * (82 - var(--ox) - var(--hs) / 2));
+  bottom: calc(var(--u) * ((164 - var(--vh)) / 2 - var(--bp)));
+}
+/* Empty: the liquid and the food fade out in 0.5 s, then the empty drawing shows. */
+.item.is-emptying .liquid, .item.is-emptying .blob { opacity: 0 !important; transition: opacity .5s ease; }
+@media (prefers-reduced-motion: reduce) { .item.is-emptying .liquid, .item.is-emptying .blob { transition: none; } }
+/* Lid on and Lid off: the same short pulse as Tape Ends while the drawing changes. */
+.fx-lid .item-art, .fx-remove-lid .item-art { animation: pulse .7s ease; }
+/* Five tools: Empty, Put Lid On, Lid Off on the first row, Tape Ends and Read Label centred under them. */
+.screen.prep .sheet .tools { display: flex; flex-wrap: wrap; justify-content: center; }
+.screen.prep .sheet .tools .tool { width: auto; flex: 0 0 calc((100% - 16px) / 3); }

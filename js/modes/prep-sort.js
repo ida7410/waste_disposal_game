@@ -1,6 +1,5 @@
-// Prep & Sort (SPEC.md 4.2): get the item ready (pour, lid on, ...), then put
-// it in a bin by dragging it or tapping the bin. Bins check state, not just
-// the item. Bin Day has a sink, so there's no "Can't empty it now" here
+// Prep & Sort (SPEC.md 4.2): get the item ready with the tool buttons (Empty, lid, ...), then tap a bin.
+// Buttons only since round 21. Bins check state, not just the item. Bin Day has no "Can't empty it now"
 // (removed in 0.4.0, round 19); Learn the Rules still asks it.
 import { el, announce } from '../dom.js';
 import { currentItem, record, isDone, score } from '../round.js';
@@ -12,7 +11,7 @@ import {
 import { pendingSteps, blockedReason } from '../state.js';
 import { binIconSvg } from '../art/bins.js';
 import { drawPrepItem, splashSvg } from '../art/prep-art.js';
-import { createStation } from './station.js';
+import { createStation, lidHintFor } from './station.js';
 import { createFlow, nodeById } from '../flow.js';
 import { levelsFor } from '../levels.js';
 import { createRoundFrame } from './round-screen.js';
@@ -22,6 +21,8 @@ const MODE = 'prep-sort';
 
 /** The next-step line. With the lid on, emptying waits, so the lid comes first (round 20: every lidded item starts capped). */
 function hintFor(item, state) {
+  // Levels 3 and 4 show no next-step line: it would give the lid answer away (round 20, owner's choice).
+  if (!lidHintFor(item)) return '';
   const steps = pendingSteps(item, state);
   if (steps[0] && blockedReason(state, steps[0]) === 'remove-lid-first') return nextStepText(['remove-lid']);
   return nextStepText(steps);
@@ -34,9 +35,9 @@ function hintFor(item, state) {
 export function toolsForLevel(data, level) { // eslint-disable-line no-unused-vars
   const items = levelsFor(data, 'prep-sort').flatMap((l) => l.items);
 
-  return data.actions.filter((a) =>
-    items.some((it) => it.steps.includes(a))
-  );
+  // Pour out and Scrape are one Empty button (round 21); the data and the server keep pour and scrape.
+  const used = data.actions.filter((a) => items.some((it) => it.steps.includes(a)));
+  return [...new Set(used.map((a) => (a === 'pour' || a === 'scrape' ? 'empty' : a)))];
 }
 
 // resume and onAnswer: see startQuickSort.
@@ -44,7 +45,6 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
   const bins = data.bins;
   // Read from the prep node in flowNodes (SPEC.md 8).
   const flow = createFlow(data);
-  const scrapsTo = flow.prepNode?.scrapsTo ?? null;
   const binLabel = (id) => bins.find((b) => b.id === id)?.label ?? id;
   // The note on the leaf the item ends at, e.g. the Blue Bin's note about lids.
   const exitNote = (item) => nodeById(flow, item.exitNode)?.note ?? '';
@@ -61,10 +61,8 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
   const nameEl = el('p', { class: 'item-name' });
   // The state, in words, under the name (SPEC 15.3). The hint says the next step for this item.
   const stateEl = el('p', { class: 'item-state' });
-  // One message line under the scene (one element, one style): the sink's message while the item is over the sink,
-  // else the last thing that happened, else the hint for the next step.
+  // One message line under the scene (one element, one style): the last thing that happened, else the hint for the next step.
   const msgEl = el('p', { class: 'message' });
-  let sinkMsg = '';
   let transient = '';
   let hintText = '';
   const resultArt = el('div', { class: 'item result-art', 'aria-hidden': 'true', hidden: true });
@@ -81,12 +79,8 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
 
   const station = createStation({
     tools: stationTools,
-    binEls,
-    scrapsBin: scrapsTo,
     onAction,
-    onBin: (id) => choose(id),
     say,
-    onSink: (text) => { sinkMsg = text; if (text) announce(text); renderMessage(); },
     onNoop: () => used.set(item.id, (used.get(item.id) ?? 0) + 1),
   });
 
@@ -94,7 +88,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     className: 'screen play prep',
     stageClass: 'stage',
     stageLabel: 'Workstation',
-    // The hint and the sink's message share one slot: the scene and the sink never move when a message changes.
+    // The hint and the last action's message share one slot: the scene never moves when a message changes.
     stage: [nameEl, stateEl, el('div', { class: 'scene-slot' }, station.rootEl, resultArt), el('div', { class: 'hint-slot' }, msgEl)],
     // The prep tools sit in the bottom sheet, above the bins: every control is in one place (SPEC 16.4).
     sheetTop: [station.toolsEl],
@@ -103,7 +97,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
   frame.start(showItem);
 
   function renderMessage() {
-    msgEl.textContent = sinkMsg || transient || hintText;
+    msgEl.textContent = transient || hintText;
   }
 
   function say(text) {
@@ -125,7 +119,6 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     resultArt.hidden = true;
     msgEl.hidden = false;
     transient = '';
-    sinkMsg = '';
     renderMessage();
     for (const b of binEls) {
       b.classList.remove('is-correct', 'is-chosen', 'is-dim');
@@ -144,9 +137,9 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     if (out.changed) actionLog.set(item.id, [...(actionLog.get(item.id) ?? []), action]);
     states.set(item.id, state);
     used.set(item.id, (used.get(item.id) ?? 0) + 1);
-    const note = ['lid', 'remove-lid'].includes(action) ? exitNote(item) : '';
-    const done = actionDoneText(action, { scrapsLabel: scrapsTo ? binLabel(scrapsTo) : null });
-    sinkMsg = '';
+    // The Blue Bin's lid note gives the answer away, so levels 3 and 4 leave it out (round 20).
+    const note = ['lid', 'remove-lid'].includes(action) && lidHintFor(item) ? exitNote(item) : '';
+    const done = actionDoneText(action);
     hintText = hintFor(item, state);
     say(note ? `${done} ${note}` : done);
     station.render(state);
