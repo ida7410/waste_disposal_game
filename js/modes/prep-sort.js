@@ -93,7 +93,9 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     stageClass: 'stage',
     stageLabel: 'Workstation',
     // The hint and the last action's message share one slot: the scene never moves when a message changes.
-    stage: [nameEl, labelBtn, stateEl, el('div', { class: 'scene-slot' }, station.rootEl, resultArt), el('div', { class: 'hint-slot' }, msgEl)],
+    // Round 23 (owner's choice, like the other modes): the instruction on top, the item big in the middle, then the
+    // name, Read label and the state line under it.
+    stage: [el('div', { class: 'hint-slot' }, msgEl), el('div', { class: 'scene-slot' }, station.rootEl, resultArt), nameEl, labelBtn, stateEl],
     // The prep tools sit in the bottom sheet, above the bins: every control is in one place (SPEC 16.4).
     sheetTop: [station.toolsEl],
     bins: el('nav', { class: 'bins', 'aria-label': 'Bins', style: { '--bin-count': String(bins.length) } }, binEls),

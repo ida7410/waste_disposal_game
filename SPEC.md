@@ -659,14 +659,13 @@ One current rule per topic. (The round-by-round history is in the git log.)
 The Bin Day workstation (Prep & Sort) is one picture.
 - **One scene box.** A 164 x 164 unit square, centred in the station; one unit = the smaller of the station's width / 164
   and (height − 12 px) / 164. There is no sink and no counter (round 21).
+- **Order in the card (round 23, owner's choice, like the other modes):** the instruction line on top, the item big in
+  the middle, then the item's name, Read label and the state line.
 - **The item stands in the middle** of the box, centred both ways, and never moves during play.
-- **Item slots.** Each item has a fixed slot sized by its class (small 45%, medium 75%, large 90% of the sink height the
-  slots were measured against, `SINK_HEIGHT_UNITS`), width capped at 110 units. The drawing fits inside keeping its
-  proportions. The slot is sized from the item's largest state (the union of its drawings: lid on or off, liquid, food),
-  so the drawing never changes size during play. Classes: small (pop can, chicken bones, lithium battery), large (paint
-  tin, greasy pizza box), all other items medium. Classes and measured bounds live in `js/art/prep-art.js` and
-  `js/art/item-bounds.js` (art only, not disposal data).
-- **One message line.** One grey line (14 px; 12 px at compact sizes) with its height reserved, so nothing moves when
+- **One item box (round 23).** Every item's longer side (height or width) is `ITEM_BOX` (140) of the 164 units, keeping
+  its proportions, so every item reads big. The box is sized from the item's largest state (the union of its drawings),
+  so the drawing never changes size during play. Measured bounds live in `js/art/item-bounds.js` (art only).
+- **One message line,** on top, in the main text colour and semi-bold (round 23), with its height reserved, so nothing moves when
   the text changes. It shows the next step (16.4 Bin Day) or the result of the last tap.
 - **Tools:** Empty, the lid toggle (Lid Off / Lid On) and Tape Ends in one row (round 22). Read label is a link under
   the item's name. Focus ring:

@@ -5,12 +5,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createItemState, pendingSteps } from '../js/state.js';
 import { stateChips, nextStepText } from '../js/text.js';
-import { itemLayout, SINK_HEIGHT_UNITS, SLOT_WIDTH } from '../js/art/prep-art.js';
+import { itemLayout, ITEM_BOX, SCENE_UNITS } from '../js/art/prep-art.js';
 import { ITEM_BOUNDS } from '../js/art/item-bounds.js';
 
 const items = JSON.parse(readFileSync(new URL('../data/items.json', import.meta.url), 'utf8')).items;
 const byId = (id) => items.find((i) => i.id === id);
-const SHARE = { small: 0.45, medium: 0.75, large: 0.9 };
 
 test('chicken bones never show "Has liquid": their state line is empty', () => {
   assert.deepEqual(stateChips(createItemState(byId('chicken-bones'))), []);
@@ -25,21 +24,13 @@ test('every item in items.json has a measured drawing', () => {
   for (const item of items) assert.ok(ITEM_BOUNDS[item.id], `no measured bounds for ${item.id}`);
 });
 
-test('the visible height is the class share of the sink, unless the width caps it', () => {
-  const cases = { 'chicken-bones': 'small', 'water-bottle': 'medium', paint: 'large' };
-  for (const [id, cls] of Object.entries(cases)) {
-    const lay = itemLayout(id);
-    const share = SHARE[cls] * SINK_HEIGHT_UNITS;
-    assert.ok(lay.visibleHeight <= share + 1e-9, `${id} is no taller than its class`);
-    const fillsHeight = Math.abs(lay.visibleHeight - share) < 1e-9;
-    const capsWidth = Math.abs(lay.halfWidth * 2 - SLOT_WIDTH) < 1e-9;
-    assert.ok(fillsHeight || capsWidth, `${id} fills its height or its width`);
+test('round 23: every item fits the same big box, keeping its proportions', () => {
+  for (const item of items) {
+    const lay = itemLayout(item.id);
+    const longer = Math.max(lay.visibleHeight, lay.halfWidth * 2);
+    assert.ok(Math.abs(longer - ITEM_BOX) < 1e-9, `${item.id}: its longer side fills the box`);
+    assert.ok(ITEM_BOX < SCENE_UNITS);
   }
-});
-
-test('no drawing is wider than the slot, and a thin needle ends up smaller than its class', () => {
-  for (const item of items) assert.ok(itemLayout(item.id).halfWidth * 2 <= SLOT_WIDTH + 1e-9, item.id);
-  assert.ok(itemLayout('needle').visibleHeight < SHARE.medium * SINK_HEIGHT_UNITS);
 });
 
 test("an item's slot depends on the item only: the largest state (lid on) is in its bounds", () => {

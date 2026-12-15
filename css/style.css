@@ -2128,3 +2128,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   bottom: calc(var(--u) * (164 - var(--vh)) / 2);
 }
 .screen.prep .station .loose-cap svg { display: block; width: 100%; height: auto; }
+/* Round 23: the instruction is the first line of the card, in the main text colour so it's easy to find; the name,
+   Read label and the state line are under the item, as in the other modes. */
+.screen.prep .hint-slot .message { color: var(--color-text); font-weight: 600; }
+.screen.prep > .stage > .item-name { margin: 0; }
