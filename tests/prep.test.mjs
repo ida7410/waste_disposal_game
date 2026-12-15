@@ -312,8 +312,8 @@ test('round 22: three tools (Empty, one lid toggle, Tape Ends); Read label is a 
   for (const level of [1, 2, 3, 4]) assert.deepEqual(toolsForLevel(real, level), ['empty', 'lid', 'tape']);
   assert.equal(lidActionFor({ lid: true }), 'remove-lid');
   assert.equal(lidActionFor({ lid: false }), 'lid');
-  assert.equal(lidActionFor({}), 'lid', 'no lid: the button reads Put Lid On and says there is no lid');
-  assert.equal(toolLabel(lidActionFor({ lid: true })), 'Lid Off');
-  assert.equal(toolLabel(lidActionFor({ lid: false })), 'Put Lid On');
+  assert.equal(lidActionFor({}), 'lid', 'no lid: the button reads Lid On and says there is no lid');
   assert.equal(nothingToDoText('lid'), 'No lid to put on.');
+  assert.equal(toolLabel(lidActionFor({ lid: true })), 'Lid Off');
+  assert.equal(toolLabel(lidActionFor({ lid: false })), 'Lid On');
 });

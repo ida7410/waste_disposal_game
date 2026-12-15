@@ -20,6 +20,7 @@ export const lidHintFor = (item) => (item?.binDayLevel ?? 1) <= LID_HINT_MAX_LEV
 const REMOVE_LID_FIRST = 'Remove the lid before emptying.';
 
 /** The lid button toggles (round 22): it takes the lid off when it's on, else puts it on. */
+// An item with no lid (a can, a box): the button reads Lid On, and a tap says "No lid to put on." (owner's choice).
 export const lidActionFor = (state) => (state?.lid === true ? 'remove-lid' : 'lid');
 
 /** The data actions one Empty tap does: pour out the liquid and scrape out the food (round 21: one button). */

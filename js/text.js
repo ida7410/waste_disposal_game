@@ -39,7 +39,7 @@ const TOOL_LABELS = {
   pour: 'Pour Out',
   scrape: 'Scrape',
   rinse: 'Rinse',
-  lid: 'Put Lid On',
+  lid: 'Lid On',
   'remove-lid': 'Lid Off',
   tape: 'Tape Ends',
   flip: 'Read Label',

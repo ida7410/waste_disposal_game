@@ -92,8 +92,8 @@ Bin Day is played with buttons only (round 21, owner's decision): no dragging, n
 - Rinse was removed (round 21): no item needs it.
 
 ### 5.2 Lid
-- **One lid button that toggles** (round 22): it reads **Lid Off** while the lid is on and **Put Lid On** otherwise.
-- Tap **Put Lid On**: the item pulses and the lid is drawn on. State `lid` becomes `true`. Message: "Lid on." No lid to put on: "No lid to put on."
+- **One lid button that toggles** (round 22): it reads **Lid Off** while the lid is on and **Lid On** while it's off. For an item with no lid (a can, a box) it reads Lid On, and a tap says "No lid to put on." and counts as a tool use.
+- Tap **Lid On**: the item pulses and the lid is drawn on. State `lid` becomes `true`. Message: "Lid on."
 - The lid can go on a full item (round 21): a button that refused would tell the player the item must be emptied first.
 - Plastic bottles and suitable plastic containers keep their lids on.
 - **Lid twists (0.5.0).** Which way the lid must end depends on the item, as Circular Materials' Toronto rules say: plastic bottles and cartons with the lid on; glass jars and paper cups with the lid off.
@@ -668,7 +668,7 @@ The Bin Day workstation (Prep & Sort) is one picture.
   `js/art/item-bounds.js` (art only, not disposal data).
 - **One message line.** One grey line (14 px; 12 px at compact sizes) with its height reserved, so nothing moves when
   the text changes. It shows the next step (16.4 Bin Day) or the result of the last tap.
-- **Tools:** Empty, the lid toggle (Lid Off / Put Lid On) and Tape Ends in one row (round 22). Read label is a link under
+- **Tools:** Empty, the lid toggle (Lid Off / Lid On) and Tape Ends in one row (round 22). Read label is a link under
   the item's name. Focus ring:
   3 px, 2 px offset, as on the bins. Bin buttons: "Special Drop-off", "Return for Deposit" (display strings in items.json).
 - **Reduced motion:** the contents disappear at once; no pulse.
