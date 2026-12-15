@@ -665,7 +665,7 @@ The Bin Day workstation (Prep & Sort) is one picture.
 - **One item box (round 23).** Every item's longer side (height or width) is `ITEM_BOX` (140) of the 164 units, keeping
   its proportions, so every item reads big. The box is sized from the item's largest state (the union of its drawings),
   so the drawing never changes size during play. Measured bounds live in `js/art/item-bounds.js` (art only).
-- **One message line,** on top, in the main text colour and semi-bold (round 23), with its height reserved, so nothing moves when
+- **The message,** on top, in the main text colour and semi-bold (round 23). It wraps onto a second line, never cut with "…" (round 23b); two lines' height is always reserved, so nothing moves when
   the text changes. It shows the next step (16.4 Bin Day) or the result of the last tap.
 - **Tools:** Empty, the lid toggle (Lid Off / Lid On) and Tape Ends in one row (round 22). Read label is a link under
   the item's name. Focus ring:
