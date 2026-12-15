@@ -102,6 +102,11 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
   });
   frame.start(showItem);
 
+  // The state as chips (round 23c, owner's report: the grey line was hard to see), e.g. "Has liquid" "Lid on".
+  function showState() {
+    stateEl.replaceChildren(...stateChips(state).map((w) => el('span', { class: 'state-chip' }, w)));
+  }
+
   function renderMessage() {
     msgEl.textContent = transient || hintText;
   }
@@ -117,7 +122,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     item = currentItem(frame.round);
     state = states.get(item.id) ?? createItemState(item);
     nameEl.textContent = item.name;
-    stateEl.textContent = stateChips(state).join(' · ');
+    showState();
     hintText = hintFor(item, state);
     station.rootEl.style.visibility = '';
     station.toolsEl.style.visibility = '';
@@ -150,7 +155,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     hintText = hintFor(item, state);
     say(note ? `${done} ${note}` : done);
     station.render(state);
-    stateEl.textContent = stateChips(state).join(' · ');
+    showState();
   }
 
   function choose(binId) {

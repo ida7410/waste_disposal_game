@@ -43,6 +43,7 @@
   --color-good-soft: #e3f3e9;
   --color-good: #1d7a46;        /* 5.4:1 on surface */
   --color-try: #8a5300;         /* 6:1 on surface; warm, not alarming */
+  --color-try-soft: #fbefdb;    /* state chips in Bin Day; --color-try on it 5.4:1 */
 
   /* 16.3 game style: the top band, gold for Play, stars and marks only, tile edges. */
   --color-band: #004d39;        /* top band; the edge under brand tiles; white text 9.9:1 */

@@ -660,7 +660,8 @@ The Bin Day workstation (Prep & Sort) is one picture.
 - **One scene box.** A 164 x 164 unit square, centred in the station; one unit = the smaller of the station's width / 164
   and (height − 12 px) / 164. There is no sink and no counter (round 21).
 - **Order in the card (round 23, owner's choice, like the other modes):** the instruction line on top, the item big in
-  the middle, then the item's name, Read label and the state line.
+  the middle, then the item's name, Read label and the state. The state shows as warm chips ("Has liquid", "Lid on";
+  round 23c) so it's easy to see; none of these lines shrinks or overlaps another.
 - **The item stands in the middle** of the box, centred both ways, and never moves during play.
 - **One item box (round 23).** Every item's longer side (height or width) is `ITEM_BOX` (140) of the 164 units, keeping
   its proportions, so every item reads big. The box is sized from the item's largest state (the union of its drawings),
