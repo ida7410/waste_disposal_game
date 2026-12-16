@@ -126,7 +126,7 @@ Bin Day is played with buttons only (round 21, owner's decision): no dragging, n
   phones.
 - 0 wrong bin, in every mode (round 25; it was −5). In Bin Day the taps don't change it. Speed never counts (no time limit, section 14.5).
 - Every result shows the item's one-line `reason`. Feedback copy is short, friendly and never shaming.
-- End of a level (Learn the Rules, Which Bin?, Bin Day): the score, the accuracy, and the items missed. Buttons, as in 16.4 (Summaries): a row at the bottom of the result card set by the level's best stars (**Try Again**, or **Next** with ↻ Try Again, or **Finish the Course** on the last level), and under the card **Practice Missed Items** when something was missed and **Return to Home**. No **All levels** button: the back arrow does that (17.5, 17.7).
+- End of a level (Learn the Rules, Which Bin?, Bin Day): the score, the accuracy, and the items missed. Buttons, as in 16.4 (Summaries): a row at the bottom of the result card set by the level's best stars (**Try Again**, or **Next** with ↻ Try Again, or **Finish the Course** on the last level), and under the card **Practice Missed Items** when something was missed, **Back to Levels** (the back arrow is easy to miss) and **Return to Home** (17.5, 17.7).
 - Today's sort has its own summary (17.1).
 
 ## 7. Levels
@@ -638,8 +638,8 @@ One current rule per topic. (The round-by-round history is in the git log.)
   - 1 star or less: **Try Again** (primary, the whole row).
   - 2 stars or more: **Next: <the next level in order>** (primary) and a ↻ **Try Again** icon button.
   - The step's last level at 2 stars or more: **Finish the Course** (primary, goes Home) and ↻ **Try Again**; no Return to Home.
-  - Under the tile (after Worth another look), **Practice Missed Items** (full-width white button), only when something was missed, then **Return to Home** (full-width green button, round 13 fixes 6) on every summary except Finish the Course; there is no ⌂ button in the tile. No Play Again, no "Review All N in Your Sorting Book" button, no "All levels" button (the back arrow does that).
-  - A **practice** summary (Practice Missed Items, or Today's Sort played again): **Try Again** in the tile and **Return to Home** under it, nothing else. Today's Sort played again has "Back to Home" in the band.
+  - Under the tile (after Worth another look), **Practice Missed Items** (full-width white button), only when something was missed, then **Back to Levels** (full-width white button, on every level summary; the back arrow is easy to miss), then **Return to Home** (full-width green button, round 13 fixes 6) on every summary except Finish the Course; there is no ⌂ button in the tile. No Play Again, no "Review All N in Your Sorting Book" button.
+  - A **practice** summary (Practice Missed Items, or Today's Sort played again): **Try Again** in the tile and **Back to Levels** and **Return to Home** under it, nothing else. Today's Sort played again has no level list, so it has no Back to Levels, and "Back to Home" in the band.
   - The ↻ icon button is a white square as tall as the main button (about 52 px at 390 px wide, never under 44 px), with a name for screen readers and a tooltip.
   - Try Again on a practice summary plays the whole level again (Practice Missed Items already repeats the missed items).
 - **Today's Sort online lines:** a skeleton of three rows while the run is sent (retries at 1.5 s and 4 s, up to 8 s each); when they give up, one muted line "Couldn't save online." and the rows keep their height; with online play off the skeleton is cleared at once. **Practice runs are never sent,** so a practice summary shows no skeleton at all. The nickname is asked for with the run.

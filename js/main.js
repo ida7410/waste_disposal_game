@@ -301,6 +301,7 @@ function startDaily({ items = dailyItems(data.items, torontoDay(new Date())), pr
             binLabel,
             stars: null,
             backLabel: 'Back to Home',
+            levelsButton: false,
             onReplay: () => startDaily({ practice: true }),
             onLevels: showHome,
             onHome: showHome,
