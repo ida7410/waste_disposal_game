@@ -496,19 +496,16 @@ Each step has a short intro ("How to Play": the rules, "Your First Try", **Try t
 - **Pages:** Meet the Item (the banana peel in Learn's item card, no Read label; three numbered points: "Look at the item, then pick its bin.", "It's a banana peel.", "It's food scraps."; the line "Next, you'll pick the bin it goes in."; **Start**), then Pick the Bin, then the Result (**Finish Tutorial**), then Tutorial Complete. The band reads `Which Bin?: Example`, with Skip at the top right.
 - **Pick the Bin:** the item card, the game's five bin buttons, then the explanation card ("Food scraps go in the Green Bin. Tap Green Bin.", `‹ Prev`, "1 of 2", `Next ›`). Only the item's own bin works: it glows (gold outline, pulsing); the others are faded and do nothing. Tapping it turns it green with a check for 450 ms, then the Result opens.
 - **The Result:** "It goes in the" and the bin chip, **Finish Tutorial**; the explanation is the item's `reason` and "Tap Finish." ("2 of 2"). No score chip: tutorials never count.
-- **Data:** `tutorial-data.js` holds the meet points, the line, the tip and "Tap Finish"; the right bin is the item's `bin` in `items.json`. The walkthrough is `js/tutorials/which-bin-walkthrough.js`.
+- **Data:** `tutorial-data.js` holds the meet points, the line, the tip and "Tap Finish"; the right bin is the item's `bin` in `items.json`. The walkthrough is `js/tutorials/sort-walkthrough.js`.
 
-**Bin Day: the coach** (until its own walkthrough is designed)
-- **Example:** Bin Day prepares an aluminum pop can (tap Empty, then Blue Bin; no lid).
-- The example runs the real game mode with one item; a coach shows one instruction at a time. Steps are data in `tutorial-data.js`: `guide: [{ text, targets, wait, doneIf?, showMe?, short? }]`. `targets` are `data-guide` names (`bin-blue`, `tool-empty`, `item`, `next`). `wait` is `{ type: 'event', event }` (`answered`, `emptied`, `lid-on`, `binned`, `next`), `{ type: 'next' }` (a "read this" step: the bubble's Next moves on) or `{ type: 'timer', ms }`. `doneIf` skips a step an earlier event already did. `{label}` in a step's text is the real button's label.
-- **The glow is on the target itself** (class `coach-target`, a gold outline). The dim is drawn in page coordinates, so it scrolls with the page; it is visual only and never takes a tap.
-- **Taps are judged by element:** only the open step's target (the element inside its `data-guide`), the bubble and its buttons, and the band's back arrow act. Any other tap is ignored and repeats the instruction. No hit-testing by coordinates and no `visualViewport` offsets.
-- **The coach scrolls only when a step opens**, never on the player's scroll or a resize. During a tutorial the game screen keeps its full height and a fixed room is added below it, so a target can be scrolled above a pinned bubble.
-- **The bubble** never covers its target, the item or a drop zone: below the target, then above, then pinned to the bottom, then the top. It has `‹ Back`, the step number and `Next ›` (Next only on read-this steps and steps already seen), then Skip tutorial. Back shows earlier steps ("Done ✓"; nothing acts while looking back). The one-row bubble is used only on the last step.
-- **No gestures** since round 21, so no "Show me" ghost finger in Bin Day (`ghost.js` stays for later walkthroughs).
-- **Events carry their target:** the game emits `{ type, target }` (`js/guide/bus.js`); files: `bus.js`, `steps.js` (pure), `coach.js`, `ghost.js`, `seen.js` in `js/guide/`.
-- **The steps:** Bin Day (pop can): look at the item (Next); tap Empty; tap Blue Bin; the last step.
-- **Known, to replace:** Back over a step already done can't undo the game, so the screen has moved on. Their own walkthroughs will fix this.
+**Bin Day: a step-by-step walkthrough** (round 29, owner's choices; like Which Bin?)
+- **Pages:** Meet the Item (the aluminum pop can, with its "Has liquid" chip above it as in the game, no Read label; three numbered points: "Look at the item, get it ready, then pick its bin.", "It's an aluminum pop can.", "There's still pop in it."; the line "Next, you'll get it ready, then pick its bin."; **Start**), then Get It Ready, then Pick the Bin, then the Result, then Tutorial Complete. The band reads `Bin Day: Example`, with Skip at the top right.
+- **Get It Ready:** the item card, the game's three tools (Empty, Lid On, Tape Ends), the bins, then the explanation card ("There's still pop in it. Tap Empty.", "1 of 3"). Only Empty works: it glows; the other tools and every bin are faded and do nothing. Tapping it turns it green with a check for 450 ms, then the next page opens.
+- **Pick the Bin:** the can is drawn empty and the chip is gone; the tools are faded and only the Blue Bin works ("It's empty now. Metal cans go in the Blue Bin. Tap Blue Bin.", "2 of 3").
+- **The Result:** as in Which Bin? ("3 of 3"). No score chip.
+- **Data:** `tutorial-data.js` holds the meet points, the line, one `prep` entry per Get It Ready page (`action` applied to the item, `tool` the button that works, its tip), the bin tip and "Tap Finish". The tools are the game's (`toolsForLevel`). Both walkthroughs are `js/tutorials/sort-walkthrough.js`.
+
+**The old coach** (no tutorial uses it since round 29; the code in `js/guide/` and the game modes' `data-guide` targets are kept for now). It ran the real game mode with one item and showed one instruction at a time in a bubble (`guide` steps in `tutorial-data.js`).
 
 ### 15.5 Milestone
 | # | Status | Deliverable |

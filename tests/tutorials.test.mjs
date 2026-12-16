@@ -33,13 +33,23 @@ test('every guide step has text, targets that are real controls, and a known eve
   }
 });
 
-test('Bin Day: buttons only (round 21): tap Empty, then tap the Blue Bin', () => {
-  const steps = TUTORIALS['prep-sort'].guide.filter((s) => s.wait.type === 'event');
-  assert.ok(steps[0].text.includes('**Empty**') && steps[0].targets.includes('tool-empty'));
-  assert.equal(steps[0].wait.event, 'emptied');
-  assert.ok(steps[1].targets.includes('bin-blue') && steps[1].text.includes('Tap'));
-  assert.ok(steps[2].targets.includes('next'));
-  for (const s of TUTORIALS['prep-sort'].guide) assert.ok(!/[Dd]rag|sink|handle/.test(s.text), `no drag in "${s.text}"`);
+test('Bin Day (round 29): a walkthrough: Empty, then the Blue Bin; the pop can is empty after the prep page', async () => {
+  const { createItemState, applyAction } = await import('../js/state.js');
+  const t = TUTORIALS['prep-sort'];
+  assert.equal(t.guide, undefined, 'no coach steps');
+  const w = t.walkthrough;
+  assert.equal(w.meet.length, 3);
+  assert.ok(w.meet[0].startsWith('Look at the item'));
+  assert.deepEqual(w.prep.map((p) => [p.action, p.tool]), [['pour', 'empty']]);
+  assert.ok(w.prep[0].tip.includes('Tap **Empty**'));
+  assert.ok(w.tip.includes('Tap **Blue Bin**'));
+  const item = data.items.find((i) => i.id === t.exampleItemId);
+  assert.equal(item.bin, 'blue');
+  let s = createItemState(item);
+  assert.equal(s.liquid, true);
+  for (const p of w.prep) s = applyAction(s, p.action).state;
+  assert.equal(s.liquid, false);
+  for (const p of w.prep) assert.ok([...data.actions, 'empty'].includes(p.tool), `${p.tool} is a tool`);
 });
 
 test('Learn the Rules: the walkthrough walks the coffee cup to its Blue Bin leaf with its right answers', () => {

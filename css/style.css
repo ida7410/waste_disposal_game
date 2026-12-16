@@ -2208,8 +2208,20 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 }
 .screen.prep > .stage > * { transition: transform .2s ease; }
 @media (prefers-reduced-motion: reduce) { .screen.prep > .stage > * { transition: none; } }
-/* Round 28: the Which Bin? walkthrough (SPEC 15.4) uses Learn's item card and the game's bin buttons. Only the right
-   bin works: it glows; the others are faded. A tap turns it green with a check, then the result opens. */
-.which-wt .bin.wt-off { opacity: 0.35; }
-.which-wt .bin.wt-right { outline: 3px solid var(--color-good); outline-offset: 3px; animation: none; }
-.which-wt .bin .wt-check { color: var(--color-on-brand); }
+/* Round 28: the Which Bin? walkthrough (SPEC 15.4) uses Learn's item card and the game's bin buttons. A tap on the
+   glowing bin turns it green with a check, then the result opens (rules below, .sort-wt). */
+/* Round 29: Bin Day's walkthrough: the state chips above the item (as in the game), the game's three tools in a row,
+   then the bins. Only the right tool or bin works: it glows; the others are faded. */
+.sort-wt .bin.wt-off, .sort-wt .tool.wt-off { opacity: 0.35; }
+.sort-wt .bin.wt-right { outline: 3px solid var(--color-good); outline-offset: 3px; animation: none; }
+.sort-wt .bin .wt-check { color: var(--color-on-brand); }
+.sort-wt .tool { position: relative; }
+.sort-wt .tool.wt-right { border-color: var(--color-good); background: var(--color-good-soft); outline: 3px solid var(--color-good); outline-offset: 3px; animation: none; }
+.prep-wt .tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+.prep-wt .tools .tool { width: 100%; min-height: 44px; }
+.prep-wt .item-state { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0; min-height: 28px; }
+.prep-wt .state-chip {
+  display: inline-block; padding: 3px 10px; border-radius: 999px; line-height: 22px; font-weight: 700;
+  font-size: clamp(0.85rem, calc(0.85rem + (100vw - 18.75rem) * 0.013784), 0.9775rem);
+  color: var(--color-try); background: var(--color-try-soft);
+}

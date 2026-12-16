@@ -49,7 +49,7 @@ import { startPrepSort, toolsForLevel } from './modes/prep-sort.js';
 import { startAskQuestions } from './modes/ask-questions.js';
 import { startCoach } from './guide/coach.js';
 import { startLearnWalkthrough } from './tutorials/learn-walkthrough.js';
-import { startWhichBinWalkthrough } from './tutorials/which-bin-walkthrough.js';
+import { startSortWalkthrough } from './tutorials/sort-walkthrough.js';
 import { backOf, homeScreen, levelsScreen, tutorialScreen, playScreen, summaryScreen, homeChildScreen, bookScreen } from './nav.js';
 import { markTutorialSeen, stepOpensTo, tutorialSeen } from './guide/seen.js';
 
@@ -557,13 +557,15 @@ function startTutorial(mode, then = null, from = HOME) {
     return;
   }
 
-  // Which Bin? is a step-by-step walkthrough too (round 28, like Learn): no game mode, nothing recorded.
-  if (mode === 'quick-sort') {
-    active = startWhichBinWalkthrough(root, {
+  // Which Bin? (round 28) and Bin Day (round 29) are step-by-step walkthroughs too, like Learn: no game mode,
+  // nothing recorded. Bin Day shows the game's tool buttons.
+  if (mode === 'quick-sort' || mode === 'prep-sort') {
+    active = startSortWalkthrough(root, {
       item: example,
       data,
       title: `${tutorial.band}: Example`,
       steps: tutorial.walkthrough,
+      tools: mode === 'prep-sort' ? toolsForLevel(data, example.binDayLevel) : null,
       onFinish: () => {
         active = null;
         showTutorialComplete(mode, tutorial, then, null, from);
