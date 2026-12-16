@@ -204,3 +204,22 @@ test('no streak-board rank for a streak of 0 (a lapsed streak has no place)', as
   await run(db, cat, NOW); // back: 1 day
   assert.deepEqual(await rankFor(db, { board: 'streaks', period: 'now' }, cat.playerId, NOW), { rank: 1, current: 1, best: 1 });
 });
+
+// ---- Speed: the nicknames come in one query, however many players there are ----
+
+test('a board looks up every nickname in one database query, not one per player', async () => {
+  const db = await setup();
+  for (let i = 0; i < 12; i++) await run(db, await player(db, `Player${i}`), NOW);
+  await run(db, await player(db), NOW); // one without a nickname still gets a place, with no name
+  const calls = { findOne: 0, find: 0 };
+  const counted = { collection: (n) => {
+    const col = db.collection(n);
+    if (n !== 'players') return col;
+    return { ...col, findOne: (...a) => { calls.findOne++; return col.findOne(...a); }, find: (...a) => { calls.find++; return col.find(...a); } };
+  } };
+  const b = await board(counted, { limit: 50 });
+  assert.equal(calls.findOne, 0, 'no lookup per player');
+  assert.equal(calls.find, 1, 'one query for all the nicknames');
+  assert.equal(b.entries.length, 12, 'named players are listed');
+  assert.ok(names(b).every((n) => /^Player\d+$/.test(n)));
+});

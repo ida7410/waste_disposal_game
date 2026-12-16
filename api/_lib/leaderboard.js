@@ -67,10 +67,12 @@ async function pointsWeek(db, week) {
   return withNicknames(db, sumByPlayer(runs));
 }
 
-// The player's nickname, from their player record (runs don't carry it).
+// The player's nickname, from their player record (runs don't carry it): one query for everyone.
 async function withNicknames(db, sums) {
-  const players = await Promise.all(sums.map((p) => db.collection('players').findOne({ _id: p.playerId })));
-  return sums.map((p, i) => ({ ...p, nickname: players[i]?.nickname ?? null }));
+  if (!sums.length) return [];
+  const players = await db.collection('players').find({ _id: { $in: sums.map((p) => p.playerId) } }).toArray();
+  const names = new Map(players.map((p) => [p._id, p.nickname ?? null]));
+  return sums.map((p) => ({ ...p, nickname: names.get(p.playerId) ?? null }));
 }
 
 // Each player's total score, and when their latest run was (ties go to whoever got there first).

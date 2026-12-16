@@ -2,10 +2,11 @@
 // findOne, find().sort().limit().toArray(), insertOne, updateOne ($set, $inc,
 // $setOnInsert, upsert), updateMany ($set), deleteOne, deleteMany, createIndex (unique), and
 // db.command({ ping }). Used by tests and `scripts/dev-api.mjs --memory`.
-// Filters support plain equality on top-level fields only.
+// Filters support plain equality on top-level fields, and { field: { $in: [...] } }.
 
 const clone = (v) => structuredClone(v);
-const matches = (doc, filter = {}) => Object.entries(filter).every(([k, v]) => doc[k] === v);
+const matches = (doc, filter = {}) => Object.entries(filter).every(([k, v]) => (
+  v && typeof v === 'object' && Array.isArray(v.$in) ? v.$in.includes(doc[k]) : doc[k] === v));
 
 class DuplicateKeyError extends Error {
   constructor(field) {
