@@ -15,10 +15,10 @@ body {
 }
 h1, h2, p { margin: 0; }
 /* Baloo 2 (SPEC 16.3): headings, item names, buttons, pills, numbers. Body text stays system-ui. */
-h1, h2, h3, .btn, .pill, .item-name, .topbar-title, .hero-title, .big, .points-balance {
+h1, h2, h3, .btn, .pill, .item-name, .hero-title, .big {
   font-family: var(--font-game);
 }
-h1, h2, h3, .topbar-title, .hero-title { font-weight: 800; }
+h1, h2, h3, .hero-title { font-weight: 800; }
 ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 [hidden] { display: none !important; }
 
@@ -52,9 +52,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .btn-ghost { border-color: transparent; background: transparent; padding-inline: var(--space-2); }
 
 /* Top bar */
-.topbar { display: flex; align-items: center; gap: var(--space-2); }
-.topbar-title { flex: 1; min-width: 0; font-size: clamp(1.05rem, calc(1.05rem + (100vw - 18.75rem) * 0.017027), 1.2075rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.menu .topbar-title { white-space: normal; }
 .pill {
   font-size: clamp(0.85rem, calc(0.85rem + (100vw - 18.75rem) * 0.013784), 0.9775rem); font-weight: 600; padding: var(--space-1) var(--space-3); border-radius: 999px;
   background: var(--color-accent-soft); color: var(--color-accent); white-space: nowrap;
@@ -65,8 +62,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .hero-title { font-size: clamp(1.35rem, calc(1.35rem + (100vw - 18.75rem) * 0.021892), 1.5525rem); line-height: 1.15; }
 .hero-sub { color: var(--color-muted); font-size: clamp(1.05rem, calc(1.05rem + (100vw - 18.75rem) * 0.017027), 1.2075rem); }
 /* Plain streak text on Home (online features: design comes later). */
-.streak-line { font-weight: 600; color: var(--color-text); }
-.card-list { display: flex; flex-direction: column; gap: var(--space-3); }
 .card {
   width: 100%; min-height: 72px; text-align: left; font: inherit; color: var(--color-text);
   display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-4) var(--space-4);
@@ -74,9 +69,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   border-radius: var(--radius); box-shadow: var(--shadow); cursor: pointer;
 }
 .card:disabled { cursor: default; box-shadow: none; background: transparent; }
-.card:disabled .card-title { color: var(--color-muted); }
 .card-kicker { font-size: clamp(0.8rem, calc(0.8rem + (100vw - 18.75rem) * 0.012973), 0.92rem); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--color-muted); }
-.card-title { font-size: clamp(1.15rem, calc(1.15rem + (100vw - 18.75rem) * 0.018649), 1.3225rem); font-weight: 700; }
 .card-sub { color: var(--color-muted); }
 .actions { display: flex; flex-direction: column; gap: var(--space-3); margin-top: auto; padding-top: var(--space-2); }
 .missed h2 { font-size: clamp(1.1rem, calc(1.1rem + (100vw - 18.75rem) * 0.017838), 1.265rem); margin-bottom: var(--space-2); }
@@ -84,7 +77,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .missed-item { background: var(--color-surface); border-radius: var(--radius-small); padding: var(--space-3) var(--space-3); box-shadow: var(--shadow); }
 .missed-item p { color: var(--color-muted); margin-top: var(--space-1); }
 .missed-bin { font-weight: 600; }
-.all-right { font-size: clamp(1.1rem, calc(1.1rem + (100vw - 18.75rem) * 0.017838), 1.265rem); }
 
 /* Play screen */
 .play { gap: var(--space-3); }
@@ -99,8 +91,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 }
 .item svg { width: 100%; height: 100%; display: block; pointer-events: none; }
 /* For elements wired up with js/drag.js (Prep & Sort). */
-.draggable { touch-action: none; cursor: grab; }
-.draggable.is-dragging { cursor: grabbing; transition: none; filter: drop-shadow(var(--shadow-lift)); }
 .item-name { font-size: clamp(1.3rem, calc(1.3rem + (100vw - 18.75rem) * 0.021081), 1.495rem); font-weight: 700; text-align: center; }
 .item-state { font-size: clamp(0.9rem, calc(0.9rem + (100vw - 18.75rem) * 0.014595), 1.035rem); line-height: 1.3; min-height: 1.3em; color: var(--color-muted); text-align: center; margin: calc(-1 * var(--space-1)) 0 0; }
 
@@ -156,7 +146,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .feedback-hd .feedback-title { margin: 0; }
 .bin-icon svg { width: 24px; height: 24px; }
 .bin-label { font-size: clamp(0.85rem, calc(0.85rem + (100vw - 18.75rem) * 0.013784), 0.9775rem); font-weight: 800; line-height: 1.1; text-align: center; overflow-wrap: anywhere; hyphens: auto; font-family: var(--font-game); }
-.bin.is-target { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--bin-color); }
 /* Hover only darkens the colour slightly and never moves the bin; a real press moves it (:active). */
 @media (hover: hover) { .bin:not(:disabled):hover { background: color-mix(in srgb, var(--bin-color) 86%, #000); } }
 .bin:disabled { cursor: default; }
@@ -175,7 +164,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 /* Bin Day scene (16.4): the bottle, the sink and the Tilt handle sit inside one white tile. */
 .station { width: 100%; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2); min-height: 0; background: var(--color-surface); border: 1.5px solid var(--color-tile-border); border-radius: var(--radius); box-shadow: 0 4px 0 var(--color-tile-shadow); padding: var(--space-4) var(--space-3); }
 .bench { width: 100%; display: flex; align-items: flex-end; justify-content: center; gap: var(--space-3); }
-.station.has-sink .bench { justify-content: space-between; padding-inline: 4%; }
 .item-holder {
   position: relative; z-index: 10; flex: none;
   width: min(40vw, 170px, 24dvh); aspect-ratio: 1;
@@ -183,44 +171,13 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 }
 .item-holder .item { width: 100%; height: 100%; }
 .item-art { width: 100%; height: 100%; }
-.tilt.is-turning { transition: none; }
 .item-art svg { width: 100%; height: 100%; display: block; pointer-events: none; }
-.tilt-handle {
-  position: absolute; top: 0; right: 0; z-index: 12; width: 56px; height: 56px; box-sizing: border-box;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
-  border-radius: 50%; font-size: clamp(1.4rem, calc(1.4rem + (100vw - 18.75rem) * 0.022703), 1.61rem); font-weight: 700;
-  background: var(--color-surface); color: var(--color-accent); border: 2px solid var(--color-accent);
-  box-shadow: var(--shadow); touch-action: none; cursor: grab; user-select: none;
-}
 .sink { width: min(36vw, 160px); flex: none; }
 .sink svg { width: 100%; display: block; }
-.sink .stream, .sink .tap-stream { opacity: 0; transition: opacity .15s; }
-.sink.is-pouring .stream { opacity: .9; }
-.sink.is-rinsing .tap-stream { opacity: .9; }
-
-/* Rinse: progress ring around the item while it's held under the tap. */
-.rinse-ring {
-  position: absolute; inset: -8px; border-radius: 50%; pointer-events: none; opacity: 0;
-  background: conic-gradient(#4ea3ea calc(var(--p, 0) * 1turn), transparent 0);
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
-  mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
-}
-.rinse-ring.is-on { opacity: 1; }
+.sink .stream { opacity: 0; transition: opacity .15s; }
 
 /* Scrape: blobs fade as they're rubbed; the scraps fly to their bin. */
 .item-art circle.blob { transition: opacity .15s; }
-.item-holder.is-scraping .item { cursor: crosshair; }
-.scrap-fly {
-  position: fixed; z-index: 50; width: 24px; height: 24px; border-radius: 45% 55% 50% 40%;
-  background: #b2472e; box-shadow: 8px 4px 0 -3px #c76b2e, -6px 6px 0 -4px #e0a030; pointer-events: none;
-}
-.bin.is-fed { transform: scale(1.06); box-shadow: 0 0 0 3px var(--bin-color); }
-.item-holder.is-spilling::after {
-  content: ""; position: absolute; left: 70%; top: 55%; width: 10px; height: 10px; border-radius: 50%;
-  background: #4ea3ea; box-shadow: 8px 18px 0 -1px #4ea3ea, -6px 34px 0 -2px #4ea3ea, 10px 50px 0 -2px #4ea3ea;
-  animation: drip .6s linear infinite;
-}
-@keyframes drip { from { transform: translateY(0); opacity: 1; } to { transform: translateY(24px); opacity: .2; } }
 
 /* Lid: loose cap and snap ring. Positioned by its centre. */
 .cap {
@@ -228,26 +185,13 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   display: grid; place-items: center; border-radius: 50%;
   transition: left .3s ease, top .3s ease;
 }
-.cap.is-loose { left: 74%; top: 78%; background: var(--color-accent-soft); }
-.cap.is-dragging { transition: none; }
 .cap svg { display: block; pointer-events: none; }
-/* Snapping on: the cap slides to the neck, then the item is redrawn with its lid. */
-.cap.on-neck { background: transparent; pointer-events: none; }
-.neck-target {
-  position: absolute; z-index: 11; transform: translate(-50%, -50%); border-radius: 50%;
-  border: 2px dashed var(--color-accent); opacity: 0; pointer-events: none;
-}
-/* The snap ring only appears once the player picks up the cap, so it doesn't hint at the step. */
-.item-holder:has(.cap.is-dragging) .neck-target { opacity: .55; }
-.neck-target.is-target { opacity: 1; background: rgb(52 80 122 / .12); }
 
 /* Fallback actions: short animation on the item. */
 .fx-flip .item-art { animation: flip .7s ease; }
 .fx-tape .item-art, .fx-separate .item-art { animation: pulse .7s ease; }
-.fx-scrape .tilt, .fx-rinse .tilt { animation: shake .7s ease; }
 @keyframes flip { 50% { transform: rotateY(180deg); } }
 @keyframes pulse { 50% { transform: scale(1.08); } }
-@keyframes shake { 20%, 60% { transform: translateX(-6px) rotate(-4deg); } 40%, 80% { transform: translateX(6px) rotate(4deg); } }
 
 .tools { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: center; }
 .tool { padding-inline: var(--space-4); }
@@ -266,10 +210,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 /* ---- Ask the Questions ---- */
 .btn-small { padding: var(--space-2) var(--space-4); font-size: clamp(0.95rem, calc(0.95rem + (100vw - 18.75rem) * 0.015405), 1.0925rem); }
 .btn-small:disabled { opacity: .55; cursor: default; }
-.label-text {
-  width: 100%; font-size: clamp(0.95rem, calc(0.95rem + (100vw - 18.75rem) * 0.015405), 1.0925rem); padding: var(--space-2) var(--space-3); border-radius: var(--radius-small);
-  background: var(--color-accent-soft); color: var(--color-text);
-}
 .trail { width: 100%; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--space-1); }
 .trail li {
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-2); font-size: clamp(0.9rem, calc(0.9rem + (100vw - 18.75rem) * 0.014595), 1.035rem);
@@ -280,8 +220,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .trail li.is-ok strong { color: var(--color-good); }
 .trail li.is-miss strong { color: var(--color-try); }
 .trail-note { width: 100%; font-size: clamp(0.85rem, calc(0.85rem + (100vw - 18.75rem) * 0.013784), 0.9775rem); color: var(--color-accent); }
-.dest { display: flex; align-items: center; gap: var(--space-3); font-weight: 700; font-size: clamp(1.05rem, calc(1.05rem + (100vw - 18.75rem) * 0.017027), 1.2075rem); }
-
 
 @media (min-width: 600px) {
   .bin { min-height: 108px; }
@@ -315,14 +253,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   background: rgba(127, 127, 127, 0.06);
 }
 
-.tutorial-kicker {
-  margin: 0 0 var(--space-2);
-  font-size: clamp(0.75rem, calc(0.75rem + (100vw - 18.75rem) * 0.012162), 0.8625rem);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  opacity: 0.7;
-}
-
 .tutorial-panel h2 {
   margin-top: 0;
   margin-bottom: var(--space-3);
@@ -353,12 +283,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   margin-top: var(--space-4);
 }
 
-.tutorial-example-note {
-  margin-bottom: 0;
-  font-size: clamp(0.9rem, calc(0.9rem + (100vw - 18.75rem) * 0.014595), 1.035rem);
-  opacity: 0.75;
-}
-
 .tutorial-actions {
   justify-content: center;
   flex-wrap: wrap;
@@ -381,7 +305,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   border: 1px solid var(--color-border); border-radius: var(--radius-small);
 }
 .profile-section h2 { font-size: clamp(1.05rem, calc(1.05rem + (100vw - 18.75rem) * 0.017027), 1.2075rem); }
-.profile-name { font-weight: 400; overflow-wrap: anywhere; }
 .profile-form { display: flex; flex-direction: column; gap: var(--space-2); }
 .profile-form label { font-weight: 600; }
 .text-input {
@@ -407,45 +330,26 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .dialog::backdrop { background: var(--color-backdrop); }
 
 /* Leaderboard (SPEC.md 14.7): plain for now. */
-.toggle-row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.toggle-row .btn { min-height: 44px; }
-.toggle-row .btn[aria-pressed="true"] { background: var(--color-accent); color: var(--color-accent-text); }
-.leaderboard-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
-.leaderboard-list li {
-  display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-3); padding: var(--space-3) var(--space-3);
-  background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-small);
-}
-.leaderboard-name { font-weight: 600; overflow-wrap: anywhere; }
-.leaderboard-score { color: var(--color-muted); }
 .leaderboard-me { font-weight: 600; }
 
 /* Level cards, stars, lead card (SPEC.md 16.4, 17.5, 17.6). Plain for now. */
-.card-stars { margin-top: var(--space-1); }
 .stars { display: inline-flex; gap: var(--space-1); }
 .stars svg { display: block; }
 .summary-stars { display: flex; gap: var(--space-2); justify-content: center; }
 .card.is-recommended { border-color: var(--color-accent); }
-.recommended-badge {
-  margin-left: 0; padding: var(--space-1) var(--space-2); border-radius: 999px; font-size: clamp(0.75rem, calc(0.75rem + (100vw - 18.75rem) * 0.012162), 0.8625rem);
-  background: var(--color-accent-soft); color: var(--color-accent);
-}
 /* Sortify points (SPEC.md 17.2): plain for now. */
 .points-history { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .points-history li { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); justify-content: space-between; }
 .points-day { color: var(--color-muted); }
 .points-amount { font-weight: 700; }
-.redeem-row { display: flex; flex-direction: column; gap: var(--space-1); padding-top: var(--space-2); border-top: 1px dashed var(--color-border); }
 
 /* Today's sort summary lines (SPEC.md 17.1). */
 .daily-lines { display: flex; flex-direction: column; gap: var(--space-1); }
 .daily-line { margin: 0; font-weight: 600; }
 .daily-line:first-child { font-size: clamp(1.25rem, calc(1.25rem + (100vw - 18.75rem) * 0.020270), 1.4375rem); }
-.points-balance { font-size: clamp(2.25rem, calc(2.25rem + (100vw - 18.75rem) * 0.036486), 2.5875rem); font-weight: 800; line-height: 1; margin: var(--space-1) 0; }
 
 /* Sorting book (SPEC.md 17.7): plain for now. */
-.book-progress { font-weight: 700; }
 .book-complete { color: var(--color-good); font-weight: 700; }
-.book-bin-title { font-size: clamp(1.05rem, calc(1.05rem + (100vw - 18.75rem) * 0.017027), 1.2075rem); }
 .book-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--space-3); }
 .book-tile { align-self: start; display: flex; flex-direction: column; gap: var(--space-1); min-height: 44px; padding: var(--space-3); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-small); }
 .book-tile.is-hidden { min-height: 64px; align-items: center; justify-content: center; background: var(--color-bg); color: var(--color-muted); font-size: clamp(1.5rem, calc(1.5rem + (100vw - 18.75rem) * 0.024324), 1.725rem); font-weight: 700; }
@@ -453,18 +357,11 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .book-tile.is-mastered { border-color: var(--color-good); }
 .book-art svg { width: 56px; height: 56px; display: block; }
 .book-name { font-weight: 700; overflow-wrap: anywhere; }
-.book-reason { color: var(--color-muted); font-size: clamp(0.9rem, calc(0.9rem + (100vw - 18.75rem) * 0.014595), 1.035rem); overflow-wrap: anywhere; }
 .book-marks { display: flex; gap: var(--space-1); }
 .book-dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--color-muted); }
 .book-dot.is-earned { background: var(--color-good); border-color: var(--color-good); }
-.book-badge { font-weight: 700; color: var(--color-good); font-size: clamp(0.85rem, calc(0.85rem + (100vw - 18.75rem) * 0.013784), 0.9775rem); }
 .book-try { font-weight: 700; color: var(--color-try); font-size: clamp(0.85rem, calc(0.85rem + (100vw - 18.75rem) * 0.013784), 0.9775rem); }
 .btn-link { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--color-accent); text-decoration: underline; cursor: pointer; min-height: 44px; text-align: left; }
-
-.hero-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.hero-row .points-pill { margin: 0; }
-
-.tilt-handle .tilt-label { font-size: clamp(0.72rem, calc(0.72rem + (100vw - 18.75rem) * 0.011676), 0.828rem); margin-top: var(--space-1); }
 
 /* The top band (SPEC 16.4): full width, the title never truncates. */
 .screen > .band:first-child { margin: calc(-1 * var(--space-3)) calc(-1 * var(--gutter)) 0; }
@@ -591,32 +488,23 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .line-pts { display: flex; align-items: center; gap: var(--space-3); background: #fff8e5; border: 1.5px solid #f3dc9c; border-radius: 12px; padding: var(--space-2) var(--space-3); font-weight: 700; }
 .coin-mini { display: inline-grid; place-items: center; flex: none; }
 .coin-mini svg { display: block; }
-.points-box { display: flex; align-items: center; gap: var(--space-4); }
-.points-box .coin { display: inline-grid; flex: none; }
 .points-amount { display: inline-flex; align-items: center; gap: var(--space-1); font-weight: 700; color: var(--color-brand); }
 .book-bar { height: 8px; border-radius: 4px; background: #e6eaee; margin: var(--space-2) 0 0; overflow: hidden; }
 .book-bar b { display: block; height: 100%; background: var(--color-gold); }
 
 /* Level list: the stars sit at the right of the title (the reference); the book's marks are gold (17.7). */
 .card { position: relative; }
-.card .card-stars { position: absolute; right: 14px; top: 14px; }
-.card .card-title { padding-right: var(--space-6); }
 .book-dot.is-earned { background: var(--color-gold); border-color: var(--color-gold-shadow); }
 
 /* U3b review: sentence case for small labels; the level-list chip and the pill star. */
-.card-kicker, .tutorial-kicker, .recommended-badge { text-transform: none; letter-spacing: 0; }
-.recommended-badge { display: inline-block; align-self: flex-start; font-size: clamp(0.78rem, calc(0.78rem + (100vw - 18.75rem) * 0.012649), 0.897rem); font-weight: 700; color: var(--color-brand); background: var(--color-brand-soft); border-radius: 999px; padding: var(--space-1) var(--space-2); margin-top: var(--space-1); }
+.card-kicker { text-transform: none; letter-spacing: 0; }
 .pill-star { display: inline-grid; vertical-align: middle; margin-left: var(--space-1); }
 .pill-star svg { display: block; }
 
 /* U3b review: the book's tile is a button with the picture, the name, the marks and "Try again"; the reason sheet. */
 .book-open { all: unset; display: flex; flex-direction: column; align-items: center; gap: var(--space-1); width: 100%; box-sizing: border-box; cursor: pointer; min-height: 44px; }
 .book-sheet { position: fixed; left: 0; right: 0; bottom: 0; max-width: 480px; margin: 0 auto; z-index: 800; background: var(--color-surface); border-radius: 18px 18px 0 0; box-shadow: var(--shadow-lift); padding: var(--space-4) var(--space-4) var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); }
-.book-sheet-art { width: 64px; height: 72px; }
-.book-sheet-art svg { width: 100%; height: 100%; }
 .book-sheet-name { font-family: var(--font-game); font-weight: 800; font-size: clamp(1.3rem, calc(1.3rem + (100vw - 18.75rem) * 0.021081), 1.495rem); margin: 0; }
-.book-sheet-bin { color: var(--color-muted); margin: 0; font-weight: 600; }
-.book-sheet-reason { margin: 0; line-height: 1.4; }
 .profile-note { color: var(--color-muted); font-size: clamp(0.9rem, calc(0.9rem + (100vw - 18.75rem) * 0.014595), 1.035rem); font-weight: 400; margin: var(--space-1) 0 0; }
 
 /* ---- U3 polish (ui-u3-polish): one tile style, Home, levels, summaries, Profile, sorting book.
@@ -645,7 +533,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .card { padding: var(--space-3) var(--space-4); gap: 0; min-height: 0; }
 .card:not(:disabled):hover { background: var(--color-bg); border-color: var(--color-tile-border); }
 .card.is-recommended, .card.is-recommended:not(:disabled):hover { border: 2px solid var(--color-accent); }
-.card .card-title { font-size: clamp(1.05rem, calc(1.05rem + (100vw - 18.75rem) * 0.017027), 1.2075rem); }
 .card-sub { font-size: clamp(0.92rem, calc(0.92rem + (100vw - 18.75rem) * 0.014919), 1.058rem); }
 
 /* 14-16. Summaries: the hero tile, the lines as icon rows, the actions. */
@@ -687,12 +574,10 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .nick-value { margin: 0; color: var(--color-muted); font-weight: 600; overflow-wrap: anywhere; }
 .nick-tile .profile-form { margin-top: var(--space-1); }
 .profile-note { font-weight: 400; margin: 0; }
-.profile-name { font-weight: 400; }
 .profile-section { display: flex; flex-direction: column; gap: var(--space-3); border: 0; background: none; box-shadow: none; padding: 0; }
 .profile-section.data-section { margin-top: 0; }
 .sum .daily-line:has(> .btn-link) { background: none; padding: 0; justify-content: center; }
 .data-toggle { align-self: flex-start; background: none; border: 0; padding: 0; min-height: 44px; font-family: var(--font-game); font-weight: 800; font-size: clamp(1.05rem, calc(1.05rem + (100vw - 18.75rem) * 0.017027), 1.2075rem); color: var(--color-brand); cursor: pointer; }
-.delete-link { align-self: flex-start; background: none; border: 0; min-height: 44px; padding: 0; font: inherit; font-weight: 700; color: var(--color-try); cursor: pointer; }
 .profile .confirm-box { margin-top: 0; }
 
 /* Sorting book */
@@ -725,17 +610,11 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 /* The cleared summary's line, inside the hero under the score (muted). */
 .sum .sum-nice { margin: 0; color: var(--color-muted); font-size: clamp(0.95rem, calc(0.95rem + (100vw - 18.75rem) * 0.015405), 1.0925rem); }
 /* Level rows at 340 px wide or less: 14 px stars, less room on the right, the name on one line. */
-@media (max-width: 340px) {
-  .card .card-stars svg { width: 16px; height: 16px; }
-  .card .card-title { padding-right: var(--space-6); font-size: clamp(1rem, calc(1rem + (100vw - 18.75rem) * 0.016216), 1.15rem); white-space: nowrap; }
-}
 
 /* Baloo 2 sits low in its line box (SPEC 16.3 "Spacing"): where text-box is supported, trim the box to the
    capitals and the baseline, so an icon centred on the label's box is centred on its letters. */
 @supports (text-box: trim-both cap alphabetic) {
-  .lead-text, .step-name, .book-title, .card-title, .tip-toggle, .links .link,
-  .binhead, .nick-label, .start-chip, .sum-heading, .pts-big, .profile-streak, .home-label, .book-name,
-  .pill > span, .btn-label, .daily-line > span, .profile-streak > span, .soon-title, .soon-note, .book-text .meta, .binchip > span {
+  .lead-text, .step-name, .book-title, .tip-toggle, .links .link, .binhead, .nick-label, .start-chip, .sum-heading, .pts-big, .profile-streak, .home-label, .book-name, .pill > span, .btn-label, .daily-line > span, .profile-streak > span, .soon-title, .soon-note, .book-text .meta, .binchip > span {
     text-box: trim-both cap alphabetic;
   }
 }
@@ -783,7 +662,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .sum .daily-lines { min-height: calc(3 * 36px + 2 * var(--space-1)); }
 .sum .daily-line { min-height: 36px; font-size: clamp(1rem, calc(1rem + (100vw - 18.75rem) * 0.016216), 1.15rem); font-weight: 600; }
 .sum .daily-line.line-pts { font-size: clamp(1rem, calc(1rem + (100vw - 18.75rem) * 0.016216), 1.15rem); }
-.daily-line.is-empty { min-height: 36px; margin: 0; }
 .daily-line.is-skeleton { min-height: 36px; align-items: center; background: var(--color-bg); }
 .skel-bar { display: block; height: 12px; width: 55%; border-radius: 6px; background: var(--color-border); }
 .is-skeleton .skel-bar { width: 45%; }
@@ -833,7 +711,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
    compact screens the card stacks (its marks row would not fit beside the button). */
 .home:has(.lead-card.is-done) { gap: var(--space-4); }
 .home .lead-card.is-done .lead-text { font-size: clamp(1.35rem, calc(1.35rem + (100vw - 18.75rem) * 0.021892), 1.5525rem); }
-.home .lead-card .done-foot { margin: 0; }
 @media (min-height: 461px) and (max-height: 720px) { .home .lead-card.is-done .btn { min-height: 48px; } }
 @media (max-height: 460px) { .lead-card.is-done { flex-direction: column; align-items: stretch; } }
 /* Home fit, tuned (the done card is the tallest state): medium heights take 12 px between sections,
@@ -855,7 +732,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   .home .links .link { min-height: 44px; }
 }
 /* The done card keeps its result, streak and countdown lines at compact heights (they are the content). */
-@media (max-height: 460px) { .lead-card.is-done .lead-sub, .lead-card.is-done .done-foot { display: block; } }
+@media (max-height: 460px) { .lead-card.is-done .lead-sub { display: block; } }
 /* No padding above the lead card's buttons: the card's own gap is the only space above Replay. */
 .lead-card .actions { padding-top: 0; }
 /* ux-audit fixes: body text uses at most 600; the smallest text is 12 px (SPEC typography rules). */
@@ -870,7 +747,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 
 .step-line { margin-top: var(--space-2); }
 .book-text .meta { margin-top: var(--space-2); }
-.card .card-title { margin-bottom: var(--space-2); }
 .nick-value { margin-top: var(--space-2); }
 .sum .sum-meta { margin-top: var(--space-2); }
 .lead-card .lead-text { margin-bottom: var(--space-1); }
@@ -879,7 +755,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .sum .daily-lines > :last-child { min-height: 52px; }
 
 /* The done card's short line (only shown at compact heights). */
-.done-short { display: none; font-weight: 600; color: var(--color-muted); }
 
 .segmented { overflow: visible; }
 .seg-btn:first-child { border-radius: 10px 0 0 10px; }
@@ -889,8 +764,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 @media (max-height: 460px) {
   .lead-card.is-done { flex-direction: row; align-items: center; gap: var(--space-3); }
   .lead-card.is-done .lead-text { flex: 1; min-width: 0; margin: 0; }
-  .lead-card.is-done .lead-sub, .lead-card.is-done .done-foot, .lead-card.is-done .done-marks { display: none; }
-  .lead-card.is-done .done-short { display: inline; }
+  .lead-card.is-done .lead-sub { display: none; }
   .lead-card.is-done .actions { margin: 0; flex: none; }
   .lead-card.is-done .btn { min-height: 36px; width: auto; padding: 0 var(--space-3); font-size: clamp(0.95rem, calc(0.95rem + (100vw - 18.75rem) * 0.015405), 1.0925rem); white-space: nowrap; }
 }
@@ -938,13 +812,11 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .start-chip { font-size: clamp(0.7rem, calc(0.7rem + (100vw - 18.75rem) * 0.011351), 0.805rem); }
 /* Step rows: at 340 px wide or less there is no room for the chip beside the name, so it goes on its own line above it. */
 
-
 /* ---- Round 2 (ui-fixes-2): Bin Day scene in one frame; control sizes by height; one title-to-line gap. ---- */
 /* Bin Day: the scene sits directly in the item card (no inner box). The card's padding is --space-4. */
 .screen.prep > .stage { flex: 0 0 auto; justify-content: flex-start; gap: var(--space-2); padding: var(--space-4); }
 .screen.prep .station { background: none; border: 0; box-shadow: none; padding: 0; flex: 0 0 auto; width: 100%; gap: 0; }
 /* The item and the sink stand on one shared counter line: same bottom edge, kept inside the card. */
-.station.has-sink .bench { justify-content: center; align-items: flex-end; gap: var(--space-3); padding: 0; width: 100%; }
 .station .item-holder { width: min(40%, 150px); height: auto; aspect-ratio: 1; flex: none; }
 .station .sink { width: min(46%, 175px); flex: none; }
 .station .sink svg { width: 100%; height: auto; }
@@ -964,24 +836,20 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 /* Title to the line under it: one fixed 4 px gap (--space-1), measured from the title's baseline to the cap height of the
    line below. Both ends are trimmed to the letters where the browser supports text-box. */
 @supports (text-box: trim-both cap alphabetic) {
-  .step-name, .book-title, .card-title, .lead-text, .sum-heading, .nick-label,
-  .step-line, .book-text .meta, .lead-sub, .card-sub, .sum .sum-meta, .nick-value {
+  .step-name, .book-title, .lead-text, .sum-heading, .nick-label, .step-line, .book-text .meta, .lead-sub, .card-sub, .sum .sum-meta, .nick-value {
     text-box: trim-both cap alphabetic;
   }
 }
 .step-line, .book-text .meta, .card-sub, .sum .sum-meta, .nick-value { margin-top: var(--space-1); }
-.card .card-title { margin-bottom: var(--space-1); }
 .lead-card { gap: 0; }
 .lead-card .lead-text { margin-bottom: var(--space-1); }
 .lead-card .lead-sub { margin-top: 0; }
-.lead-card .lead-sub + .lead-sub, .lead-card .lead-sub + .done-foot, .lead-card .done-marks + .lead-sub { margin-top: var(--space-1); }
+.lead-card .lead-sub + .lead-sub { margin-top: var(--space-1); }
 .lead-card .actions { margin-top: var(--space-3); }
 .sum .sum-heading + .sum-meta { margin-top: var(--space-1); }
 /* A step name whose "Start here" chip does not fit beside it: the count gives way to the chip (set by screens.js). */
 /* Bin Day: an empty line in the card (no result, no note) takes no space, so nothing sits under the hint. */
 .screen.prep > .stage > :empty:not(.item-state) { display: none; }
-/* The item and the sink both stand on the bench's bottom edge (one counter line). */
-.station.has-sink .item-holder, .station.has-sink .sink { align-self: flex-end; margin: 0; }
 /* Bin Day: the item fills its holder (so the item and the sink share the bottom edge). */
 .station .item-holder .item { width: 100%; height: 100%; aspect-ratio: auto; }
 .screen.play > .stage:not(.ask-stage) .station .item-holder .item { width: 100%; height: 100%; aspect-ratio: auto; }
@@ -1046,13 +914,13 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 /* One title-to-line gap everywhere: 8 px from a title's baseline to the cap height of the line under it (with the
    descenders of the title clearing the line: about 4 px visible). Titles are trimmed to the letters. */
 @supports (text-box: trim-both cap alphabetic) {
-  .step-name, .book-title, .lead-text, .card-title, .sum-heading, .nick-label { text-box: trim-both cap alphabetic; }
+  .step-name, .book-title, .lead-text, .sum-heading, .nick-label { text-box: trim-both cap alphabetic; }
 }
 .step-name { display: block; }
 .step-name small, .step-name .start-chip { display: inline-block; vertical-align: middle; margin-left: var(--space-2); }
 .step-name .start-chip { display: inline-flex; }
 .step-line, .book-text .meta, .lead-sub, .card-sub, .sum .sum-meta, .nick-value, .soon-note { margin-top: var(--space-2); }
-.lead-card .lead-text, .card .card-title, .sum .sum-heading { margin: 0; }
+.lead-card .lead-text, .sum .sum-heading { margin: 0; }
 .lead-card .lead-sub { margin-top: var(--space-2); }
 
 /* Lead card: one structure (title, one line, one action row) in both states, same height. */
@@ -1091,24 +959,9 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .lead-row .btn-long { display: none; }
 .lead-row .btn-short { display: inline; }
 
-/* Bin Day scene at full scale: the item is the same size as Which Bin?'s item (its height is the same formula),
-   and the sink has one fixed size, so it never changes during a drag. */
-.screen.prep .station.has-sink { --item-size: min(max(96px, calc((100dvh - 370px) * 0.4)), 42vw); }
-.screen.prep .station.has-sink .bench { gap: var(--space-3); }
-.screen.prep .station.has-sink .item-holder { width: var(--item-size); height: var(--item-size); aspect-ratio: auto; }
-.screen.prep .station.has-sink .item-holder .item { width: 100%; height: 100%; }
-.screen.prep .station.has-sink .sink { width: 124px; }
-
 /* ---- Bin Day, round 5 (ui-fixes-2) ---- */
-/* The loose cap rests beside the bottle, on the counter line (the item's bottom edge), a small gap away. */
-.cap.is-loose { left: 88%; top: 96%; }
 /* The scene scales as one: the item and the sink keep their proportions, and fill the free height of the card. */
 .screen.prep .station { container-type: size; }
-.screen.prep .station.has-sink .bench { height: 100cqh; align-items: flex-end; }
-.screen.prep .station.has-sink .item-holder {
-  width: min(100cqh, 46cqw, 300px); height: min(100cqh, 46cqw, 300px); flex: none;
-}
-.screen.prep .station.has-sink .sink { width: calc(min(100cqh, 46cqw, 300px) * 0.66); }
 /* Compact (460 px tall or less): a small tray, so the scene keeps most of the card. */
 @media (max-height: 460px) {
   .screen.prep > .stage { padding: var(--space-2) var(--space-3); gap: var(--space-1); }
@@ -1126,11 +979,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 }
 /* The scene takes the free height of the card (never less than 140 px). */
 .screen.prep .station { flex: 1 1 0; min-height: 140px; }
-/* The scene is centred in the card's free space; the item is up to 64% of the scene's height and 56% of its width. */
-.screen.prep .station.has-sink { justify-content: center; }
-.screen.prep .station.has-sink .bench { height: auto; }
-.screen.prep .station.has-sink .item-holder { width: min(64cqh, 56cqw, 300px); height: min(64cqh, 56cqw, 300px); }
-.screen.prep .station.has-sink .sink { width: calc(min(64cqh, 56cqw, 300px) * 0.66); }
 /* Bin Day at compact height: the progress segments and the state line are hidden (the count stays in the band and the
    state is in the drawing and for screen readers), so the scene keeps its room above the tray. */
 @media (max-height: 460px) {
@@ -1153,11 +1001,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   .screen.prep > .stage { padding-bottom: 0; }
 }
 @media (max-height: 460px) { .screen.prep { gap: var(--space-1); } }
-/* The loose cap rests on the counter line (the item's bottom edge), a small gap to the right of the bottle. */
-.cap.is-loose { left: 76%; top: 97%; }
-/* Scene size (390×844 and 375×667): the item is up to 80% of the scene's height, so it reads at the size of Which Bin?'s item. */
-.screen.prep .station.has-sink .item-holder { width: min(80cqh, 70cqw, 300px); height: min(80cqh, 70cqw, 300px); }
-.screen.prep .station.has-sink .sink { width: calc(min(80cqh, 70cqw, 300px) * 0.42); }
 
 /* ---- Round 6 (Bin Day): one message line under the scene ----
    One element and one style for every message (the hint, the sink's message, the last action note). Muted and centred.
@@ -1171,54 +1014,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   .screen.prep .hint-slot { min-height: 2.45rem; }
   .screen.prep .message { white-space: normal; }
 }
-
-/* ---- Round 8 (Bin Day): the target layout (docs/design/binday-target.html) ----
-   The scene is one picture in scene units (--u is one unit). The box shows the content only: x 20..290, y 12..176 of the
-   target's 300 x 200 frame, so it is 270 x 164 units and meets the station (centred). The item stands on the left and the
-   sink on the right, on one counter line at y 170 (158 in the box). Coordinates below are the target's, minus the box's
-   origin (20, 12). The item's size and place come from its layout (--hs, --ox, --bp, --dx; js/modes/station.js). */
-.screen.prep .station.has-sink .bench {
-  --u: min(calc(100cqw / 270), calc((100cqh - 12px) / 164));
-  --dx: 158; /* over the sink: the sink's centre (x 228) less the counter position (x 70) */
-  position: relative; flex: none; display: block; width: calc(var(--u) * 270); height: calc(var(--u) * 164);
-  margin: auto; padding: 0; gap: 0;
-}
-.screen.prep .station.has-sink .bench::after {
-  content: ''; position: absolute; left: calc(var(--u) * -10); top: calc(var(--u) * 158); width: calc(var(--u) * 280);
-  height: 2px; background: var(--color-tile-border);
-}
-.screen.prep .station.has-sink .sink {
-  position: absolute; left: calc(var(--u) * 144); top: calc(var(--u) * 48); width: calc(var(--u) * 128); height: calc(var(--u) * 110);
-  margin: 0; align-self: auto; flex: none;
-}
-.screen.prep .station.has-sink .sink svg { width: 100%; height: 100%; }
-/* At rest: the drawing's centre at x 70 (its box's centre minus --ox), its bottom on the counter (--bp above the box's bottom). */
-.screen.prep .station.has-sink .item-holder {
-  position: absolute; margin: 0; flex: none; align-self: auto;
-  width: calc(var(--u) * var(--hs)); height: calc(var(--u) * var(--hs));
-  left: calc(var(--u) * (50 - var(--ox) - var(--hs) / 2)); bottom: calc(var(--u) * (6 - var(--bp)));
-  transform: none; transition: transform .3s ease;
-}
-/* Over the basin: the same size, its bottom at y 104 (the rim's top), its left edge clear of the tap (x 222). */
-.screen.prep .station.has-sink .item-holder.is-docked { transform: translate(calc(var(--u) * var(--dx)), calc(var(--u) * -68)); z-index: 4; }
-/* The Tilt handle: above and right of the drawing, never on it (44 px touch area; the drawing is 34 units). */
-.screen.prep .station.has-sink .tilt-handle {
-  left: calc(50% + var(--u) * (var(--hw) + 4)); top: var(--tilt-top, calc(var(--u) * var(--ty) - 22px)); right: auto;
-  width: 44px; height: 44px; font-size: clamp(1rem, calc(1rem + (100vw - 18.75rem) * 0.016216), 1.15rem);
-}
-/* The loose cap: on the counter, a little right of the bottle (x 112). It counter-moves with the item when it is docked. */
-.screen.prep .station.has-sink .cap {
-  position: absolute; width: auto; height: auto; margin: 0; padding: 12px; background: none;
-  transform: translate(-50%, -50%);
-}
-.screen.prep .station.has-sink .cap.is-loose {
-  left: calc((42 + (var(--cw, 16) - 16) / 2 + var(--ox)) / var(--hs) * 100% + 50%); top: calc((1 - var(--bp) / var(--hs) - 0.032) * 100%);
-}
-.screen.prep .station.has-sink .item-holder.is-docked .cap.is-loose {
-  transform: translate(calc(-50% - var(--u) * var(--dx)), calc(-50% + var(--u) * 68));
-}
-/* The Tilt handle goes above-left of the item when the card has no room on the right. */
-.screen.prep .station.has-sink .item-holder[data-tilt="left"] .tilt-handle { left: calc(50% - var(--u) * (var(--hw) + 4) - 44px); }
 /* One message line under the scene: one line, height reserved (14 px; 12 px where the width or height is small). */
 .screen.prep .hint-slot { width: 100%; min-height: 20px; }
 .screen.prep .message { width: 100%; font-size: clamp(0.875rem, calc(0.875rem + (100vw - 18.75rem) * 0.014189), 1.00625rem); line-height: 20px; min-height: 20px; white-space: nowrap; }
@@ -1234,7 +1029,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 /* Bins: 8 px between tiles and rows; 6 px at compact height. The bottom row is two halves (from the base rules). */
 .screen.prep .bins { gap: 8px; }
 @media (max-height: 460px) {
-  .screen.prep .station.has-sink { min-height: 110px; }
   .screen.play.prep > .stage .item-name { font-size: clamp(1.0625rem, calc(1.0625rem + (100vw - 18.75rem) * 0.017229), 1.22187rem); line-height: 1; }
   .screen.play.prep > .stage { padding-inline: var(--space-1); }
   .screen.prep .hint-slot { min-height: 16px; }
@@ -1252,10 +1046,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   .screen.prep > .sheet { margin-left: calc(-1 * var(--space-3)); margin-right: calc(-1 * var(--space-3)); }
 }
 /* Bin Day, owner audit: the item moves instantly under reduced motion; the Tilt, tool and bin focus rings are visible. */
-@media (prefers-reduced-motion: reduce) {
-  .screen.prep .station.has-sink .item-holder { transition: none; }
-}
-.screen.prep .tool:focus-visible, .screen.prep .bin:focus-visible, .screen.prep .tilt-handle:focus-visible {
+.screen.prep .tool:focus-visible, .screen.prep .bin:focus-visible {
   outline: 3px solid var(--color-focus); outline-offset: 2px;
 }
 
@@ -1315,11 +1106,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   box-shadow: 0 -10px 30px rgb(0 0 0 / .2);
 }
 .book-grab { width: 40px; height: 5px; border-radius: 3px; background: #d3d7dd; margin: 0 auto var(--space-2); }
-.book-sheet-x {
-  position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent;
-  color: var(--color-muted); display: grid; place-items: center; cursor: pointer;
-}
-.book-sheet-x svg { width: 20px; height: 20px; }
 .book-sheet-hero { height: 150px; border-radius: 18px; background: var(--color-sheet); display: grid; place-items: center; margin-top: var(--space-3); }
 .book-sheet-hero svg { height: 104px; width: auto; }
 .book-sheet-name-row { display: flex; align-items: center; gap: 10px; margin-top: var(--space-4); flex-wrap: wrap; }
@@ -1563,8 +1349,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .sheet .feedback { justify-content: safe center; }
 /* A summary with no result lines (a level) has no reserved rows: the box closes up. */
 .sum .daily-lines.is-none { min-height: 0; }
-/* Empty result lines (a level summary has no points lines) keep their height but show no grey box. */
-.sum .daily-line.is-empty { background: none; }
 /* The sheet's "Try Again" chip is inline in its status line (the tile badge is absolute; the sheet has no tile). */
 .book-sheet-status .book-try { position: static; margin: 0; }
 /* Short screens (460 px tall or less): Bin Day's scene gives 22 px back, so the prompt line clears the tray. */
@@ -1598,7 +1382,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   .screen.play .bin-icon { width: 22px; height: 22px; }
   .screen.play .bin-icon svg { width: 16px; height: 16px; }
 }
-
 
 /* ---- ui-fluid, round 5 ---- */
 /* Level list: the name's line (round 13: the green border marks the recommended level; there is no chip). */
@@ -1742,7 +1525,6 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   text-underline-offset: 3px;
   cursor: pointer;
 }
-
 
 /* Meet the Item */
 .wt-points { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); text-align: left; }
