@@ -48,7 +48,7 @@ function stageFor(node) {
 
 /**
  * What to show for the walk's current step:
- * { node, kind: 'question', text, examples, options: [{ answer, label }] }
+ * { node, kind: 'question', text, examples, goodToKnow, options: [{ answer, label }] }
  */
 export function currentPrompt(flow, walk) {
   if (walk.done) return null;
@@ -65,6 +65,7 @@ export function currentPrompt(flow, walk) {
     kind: 'question',
     text: node.question,
     examples: node.examples ?? '',
+    goodToKnow: node.goodToKnow ?? '',
     options: node.options.map((o) => ({ answer: o.answer, label: o.label ?? o.answer })),
   };
 }

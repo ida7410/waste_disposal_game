@@ -119,3 +119,14 @@ test('Bin Day levels: a lid step on a full container with its lid on is allowed 
   item(data, 'pop-can').steps = ['lid'];
   assert.ok(validateData(data).errors.some((e) => e.includes('"pop-can"') && e.includes("doesn't match the start state")));
 });
+
+// ---- Good to Know on a question (0.5.1) ----
+
+test('Good to Know: a question may have one; an empty or non-text one is an error', () => {
+  assert.deepEqual(validateData(clone()).errors, []);
+  for (const bad of ['', '  ', 42]) {
+    const data = clone();
+    data.flowNodes.find((n) => n.id === 'q-hazard').goodToKnow = bad;
+    assert.ok(validateData(data).errors.some((e) => e.includes('"q-hazard"') && e.includes('goodToKnow')));
+  }
+});
