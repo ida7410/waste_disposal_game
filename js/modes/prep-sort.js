@@ -10,7 +10,7 @@ import {
 } from '../text.js';
 import { pendingSteps, blockedReason } from '../state.js';
 import { binIconSvg } from '../art/bins.js';
-import { drawPrepItem, splashSvg } from '../art/prep-art.js';
+import { drawPrepItem, splashSvg, labelWord } from '../art/prep-art.js';
 import { createStation, lidHintFor } from './station.js';
 import { createFlow, nodeById } from '../flow.js';
 import { levelsFor } from '../levels.js';
@@ -62,7 +62,10 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
 
   const nameEl = el('p', { class: 'item-name' });
   // Read label sits under the name, as in Learn the Rules (round 22, owner's choice). A link, not a tool button.
-  const labelBtn = el('button', { class: 'btn-link read-label', type: 'button', 'data-guide': targetOf.tool('flip'), onclick: () => { if (guideAllows(targetOf.tool('flip'))) station.readLabel(); } }, 'Read label');
+  // Round 24 (owner's choice, like Learn): it shows a tag with the label's word beside the item and becomes "Hide label".
+  // Only the first read counts (the flip step); hiding and showing again count nothing.
+  const labelBtn = el('button', { class: 'btn-link read-label', type: 'button', 'aria-expanded': 'false', 'data-guide': targetOf.tool('flip'), onclick: toggleLabel }, 'Read label');
+  let labelShown = false;
   // The state, in words, under the name (SPEC 15.3). The hint says the next step for this item.
   const stateEl = el('p', { class: 'item-state' });
   // One message line under the scene (one element, one style): the last thing that happened, else the hint for the next step.
@@ -95,7 +98,8 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     // The hint and the last action's message share one slot: the scene never moves when a message changes.
     // Round 23 (owner's choice, like the other modes): the instruction on top, the item big in the middle, then the
     // name, Read label and the state line under it.
-    stage: [el('div', { class: 'hint-slot' }, msgEl), el('div', { class: 'scene-slot' }, station.rootEl, resultArt), nameEl, labelBtn, stateEl],
+    // Round 24: the state chips move above the item (owner's choice).
+    stage: [el('div', { class: 'hint-slot' }, msgEl), stateEl, el('div', { class: 'scene-slot' }, station.rootEl, resultArt), nameEl, labelBtn],
     // The prep tools sit in the bottom sheet, above the bins: every control is in one place (SPEC 16.4).
     sheetTop: [station.toolsEl],
     bins: el('nav', { class: 'bins', 'aria-label': 'Bins', style: { '--bin-count': String(bins.length) } }, binEls),
@@ -105,6 +109,20 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
   // The state as chips (round 23c, owner's report: the grey line was hard to see), e.g. "Has liquid" "Lid on".
   function showState() {
     stateEl.replaceChildren(...stateChips(state).map((w) => el('span', { class: 'state-chip' }, w)));
+  }
+
+  function setLabelShown(on) {
+    labelShown = on;
+    station.showLabelTag(on ? labelWord(item.id) : null);
+    labelBtn.textContent = on ? 'Hide label' : 'Read label';
+    labelBtn.setAttribute('aria-expanded', String(on));
+  }
+
+  function toggleLabel() {
+    if (!item || frame.isAnswered() || !guideAllows(targetOf.tool('flip'))) return;
+    if (!labelShown && !state.labelRead) station.readLabel(); // the first read is the flip step
+    setLabelShown(!labelShown);
+    if (labelShown) announce(`The label: ${labelWord(item.id)}.`);
   }
 
   function renderMessage() {
@@ -127,6 +145,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     station.rootEl.style.visibility = '';
     station.toolsEl.style.visibility = '';
     labelBtn.style.visibility = '';
+    setLabelShown(false);
     station.show(item, state);
     resultArt.hidden = true;
     msgEl.hidden = false;

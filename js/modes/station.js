@@ -50,7 +50,10 @@ export function createStation({ tools, onAction, onNoop, say }) {
   const stateDesc = el('p', { class: 'sr-only state-desc' });
   const toolBtns = tools.map((a) => el('button', { class: 'btn tool', type: 'button', 'data-action': a, 'data-guide': targetOf.tool(a), onclick: () => useTool(a) }, toolLabel(a)));
 
-  const rootEl = el('div', { class: 'station' }, stateDesc, el('div', { class: 'bench' }, holder, looseCap));
+  // After Read label (round 24, as in Learn): a tag with the label's word to the right of the item; the item and the
+  // tag are centred together, so the item moves left. The item keeps its size.
+  const labelTag = el('span', { class: 'label-tag', hidden: true });
+  const rootEl = el('div', { class: 'station' }, stateDesc, el('div', { class: 'bench' }, holder, looseCap), labelTag);
   const toolsEl = el('div', { class: 'tools', role: 'group', 'aria-label': 'Prep tools' }, toolBtns);
 
   let item = null;
@@ -145,6 +148,7 @@ export function createStation({ tools, onAction, onNoop, say }) {
     item = null;
     for (const b of toolBtns) setOff(b, false);
     looseCap.hidden = true;
+    showLabelTag(null);
   }
 
   /** Read label (round 22: a link under the name, prep-sort.js). Runs flip, or counts a tap that does nothing. */
@@ -154,5 +158,12 @@ export function createStation({ tools, onAction, onNoop, say }) {
     onAction('flip');
   }
 
-  return { rootEl, toolsEl, show, render, freeze, readLabel, destroy: freeze };
+  /** Show the label tag with `word`, or hide it (word = null). Display only: nothing is counted. */
+  function showLabelTag(word) {
+    labelTag.hidden = word == null;
+    labelTag.textContent = word ?? '';
+    rootEl.classList.toggle('has-tag', word != null);
+  }
+
+  return { rootEl, toolsEl, show, render, freeze, readLabel, showLabelTag, destroy: freeze };
 }

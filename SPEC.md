@@ -659,17 +659,21 @@ One current rule per topic. (The round-by-round history is in the git log.)
 The Bin Day workstation (Prep & Sort) is one picture.
 - **One scene box.** A 164 x 164 unit square, centred in the station; one unit = the smaller of the station's width / 164
   and (height − 12 px) / 164. There is no sink and no counter (round 21).
-- **Order in the card (round 23, owner's choice, like the other modes):** the instruction line on top, the item big in
-  the middle, then the item's name, Read label and the state. The state shows as warm chips ("Has liquid", "Lid on";
-  round 23c) so it's easy to see; none of these lines shrinks or overlaps another.
-- **The item stands in the middle** of the box, centred both ways, and never moves during play.
+- **Order in the card (round 23, owner's choice, like the other modes; round 24 moved the state):** the instruction line
+  on top, then the state, the item big in the middle, then the item's name and Read label. The state shows as warm chips
+  ("Has liquid", "Lid on"; round 23c) so it's easy to see; none of these lines shrinks or overlaps another.
+- **Read label (round 24, as in Learn the Rules):** a tap shows a pill tag with the label's word ("Compostable",
+  "Flammable" or "Nothing on the label") to the right of the item; the item moves left so the two are centred together,
+  and keeps its size unless the card is too narrow for both. The link then reads "Hide label". Only the first read counts
+  (the `flip` step); hiding and showing it again count nothing. The tag is gone on the next item and on the result card.
+- **The item stands in the middle** of the box, centred both ways, and only moves to make room for the label tag.
 - **One item box (round 23).** Every item's longer side (height or width) is `ITEM_BOX` (140) of the 164 units, keeping
   its proportions, so every item reads big. The box is sized from the item's largest state (the union of its drawings),
   so the drawing never changes size during play. Measured bounds live in `js/art/item-bounds.js` (art only).
 - **The message,** on top, in the main text colour and semi-bold (round 23). It wraps onto a second line, never cut with "…" (round 23b); two lines' height is always reserved, so nothing moves when
   the text changes. It shows the next step (16.4 Bin Day) or the result of the last tap.
-- **Tools:** Empty, the lid toggle (Lid Off / Lid On) and Tape Ends in one row (round 22). Read label is a link under
-  the item's name. Focus ring:
+- **Tools:** Empty, the lid toggle (Lid Off / Lid On) and Tape Ends in one row (round 22), hidden on the result card
+  (round 24). Read label is a link under the item's name. Focus ring:
   3 px, 2 px offset, as on the bins. Bin buttons: "Special Drop-off", "Return for Deposit" (display strings in items.json).
 - **Reduced motion:** the contents disappear at once; no pulse.
 - **Compact (460 px tall or less):** tools 36 px visible with a 44 px touch area; bins 6 px apart; item name 17 px.

@@ -2155,6 +2155,17 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   .screen.prep > .stage > .item-state { min-height: 24px; }
   .screen.prep .state-chip { padding: 1px 8px; line-height: 20px; }
 }
+/* Round 24: the tools are hidden on the result card. The round 20 and 22 grid rules above came later than
+   .sheet.is-result .tools, so they kept the tools showing and the card shifted after a bin tap. */
+.screen.prep .sheet.is-result .tools { display: none; }
+/* Round 24: Read label works as in Learn the Rules. The item and a tag with the label's word sit side by side, centred
+   together, so the item moves left. The item keeps its size unless the card is too narrow for both. */
+.screen.prep .station.has-tag { flex-direction: row; gap: var(--space-3); }
+.screen.prep .station.has-tag:not(.has-sink) .bench {
+  --u: min(calc(100cqw * 0.6 / 164), calc((100cqh - 12px) / 164));
+}
+.screen.prep .station .label-tag { flex: 0 1 auto; max-width: 36cqw; }
+.screen.prep .station .label-tag[hidden] { display: none; }
 /* ---- ui-fixes-4: Resume and Start Over on one row ----
    The action row is one fixed height, so the saved-run card puts Start Over at the right of Resume: [ Resume ] [ ↺ ].
    Start Over is the ↺ icon alone (its name as label and tooltip) in a square exactly as tall as Resume: 56 px, 48 px on
