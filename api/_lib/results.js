@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { ApiError } from './http.js';
 import { hourKey, usedCount, countEvent } from './limits.js';
 import { gameData, levelItems, levelNumbers, dailyItemsFor, MODES, DATA_VERSION } from './game-data.js';
-import { layoutOf } from '../../js/levels.js';
+import { layoutOf, learnGroups } from '../../js/levels.js';
 import { rankFor } from './leaderboard.js';
 import { awardRun, pointsSummary } from './points.js';
 import { createItemState, applyAction } from '../../js/state.js';
@@ -57,6 +57,24 @@ function checkCoverage(expected, label, answers) {
   if (seen.size !== ids.size) throw invalid(`${label} has ${ids.size} items; ${seen.size} answered.`);
 }
 
+/**
+ * Learn the Rules (SPEC.md 7.2): one item from each group of the level, each group once. The client picks which;
+ * every pick scores the same (+10 per item).
+ */
+function checkGroupCoverage(levelItemsList, label, answers) {
+  const groups = learnGroups(levelItemsList);
+  const groupOf = new Map();
+  groups.forEach((g, i) => g.forEach((it) => groupOf.set(it.id, i)));
+  const seen = new Set();
+  for (const a of answers) {
+    if (!groupOf.has(a.itemId)) throw invalid(`"${a.itemId}" is not in ${label}.`);
+    const g = groupOf.get(a.itemId);
+    if (seen.has(g)) throw invalid(`"${a.itemId}" repeats a group of ${label}.`);
+    seen.add(g);
+  }
+  if (seen.size !== groups.length) throw invalid(`${label} has ${groups.length} groups; ${seen.size} answered.`);
+}
+
 /** The items a run must cover: today's five for a daily run, else the level's items. */
 function expectedItems(body) {
   return body.mode === 'daily' ? dailyItemsFor(body.day) : levelItems(body.mode, body.level);
@@ -87,14 +105,11 @@ function scorePrepAnswer(item, a) {
   return scorePrep(item, state, a.bin, { noops });
 }
 
-/**
- * Replay every answer in order; each must answer the node the game was showing.
- * `chapter` is the level: a walk may stop, as correct, at a later chapter's question (SPEC.md 7.2).
- */
-function scoreAskAnswer(item, a, chapter) {
+/** Replay every answer in order; each must answer the node the game was showing. */
+function scoreAskAnswer(item, a) {
   const steps = a.walk;
   if (!Array.isArray(steps) || !steps.length || steps.length > MAX_WALK) throw invalid(`"${item.id}": walk is missing.`);
-  let walk = startWalk(gameData.flow, item, chapter);
+  let walk = startWalk(gameData.flow, item);
   for (const step of steps) {
     const prompt = currentPrompt(gameData.flow, walk);
     if (!prompt || step?.node !== prompt.node.id) throw invalid(`"${item.id}": walk doesn't follow the questions.`);
@@ -110,7 +125,9 @@ const SCORERS = { 'quick-sort': scoreQuick, daily: scoreQuick, 'prep-sort': scor
 
 /** Re-score a run. Pure apart from reading the bundled game data. Throws 422 on anything off. */
 function rescoreRun(body) {
-  checkCoverage(expectedItems(body), body.mode === 'daily' ? "Today's sort" : `Level ${body.level}`, body.answers);
+  const label = body.mode === 'daily' ? "Today's sort" : `Level ${body.level}`;
+  if (body.mode === 'ask-questions') checkGroupCoverage(expectedItems(body), label, body.answers);
+  else checkCoverage(expectedItems(body), label, body.answers);
   // No time limit (owner's decision): ms is only stored, to see where people hesitate.
   const results = body.answers.map((a) => {
     const item = gameData.itemById.get(a.itemId);

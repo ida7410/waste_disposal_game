@@ -1,6 +1,6 @@
 // Boot and routing between screens.
 import { loadGameData, resolveDataUrl } from './data.js';
-import { levelsFor, levelItemsFor, layoutOf } from './levels.js';
+import { levelsFor, levelItemsFor, learnGroups, learnRunItems, layoutOf } from './levels.js';
 import { bestAccuracy, recordLevel, setProgressLayout } from './progress.js';
 import { recommendedLevel, starsFor, isCleared } from './recommend.js';
 import { saveRun, loadRun, clearRun } from './run-save.js';
@@ -244,7 +244,11 @@ function resumeLead(saved) {
 /** Continue a saved run from where it stopped (SPEC.md 17.4). */
 function resumeRun(saved) {
   if (saved.mode === 'daily') return startDaily({ resume: saved });
-  play(saved.mode, saved.level, levelItemsFor(data, saved.mode, saved.level), false, saved);
+  // The saved run's own items (a Learn the Rules run is one pick from each group, SPEC.md 7.2); if any is no longer
+  // in the level, startRound starts the level fresh.
+  const inLevel = new Map(levelItemsFor(data, saved.mode, saved.level).map((it) => [it.id, it]));
+  const items = saved.itemIds.map((id) => inLevel.get(id));
+  play(saved.mode, saved.level, items.every(Boolean) ? items : runItems(saved.mode, saved.level), false, saved);
 }
 
 /** Today's sort: the five items for today, Which Bin? style. Practice is never saved or sent (17.1). */
@@ -631,7 +635,8 @@ function showLevels(mode) {
   const levels = list.map((l) => ({
     level: l.level,
     name: l.name,
-    count: l.items.length,
+    // Learn the Rules: the items one run plays, one from each group (SPEC.md 7.2).
+    count: mode === 'ask-questions' ? learnGroups(l.items).length : l.items.length,
     best: bestOf(l.level),
     stars: starsFor(bestOf(l.level)),
     cleared: isCleared(bestOf(l.level)),
@@ -692,7 +697,13 @@ async function showLeaderboard(board = 'score', period = 'week') {
 
 // ---- Normal gameplay ----
 
-function play(mode, level, items = levelItemsFor(data, mode, level), practice = false, resume = null) {
+/** The items of a fresh run: the whole level, or for Learn the Rules one item from each group (SPEC.md 7.2). */
+function runItems(mode, level) {
+  const items = levelItemsFor(data, mode, level);
+  return mode === 'ask-questions' ? learnRunItems(items) : items;
+}
+
+function play(mode, level, items = runItems(mode, level), practice = false, resume = null) {
   // A level's Back is its level list (SPEC 16.4b); so is its summary's.
   here = playScreen(() => play(mode, level, items, practice, resume), levelsScreen(() => showLevels(mode), HOME));
   leaveMode();

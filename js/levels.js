@@ -2,20 +2,12 @@
 // both use it, so they always agree on what a level holds.
 //   Quick Sort (Which Bin?): the levels in items.json (`levels`, item.level).
 //   Prep & Sort (Bin Day): its own levels (`binDayLevels`, item.binDayLevel), by the steps (0.5.0).
-//   Learn the Rules (ask-questions): the chapters in items.json (`chapters`).
-import { buildRoutes } from './validate-core.js';
-import { chapterItems } from './chapters.js';
+//   Learn the Rules (ask-questions): the same levels as Which Bin? (7.2). A run plays one item from each group of
+//   the level, a group being the items that take the same answers (same exitNode).
+import { shuffled } from './round.js';
 
 /** [{ level, name, items }] for a mode, in play order. */
 export function levelsFor(data, mode) {
-  if (mode === 'ask-questions') {
-    const routes = buildRoutes(data);
-    return (data.chapters ?? []).map((c) => ({
-      level: c.chapter,
-      name: c.name,
-      items: chapterItems(data, c.chapter, routes),
-    }));
-  }
   if (mode === 'prep-sort') {
     return (data.binDayLevels ?? []).map((l) => ({
       level: l.level,
@@ -33,6 +25,24 @@ export function levelsFor(data, mode) {
 /** The items of one level of a mode, or [] if there is no such level. */
 export function levelItemsFor(data, mode, level) {
   return levelsFor(data, mode).find((l) => l.level === level)?.items ?? [];
+}
+
+/**
+ * Learn the Rules (SPEC.md 7.2): a level's items grouped by the answers they take (their exitNode), in data order.
+ * [[item, ...], ...]
+ */
+export function learnGroups(items) {
+  const groups = new Map();
+  for (const it of items) {
+    if (!groups.has(it.exitNode)) groups.set(it.exitNode, []);
+    groups.get(it.exitNode).push(it);
+  }
+  return [...groups.values()];
+}
+
+/** One Learn the Rules run: one item picked from each group, in a shuffled order. */
+export function learnRunItems(items, rng = Math.random) {
+  return shuffled(learnGroups(items).map((g) => g[Math.floor(rng() * g.length)]), rng);
 }
 
 /** The data layout a version belongs to: "major.minor" (SPEC.md 7.3, 14.7). */

@@ -60,7 +60,7 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
 
   function showItem() {
     const item = currentItem(frame.round);
-    walk = startWalk(flow, item, level);
+    walk = startWalk(flow, item);
     artEl.innerHTML = drawPrepItem(item, createItemState(item)).svg;
     artEl.classList.remove('has-tag');
     nameEl.textContent = item.name;
@@ -134,16 +134,15 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
     frame.emitResult({ itemId: item.id, correct: r.correct, bin: walk.outcome === 'missed' ? null : destId, ms, outcome: r.outcome, missedNode: r.missedNode });
 
     const bin = binOf(destId);
-    const later = walk.laterChapter == null ? null : { chapter: walk.laterChapter, name: data.chapters?.find((c) => c.chapter === walk.laterChapter)?.name };
-    const heading = askHeading(walk.outcome, bin?.label ?? destId, later);
+    const heading = askHeading(walk.outcome, bin?.label ?? destId);
     const missed = walk.missed ? missedText(walk.missed, lastPrompt) : '';
     // The reached leaf's note, except for exceptions (that note is about the usual rule);
     // after a miss, the note on the leaf the item should have reached.
     const noteLeaf = walk.outcome === 'missed' ? nodeById(flow, item.exitNode) : walk.outcome === 'exception' ? null : walk.leaf;
     const note = noteLeaf?.note ?? '';
 
-    // The later-chapter, exception and Garbage notes say more than the chip: they go under the reason.
-    const explain = ['later-chapter', 'exception', 'gave-up'].includes(walk.outcome) ? heading : '';
+    // The exception and Garbage notes say more than the chip: they go under the reason.
+    const explain = ['exception', 'gave-up'].includes(walk.outcome) ? heading : '';
     frame.showFeedback({
       correct: r.correct,
       heading,

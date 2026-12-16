@@ -53,9 +53,7 @@ js/host.js             # host settings: window.Sortify first, then window.SortRi
 js/events.js           # emits window.Sortify.onEvent hook
 js/config.js           # API_URL ('' = this website); window.Sortify.apiUrl overrides (null = off)
 js/streak.js           # daily streak rules, Toronto day keys - no DOM, used by the server
-js/chapters.js         # Learn the Rules chapters: membership, the stop at a later chapter - no DOM, used by the server
-js/levels.js           # each step's levels (chapters for Learn the Rules) - no DOM, used by the server
-js/validate-chapters.js # validator rules for chapters[] (called from validate-core.js) - no DOM
+js/levels.js           # each step's levels; Learn the Rules groups and run picks - no DOM, used by the server
 js/group.js            # clean the optional ?group= tag from QR links - no DOM, used by game and API
 js/online.js           # the ONLY module that calls the API: player, results (with retries), nickname, delete
 js/privacy.js          # privacy note text, the OK, clearing sortright.* keys - no DOM

@@ -21,7 +21,7 @@ People learn sorting rules in quizzes but still sort incorrectly at the real bin
 ## 2. Scope
 
 ### In scope (prototype)
-- Three game modes (section 4), 45 items in 4 levels, and the Learn the Rules chapters (`data/items.json`).
+- Three game modes (section 4), 45 items in 4 levels, shared by Which Bin? and Learn the Rules (`data/items.json`).
 - Interactions (section 5): **pour**, **lid**, **remove lid**, **scrape** and **rinse** as gestures. **Tape** and **flip** fall back to one tap with a short animation.
 - Toronto rules only.
 - Hosted on Vercel: the static game and its small API on one website (section 14.2). Every mode plays fully without a connection.
@@ -79,7 +79,7 @@ The three modes are steps on one learning path. Home lists them in this order, n
 - **Exceptions:** if an item has `exception: true`, the flow's leaf is not its bin. When the player reaches the `exitNode`, show "Good reasoning, but this one is an exception" plus the real bin and `reason`, and count it correct.
 - If the player goes wrong, show the first node where their answer left the item's route, and the `reason`.
 - Purpose: teach a method that works for unknown items.
-- **Played in chapters, not levels** (section 7.2). A chapter only asks the questions taught so far. When an item's route reaches a question from a later chapter, the walk stops there and counts as correct: "Not hazardous and not alcohol, so it goes on to the next question. You'll learn that in Chapter 2." Answering wrongly before that point is a miss as usual.
+- **Levels by difficulty (0.7.0, section 7.2).** Every walk asks every question on the item's route, from the first one to the bin. The repeated questions are part of the challenge.
 
 ## 5. Interactions (acceptance criteria)
 
@@ -131,7 +131,7 @@ Bin Day is played with buttons only (round 21, owner's decision): no dragging, n
 
 ## 7. Levels
 
-Each step gets harder in its own skill (0.5.0): Learn the Rules by the questions (7.2), Which Bin? by how tricky the bin is (7.1), Bin Day by the steps (7.1a).
+Each step gets harder in its own skill (0.5.0): Which Bin? and Learn the Rules by how tricky the bin is (7.1, 7.2; Learn the Rules since 0.7.0), Bin Day by the steps (7.1a).
 
 ### 7.1 Which Bin?: four levels
 From `items.json` → `level` and `levels[]`. Levels rise in how tricky the bin is ("I thought this was recyclable but it wasn't"), and **every level mixes bins**, so no level can be passed by tapping the same bin each time (no bin is more than about half of a level).
@@ -153,19 +153,14 @@ From `items.json` → `binDayLevel` and `binDayLevels[]`. Only 10 items need a s
 | 3 | Lid Twists | water bottle and milk carton (lid off, empty, the lid goes back on) | clean paper plate, drinking glass, t-shirt, mask |
 | 4 | Check First | AA and lithium-ion batteries (tape), cup with a label and spray paint can (read the label) | phone charger, light bulb, propane, leftover paint |
 
-### 7.2 Learn the Rules: chapters of the tree
-From `items.json` → `chapters[]` (section 8). Each chapter **introduces** some questions of the flow tree:
+### 7.2 Learn the Rules: levels by difficulty, one item per group (0.7.0)
+Learn the Rules uses the same four levels as Which Bin? (7.1: Basics, Everyday Mix-Ups, Toronto Surprises, Details Matter), with the same items in each (`item.level`). The owner chose this over the old chapters (0.3.0 to 0.6.0), which brought questions in a few at a time.
 
-| Chapter | Name | Introduces | Its items |
-|---|---|---|---|
-| 1 | Danger first | Battery, electronics or hazardous waste? Alcohol? | 10 items whose route ends there, plus 2 ordinary items to rule out (water bottle, banana peel; 0.5.0) |
-| 2 | What Is It Made Of? | Food, a diaper or pet waste? Paper or cardboard? Is it packaging? A plastic plate, cutlery, straw or plant pot? (asked in that order; Yes to the last is Blue Bin, No to all four is Garbage; 0.6.0, from the Waste Wizard check) | 15 food/organics and garbage items (no extras since 0.5.0, to even out the chapters: 12, 15, 10, 10) |
-| 3 | Paper | Tissue/napkin? Chemicals? Dirty from food? | 10 |
-| 4 | Packaging | Empty? Compostable? | 10 |
-
-- **An item's chapter is worked out, not listed:** it's the highest chapter that introduced any question on the item's route (from `exitNode`). Adding an item puts it in the right chapter automatically.
-- `alsoPlays` adds items from **later** chapters to an earlier one, so players learn to rule things out (e.g. a water bottle in Chapter 1: not hazardous, not alcohol, move on). Their walk stops at the first question the chapter doesn't teach yet (section 4.3).
-- The items of a chapter = its own items + its `alsoPlays`, each once. This is the fixed item set the API checks (section 14.5).
+- **Groups:** within a level, the items that take the same answers (the same `exitNode`) are one group, in data order. They are worked out from the data, not listed.
+- **A run plays one item from each group**, picked at random and shuffled, so every type shows up each time, an item that is the only one of its kind always plays, and nothing is dropped. The next play picks other items from the bigger groups.
+- With the current data: Basics 13 items in 5 groups, Everyday Mix-Ups 13 in 5, Toronto Surprises 10 in 6, Details Matter 9 in 6. So runs are 5, 5, 6 and 6 items, and the level list shows that run size.
+- A saved run (17.4) keeps the items it picked. Practice Missed Items plays the run's missed items, as before.
+- Every walk asks the whole route (4.3); there are no chapter stops.
 
 ### 7.3 Unlocking and saved progress
 - **Nothing is locked** (replaced by section 17.5). Every level and chapter in every step can be played at any time; the game recommends an order instead.
@@ -184,7 +179,6 @@ Key fields (see file for full schema):
   - `leaf`: `bin`, optional `note`, optional `partial: true` (the player-choice "can't empty it now" outcome, worth +10 and counted as right; no item may end there).
   The tree must be a real tree: every node reachable from `flowStart`, reached from exactly one place, no loops.
 - `actions[]`: allowed action ids (remove-lid action has been added).
-- `chapters[]` (Learn the Rules, section 7.2): `{ chapter, name, introduces: [node ids], alsoPlays: [item ids] }`. Validator rules: every non-leaf node is introduced by exactly one chapter; a node's chapter is never lower than its parent's; chapters are numbered 1, 2, 3… in order; `alsoPlays` items exist and belong to a later chapter; each item appears in at most one `alsoPlays`.
 - `version`: `major.minor.patch`. Bump **minor** when items, levels, chapters, routes or scoring change (resets device progress and leaderboards, sections 7.3 and 14.7). Bump **patch** for wording-only fixes.
 - `binDayLevels[]` (0.5.0): `{ level, name }`, Bin Day's own levels (7.1a).
 - `items[]`: `id`, `name`, `level` (Which Bin?), optional `binDayLevel` (Bin Day; required when `steps` isn't empty), `bin`, `exitNode` (the leaf its correct route ends at), `reason`, `start` (state flags), `steps` (ordered action ids), optional `note`, `exception`, `verified`.
@@ -285,7 +279,7 @@ MongoDB Atlas free cluster (database "sortright")
 - **Local development:** `node scripts/dev-api.mjs --memory` serves the game and the API together on `http://localhost:8787`, like Vercel, with an in-memory database. `node --env-file=.env scripts/dev-api.mjs` uses the real database.
 - **Database client:** create one `MongoClient` per function instance and reuse it across requests (cache it in module scope). The free cluster has a low connection limit.
 - **Atlas setup:** one database user with `readWrite` on `sortright` only. Network access must allow the API host's changing IPs (`0.0.0.0/0`), so the password must be long and random.
-- **Shared code:** `/api` imports from `../js/` and `../data/`. Only DOM-free modules may be imported (for example state, flow, scoring, round, levels, chapters, streak, daily, book, recommend, validate-core, text, group). Never import screens, modes, interactions or anything that touches the DOM.
+- **Shared code:** `/api` imports from `../js/` and `../data/`. Only DOM-free modules may be imported (for example state, flow, scoring, round, levels, streak, daily, book, recommend, validate-core, text, group). Never import screens, modes, interactions or anything that touches the DOM.
 
 ### 14.3 Daily streak (on the server)
 - **Day:** the calendar date in `America/Toronto`, as `YYYY-MM-DD`, via `Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' })`, from the **server's** clock. Changing the phone's date does nothing.
@@ -330,8 +324,8 @@ After a full, non-practice level, the client sends the **answers**, not the scor
 }
 ```
 The server:
-1. Checks the body (max 32 KB), mode, level, `dataVersion` equal to the server's `items.json` version (otherwise `409 stale_data`). For `ask-questions`, `level` means the chapter number. For `daily` (Today's sort, 17.1), `day` must be today's Toronto date (otherwise `409 stale_day`), and the player gets one accepted daily run per day (`409 already_played` for a second).
-2. Checks the answers cover **every item of that level exactly once** (carried items still appear once). For `ask-questions`, that's the chapter's items (section 7.2), and a walk that correctly reaches a later chapter's question is a complete, correct answer.
+1. Checks the body (max 32 KB), mode, level, `dataVersion` equal to the server's `items.json` version (otherwise `409 stale_data`). For `daily` (Today's sort, 17.1), `day` must be today's Toronto date (otherwise `409 stale_day`), and the player gets one accepted daily run per day (`409 already_played` for a second).
+2. Checks the answers cover **every item of that level exactly once** (carried items still appear once). For `ask-questions`, it is **one item from each group of the level, each group once** (section 7.2): any item of a group counts, and every item scores the same (+10 when right).
 3. Re-scores each answer: Quick Sort with `scoreSort`; Prep & Sort by replaying `actions` with `applyAction` from `createItemState`, then `scorePrep` (an action that can't be applied in order makes the run invalid); Ask the Questions by replaying `walk` with `startWalk`/`answerWalk`, then `scoreQuestions`.
 4. **No time limit** (owner's decision, 2026-12-03): runs are never rejected for being fast. Each item's `ms` is stored with the result, only to see where people hesitate.
 5. **Rate limit:** at most 30 accepted runs per player per hour; otherwise `429`.

@@ -3,7 +3,6 @@
 // validator); items only name the leaf they end at, so nothing is hard-coded.
 import { buildRoutes, nodeEdges } from './validate-core.js';
 import { createItemState, needsEmptying } from './state.js';
-import { nodeChapters, isLaterChapter } from './chapters.js';
 
 /** Index the tree once per data file. */
 export function createFlow(data) {
@@ -13,7 +12,6 @@ export function createFlow(data) {
     nodes,
     routes: buildRoutes(data),
     prepNode: data.flowNodes.find((n) => n.type === 'prep') ?? null,
-    chapterOf: nodeChapters(data.chapters),
   };
 }
 
@@ -36,10 +34,9 @@ export function routeTo(flow, leafId) {
 // stage: 'ask' at most nodes; at the prep node 'empty' ("Is it empty?") then
 // 'can-empty' ("Can you empty it now?").
 
-// chapter: the Learn the Rules chapter being played (null: no stopping).
-export function startWalk(flow, item, chapter = null) {
+export function startWalk(flow, item) {
   const route = routeTo(flow, item.exitNode) ?? [];
-  return { item, chapter, at: flow.start, depth: 0, stage: stageFor(nodeById(flow, flow.start)), route, answers: [], done: false, outcome: null, missed: null, leaf: null, prepped: false, laterChapter: null };
+  return { item, at: flow.start, depth: 0, stage: stageFor(nodeById(flow, flow.start)), route, answers: [], done: false, outcome: null, missed: null, leaf: null, prepped: false };
 }
 
 function stageFor(node) {
@@ -106,11 +103,7 @@ function answerPrep(flow, walk, node, answer) {
 function moveTo(flow, walk, nodeId) {
   const node = nodeById(flow, nodeId);
   const moved = { ...walk, at: nodeId, depth: walk.depth + 1, stage: stageFor(node) };
-  // SPEC.md 4.3, 7.2: the next question belongs to a later chapter. Stop here, as correct.
-  if (node?.type !== 'leaf') {
-    if (!isLaterChapter(flow.chapterOf, walk.chapter, nodeId)) return moved;
-    return { ...moved, done: true, outcome: 'later-chapter', laterChapter: flow.chapterOf.get(nodeId) };
-  }
+  if (node?.type !== 'leaf') return moved;
   const exception = walk.item.exception === true && nodeId === walk.item.exitNode;
   return { ...moved, done: true, leaf: node, outcome: exception ? 'exception' : 'correct' };
 }
