@@ -12,7 +12,6 @@ import { drawPrepItem, drawWithLabelShowing, labelWord } from '../art/prep-art.j
 import { createItemState } from '../state.js';
 import { createRoundFrame } from './round-screen.js';
 import { wholeLines } from '../scroll-fade.js';
-import { emitGuide, guideAllows, targetOf } from '../guide/bus.js';
 
 const MODE = 'ask-questions';
 
@@ -34,8 +33,8 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
   let labelShown = false;
   const trailEl = el('ol', { class: 'trail', 'aria-label': 'Your answers' });
   // The item card and the question card are Learn's shared parts (js/learn-cards.js), the same as in the walkthrough.
-  const { card: itemEl, art: artEl, name: nameEl } = itemCard({ extra: [labelBtn], guide: 'item' });
-  const { card: qCard, parts: qParts } = questionCard({ id: 'ask-q', guide: 'question' });
+  const { card: itemEl, art: artEl, name: nameEl } = itemCard({ extra: [labelBtn] });
+  const { card: qCard, parts: qParts } = questionCard({ id: 'ask-q' });
   const qNote = qParts.note;
 
   const frame = createRoundFrame(root, { mode: MODE, level, title, items, practice, tutorial, resume, onAnswer, onExit, onFinish, onStop: stop });
@@ -99,7 +98,6 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
     prompt = currentPrompt(flow, walk);
     // Numbered by how many have been asked, never "of N": that would give the route away.
     fillQuestionCard(qParts, prompt, walk.answers.length + 1, (o) => ({
-      'data-guide': targetOf.answer(o.answer),
       onclick: () => respond(o.answer),
     }));
     wholeLines(qNote, 'Examples');
@@ -109,8 +107,6 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
   function respond(answer) {
     if (!prompt || walk.done) return;
     const asked = prompt;
-    const target = targetOf.answer(answer);
-    if (!guideAllows(target)) return;
     walk = answerWalk(flow, walk, answer);
     const last = walk.answers.at(-1);
     const label = asked.options.find((o) => o.answer === answer)?.label ?? answer;
@@ -121,7 +117,6 @@ export function startAskQuestions(root, { data, items, level, title, practice = 
       note ? el('span', { class: 'trail-note' }, note) : null));
     if (walk.done) finish(asked);
     else showPrompt(note);
-    emitGuide('answered', target);
   }
 
   function finish(lastPrompt) {

@@ -15,7 +15,6 @@ import { createStation, lidHintFor } from './station.js';
 import { createFlow, nodeById } from '../flow.js';
 import { levelsFor } from '../levels.js';
 import { createRoundFrame } from './round-screen.js';
-import { emitGuide, guideAllows, targetOf } from '../guide/bus.js';
 
 const MODE = 'prep-sort';
 
@@ -64,7 +63,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
   // Read label sits under the name, as in Learn the Rules (round 22, owner's choice). A link, not a tool button.
   // Round 24 (owner's choice, like Learn): it shows a tag with the label's word beside the item and becomes "Hide label".
   // Only the first read counts (the flip step); hiding and showing again count nothing.
-  const labelBtn = el('button', { class: 'btn-link read-label', type: 'button', 'aria-expanded': 'false', 'data-guide': targetOf.tool('flip'), onclick: toggleLabel }, 'Read label');
+  const labelBtn = el('button', { class: 'btn-link read-label', type: 'button', 'aria-expanded': 'false', onclick: toggleLabel }, 'Read label');
   let labelShown = false;
   // The state, in words, under the name (SPEC 15.3). The hint says the next step for this item.
   const stateEl = el('p', { class: 'item-state' });
@@ -81,7 +80,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
   });
 
   const binEls = bins.map((b) => el('button', {
-    class: 'bin', type: 'button', 'data-bin': b.id, 'data-guide': targetOf.bin(b.id), style: { '--bin-color': b.color ?? '#5f6b7a' },
+    class: 'bin', type: 'button', 'data-bin': b.id, style: { '--bin-color': b.color ?? '#5f6b7a' },
     onclick: () => choose(b.id),
   }, el('span', { class: 'bin-icon', html: binIconSvg(b.id) }), el('span', { class: 'bin-label' }, b.label)));
 
@@ -155,7 +154,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
   }
 
   function toggleLabel() {
-    if (!item || frame.isAnswered() || !guideAllows(targetOf.tool('flip'))) return;
+    if (!item || frame.isAnswered()) return;
     if (!labelShown && !state.labelRead) station.readLabel(); // the first read is the flip step
     setLabelShown(!labelShown);
     if (labelShown) announce(`The label: ${labelWord(item.id)}.`);
@@ -218,7 +217,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
   }
 
   function choose(binId) {
-    if (!binId || !guideAllows(targetOf.bin(binId))) return;
+    if (!binId) return;
     const ms = frame.lock();
     if (ms === null) return;
     station.freeze();
@@ -235,7 +234,6 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     frame.emitResult({ itemId: r.itemId, correct: r.correct, bin: binId, ms, outcome: r.outcome });
     markBins(r, binId);
     showFeedback(r);
-    emitGuide('binned', targetOf.bin(binId));
   }
 
   function markBins(r, binId) {

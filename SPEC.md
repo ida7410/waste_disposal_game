@@ -505,7 +505,7 @@ Each step has a short intro ("How to Play": the rules, "Your First Try", **Try t
 - **The Result:** as in Which Bin? ("3 of 3"). No score chip.
 - **Data:** `tutorial-data.js` holds the meet points, the line, one `prep` entry per Get It Ready page (`action` applied to the item, `tool` the button that works, its tip), the bin tip and "Tap Finish". The tools are the game's (`toolsForLevel`). Both walkthroughs are `js/tutorials/sort-walkthrough.js`.
 
-**The old coach** (no tutorial uses it since round 29; the code in `js/guide/` and the game modes' `data-guide` targets are kept for now). It ran the real game mode with one item and showed one instruction at a time in a bubble (`guide` steps in `tutorial-data.js`).
+**The old coach** (removed in the cleanup, December 2026). It ran the real game mode with one item and showed one instruction at a time in a bubble; since round 29 no tutorial used it, so its code (`js/guide/coach.js`, `bus.js`, `steps.js`, `ghost.js`), its CSS and the modes' `data-guide` targets are gone.
 
 ### 15.5 Milestone
 | # | Status | Deliverable |
@@ -660,7 +660,7 @@ One current rule per topic. (The round-by-round history is in the git log.)
 |---|---|
 | Home | no Back |
 | A level list (any step) | Home |
-| How to Play, the example (Learn walkthrough or coach), Tutorial Complete | the screen the tutorial was opened from (a level list or Home). Once the player leaves the tutorial, its screens are never returned to |
+| How to Play, the example (the walkthrough), Tutorial Complete | the screen the tutorial was opened from (a level list or Home). Once the player leaves the tutorial, its screens are never returned to |
 | A level being played, and its summary | that step's level list |
 | Today's Sort and its summary | Home |
 | Profile, Leaderboards | Home |

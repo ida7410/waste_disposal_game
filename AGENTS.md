@@ -79,13 +79,10 @@ js/boot-check.js       # plain script: says so when the modules can't load
 js/modes/feedback-parts.js # the result card's non-empty parts - no DOM
 js/daily.js            # Today's sort: the same five for a Toronto date, the done-today marker, the embed hook - no DOM
 js/dialogs.js          # pop-ups (<dialog>): privacy note, first nickname
-js/guide/bus.js         # guide events with their target, target names, the gate (no DOM)
-js/guide/steps.js       # judging a guided step, firstOpen, checkSteps (no DOM)
 js/guide/seen.js        # the tutorial seen flag, sortright.tutorials.v1 (no DOM)
-js/guide/coach.js       # coach mark: highlight, dim, bubble, wrong-tap repeat (DOM)
-js/guide/ghost.js       # the 'Show me' ghost finger (DOM)
-js/tutorials/tutorial-data.js  # intros, the coach steps (Which Bin?, Bin Day) and the Learn walkthrough text (SPEC 15.4)
+js/tutorials/tutorial-data.js  # intros and the three walkthroughs' text (SPEC 15.4)
 js/tutorials/learn-walkthrough.js # Learn the Rules tutorial: step-by-step pages (SPEC 15.4) - DOM
+js/tutorials/sort-walkthrough.js  # Which Bin? and Bin Day tutorials: step-by-step pages (SPEC 15.4) - DOM
 js/scroll-fade.js       # scrolling text in whole lines, the bottom fade, keyboard focus when it overflows - DOM
 js/modes/round-screen.js # the frame all three modes share: top bar, pills, feedback card, Next, events
 js/modes/quick-sort.js
