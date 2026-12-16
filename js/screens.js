@@ -443,7 +443,8 @@ export function renderSummary(root, {
         practice ? 'Practice Done' : levelHeading(accuracy, levelName)),
       ...sumMeta(summary),
       // The server's lines (points, streak, rank) follow when it has answered (showDailyLines).
-      dailyLinesBox(),
+      // Practice runs are never sent, so they get no box (its grey rows would wait forever).
+      practice ? null : dailyLinesBox(),
       el('div', { class: 'sum-actions' }, row)
     ),
 
