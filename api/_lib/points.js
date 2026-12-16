@@ -75,7 +75,7 @@ export async function awardRun(db, { playerId, now, run, rewards = REWARDS }) {
   return ctx.awarded;
 }
 
-// A step is cleared when each of its levels or chapters has its levelFirst.
+// A step is cleared when each of its levels has its levelFirst.
 async function stepCleared(db, playerId, mode) {
   for (const level of levelNumbers(mode)) {
     if (!await exists(db, playerId, `levelFirst:${mode}:${level}`)) return false;

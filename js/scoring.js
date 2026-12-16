@@ -48,17 +48,17 @@ export function scorePrep(item, state, binId, { noops = 0 } = {}) {
   return { ...base, outcome: 'correct', correct: true, points };
 }
 
-const WALK_POINTS = { correct: POINTS.correct, exception: POINTS.correct, 'later-chapter': POINTS.correct, 'gave-up': POINTS.correct, missed: POINTS.wrong };
+const WALK_POINTS = { correct: POINTS.correct, exception: POINTS.correct, 'gave-up': POINTS.correct, missed: POINTS.wrong };
 
 /**
  * Score a finished Ask the Questions walk (js/flow.js): right leaf (or an
- * exception reached by good reasoning, a walk that stopped at a later chapter, or "can't empty it now") +10, a miss 0.
+ * exception reached by good reasoning, or "can't empty it now") +10, a miss 0.
  * "Can't empty it now" is a right answer: Toronto says food and drink packaging that can't be emptied and
  * rinsed goes in the Garbage (round 18). Bin Day doesn't offer it (round 19).
  */
 export function scoreQuestions(walk) {
   const { item } = walk;
-  const correct = ['correct', 'exception', 'later-chapter', 'gave-up'].includes(walk.outcome);
+  const correct = ['correct', 'exception', 'gave-up'].includes(walk.outcome);
   return {
     itemId: item.id,
     correctBin: item.bin,

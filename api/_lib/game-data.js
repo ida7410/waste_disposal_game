@@ -29,11 +29,11 @@ export const gameData = {
   items: validItems,
   itemById: new Map(validItems.map((it) => [it.id, it])),
   flow: createFlow(data),
-  // Each step's levels (Learn the Rules: chapters), as the game shows them (js/levels.js).
+  // Each step's levels, as the game shows them (js/levels.js). Learn the Rules shares Which Bin?'s levels.
   levelsByMode: Object.fromEntries(MODES.map((m) => [m, levelsFor(data, m)])),
 };
 
-/** The level numbers a mode plays: e.g. 1-4 (Which Bin?) or 1-4 chapters (Learn the Rules). */
+/** The level numbers a mode plays: e.g. 1-4. */
 export function levelNumbers(mode) {
   return gameData.levelsByMode[mode].map((l) => l.level);
 }

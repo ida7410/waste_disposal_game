@@ -1,6 +1,6 @@
 // Boot and routing between screens.
 import { loadGameData, resolveDataUrl } from './data.js';
-import { levelsFor, levelItemsFor, layoutOf } from './levels.js';
+import { levelsFor, levelItemsFor, learnGroups, learnRunItems, layoutOf } from './levels.js';
 import { bestAccuracy, recordLevel, setProgressLayout } from './progress.js';
 import { recommendedLevel, starsFor, isCleared } from './recommend.js';
 import { saveRun, loadRun, clearRun } from './run-save.js';
@@ -153,7 +153,7 @@ function homeSteps() {
     const rec = recommendedLevel(list, bestOf);
     const totalStars = list.reduce((n, l) => n + starsFor(bestOf(l.level)), 0);
     const cleared = list.filter((l) => isCleared(bestOf(l.level))).length;
-    const label = rec === null ? null : `${unitName(m.id)} ${rec}, ${levelName(m.id, rec)}`;
+    const label = rec === null ? null : `Level ${rec}, ${levelName(m.id, rec)}`;
     return {
       id: m.id,
       name: m.name,
@@ -244,7 +244,11 @@ function resumeLead(saved) {
 /** Continue a saved run from where it stopped (SPEC.md 17.4). */
 function resumeRun(saved) {
   if (saved.mode === 'daily') return startDaily({ resume: saved });
-  play(saved.mode, saved.level, levelItemsFor(data, saved.mode, saved.level), false, saved);
+  // The saved run's own items (a Learn the Rules run is one pick from each group, SPEC.md 7.2); if any is no longer
+  // in the level, startRound starts the level fresh.
+  const inLevel = new Map(levelItemsFor(data, saved.mode, saved.level).map((it) => [it.id, it]));
+  const items = saved.itemIds.map((id) => inLevel.get(id));
+  play(saved.mode, saved.level, items.every(Boolean) ? items : runItems(saved.mode, saved.level), false, saved);
 }
 
 /** Today's sort: the five items for today, Which Bin? style. Practice is never saved or sent (17.1). */
@@ -563,16 +567,10 @@ function startTutorial(mode, then = null, from = HOME) {
 
 // ---- Level selection ----
 
-/** Learn the Rules counts chapters; the other steps count levels (SPEC.md 7). */
-// The band's short title (SPEC 16.4): "Which Bin? · Basics", "Learn · Ch. 4", "Bin Day · Basics".
+// The band's short title (SPEC 16.4): "Which Bin? · Basics", "Learn · Basics", "Bin Day · Basics".
 function bandTitle(mode, level) {
-  if (mode === 'ask-questions') return `Learn · Ch. ${level}`;
-  const short = mode === 'prep-sort' ? 'Bin Day' : 'Which Bin?';
+  const short = mode === 'prep-sort' ? 'Bin Day' : mode === 'ask-questions' ? 'Learn' : 'Which Bin?';
   return `${short} · ${levelName(mode, level)}`;
-}
-
-function unitName(mode) {
-  return mode === 'ask-questions' ? 'Chapter' : 'Level';
 }
 
 function levelName(mode, level) {
@@ -631,7 +629,8 @@ function showLevels(mode) {
   const levels = list.map((l) => ({
     level: l.level,
     name: l.name,
-    count: l.items.length,
+    // Learn the Rules: the items one run plays, one from each group (SPEC.md 7.2).
+    count: mode === 'ask-questions' ? learnGroups(l.items).length : l.items.length,
     best: bestOf(l.level),
     stars: starsFor(bestOf(l.level)),
     cleared: isCleared(bestOf(l.level)),
@@ -650,7 +649,6 @@ function showLevels(mode) {
     tag: `${modeInfo?.blurb ?? ''} ${cleared} of ${list.length} cleared.`.trim(),
     starsEarned,
     starsMax: 3 * list.length,
-    unit: unitName(mode),
     levels,
 
     onPick: (level) => enterLevel(mode, level),
@@ -692,7 +690,13 @@ async function showLeaderboard(board = 'score', period = 'week') {
 
 // ---- Normal gameplay ----
 
-function play(mode, level, items = levelItemsFor(data, mode, level), practice = false, resume = null) {
+/** The items of a fresh run: the whole level, or for Learn the Rules one item from each group (SPEC.md 7.2). */
+function runItems(mode, level) {
+  const items = levelItemsFor(data, mode, level);
+  return mode === 'ask-questions' ? learnRunItems(items) : items;
+}
+
+function play(mode, level, items = runItems(mode, level), practice = false, resume = null) {
   // A level's Back is its level list (SPEC 16.4b); so is its summary's.
   here = playScreen(() => play(mode, level, items, practice, resume), levelsScreen(() => showLevels(mode), HOME));
   leaveMode();

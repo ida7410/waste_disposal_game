@@ -15,7 +15,7 @@ import { hashToken } from '../api/_lib/auth.js';
 import { createItemState, applyAction } from '../js/state.js';
 import { scoreSort, scorePrep, scoreQuestions, totalScore, accuracy } from '../js/scoring.js';
 import { createFlow, nodeById, routeTo, startWalk, answerWalk, expectedEmptyAnswer, currentPrompt } from '../js/flow.js';
-import { levelsFor, levelItemsFor } from '../js/levels.js';
+import { levelsFor, levelItemsFor, learnGroups } from '../js/levels.js';
 import { isoWeek, torontoDay } from '../js/streak.js';
 import { dailyItems } from '../js/daily.js';
 
@@ -24,10 +24,20 @@ const dailyAnswers = (day) => dailyItems(data.items, day).map((it) => quickAnswe
 
 const data = JSON.parse(readFileSync(new URL('../data/items.json', import.meta.url), 'utf8'));
 const flow = createFlow(data);
-// Quick Sort and Prep & Sort share the levels; Learn the Rules plays chapters (SPEC 7).
+// Each step's level numbers. Learn the Rules uses Which Bin?'s levels; a run is one item per group (SPEC 7.2).
 const LEVELS_BY_MODE = Object.fromEntries(['quick-sort', 'prep-sort', 'ask-questions']
   .map((m) => [m, levelsFor(data, m).map((l) => l.level)]));
-const itemsOf = (level, mode = 'quick-sort') => levelItemsFor(data, mode, level);
+// A run's items: the whole level, or for Learn the Rules the first item of each group.
+const itemsOf = (level, mode = 'quick-sort') => (mode === 'ask-questions'
+  ? learnGroups(levelItemsFor(data, mode, level)).map((g) => g[0])
+  : levelItemsFor(data, mode, level));
+// Every run needed to play each item at least once: Learn the Rules picks the k-th item of each group.
+function runsOf(level, mode) {
+  if (mode !== 'ask-questions') return [itemsOf(level, mode)];
+  const groups = learnGroups(levelItemsFor(data, mode, level));
+  const most = Math.max(...groups.map((g) => g.length));
+  return Array.from({ length: most }, (_, k) => groups.map((g) => g[k % g.length]));
+}
 const byId = (id) => data.items.find((it) => it.id === id);
 const NOW = new Date('2026-12-03T17:00:00Z'); // noon in Toronto, Thursday of 2026-W49
 
@@ -51,9 +61,8 @@ function prepAnswer(item, { skip = [] } = {}) {
   return { itemId: item.id, ms: 3000, bin: item.bin, actions, noops: 0 };
 }
 
-// chapter: the Learn the Rules chapter the walk is played in (the server's `level`).
-function askAnswer(item, leaf = item.exitNode, chapter = 1) {
-  let w = startWalk(flow, item, chapter);
+function askAnswer(item, leaf = item.exitNode) {
+  let w = startWalk(flow, item);
   const walk = [];
   for (const step of routeTo(flow, leaf)) {
     if (w.done) break;
@@ -68,13 +77,13 @@ function askAnswer(item, leaf = item.exitNode, chapter = 1) {
 }
 
 // The client's own score for the same answers.
-function clientScore(mode, item, a, level = 1) {
+function clientScore(mode, item, a) {
   if (mode === 'quick-sort') return scoreSort(item, a.bin);
   if (mode === 'prep-sort') {
     const state = a.actions.reduce((s, x) => applyAction(s, x).state, createItemState(item));
     return scorePrep(item, state, a.bin, { noops: a.noops ?? 0 });
   }
-  let w = startWalk(flow, item, level);
+  let w = startWalk(flow, item);
   for (const s of a.walk) w = answerWalk(flow, w, s.answer);
   return scoreQuestions(w);
 }
@@ -82,7 +91,7 @@ function clientScore(mode, item, a, level = 1) {
 const ANSWER = {
   'quick-sort': (it) => quickAnswer(it),
   'prep-sort': (it) => prepAnswer(it),
-  'ask-questions': (it, level) => askAnswer(it, undefined, level),
+  'ask-questions': (it) => askAnswer(it),
 };
 const body = (mode, level, answers, over = {}) => ({ runId: randomUUID(), mode, level, dataVersion: data.version, answers, ...over });
 
@@ -91,16 +100,18 @@ const body = (mode, level, answers, over = {}) => ({ runId: randomUUID(), mode, 
 test('server score matches the game for all three modes on every item', async () => {
   for (const mode of Object.keys(ANSWER)) {
     for (const level of LEVELS_BY_MODE[mode]) {
-      const db = await setup();
-      const { player } = await newPlayer(db);
-      const answers = itemsOf(level, mode).map((it) => ANSWER[mode](it, level));
-      const res = await submitRun(db, player, body(mode, level, answers), NOW);
-      const client = itemsOf(level, mode).map((it, i) => clientScore(mode, it, answers[i], level));
-      assert.equal(res.score, totalScore(client), `${mode} L${level} score`);
-      assert.equal(res.accuracy, accuracy(client), `${mode} L${level} accuracy`);
-      assert.equal(res.total, itemsOf(level, mode).length);
-      const [stored] = db.collection('results')._all();
-      assert.deepEqual(stored.items.map((x) => x.points), client.map((c) => c.points), `${mode} L${level} per item`);
+      for (const run of runsOf(level, mode)) {
+        const db = await setup();
+        const { player } = await newPlayer(db);
+        const answers = run.map((it) => ANSWER[mode](it));
+        const res = await submitRun(db, player, body(mode, level, answers), NOW);
+        const client = run.map((it, i) => clientScore(mode, it, answers[i]));
+        assert.equal(res.score, totalScore(client), `${mode} L${level} score`);
+        assert.equal(res.accuracy, accuracy(client), `${mode} L${level} accuracy`);
+        assert.equal(res.total, run.length);
+        const [stored] = db.collection('results')._all();
+        assert.deepEqual(stored.items.map((x) => x.points), client.map((c) => c.points), `${mode} L${level} per item`);
+      }
     }
   }
 });
@@ -109,7 +120,7 @@ test('wrong answers are scored the game\'s way too', async () => {
   const db = await setup();
   const { player } = await newPlayer(db);
   const level1 = itemsOf(1);
-  const chapter1 = itemsOf(1, 'ask-questions');
+  const learn1 = itemsOf(1, 'ask-questions');
   // Quick Sort: everything in the special bin.
   const quick = level1.map((it) => quickAnswer(it, 'special'));
   const r1 = await submitRun(db, player, body('quick-sort', 1, quick), NOW);
@@ -121,7 +132,7 @@ test('wrong answers are scored the game\'s way too', async () => {
   const r2 = await submitRun(db, player, body('prep-sort', 1, prep), NOW);
   assert.equal(r2.score, totalScore(binDay1.map((it, i) => clientScore('prep-sort', it, prep[i]))));
   // Ask: a miss on the first question for every item.
-  const ask = chapter1.map((it) => {
+  const ask = learn1.map((it) => {
     const first = currentPrompt(flow, startWalk(flow, it));
     const right = askAnswer(it).walk[0].answer;
     return { itemId: it.id, ms: 900, walk: [{ node: first.node.id, answer: right === 'yes' ? 'no' : 'yes' }] };
@@ -144,9 +155,11 @@ test('a score, accuracy or streak sent by the client is ignored', async () => {
 test('the cereal box has one route: its packaging route is a miss (0.4.0)', async () => {
   const db = await setup();
   const { player } = await newPlayer(db);
-  // Chapter 3: No to "Is it paper or cardboard?" leaves the cereal box's route, so the walk stops there as a miss.
-  const answers = itemsOf(3, 'ask-questions').map((it) => (it.id === 'cereal-box' ? askAnswer(it, 'leaf-packaging-blue', 3) : askAnswer(it, undefined, 3)));
-  const res = await submitRun(db, player, body('ask-questions', 3, answers), NOW);
+  // Level 1: No to "Is it paper or cardboard?" leaves the cereal box's route, so the walk stops there as a miss.
+  const run = itemsOf(1, 'ask-questions');
+  assert.ok(run.some((it) => it.id === 'cereal-box'));
+  const answers = run.map((it) => (it.id === 'cereal-box' ? askAnswer(it, 'leaf-packaging-blue') : askAnswer(it)));
+  const res = await submitRun(db, player, body('ask-questions', 1, answers), NOW);
   assert.equal(res.correct, res.total - 1);
 });
 
@@ -220,12 +233,32 @@ test('an Ask walk must follow the questions and reach the end', async () => {
   const { player } = await newPlayer(db);
   const make = (fn) => itemsOf(1, 'ask-questions').map((it, i) => (i === 0 ? fn(askAnswer(it)) : askAnswer(it)));
   const wrongNode = make((a) => ({ ...a, walk: [{ node: 'q-food', answer: 'yes' }, ...a.walk.slice(1)] }));
-  // Dropping the last answer leaves a walk that stops early (a chapter stop needs the walk to reach it).
+  // Dropping the last answer leaves a walk that stops early.
   const cutShort = make((a) => ({ ...a, walk: a.walk.slice(0, -1) }));
   const badAnswer = make((a) => ({ ...a, walk: [{ node: a.walk[0].node, answer: 'maybe' }] }));
   for (const answers of [wrongNode, cutShort, badAnswer]) {
     await assert.rejects(submitRun(db, player, body('ask-questions', 1, answers), NOW), (e) => e.code === 'invalid_run');
   }
+});
+
+test('a Learn the Rules run is one item from each group (SPEC 7.2)', async () => {
+  const db = await setup();
+  const { player } = await newPlayer(db);
+  const groups = learnGroups(levelItemsFor(data, 'ask-questions', 1));
+  const big = groups.find((g) => g.length > 1);
+  const run = groups.map((g) => g[0]);
+  // The whole level, two items from one group, or a group left out: all rejected.
+  const whole = levelItemsFor(data, 'ask-questions', 1).map((it) => askAnswer(it));
+  const twoOfOne = [...run, big[1]].map((it) => askAnswer(it));
+  const missing = run.slice(1).map((it) => askAnswer(it));
+  const outside = [...run.slice(1), byId('greasy-pizza-box')].map((it) => askAnswer(it));
+  for (const answers of [whole, twoOfOne, missing, outside]) {
+    await assert.rejects(submitRun(db, player, body('ask-questions', 1, answers), NOW), (e) => e.code === 'invalid_run');
+  }
+  // Any pick from each group counts.
+  const other = groups.map((g) => g[g.length - 1]).map((it) => askAnswer(it));
+  const res = await submitRun(db, player, body('ask-questions', 1, other), NOW);
+  assert.equal(res.total, groups.length);
 });
 
 // ---- Idempotency and rate limit ----
