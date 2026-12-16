@@ -46,4 +46,4 @@ The game works fully without a connection. Online, every device gets an anonymou
 
 **Against the real database locally:** put `MONGODB_URI` in a `.env` file (git ignores it), run `npm install`, then `node --env-file=.env scripts/dev-api.mjs`.
 
-**A new database:** create its indexes once with `node --env-file=.env scripts/setup-db.mjs` (the server no longer creates them on every cold start; running it again is harmless). To move the data to a new cluster (e.g. another region), put `OLD_MONGODB_URI` and `NEW_MONGODB_URI` in `.env` and run `node --env-file=.env scripts/copy-db.mjs` while nobody is playing; then set `MONGODB_URI` in Vercel to the new one and redeploy.
+**A new database:** create its indexes once with `node --env-file=.env scripts/setup-db.mjs` (the server no longer creates them on every cold start; running it again is harmless).
