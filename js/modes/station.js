@@ -10,7 +10,6 @@ import { drawPrepItem, itemLayout } from '../art/prep-art.js';
 import { canApply, blockedReason } from '../state.js';
 import { toolLabel, nothingToDoText, stateChips } from '../text.js';
 import * as fallback from '../interactions/fallback.js';
-import { emitGuide, guideAllows, targetOf } from '../guide/bus.js';
 
 // Emptying with the lid on (round 20): Empty looks disabled. Up to this Bin Day level a tap says why (and counts as a
 // tool use); in harder levels nothing happens, and the next-step line and the lid note are hidden
@@ -41,14 +40,14 @@ const reducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: re
  */
 export function createStation({ tools, onAction, onNoop, say }) {
   const art = el('div', { class: 'item-art' });
-  const itemEl = el('div', { class: 'item', 'data-guide': 'item' }, art);
+  const itemEl = el('div', { class: 'item' }, art);
   const holder = el('div', { class: 'item-holder', 'aria-hidden': 'true' }, itemEl);
   // The lid that is off lies beside the item (round 22). It is only a picture: the lid button puts it back.
   const looseCap = el('div', { class: 'loose-cap', 'aria-hidden': 'true', hidden: true });
   // State is shown in the drawing only, so the player has to notice it.
   // Screen-reader users can't see the drawing, so they get it as hidden text.
   const stateDesc = el('p', { class: 'sr-only state-desc' });
-  const toolBtns = tools.map((a) => el('button', { class: 'btn tool', type: 'button', 'data-action': a, 'data-guide': targetOf.tool(a), onclick: () => useTool(a) }, toolLabel(a)));
+  const toolBtns = tools.map((a) => el('button', { class: 'btn tool', type: 'button', 'data-action': a, onclick: () => useTool(a) }, toolLabel(a)));
 
   // After Read label (round 24, as in Learn): a tag with the label's word to the right of the item; the item and the
   // tag are centred together, so the item moves left. The item keeps its size.
@@ -103,7 +102,7 @@ export function createStation({ tools, onAction, onNoop, say }) {
   }
 
   function useTool(tool) {
-    if (!item || busy || !guideAllows(targetOf.tool(tool))) return;
+    if (!item || busy) return;
     if (tool === 'empty') {
       if (emptyBlocked(state)) {
         // Harder levels: the disabled-looking button does nothing, and the tap isn't counted.
@@ -120,7 +119,6 @@ export function createStation({ tools, onAction, onNoop, say }) {
         timer = null;
         itemEl.classList.remove('is-emptying');
         for (const a of actions) onAction(a);
-        emitGuide('emptied', targetOf.tool('empty'));
       }, reducedMotion() ? 0 : EMPTY_MS);
       return;
     }
@@ -135,7 +133,6 @@ export function createStation({ tools, onAction, onNoop, say }) {
     busy = true;
     fallback.start(holder, state, () => {
       onAction(action);
-      if (action === 'lid') emitGuide('lid-on', targetOf.tool(tool));
     }, { action, reducedMotion: reducedMotion() });
   }
 

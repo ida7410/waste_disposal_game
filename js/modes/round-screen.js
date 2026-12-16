@@ -5,9 +5,8 @@
 import { el, mount, announce } from '../dom.js';
 import { createRound, next, isDone, summarize, score, startRound } from '../round.js';
 import { emit } from '../events.js';
-import { emitGuide, guideAllows } from '../guide/bus.js';
 import { band, bandUnder, segmentBar, refitBand } from '../band.js';
-import { binIconSvg } from '../art/bins.js';
+import { binIconSvg, BIN_FALLBACK_COLOR } from '../art/bins.js';
 import { cardParts } from './feedback-parts.js';
 import { wholeLines } from '../scroll-fade.js';
 
@@ -34,7 +33,7 @@ export function createRoundFrame(root, cfg) {
   const scoreText = el('span', { class: 'pill-score-now' });
   const scoreEl = el('span', { class: 'pill pill-score' }, scoreText,
     el('span', { class: 'pill-score-room', 'aria-hidden': 'true' }, 'Score 9999'));
-  const nextBtn = el('button', { class: 'btn btn-primary', type: 'button', 'data-guide': 'next', onclick: nextClicked }, 'Next');
+  const nextBtn = el('button', { class: 'btn btn-primary', type: 'button', onclick: goNext }, 'Next');
   const feedback = el('div', { class: 'feedback', hidden: true });
   let sheetEl = null; // the bottom sheet, when the screen has bins
   let header = null; // the band (its title fits again when the score changes)
@@ -49,12 +48,6 @@ export function createRoundFrame(root, cfg) {
   function nextLabel() {
     if (tutorial) return 'Finish tutorial';
     return round.index + 1 >= round.items.length ? 'See results' : 'Next';
-  }
-
-  function nextClicked() {
-    if (!guideAllows('next')) return;
-    goNext();
-    emitGuide('next', 'next');
   }
 
   function goNext() {
@@ -182,7 +175,7 @@ export function createRoundFrame(root, cfg) {
 
 // The bin chip on a result card: the bin's icon and name on its colour.
 function binChip({ id, label, color }) {
-  return el('span', { class: 'binchip', style: { '--bin-color': color ?? '#5f6b7a' } },
+  return el('span', { class: 'binchip', style: { '--bin-color': color ?? BIN_FALLBACK_COLOR } },
     el('span', { class: 'binchip-icon', html: binIconSvg(id) }), el('span', {}, label));
 }
 

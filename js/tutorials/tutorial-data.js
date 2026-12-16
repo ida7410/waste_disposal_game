@@ -1,6 +1,5 @@
 // Tutorials (SPEC.md 15.4). The intro is short; the teaching is in `walkthrough`: page by page, one item, where only
-// the right button works (js/tutorials/learn-walkthrough.js and sort-walkthrough.js). Since rounds 28 and 29 no
-// tutorial uses the old coach (`guide` steps, js/guide/coach.js).
+// the right button works (js/tutorials/learn-walkthrough.js and sort-walkthrough.js).
 export const TUTORIALS = {
   'quick-sort': {
     band: 'Which Bin?',
@@ -13,7 +12,7 @@ export const TUTORIALS = {
     ],
     exampleItemId: 'banana-peel',
     exampleIntro: 'Sort a banana peel.',
-    // The Which Bin? walkthrough (SPEC 15.4, round 28), not the coach. The right bin is the item's own bin.
+    // The Which Bin? walkthrough (SPEC 15.4, round 28). The right bin is the item's own bin.
     walkthrough: {
       meet: [
         'Look at the item, then pick its bin.',
@@ -38,7 +37,7 @@ export const TUTORIALS = {
     ],
     exampleItemId: 'pop-can',
     exampleIntro: 'Prepare an aluminum pop can, then sort it.',
-    // The Bin Day walkthrough (SPEC 15.4, round 29), not the coach. One Get It Ready page per prep step: `action`
+    // The Bin Day walkthrough (SPEC 15.4, round 29). One Get It Ready page per prep step: `action`
     // is applied to the item, `tool` is the button that works. The right bin is the item's own bin.
     walkthrough: {
       meet: [
@@ -67,7 +66,7 @@ export const TUTORIALS = {
     ],
     exampleItemId: 'coffee-cup',
     exampleIntro: 'Follow the questions to sort a paper coffee cup.',
-    // The Learn walkthrough (SPEC 15.4), not the coach. The questions, examples and options come from the
+    // The Learn walkthrough (SPEC 15.4). The questions, examples and options come from the
     // real flow; this file holds only the walkthrough's own text. `right` is the only answer that works.
     walkthrough: {
       meet: [

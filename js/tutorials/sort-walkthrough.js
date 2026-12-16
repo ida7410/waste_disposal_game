@@ -1,16 +1,14 @@
 // The Which Bin? and Bin Day walkthroughs (SPEC.md 15.4, rounds 28 and 29): one example item, page by page, like
 // Learn the Rules. Pages: Meet the Item, then (Bin Day) one Get It Ready page per prep step, then Pick the Bin (the
-// game's bin buttons; only the right one works, it glows), then the Result. Nothing is scored or recorded. DOM only.
+// game's bin buttons; only the right one works, it glows), then the Result. Nothing is scored or recorded. The
+// frame (band, Skip, the tip card, Meet and Result) is js/tutorials/walkthrough-frame.js. DOM only.
 import { el } from '../dom.js';
-import { band } from '../band.js';
-import { binIconSvg } from '../art/bins.js';
+import { binButton, binRow as binNav } from '../modes/bin-buttons.js';
 import { drawPrepItem, drawWithLabelShowing } from '../art/prep-art.js';
 import { createItemState, applyAction } from '../state.js';
 import { stateChips, toolLabel } from '../text.js';
 import { itemCard as learnItemCard } from '../learn-cards.js';
-import { richText } from './learn-walkthrough.js';
-
-const GREEN_MS = 450; // the right button shows its check this long, then the next page opens
+import { startWalkthrough } from './walkthrough-frame.js';
 
 /**
  * steps: the walkthrough data from tutorial-data.js ({ meet, lede, prep?, tip, result }). The right bin is the
@@ -23,39 +21,22 @@ export function startSortWalkthrough(root, { item, data, title, steps, tools = n
   const prep = steps.prep ?? [];
   const isPrep = Array.isArray(tools);
   const total = prep.length + 2; // the Get It Ready pages, Pick the Bin and the Result
-  const last = total; // page numbers: 0 Meet, 1..prep.length Get It Ready, then Pick the Bin, then the Result
-  const binPageNo = prep.length + 1;
+  const binPageNo = prep.length + 1; // page numbers: 0 Meet, 1..prep.length Get It Ready, then Pick the Bin, then the Result
   const bin = data.bins.find((b) => b.id === item.bin);
-  let page = 0;
-  let timer = null;
 
-  function show(n) {
-    clearTimeout(timer);
-    timer = null;
-    page = Math.max(0, Math.min(last, n));
-    let content;
-    if (page === 0) content = meetPage();
-    else if (page < binPageNo) content = readyPage(page - 1);
-    else if (page === binPageNo) content = binPage();
-    else content = resultPage();
-    root.replaceChildren(el('div', { class: `screen wt-screen learn sort-wt${isPrep ? ' prep-wt' : ''}` }, chrome(), content));
-    root.querySelector('[data-autofocus]')?.focus({ preventScroll: true });
-    window.scrollTo(0, 0);
-  }
-
-  function chrome() {
-    const header = band({ title, back: { label: 'Back', onClick: () => leave(onLeave) } });
-    header.querySelector('.band-row').append(
-      el('button', { class: 'wt-skip', type: 'button', onclick: () => leave(onSkip) }, 'Skip')
-    );
-    return header;
-  }
-
-  function leave(fn) {
-    clearTimeout(timer);
-    timer = null;
-    fn();
-  }
+  const wt = startWalkthrough(root, {
+    title,
+    screenClass: `screen wt-screen learn sort-wt${isPrep ? ' prep-wt' : ''}`,
+    last: total,
+    total,
+    render: (page) => (page === 0 ? wt.meetPage(itemCard(0), steps.meet, steps.lede)
+      : page < binPageNo ? readyPage(page - 1)
+        : page === binPageNo ? binPage()
+          : wt.resultPage(itemCard(prep.length), bin, item.bin, [item.reason, steps.result].join(' '))),
+    finish: onFinish,
+    onSkip,
+    onLeave,
+  });
 
   // The item after the first `n` prep steps.
   function stateAfter(n) {
@@ -79,23 +60,11 @@ export function startSortWalkthrough(root, { item, data, title, steps, tools = n
     return card;
   }
 
-  function meetPage() {
-    return el('div', { class: 'wt-content' },
-      itemCard(0),
-      el('section', { class: 'wt-card' },
-        el('h2', {}, 'Meet the Item'),
-        el('ol', { class: 'wt-points' },
-          steps.meet.map((text, i) => el('li', {},
-            el('span', { class: 'wt-dot', 'aria-hidden': 'true' }, String(i + 1)),
-            el('span', {}, richText(text))))),
-        el('p', { class: 'wt-lede' }, steps.lede)),
-      el('button', { class: 'btn btn-primary wt-start', type: 'button', onclick: () => show(1) }, 'Start'));
-  }
-
-  // The glowing button that works, or a faded one that does nothing.
+  // The glowing button that works, or a faded one that does nothing. A tap stops the page's tools and bins.
   function only(right) {
+    const pick = (e) => wt.pick(e.currentTarget, e.currentTarget.closest('.wt-content').querySelectorAll('.tools button, .bins button'));
     return right
-      ? { class: 'wt-glow', disabled: false, onclick: (e) => pick(e.currentTarget) }
+      ? { class: 'wt-glow', disabled: false, onclick: pick }
       : { class: 'wt-off', disabled: true, onclick: null };
   }
 
@@ -110,57 +79,22 @@ export function startSortWalkthrough(root, { item, data, title, steps, tools = n
 
   // The game's bin buttons; only `rightBin` works (null: none do).
   function binRow(rightBin) {
-    const bins = data.bins.map((b) => {
+    return binNav(data.bins.map((b) => {
       const o = only(b.id === rightBin);
-      return el('button', {
-        class: `bin ${o.class}`, type: 'button', 'data-bin': b.id, disabled: o.disabled,
-        style: { '--bin-color': b.color ?? '#5f6b7a' }, onclick: o.onclick,
-      }, el('span', { class: 'bin-icon', html: binIconSvg(b.id) }), el('span', { class: 'bin-label' }, b.label));
-    });
-    return el('nav', { class: 'bins', 'aria-label': 'Bins', style: { '--bin-count': String(bins.length) } }, bins);
+      return binButton(b, { extraClass: o.class, disabled: o.disabled, onclick: o.onclick });
+    }));
   }
 
   // Get It Ready (Bin Day): the item as it is before this step, the tools (only this step's tool works) and the bins
   // faded, so the screen looks like the game.
   function readyPage(k) {
-    return el('div', { class: 'wt-content' }, itemCard(k), toolRow(prep[k].tool), binRow(null), tipCard(prep[k].tip, k + 1));
+    return el('div', { class: 'wt-content' }, itemCard(k), toolRow(prep[k].tool), binRow(null), wt.tipCard(prep[k].tip, k + 1));
   }
 
   function binPage() {
-    return el('div', { class: 'wt-content' }, itemCard(prep.length), toolRow(null), binRow(item.bin), tipCard(steps.tip, binPageNo));
+    return el('div', { class: 'wt-content' }, itemCard(prep.length), toolRow(null), binRow(item.bin), wt.tipCard(steps.tip, binPageNo));
   }
 
-  // The right button gets a check for a moment, then the next page opens.
-  function pick(btn) {
-    if (timer) return;
-    btn.classList.replace('wt-glow', 'wt-right');
-    btn.append(el('span', { class: 'wt-check', 'aria-hidden': 'true' }, '✓'));
-    btn.closest('.wt-content').querySelectorAll('.tools button, .bins button').forEach((b) => { b.disabled = true; });
-    timer = setTimeout(() => show(page + 1), GREEN_MS);
-  }
-
-  function resultPage() {
-    const chip = el('span', { class: 'wt-bin', style: { '--wt-bin': bin?.color ?? 'var(--color-brand)' } }, bin?.label ?? item.bin);
-    return el('div', { class: 'wt-content' },
-      itemCard(prep.length),
-      el('section', { class: 'wt-card' },
-        el('p', { class: 'wt-kicker' }, 'Result'),
-        el('h2', { class: 'wt-result' }, 'It goes in the ', chip),
-        el('button', { class: 'btn btn-primary wt-finish wt-glow', type: 'button', onclick: () => leave(onFinish) }, 'Finish Tutorial')),
-      tipCard([item.reason, steps.result].join(' '), total));
-  }
-
-  // The explanation card, with Prev, "N of total" and Next (Finish on the last page).
-  function tipCard(text, n) {
-    return el('div', { class: 'wt-tip', role: 'status' },
-      el('p', {}, richText(text)),
-      el('div', { class: 'wt-nav' },
-        el('button', { class: 'btn wt-prev', type: 'button', disabled: n === 1, onclick: () => show(page - 1) }, '‹ Prev'),
-        el('span', { class: 'wt-count' }, `${n} of ${total}`),
-        el('button', { class: 'btn btn-primary wt-next', type: 'button', onclick: () => (page === last ? leave(onFinish) : show(page + 1)) },
-          page === last ? 'Finish' : 'Next ›')));
-  }
-
-  show(0);
-  return { stop() { clearTimeout(timer); timer = null; } };
+  wt.show(0);
+  return { stop: wt.stop };
 }

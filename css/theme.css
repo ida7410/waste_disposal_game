@@ -18,6 +18,27 @@
   --space-6: clamp(2rem, calc(2rem + (100vw - 18.75rem) * 0.032432), 2.3rem);
   /* The smallest body text (ui-fluid floor): 14 px at 300 px wide, 16 px at 448 px. Never below 14 px. */
   --fs-body-min: clamp(0.875rem, calc(0.875rem + (100vw - 18.75rem) * 0.013514), 1rem);
+  /* Type scale (cleanup, December 2026): every font size style.css uses more than once. Each name is the size at
+     300 px wide; each grows to about 1.15x by 448 px wide, like the spacing tokens. One-off sizes stay in style.css. */
+  --fs-10-9: clamp(0.68rem, calc(0.68rem + (100vw - 18.75rem) * 0.011027), 0.782rem);
+  --fs-11-5: clamp(0.72rem, calc(0.72rem + (100vw - 18.75rem) * 0.011676), 0.828rem);
+  --fs-12: clamp(0.75rem, calc(0.75rem + (100vw - 18.75rem) * 0.012162), 0.8625rem);
+  --fs-12-5: clamp(0.78rem, calc(0.78rem + (100vw - 18.75rem) * 0.012649), 0.897rem);
+  --fs-12-8: clamp(0.8rem, calc(0.8rem + (100vw - 18.75rem) * 0.012973), 0.92rem);
+  --fs-13-6: clamp(0.85rem, calc(0.85rem + (100vw - 18.75rem) * 0.013784), 0.9775rem);
+  --fs-14: clamp(0.875rem, calc(0.875rem + (100vw - 18.75rem) * 0.014189), 1.00625rem);
+  --fs-14-4: clamp(0.9rem, calc(0.9rem + (100vw - 18.75rem) * 0.014595), 1.035rem);
+  --fs-14-7: clamp(0.92rem, calc(0.92rem + (100vw - 18.75rem) * 0.014919), 1.058rem);
+  --fs-15-2: clamp(0.95rem, calc(0.95rem + (100vw - 18.75rem) * 0.015405), 1.0925rem);
+  --fs-16: clamp(1rem, calc(1rem + (100vw - 18.75rem) * 0.016216), 1.15rem);
+  --fs-16-8: clamp(1.05rem, calc(1.05rem + (100vw - 18.75rem) * 0.017027), 1.2075rem);
+  --fs-17-6: clamp(1.1rem, calc(1.1rem + (100vw - 18.75rem) * 0.017838), 1.265rem);
+  --fs-18-4: clamp(1.15rem, calc(1.15rem + (100vw - 18.75rem) * 0.018649), 1.3225rem);
+  --fs-20: clamp(1.25rem, calc(1.25rem + (100vw - 18.75rem) * 0.020270), 1.4375rem);
+  --fs-20-8: clamp(1.3rem, calc(1.3rem + (100vw - 18.75rem) * 0.021081), 1.495rem);
+  --fs-21-6: clamp(1.35rem, calc(1.35rem + (100vw - 18.75rem) * 0.021892), 1.5525rem);
+  --fs-22-4: clamp(1.4rem, calc(1.4rem + (100vw - 18.75rem) * 0.022703), 1.61rem);
+  --fs-24: clamp(1.5rem, calc(1.5rem + (100vw - 18.75rem) * 0.024324), 1.725rem);
   --gutter: clamp(0.75rem, calc(0.75rem + (100vw - 18.75rem) * 0.043243), 1.15rem); /* the left and right edge of every screen's content: 12 px at 300 px wide, 18.4 px at 448 px */
   --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; /* body text, reasons, small print */
   --font-game: "Baloo 2", system-ui, sans-serif; /* headings, item names, buttons, numbers, scores */
@@ -62,9 +83,18 @@
   --bin-icon-fg: #ffffff;
 
   --radius: 14px;
+  /* Shared shapes (cleanup 8): pills and round chips, the big cards, the mid-size buttons. */
+  --radius-pill: 999px;
+  --radius-large: 16px;
+  --radius-medium: 12px;
+  --radius-badge: 10px;          /* step and level number squares, list rows, toggle ends */
   --radius-small: 8px;
   --band-height: 3.75rem; /* the top band on every screen (SPEC 16.4): 60 px at the base size */
   --shadow: 0 2px 8px rgb(20 30 50 / 0.08);
+  /* The game's chunky bottom edge under tiles and buttons (16.3). */
+  --edge-tile: 0 4px 0 var(--color-tile-shadow);
+  --edge-brand: 0 4px 0 var(--color-brand-dark);
+  --edge-band: 0 4px 0 var(--color-band);
   --color-backdrop: rgb(20 30 50 / 0.55);
   --shadow-lift: 0 10px 24px rgb(20 30 50 / 0.22);
 }

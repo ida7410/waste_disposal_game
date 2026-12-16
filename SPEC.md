@@ -496,7 +496,7 @@ Each step has a short intro ("How to Play": the rules, "Your First Try", **Try t
 - **Pages:** Meet the Item (the banana peel in Learn's item card, no Read label; three numbered points: "Look at the item, then pick its bin.", "It's a banana peel.", "It's food scraps."; the line "Next, you'll pick the bin it goes in."; **Start**), then Pick the Bin, then the Result (**Finish Tutorial**), then Tutorial Complete. The band reads `Which Bin?: Example`, with Skip at the top right.
 - **Pick the Bin:** the item card, the game's five bin buttons, then the explanation card ("Food scraps go in the Green Bin. Tap Green Bin.", `‹ Prev`, "1 of 2", `Next ›`). Only the item's own bin works: it glows (gold outline, pulsing); the others are faded and do nothing. Tapping it turns it green with a check for 450 ms, then the Result opens.
 - **The Result:** "It goes in the" and the bin chip, **Finish Tutorial**; the explanation is the item's `reason` and "Tap Finish." ("2 of 2"). No score chip: tutorials never count.
-- **Data:** `tutorial-data.js` holds the meet points, the line, the tip and "Tap Finish"; the right bin is the item's `bin` in `items.json`. The walkthrough is `js/tutorials/sort-walkthrough.js`.
+- **Data:** `tutorial-data.js` holds the meet points, the line, the tip and "Tap Finish"; the right bin is the item's `bin` in `items.json`. The walkthrough is `js/tutorials/sort-walkthrough.js`; both walkthroughs share `js/tutorials/walkthrough-frame.js` (band, pages, green answer), and every bin button comes from `js/modes/bin-buttons.js`.
 
 **Bin Day: a step-by-step walkthrough** (round 29, owner's choices; like Which Bin?)
 - **Pages:** Meet the Item (the aluminum pop can, with its "Has liquid" chip above it as in the game, no Read label; three numbered points: "Look at the item, get it ready, then pick its bin.", "It's an aluminum pop can.", "There's still pop in it."; the line "Next, you'll get it ready, then pick its bin."; **Start**), then Get It Ready, then Pick the Bin, then the Result, then Tutorial Complete. The band reads `Bin Day: Example`, with Skip at the top right.
@@ -505,7 +505,7 @@ Each step has a short intro ("How to Play": the rules, "Your First Try", **Try t
 - **The Result:** as in Which Bin? ("3 of 3"). No score chip.
 - **Data:** `tutorial-data.js` holds the meet points, the line, one `prep` entry per Get It Ready page (`action` applied to the item, `tool` the button that works, its tip), the bin tip and "Tap Finish". The tools are the game's (`toolsForLevel`). Both walkthroughs are `js/tutorials/sort-walkthrough.js`.
 
-**The old coach** (no tutorial uses it since round 29; the code in `js/guide/` and the game modes' `data-guide` targets are kept for now). It ran the real game mode with one item and showed one instruction at a time in a bubble (`guide` steps in `tutorial-data.js`).
+**The old coach** (removed in the cleanup, December 2026). It ran the real game mode with one item and showed one instruction at a time in a bubble; since round 29 no tutorial used it, so its code (`js/guide/coach.js`, `bus.js`, `steps.js`, `ghost.js`), its CSS and the modes' `data-guide` targets are gone.
 
 ### 15.5 Milestone
 | # | Status | Deliverable |
@@ -660,7 +660,7 @@ One current rule per topic. (The round-by-round history is in the git log.)
 |---|---|
 | Home | no Back |
 | A level list (any step) | Home |
-| How to Play, the example (Learn walkthrough or coach), Tutorial Complete | the screen the tutorial was opened from (a level list or Home). Once the player leaves the tutorial, its screens are never returned to |
+| How to Play, the example (the walkthrough), Tutorial Complete | the screen the tutorial was opened from (a level list or Home). Once the player leaves the tutorial, its screens are never returned to |
 | A level being played, and its summary | that step's level list |
 | Today's Sort and its summary | Home |
 | Profile, Leaderboards | Home |

@@ -4,7 +4,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createConsent, clearLocalData, PRIVACY_KEY, PRIVACY_NOTE } from '../js/privacy.js';
 import { createOnline } from '../js/online.js';
-import { nicknameLine } from '../js/text.js';
 
 const TOKEN = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ';
 
@@ -92,11 +91,6 @@ test('deleteMe forgets the player only once the server has deleted it', async ()
   }
   const off = createOnline({ baseUrl: null, fetchFn: fakeFetch({}), store: withPlayer(), host: {} });
   assert.deepEqual(await off.deleteMe(), { ok: false, reason: 'disabled' });
-});
-
-test('profile nickname line', () => {
-  assert.equal(nicknameLine('Bin Boss'), 'Nickname: Bin Boss');
-  assert.match(nicknameLine(null), /No nickname yet/);
 });
 
 test('two callers at once (boot and the nickname pop-up) make only one player', async () => {

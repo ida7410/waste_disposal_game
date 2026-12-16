@@ -8,23 +8,23 @@ import { el } from './dom.js';
  * The item card: the picture, the name and, under the name, any `extra` nodes (Learn's "Read label" link).
  * Returns { card, art, name }; the caller draws the picture into `art` and sets `name`'s text.
  */
-export function itemCard({ extra = [], guide = null, label = null } = {}) {
+export function itemCard({ extra = [], label = null } = {}) {
   const art = el('div', { class: 'item ask-art', 'aria-hidden': 'true' });
   const name = el('p', { class: 'item-name' });
-  const card = el('div', { class: 'ask-item', 'data-guide': guide, 'aria-label': label, role: label ? 'group' : null },
+  const card = el('div', { class: 'ask-item', 'aria-label': label, role: label ? 'group' : null },
     art, el('div', { class: 'ask-item-info' }, name, ...extra));
   return { card, art, name };
 }
 
 /** The question card: "Question N", the question, its examples note and the answer buttons. Returns { card, parts }. */
-export function questionCard({ id, guide = null }) {
+export function questionCard({ id }) {
   const parts = {
     num: el('p', { class: 'card-kicker' }),
     text: el('h2', { class: 'question-text', id }),
     note: el('p', { class: 'question-note' }),
     answers: el('div', { class: 'answers' }),
   };
-  const card = el('section', { class: 'question', 'aria-labelledby': id, 'data-guide': guide },
+  const card = el('section', { class: 'question', 'aria-labelledby': id },
     parts.num, parts.text, parts.note, parts.answers);
   return { card, parts };
 }

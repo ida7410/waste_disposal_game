@@ -1,6 +1,6 @@
 // Boot and routing between screens.
 import { loadGameData, resolveDataUrl } from './data.js';
-import { levelsFor, levelItemsFor, chapterOfItem, layoutOf } from './levels.js';
+import { levelsFor, levelItemsFor, layoutOf } from './levels.js';
 import { bestAccuracy, recordLevel, setProgressLayout } from './progress.js';
 import { recommendedLevel, starsFor, isCleared } from './recommend.js';
 import { saveRun, loadRun, clearRun } from './run-save.js';
@@ -47,7 +47,6 @@ import { serverResultText, streakLine, resumeTitle, resumeSubtitle, nextText, cl
 import { startQuickSort } from './modes/quick-sort.js';
 import { startPrepSort, toolsForLevel } from './modes/prep-sort.js';
 import { startAskQuestions } from './modes/ask-questions.js';
-import { startCoach } from './guide/coach.js';
 import { startLearnWalkthrough } from './tutorials/learn-walkthrough.js';
 import { startSortWalkthrough } from './tutorials/sort-walkthrough.js';
 import { backOf, homeScreen, levelsScreen, tutorialScreen, playScreen, summaryScreen, homeChildScreen, bookScreen } from './nav.js';
@@ -535,106 +534,31 @@ function startTutorial(mode, then = null, from = HOME) {
   }
 
   const { tutorial, example } = found;
-
-  // Learn the Rules is a step-by-step walkthrough (SPEC 15.4): no game mode, nothing recorded.
-  if (mode === 'ask-questions') {
-    active = startLearnWalkthrough(root, {
-      item: example,
-      data,
-      steps: tutorial.walkthrough,
-      onFinish: (path) => {
-        active = null;
-        showTutorialComplete(mode, tutorial, then, path, from);
-      },
-      onSkip: () => {
-        markTutorialSeen(mode);
-        if (then) then();
-        else showLevels(mode);
-      },
-      // The band's back arrow: the screen the tutorial was opened from, without marking it seen.
-      onLeave: goBack
-    });
-    return;
-  }
-
-  // Which Bin? (round 28) and Bin Day (round 29) are step-by-step walkthroughs too, like Learn: no game mode,
-  // nothing recorded. Bin Day shows the game's tool buttons.
-  if (mode === 'quick-sort' || mode === 'prep-sort') {
-    active = startSortWalkthrough(root, {
-      item: example,
-      data,
-      title: `${tutorial.band}: Example`,
-      steps: tutorial.walkthrough,
-      tools: mode === 'prep-sort' ? toolsForLevel(data, example.binDayLevel) : null,
-      onFinish: () => {
-        active = null;
-        showTutorialComplete(mode, tutorial, then, null, from);
-      },
-      onSkip: () => {
-        markTutorialSeen(mode);
-        if (then) then();
-        else showLevels(mode);
-      },
-      onLeave: goBack
-    });
-    return;
-  }
-
-  // The tutorial runs one real item through the existing game mode. Learn the Rules
-  // counts by chapter, so its level is the example's chapter.
-  let coach = null; // the guided steps, stopped when the example ends
-  const options = {
-    items: [example],
-    level: mode === 'ask-questions' ? chapterOfItem(data, example) : mode === 'prep-sort' ? example.binDayLevel : example.level,
-    title: `${tutorial.band}: example`,
-
-    // Tutorial examples must not count towards level progress.
-    practice: true,
-    tutorial: true,
-
-    // Leaving the example returns to its tutorial introduction.
-    onExit: goBack,
-
-    // Completing the example opens the tutorial completion screen.
-    onFinish: () => {
-      active = null;
-      coach?.stop();
-      showTutorialComplete(mode, tutorial, then, null, from);
-    }
+  // Every tutorial is a step-by-step walkthrough (SPEC 15.4): no game mode, nothing recorded. Finish opens the
+  // completion screen; Skip marks the tutorial seen; the band's back arrow leaves without marking it seen.
+  const onFinish = (path = null) => {
+    active = null;
+    showTutorialComplete(mode, tutorial, then, path, from);
   };
+  const onSkip = () => {
+    markTutorialSeen(mode);
+    if (then) then();
+    else showLevels(mode);
+  };
+  const common = { item: example, data, steps: tutorial.walkthrough, onFinish, onSkip, onLeave: goBack };
 
-  // Prep & Sort only needs the tools required by its example item.
-  if (mode === 'prep-sort') {
-    options.tools = data.actions.filter((action) =>
-      (example.steps ?? []).includes(action)
-    );
-  }
-
-  const starter = STARTERS[mode];
-
-  if (!starter) {
-    console.error(`Sortify: unknown game mode "${mode}".`);
-    showLevels(mode);
+  if (mode === 'ask-questions') {
+    active = startLearnWalkthrough(root, common);
     return;
   }
 
-  // The guided steps (SPEC 15.4) run on top of the example. Skip and the end both mark it seen.
-  const reducedMotion = Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-  // The example is drawn first: the coach then finds its controls and its screen.
-  const game = starter(options);
-  coach = startCoach({
-    steps: tutorial.guide,
-    reducedMotion,
-    root,
-    onSkip: () => {
-      markTutorialSeen(mode);
-      if (then) then();
-      else showLevels(mode);
-    },
+  // Which Bin? (round 28) and Bin Day (round 29): Bin Day shows the game's tool buttons.
+  active = startSortWalkthrough(root, {
+    ...common,
+    title: `${tutorial.band}: Example`,
+    tools: mode === 'prep-sort' ? toolsForLevel(data, example.binDayLevel) : null,
   });
-  active = { stop() { coach?.stop(); game.stop(); } };
 }
-
 
 // ---- Level selection ----
 

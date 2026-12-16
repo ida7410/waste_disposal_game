@@ -5,7 +5,7 @@ import { el, mount } from './dom.js';
 import { itemView, masteredCount, MARKS_TO_MASTER } from './book.js';
 import { createItemState } from './state.js';
 import { drawPrepItem } from './art/prep-art.js';
-import { binIconSvg } from './art/bins.js';
+import { binIconSvg, BIN_FALLBACK_COLOR } from './art/bins.js';
 import { band, bandUnder } from './band.js';
 
 
@@ -67,7 +67,7 @@ export function renderBook(root, { items, bins, book, highlight = [], onBack }) 
     const binMastered = list.filter((it) => itemView(book, it.id).mastered).length;
     // The bin header: its colour square, the name, and "9 of 14 mastered".
     return el('section', { class: 'book-bin', 'aria-label': bin.label },
-      el('h2', { class: 'binhead', style: { '--bin': bin.color ?? '#5f6b7a' } },
+      el('h2', { class: 'binhead', style: { '--bin': bin.color ?? BIN_FALLBACK_COLOR } },
         el('i', { 'aria-hidden': 'true' }),
         el('span', {}, bin.label),
         el('span', { class: 'binhead-count' }, `${binMastered} of ${list.length} mastered`)),
@@ -135,7 +135,7 @@ function dots(marks) {
 
 /** The bin as a coloured chip: its icon in a white disc, then its name (the same chip as the bin's on the sheet). */
 function binChip(bin) {
-  return el('span', { class: 'binchip', style: { '--c': bin.color ?? '#5f6b7a' } },
+  return el('span', { class: 'binchip', style: { '--c': bin.color ?? BIN_FALLBACK_COLOR } },
     el('span', { class: 'binchip-icon', 'aria-hidden': 'true', html: binIconSvg(bin.id) }),
     el('span', {}, bin.label));
 }

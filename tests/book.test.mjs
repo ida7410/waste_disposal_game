@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { emptyBook, recordAnswer, mergeBooks, rebuildFromRuns, itemView, masteredCount, recordBookAnswer, loadBook, saveBook, clearBook, BOOK_KEY } from '../js/book.js';
+import { emptyBook, recordAnswer, mergeBooks, rebuildFromRuns, itemView, masteredCount, recordBookAnswer, loadBook, saveBook, BOOK_KEY } from '../js/book.js';
 import { clearLocalData } from '../js/privacy.js';
 
 const data = JSON.parse(readFileSync(new URL('../data/items.json', import.meta.url), 'utf8'));
@@ -105,5 +105,4 @@ test('the device copy: stored, read back, cleared, and cleared with "Delete my d
   const blocked = { getItem() { throw new Error('x'); }, setItem() { throw new Error('x'); }, removeItem() { throw new Error('x'); } };
   assert.equal(saveBook(b, blocked), false);
   assert.deepEqual(loadBook(blocked), emptyBook());
-  assert.doesNotThrow(() => clearBook(blocked));
 });

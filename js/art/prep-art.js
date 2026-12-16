@@ -53,13 +53,6 @@ const LABELS = {
   // A text label for now; real hazard symbols to come (owner is checking which ones).
   'spray-paint': `<rect x="36" y="72" width="48" height="16" rx="4" fill="#fff" ${O}/><text x="60" y="83.5" text-anchor="middle" font-size="8" font-weight="700" font-family="system-ui,sans-serif" fill="#b03a2e" textLength="38" lengthAdjust="spacingAndGlyphs">FLAMMABLE</text>`,
 };
-// What each drawn label shows, in words: the picture can be too small to read,
-// and screen readers can't see it. Describes the drawing above, not a rule.
-const LABEL_CAPTIONS = {
-  'compostable-cup': 'The label says “COMPOSTABLE”.',
-  'spray-paint': 'The label says “FLAMMABLE”.',
-};
-
 // The one word Learn's label box shows for an item's drawn label (round 13 fixes 4).
 const LABEL_WORDS = {
   'compostable-cup': 'Compostable',
@@ -69,11 +62,6 @@ const LABEL_WORDS = {
 /** Learn's label box: the label's word, or "Nothing on the label" when the item has none. */
 export function labelWord(itemId) {
   return LABEL_WORDS[itemId] ?? 'Nothing on the label';
-}
-
-/** Words for an item's drawn label, or '' if it has none. */
-export function labelCaption(itemId) {
-  return LABEL_CAPTIONS[itemId] ?? '';
 }
 
 // Smudges for state.dirty (any item).
@@ -147,17 +135,6 @@ export function splashSvg() {
     <rect class="splash-paper" x="17" y="16" width="26" height="32" rx="2" fill="#fbfbf6" ${O}/>
     <path class="splash-stain" d="M20 30c6-6 10 2 15-3s8 3 6 9-8 8-13 7-11-6-8-13z" fill="#a47a43" opacity=".8"/>
   </svg>`;
-}
-
-/** Update the liquid level of an already-drawn item (0..1) without redrawing it. */
-export function setFill(rootEl, fill) {
-  const rect = rootEl.querySelector('rect.liquid');
-  if (!rect) return;
-  const top = Number(rect.dataset.top);
-  const bottom = Number(rect.dataset.bottom);
-  const y = bottom - Math.max(0, Math.min(1, fill)) * (bottom - top);
-  rect.setAttribute('y', String(y));
-  rect.setAttribute('height', String(bottom - y));
 }
 
 // Bin Day item box (round 23, owner's choice: a big item in the middle, as in the other modes). Every item fits the

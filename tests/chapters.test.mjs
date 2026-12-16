@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { createFlow, startWalk, answerWalk, currentPrompt } from '../js/flow.js';
 import { buildRoutes, validateData } from '../js/validate-core.js';
 import { nodeChapters, itemChapter, chapterItems } from '../js/chapters.js';
-import { levelsFor, levelItemsFor, chapterOfItem } from '../js/levels.js';
+import { levelsFor, levelItemsFor } from '../js/levels.js';
 import { scoreQuestions, POINTS } from '../js/scoring.js';
 import { askHeading } from '../js/text.js';
 
@@ -92,7 +92,6 @@ test('levelsFor: Which Bin? and Bin Day use levels; Learn the Rules uses chapter
   assert.deepEqual(chapters.map((c) => c.name), real.chapters.map((c) => c.name));
   assert.equal(levelItemsFor(real, 'ask-questions', 1).length, chapterItems(real, 1, routes).length);
   assert.equal(levelItemsFor(real, 'ask-questions', 99).length, 0);
-  assert.equal(chapterOfItem(real, byId('tissue')), 3);
 });
 
 // ---- Validator rules for chapters[] (SPEC.md 8) ----

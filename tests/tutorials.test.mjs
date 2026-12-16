@@ -1,42 +1,15 @@
-// The guided tutorials' data (SPEC.md 15.4): targets are real controls, events are real,
-// the coffee cup walks to its Blue Bin leaf with the walkthrough's answers, and intros are short.
+// The tutorials' walkthrough data (SPEC.md 15.4): the banana peel, the pop can's prep, the coffee cup walks to its Blue Bin leaf with the walkthrough's answers, and intros are short.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { TUTORIALS } from '../js/tutorials/tutorial-data.js';
-import { GUIDE_EVENTS } from '../js/guide/bus.js';
-import { checkSteps } from '../js/guide/steps.js';
 import { createFlow, startWalk, answerWalk, currentPrompt } from '../js/flow.js';
 
 const data = JSON.parse(readFileSync(new URL('../data/items.json', import.meta.url), 'utf8'));
-const FIXED = new Set(['next', 'item', 'question']);
-
-// The coach tutorials (Bin Day). Learn the Rules and Which Bin? (round 28) are walkthroughs, not the coach.
-const COACH = Object.entries(TUTORIALS).filter(([, t]) => Array.isArray(t.guide));
-
-// Every target name a mode can put on a control (SPEC 15.4 data-guide).
-function validTargets() {
-  const names = new Set(FIXED);
-  for (const b of data.bins) names.add(`bin-${b.id}`);
-  for (const a of [...data.actions, 'empty']) names.add(`tool-${a}`);
-  return names;
-}
-
-test('every guide step has text, targets that are real controls, and a known event', () => {
-  for (const [mode, t] of COACH) {
-    assert.deepEqual(checkSteps(t.guide), [], mode);
-    const valid = validTargets();
-    for (const s of t.guide) {
-      for (const target of s.targets) assert.ok(valid.has(target), `${mode}: "${target}" is not a control`);
-      if (s.wait.type === 'event') assert.ok(GUIDE_EVENTS.includes(s.wait.event), `${mode}: ${s.wait.event}`);
-    }
-  }
-});
 
 test('Bin Day (round 29): a walkthrough: Empty, then the Blue Bin; the pop can is empty after the prep page', async () => {
   const { createItemState, applyAction } = await import('../js/state.js');
   const t = TUTORIALS['prep-sort'];
-  assert.equal(t.guide, undefined, 'no coach steps');
   const w = t.walkthrough;
   assert.equal(w.meet.length, 3);
   assert.ok(w.meet[0].startsWith('Look at the item'));
@@ -92,26 +65,6 @@ test('the Which Bin? example is still the banana peel, and Bin Day is the pop ca
   assert.equal(TUTORIALS['prep-sort'].exampleItemId, 'pop-can');
 });
 
-test('the copy names the real button: a step that waits for Next says {label}, filled from the control', async () => {
-  const { fillLabel } = await import('../js/guide/steps.js');
-  for (const [mode, t] of COACH) {
-    for (const s of t.guide) {
-      if (!s.targets.includes('next')) continue;
-      assert.ok(s.text.includes('{label}'), `${mode}: "${s.text}" should use {label}`);
-      assert.ok(!/Tap \*\*Next\*\*|tap \*\*Next\*\*/.test(s.text), `${mode}: hard-coded Next`);
-      if (s.short) assert.ok(s.short.includes('{label}'), `${mode}: short text uses {label}`);
-    }
-  }
-  assert.equal(fillLabel('Tap **{label}**.', 'Finish tutorial'), 'Tap **Finish tutorial**.');
-});
-
-test('round 10: every coach tutorial opens by pointing at the item (a "read this" step), and every coach step is an event or a read-this', () => {
-  for (const [mode, t] of COACH) {
-    assert.equal(t.guide[0].wait.type, 'next', `${mode}: first step is a read-this step`);
-    assert.ok(t.guide[0].targets.includes('item'), `${mode}: first step points at the item`);
-  }
-});
-
 // Answers the walk with each step's right answer, in order (what the walkthrough does when the player taps right).
 function walkThrough(flow, item, steps) {
   let walk = startWalk(flow, item);
@@ -119,9 +72,8 @@ function walkThrough(flow, item, steps) {
   return walk;
 }
 
-test('Which Bin? (round 28): a walkthrough, not the coach: Look at the item first, then the banana peel and food scraps', () => {
+test('Which Bin? (round 28): a walkthrough: Look at the item first, then the banana peel and food scraps', () => {
   const t = TUTORIALS['quick-sort'];
-  assert.equal(t.guide, undefined, 'no coach steps');
   const w = t.walkthrough;
   assert.equal(w.meet.length, 3);
   assert.ok(w.meet[0].startsWith('Look at the item'));

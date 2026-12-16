@@ -201,24 +201,9 @@ export function streakLine({ current = 0, best = 0, lastDay = null, played = las
   return `Daily streak: ${days(current)} (best ${best})`;
 }
 
-/** Profile: the player's nickname, or why they might want one. */
-export function nicknameLine(nickname) {
-  return nickname ? `Nickname: ${nickname}` : 'No nickname yet. Players without one won’t be shown on leaderboards.';
-}
-
 /** "The tricky one was “Is it paper or cardboard?” For this item: No." */
 export function missedQuestionText(question, expectedLabels) {
   return `The tricky one was “${question}” For this item: ${expectedLabels.join(' or ')}.`;
-}
-
-/** Ask the Questions "Read label": the label is now drawn on the item; caption says what's on it. */
-export function labelReadText(caption = '') {
-  return caption || 'You read the label. Check the picture for what it says.';
-}
-
-/** Ask the Questions "Read label" on an item with nothing special printed on it. */
-export function noLabelText() {
-  return 'Nothing special on the label: no “compostable” or “biodegradable”, and no hazard symbol.';
 }
 
 /** What the item really holds, for a miss on "Is it empty?" (SPEC.md 4.3). */

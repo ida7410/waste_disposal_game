@@ -79,15 +79,14 @@ js/boot-check.js       # plain script: says so when the modules can't load
 js/modes/feedback-parts.js # the result card's non-empty parts - no DOM
 js/daily.js            # Today's sort: the same five for a Toronto date, the done-today marker, the embed hook - no DOM
 js/dialogs.js          # pop-ups (<dialog>): privacy note, first nickname
-js/guide/bus.js         # guide events with their target, target names, the gate (no DOM)
-js/guide/steps.js       # judging a guided step, firstOpen, checkSteps (no DOM)
 js/guide/seen.js        # the tutorial seen flag, sortright.tutorials.v1 (no DOM)
-js/guide/coach.js       # coach mark: highlight, dim, bubble, wrong-tap repeat (DOM)
-js/guide/ghost.js       # the 'Show me' ghost finger (DOM)
-js/tutorials/tutorial-data.js  # intros, the coach steps (Which Bin?, Bin Day) and the Learn walkthrough text (SPEC 15.4)
+js/tutorials/tutorial-data.js  # intros and the three walkthroughs' text (SPEC 15.4)
+js/tutorials/walkthrough-frame.js # the band, page swap, green answer and shared cards every walkthrough uses - DOM
 js/tutorials/learn-walkthrough.js # Learn the Rules tutorial: step-by-step pages (SPEC 15.4) - DOM
+js/tutorials/sort-walkthrough.js  # Which Bin? and Bin Day tutorials: step-by-step pages (SPEC 15.4) - DOM
 js/scroll-fade.js       # scrolling text in whole lines, the bottom fade, keyboard focus when it overflows - DOM
 js/modes/round-screen.js # the frame all three modes share: top bar, pills, feedback card, Next, events
+js/modes/bin-buttons.js  # the bin buttons and their row, reset and marks (Which Bin?, Bin Day, walkthroughs)
 js/modes/quick-sort.js
 js/modes/prep-sort.js   # also toolsForLevel()
 js/modes/ask-questions.js
@@ -98,6 +97,7 @@ data/items.json
 api/                    # Vercel functions: one file per route, HTTP wiring only
 api/_lib/               # API logic: pure functions taking a db argument (testable without a database)
 api/_lib/memory-db.js   # in-memory stand-in for MongoDB, used by tests and dev-api --memory
+api/_lib/limits.js      # hourly rate-limit counters (new players per IP, runs per player), shared by players.js and results.js
 vercel.json             # ships data/items.json and js/ with the API functions
 scripts/validate.mjs    # data validator (Node, no deps) - also run by CI
 scripts/dev-api.mjs     # game + API on localhost:8787, like Vercel; --memory needs no database
@@ -142,7 +142,7 @@ tests/
 - **CORS:** the API's own website is always allowed; other origins only if listed in `ALLOWED_ORIGINS` (e.g. the partner app later).
 - **Tests run with no network and no database:** API logic lives in `api/_lib/` and takes a `db` argument; tests pass an in-memory fake.
 - **Dates:** streak days and leaderboard weeks use `America/Toronto`, computed on the server for anything stored.
-- **Design:** the look is set by the U3 design pass (SPEC 16.3 and 16.4) and the layout rules (SPEC 16.3, "Spacing"). Colours, fonts, radii and spacing come from `css/theme.css` variables only: `--space-1`..`--space-6` and `--gutter` for every padding, margin and gap in `css/style.css`. Icons are 16, 20 or 24 px. Check a layout change with `?debug=layout` and the measurements in SPEC 16.3.
+- **Design:** the look is set by the U3 design pass (SPEC 16.3 and 16.4) and the layout rules (SPEC 16.3, "Spacing"). Colours, fonts, radii and spacing come from `css/theme.css` variables only: `--space-1`..`--space-6` and `--gutter` for every padding, margin and gap in `css/style.css`. Font sizes use the `--fs-*` scale (the name is the px size on a 300 px screen); corners use `--radius-pill`, `--radius-large`, `--radius-medium`, `--radius`, `--radius-badge` or `--radius-small`; the chunky bottom edge under tiles and buttons is `--edge-tile`, `--edge-brand` or `--edge-band`. Reuse a variable before adding a literal; add a new variable only for a value used in more than one place. Shared pieces: bin buttons come from `js/modes/bin-buttons.js`, tutorial pages from `js/tutorials/walkthrough-frame.js`, cards from `js/learn-cards.js`. Icons are 16, 20 or 24 px. Check a layout change with `?debug=layout` and the measurements in SPEC 16.3.
 
 ## Workflow
 - Work milestone by milestone (SPEC.md section 12, then section 14.10 for online features). Stop at the end of each milestone and summarize what was built, what is left, and anything you were unsure about.

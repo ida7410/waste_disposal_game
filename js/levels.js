@@ -4,7 +4,7 @@
 //   Prep & Sort (Bin Day): its own levels (`binDayLevels`, item.binDayLevel), by the steps (0.5.0).
 //   Learn the Rules (ask-questions): the chapters in items.json (`chapters`).
 import { buildRoutes } from './validate-core.js';
-import { chapterItems, itemChapter, nodeChapters } from './chapters.js';
+import { chapterItems } from './chapters.js';
 
 /** [{ level, name, items }] for a mode, in play order. */
 export function levelsFor(data, mode) {
@@ -38,9 +38,4 @@ export function levelItemsFor(data, mode, level) {
 /** The data layout a version belongs to: "major.minor" (SPEC.md 7.3, 14.7). */
 export function layoutOf(version) {
   return String(version ?? '').split('.').slice(0, 2).join('.');
-}
-
-/** The chapter (Learn the Rules) an item is played in, or 0. */
-export function chapterOfItem(data, item) {
-  return itemChapter(item, buildRoutes(data), nodeChapters(data.chapters));
 }

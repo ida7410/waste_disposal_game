@@ -52,11 +52,6 @@ export function answer(round, binId, ms = 0) {
   return record(round, { ...scoreSort(item, binId), ms, answer: { itemId: item.id, ms, bin: binId } });
 }
 
-/** How many items come after the current one. */
-export function remaining(round) {
-  return Math.max(0, round.items.length - round.index - 1);
-}
-
 export function next(round) {
   if (!isAnswered(round)) return round;
   return { ...round, index: round.index + 1 };

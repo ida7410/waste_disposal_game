@@ -3,6 +3,7 @@
 // optionally tagged with the QR link's group.
 import { randomUUID } from 'node:crypto';
 import { ApiError } from './http.js';
+import { hourKey, usedCount, countEvent } from './limits.js';
 import { newToken, hashToken } from './auth.js';
 import { emptyStreak } from '../../js/streak.js';
 import { cleanGroup } from '../../js/group.js';
@@ -13,16 +14,9 @@ export const NEW_PLAYERS_PER_IP_PER_HOUR = 1000;
 
 /** Count an event per key per hour; throws 429 once `max` is passed. */
 async function checkRate(db, key, max, now) {
-  const hour = now.toISOString().slice(0, 13);
-  const id = `${key}:${hour}`;
-  const limits = db.collection('limits');
-  await limits.updateOne(
-    { _id: id },
-    { $inc: { count: 1 }, $setOnInsert: { expiresAt: new Date(now.getTime() + 2 * 60 * 60 * 1000) } },
-    { upsert: true },
-  );
-  const doc = await limits.findOne({ _id: id });
-  if ((doc?.count ?? 0) > max) throw new ApiError(429, 'rate_limited', 'Too many requests. Try again later.');
+  const id = hourKey(key, now);
+  await countEvent(db, id, now);
+  if ((await usedCount(db, id)) > max) throw new ApiError(429, 'rate_limited', 'Too many requests. Try again later.');
 }
 
 /**
