@@ -412,7 +412,7 @@ export function renderSummary(root, {
   onLevels,
   onHome,
 }) {
-  const { correct, total, accuracy, score, missed, practice } = summary;
+  const { accuracy, missed, practice } = summary;
   const iconBtn = (label, svg, onClick) => el('button', {
     class: 'btn btn-square', type: 'button', 'aria-label': label, title: label, onclick: onClick,
   }, el('span', { class: 'btn-icon', 'aria-hidden': 'true', html: svg }));
@@ -436,8 +436,7 @@ export function renderSummary(root, {
       stars === null ? null : el('div', { class: 'summary-stars' }, starsEl(stars, 40)),
       el('h1', { class: 'sum-heading', tabindex: '-1', 'data-autofocus': true },
         practice ? 'Practice Done' : levelHeading(accuracy, levelName)),
-      el('p', { class: 'sum-meta' }, `${correct} of ${total} right · Score ${score}`),
-      missed.length ? null : el('p', { class: 'sum-nice' }, 'Every item in the right bin. Nice!'),
+      ...sumMeta(summary),
       // The server's lines (points, streak, rank) follow when it has answered (showDailyLines).
       dailyLinesBox(),
       el('div', { class: 'sum-actions' }, row)
@@ -450,10 +449,18 @@ export function renderSummary(root, {
 
 
 
+// The count and score line, and "Nice!" when nothing was missed: every summary has them.
+function sumMeta({ correct, total, score, missed }) {
+  return [
+    el('p', { class: 'sum-meta' }, `${correct} of ${total} right · Score ${score}`),
+    missed.length ? null : el('p', { class: 'sum-nice' }, 'Every item in the right bin. Nice!'),
+  ];
+}
+
 // Today's sort summary (SPEC.md 17.1): the lines fill in from the server (showDailyLines);
 // Home is the main button, "Replay Today's Items" a small link.
 export function renderDailySummary(root, { summary, binLabel, onHome, onReplay, onReview = null }) {
-  const { correct, total, accuracy, score, missed } = summary;
+  const { missed } = summary;
 
   mount(root, el('div', { class: 'screen menu' },
     band({ title: "Today's Sort", back: { label: 'Back to Home', onClick: onHome } }),
@@ -461,8 +468,7 @@ export function renderDailySummary(root, { summary, binLabel, onHome, onReplay, 
       // Today's five marks sit where a level's stars sit (round 7): the same marks as the Done for Today card.
       summary.marks?.length ? el('div', { class: 'sum-marks' }, marksRow(summary.marks)) : null,
       el('h1', { class: 'sum-heading', tabindex: '-1', 'data-autofocus': true }, 'Done for Today'),
-      el('p', { class: 'sum-meta' }, `${correct} of ${total} right · Score ${score}`),
-      missed.length ? null : el('p', { class: 'sum-nice' }, 'Every item in the right bin. Nice!'),
+      ...sumMeta(summary),
       // The other lines follow when the server has answered.
       dailyLinesBox()),
 

@@ -4,6 +4,7 @@
 import { torontoDay } from './streak.js';
 import { saveRun, loadRun } from './run-save.js';
 import { layoutOf } from './levels.js';
+import { shuffled } from './round.js';
 
 export const DAILY_SIZE = 5;
 export const DAILY_KEY = 'sortright.daily.v1';
@@ -32,15 +33,6 @@ function generator(seed) {
 
 // Verified items with no prep steps (17.1).
 const isPool = (it) => it && it.verified === true && Array.isArray(it.steps) && it.steps.length === 0;
-
-function shuffled(list, rng) {
-  const out = [...list];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
-}
 
 // The rules for the five: enough different bins, and at least one harder (Level 3 or 4) item.
 function fits(five) {
