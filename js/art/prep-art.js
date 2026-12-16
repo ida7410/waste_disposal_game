@@ -149,17 +149,6 @@ export function splashSvg() {
   </svg>`;
 }
 
-/** Update the liquid level of an already-drawn item (0..1) without redrawing it. */
-export function setFill(rootEl, fill) {
-  const rect = rootEl.querySelector('rect.liquid');
-  if (!rect) return;
-  const top = Number(rect.dataset.top);
-  const bottom = Number(rect.dataset.bottom);
-  const y = bottom - Math.max(0, Math.min(1, fill)) * (bottom - top);
-  rect.setAttribute('y', String(y));
-  rect.setAttribute('height', String(bottom - y));
-}
-
 // Bin Day item box (round 23, owner's choice: a big item in the middle, as in the other modes). Every item fits the
 // same square box keeping its proportions: its longer side (height or width) is ITEM_BOX units of the 164-unit scene.
 // The box is sized for the item's largest state (its union bounds), so the drawing never changes size during play.
