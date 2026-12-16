@@ -361,3 +361,14 @@ const CLEARED_FRACTION = 0.7;
 export function percent(fraction) {
   return `${Math.round(fraction * 100)}%`;
 }
+
+/**
+ * Bin Day's score line on the result card (round 25b, owner's choice): the points, then what cost points.
+ * "+8", "(−2 for 2 wrong taps)"; "+10" alone when nothing was lost; "+0" alone for a wrong bin.
+ */
+export function scoreLineParts({ points, missedSteps = 0, wrongTaps = 0, wrongBin = false }) {
+  const lost = [];
+  if (!wrongBin && missedSteps) lost.push(`−${missedSteps * 5} for ${missedSteps === 1 ? 'a missed step' : `${missedSteps} missed steps`}`);
+  if (!wrongBin && wrongTaps) lost.push(`−${wrongTaps} for ${wrongTaps === 1 ? 'a wrong tap' : `${wrongTaps} wrong taps`}`);
+  return { score: `+${points}`, why: lost.length ? `(${lost.join(', ')})` : '' };
+}

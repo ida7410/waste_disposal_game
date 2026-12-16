@@ -41,6 +41,7 @@ export function scorePrep(item, state, binId, { noops = 0 } = {}) {
   };
   if (binId !== item.bin) return { ...base, outcome: 'wrong', points: POINTS.wrong };
   const missed = missedStepCount(pending, dirt);
+  base.missedSteps = missed;
   const points = Math.max(0, POINTS.correct - missed * POINTS.missedStep - noops * POINTS.wrongTap);
   if (dirt.length) return { ...base, outcome: 'contaminated', points, splash: true };
   if (pending.length) return { ...base, outcome: 'partial', points };

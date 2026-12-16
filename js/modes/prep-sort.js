@@ -6,7 +6,7 @@ import { currentItem, record, isDone, score } from '../round.js';
 import { createItemState, applyAction } from '../state.js';
 import { scorePrep } from '../scoring.js';
 import {
-  actionDoneText, prepHeading, contaminationText, nextTimeSentence, stateChips, nextStepText, resultTitle,
+  actionDoneText, prepHeading, scoreLineParts, contaminationText, nextTimeSentence, stateChips, nextStepText, resultTitle,
 } from '../text.js';
 import { pendingSteps, blockedReason } from '../state.js';
 import { binIconSvg } from '../art/bins.js';
@@ -211,6 +211,20 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     }
   }
 
+  function lineOf(r) {
+    return scoreLineParts({ points: r.points, missedSteps: r.missedSteps, wrongTaps: r.wrongTaps, wrongBin: r.outcome === 'wrong' });
+  }
+
+  function scoreLine(r) {
+    const { score, why } = lineOf(r);
+    return el('p', { class: 'feedback-score' }, el('strong', {}, score), why ? el('span', { class: 'feedback-score-why' }, ` ${why}`) : null);
+  }
+
+  function scoreText(r) {
+    const { score, why } = lineOf(r);
+    return `${score} ${why}`.trim() + '.';
+  }
+
   function showFeedback(r) {
     const heading = prepHeading(r.outcome, binLabel(r.correctBin));
     let extra = '';
@@ -224,12 +238,14 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
       heading,
       short: resultTitle(r.outcome, r.correct),
       chip: bins.find((b) => b.id === r.correctBin) ?? null,
+      // Round 25b: the score and what cost points, under the title (owner's choice).
+      top: [scoreLine(r)],
       reason: r.reason,
       bottom: [
         extra ? el('p', { class: 'feedback-extra' }, extra) : null,
         prep ? el('p', { class: 'feedback-prep' }, prep) : null,
       ],
-      speech: `${heading} ${r.reason} ${extra} ${prep}`,
+      speech: `${heading} ${scoreText(r)} ${r.reason} ${extra} ${prep}`,
     });
   }
 
