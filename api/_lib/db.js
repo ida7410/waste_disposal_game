@@ -23,12 +23,11 @@ async function connect(config) {
   const { MongoClient } = await import('mongodb');
   const client = new MongoClient(config.mongoUri, { maxPoolSize: 5, serverSelectionTimeoutMS: 5000 });
   await client.connect();
-  const db = client.db(config.dbName);
-  await ensureIndexes(db);
-  return db;
+  // Indexes are set up once with scripts/setup-db.mjs, not on every cold start (5 round trips each time).
+  return client.db(config.dbName);
 }
 
-/** Indexes from SPEC.md 14.8. Safe to run again (createIndex is idempotent). */
+/** Indexes from SPEC.md 14.8. Run by scripts/setup-db.mjs (and the in-memory db); safe to run again. */
 export async function ensureIndexes(db) {
   const players = db.collection('players');
   await players.createIndex({ tokenHash: 1 }, { unique: true });

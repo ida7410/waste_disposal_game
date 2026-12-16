@@ -45,3 +45,5 @@ The game works fully without a connection. Online, every device gets an anonymou
 **Vercel settings** (Project → Settings → Environment Variables, then redeploy): `MONGODB_URI` (secret), optional `DB_NAME` (default `sortright`), optional `ALLOWED_ORIGINS` (only for a game served from another website, e.g. the partner app later). Check `https://sortify-capstone.vercel.app/api/health` returns `{"ok":true,...}`.
 
 **Against the real database locally:** put `MONGODB_URI` in a `.env` file (git ignores it), run `npm install`, then `node --env-file=.env scripts/dev-api.mjs`.
+
+**A new database:** create its indexes once with `node --env-file=.env scripts/setup-db.mjs` (the server no longer creates them on every cold start; running it again is harmless).
