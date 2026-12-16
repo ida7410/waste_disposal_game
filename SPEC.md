@@ -674,6 +674,10 @@ The Bin Day workstation (Prep & Sort) is one picture.
   "Flammable" or "Nothing on the label") 12 px from the item's edge (round 24b); the item moves left so the two are
   centred together, and keeps its size unless the card is too narrow for both. The link then reads "Hide label". Only the first read counts
   (the `flip` step); hiding and showing it again count nothing. The tag is gone on the next item and on the result card.
+- **Centred when lines are empty (round 26, owner's choice):** the card and the item keep their size. When the message
+  line or the state line is empty, the empty lines still hold their place, and what shows slides by half their height
+  so it's centred in the card (no wide gap on top). It slides back when a message or a chip appears.
+- **Label tag gap (round 26):** the tag sits 12 px from the item (the bench's auto margins no longer push it to the edge).
 - **Long names (round 24b):** a name on two lines never pushes Read label out of the card; the item shrinks a little
   instead (the scene is at least 72 px tall). The two message lines stay reserved even when empty (owner's choice).
 - **The item stands in the middle** of the box, centred both ways, and only moves to make room for the label tag.

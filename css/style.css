@@ -2172,6 +2172,9 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 /* Round 24b: a two-line name no longer pushes Read label out of the card; the item shrinks a little instead. */
 .screen.prep .scene-slot, .screen.prep .station { min-height: 72px; }
 .screen.prep .station .label-tag { flex: 0 1 auto; max-width: 36cqw; }
+/* Round 26: with the tag showing, the bench's auto margins (round 21) would take the free space and push the tag to
+   the card's edge; the bench and the tag sit together instead, 12 px apart. */
+.screen.prep .station.has-tag:not(.has-sink) .bench { margin: 0; }
 .screen.prep .station .label-tag[hidden] { display: none; }
 /* ---- ui-fixes-4: Resume and Start Over on one row ----
    The action row is one fixed height, so the saved-run card puts Start Over at the right of Resume: [ Resume ] [ ↺ ].
@@ -2195,3 +2198,13 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   color: var(--color-good); background: var(--color-good-soft);
 }
 .feedback.is-try .feedback-score .score-chip { color: var(--color-try); background: var(--color-try-soft); }
+
+/* Round 26 (owner's choice): when the message line or the state line is empty, what shows is centred in the card. The
+   empty lines keep their place (so the item keeps its size); the rest slides by half their height (js/modes/prep-sort.js). */
+.screen.prep > .stage > .hint-slot { transform: translateY(var(--lift-hint, 0px)); }
+.screen.prep > .stage > .item-state { transform: translateY(var(--lift-state, 0px)); }
+.screen.prep > .stage > .scene-slot, .screen.prep > .stage > .item-name, .screen.prep > .stage > .read-label {
+  transform: translateY(var(--lift-rest, 0px));
+}
+.screen.prep > .stage > * { transition: transform .2s ease; }
+@media (prefers-reduced-motion: reduce) { .screen.prep > .stage > * { transition: none; } }

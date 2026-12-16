@@ -70,6 +70,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
   const stateEl = el('p', { class: 'item-state' });
   // One message line under the scene (one element, one style): the last thing that happened, else the hint for the next step.
   const msgEl = el('p', { class: 'message' });
+  const hintSlot = el('div', { class: 'hint-slot' }, msgEl);
   let transient = '';
   let hintText = '';
   const resultArt = el('div', { class: 'item result-art', 'aria-hidden': 'true', hidden: true });
@@ -100,7 +101,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     // Round 23 (owner's choice, like the other modes): the instruction on top, the item big in the middle, then the
     // name, Read label and the state line under it.
     // Round 24: the state chips move above the item (owner's choice).
-    stage: [el('div', { class: 'hint-slot' }, msgEl), stateEl, el('div', { class: 'scene-slot' }, station.rootEl, resultArt), nameEl, labelBtn],
+    stage: [hintSlot, stateEl, el('div', { class: 'scene-slot' }, station.rootEl, resultArt), nameEl, labelBtn],
     // The prep tools sit in the bottom sheet, above the bins: every control is in one place (SPEC 16.4).
     sheetTop: [station.toolsEl],
     bins: el('nav', { class: 'bins', 'aria-label': 'Bins', style: { '--bin-count': String(bins.length) } }, binEls),
@@ -110,7 +111,25 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
   // The state as chips (round 23c, owner's report: the grey line was hard to see), e.g. "Has liquid" "Lid on".
   function showState() {
     stateEl.replaceChildren(...stateChips(state).map((w) => el('span', { class: 'state-chip' }, w)));
+    recenter();
   }
+
+  // Round 26 (owner's choice): the card keeps its size and the item keeps its size, but when the message line or the
+  // state line is empty, what is showing is centred in the card (no wide gap on top). The empty lines still hold their
+  // place, so the item never resizes; the content slides by half the empty height (css: --lift-*).
+  function recenter() {
+    const stage = hintSlot.parentElement;
+    if (!stage || frame.isAnswered()) return;
+    const gap = parseFloat(getComputedStyle(stage).rowGap) || 0;
+    const hintH = msgEl.hidden || msgEl.textContent ? 0 : hintSlot.offsetHeight + gap;
+    const stateH = stateEl.childElementCount ? 0 : stateEl.offsetHeight + gap;
+    const half = (hintH + stateH) / 2;
+    stage.style.setProperty('--lift-hint', `${half}px`);
+    stage.style.setProperty('--lift-state', `${half - hintH}px`);
+    stage.style.setProperty('--lift-rest', `${half - hintH - stateH}px`);
+  }
+  const onResize = () => recenter();
+  globalThis.addEventListener?.('resize', onResize);
 
   function setLabelShown(on) {
     labelShown = on;
@@ -128,6 +147,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
 
   function renderMessage() {
     msgEl.textContent = transient || hintText;
+    recenter();
   }
 
   function say(text) {
@@ -252,5 +272,5 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     });
   }
 
-  return { stop: frame.stop };
+  return { stop: () => { globalThis.removeEventListener?.('resize', onResize); return frame.stop(); } };
 }
