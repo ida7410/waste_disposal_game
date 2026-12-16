@@ -87,6 +87,7 @@
   --radius-pill: 999px;
   --radius-large: 16px;
   --radius-medium: 12px;
+  --radius-badge: 10px;          /* step and level number squares, list rows, toggle ends */
   --radius-small: 8px;
   --band-height: 3.75rem; /* the top band on every screen (SPEC 16.4): 60 px at the base size */
   --shadow: 0 2px 8px rgb(20 30 50 / 0.08);

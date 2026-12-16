@@ -212,7 +212,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .trail { width: 100%; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--space-1); }
 .trail li {
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-2); font-size: var(--fs-14-4);
-  padding: var(--space-2) var(--space-3); border-radius: 10px; background: var(--color-surface); border: 1px solid var(--color-tile-border);
+  padding: var(--space-2) var(--space-3); border-radius: var(--radius-badge); background: var(--color-surface); border: 1px solid var(--color-tile-border);
 }
 .trail-q { color: var(--color-muted); flex: 1 1 10rem; min-width: 0; }
 .trail li strong { white-space: nowrap; font-family: var(--font-game); font-weight: 800; }
@@ -367,7 +367,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .band .pill.gold { background: var(--color-gold); color: var(--color-on-gold); }
 .seg-wrap { margin-top: var(--space-2); }
 .seg { display: flex; gap: var(--space-1); }
-.seg i { flex: 1; height: 8px; border-radius: 4px; background: rgb(255 255 255 / .25); }
+.seg i { flex: 1; height: 8px; border-radius: var(--radius-pill); background: rgb(255 255 255 / .25); }
 .seg i.done { background: var(--color-gold); }
 .seg i.now { background: var(--color-on-band); }
 .seg-label { font-size: var(--fs-12-8); color: var(--color-band-text-soft); margin-top: var(--space-1); }
@@ -388,12 +388,12 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .step-main { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: var(--space-3); align-items: center; padding: var(--space-3) var(--space-2) var(--space-3) var(--space-4); flex: 1; min-width: 0; text-align: left; font: inherit; color: var(--color-text); background: none; border: 0; cursor: pointer; }
 .step-main:disabled { opacity: .6; cursor: default; }
 .home { --step-badge: 36px; }
-.step-badge { width: var(--step-badge); height: var(--step-badge); border-radius: 10px; background: var(--color-brand-soft); color: var(--color-brand); font-family: var(--font-game); font-weight: 800; font-size: var(--fs-20); display: grid; place-items: center; }
+.step-badge { width: var(--step-badge); height: var(--step-badge); border-radius: var(--radius-badge); background: var(--color-brand-soft); color: var(--color-brand); font-family: var(--font-game); font-weight: 800; font-size: var(--fs-20); display: grid; place-items: center; }
 .step-body { display: flex; flex-direction: column; align-items: stretch; min-width: 0; }
 .step-name { flex-wrap: wrap; align-items: center; font-family: var(--font-game); font-weight: 800; line-height: 1.1; }
 .step-name small { font-family: var(--font-body); font-weight: 600; font-size: var(--fs-12-8); color: var(--color-muted); white-space: nowrap; }
 .step-line { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; font-size: var(--fs-13-6); color: var(--color-muted); }
-.step-body .bar { display: block; height: 5px; border-radius: 3px; background: #e6eaee; margin-top: var(--space-2); overflow: hidden; }
+.step-body .bar { display: block; height: 5px; border-radius: var(--radius-pill); background: #e6eaee; margin-top: var(--space-2); overflow: hidden; }
 .step-body .bar b { display: block; height: 100%; background: var(--color-brand); }
 .play-sm { width: 44px; height: 44px; border-radius: var(--radius-medium); border: 0; background: var(--color-brand); color: var(--color-on-brand); display: grid; place-items: center; box-shadow: 0 3px 0 var(--color-band); cursor: pointer; }
 .play-sm svg { width: 20px; height: 20px; }
@@ -404,7 +404,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .book-text { display: flex; flex-direction: column; }
 .book-title { font-family: var(--font-game); font-weight: 800; font-size: var(--fs-16-8); }
 .book-text .meta { margin: 0; font-size: var(--fs-13-6); color: var(--color-muted); }
-.bookbar { height: 8px; border-radius: 4px; background: #e6eaee; overflow: hidden; display: block; }
+.bookbar { height: 8px; border-radius: var(--radius-pill); background: #e6eaee; overflow: hidden; display: block; }
 .bookbar b { display: block; height: 100%; }
 .links { display: flex; justify-content: space-around; padding-top: var(--space-1); margin-top: auto; }
 /* Pop-up size (300x420, or any screen 460 px tall or less): one row for the lead card, no tagline, shorter rows. */
@@ -470,7 +470,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .coin-mini { display: inline-grid; place-items: center; flex: none; }
 .coin-mini svg { display: block; }
 .points-amount { display: inline-flex; align-items: center; gap: var(--space-1); font-weight: 700; color: var(--color-brand); }
-.book-bar { height: 8px; border-radius: 4px; background: #e6eaee; margin: var(--space-2) 0 0; overflow: hidden; }
+.book-bar { height: 8px; border-radius: var(--radius-pill); background: #e6eaee; margin: var(--space-2) 0 0; overflow: hidden; }
 .book-bar b { display: block; height: 100%; background: var(--color-gold); }
 
 /* Level list: the stars sit at the right of the title (the reference); the book's marks are gold (17.7). */
@@ -561,7 +561,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .profile .confirm-box { margin-top: 0; }
 
 /* Sorting book */
-.band-under .book-bar { height: 8px; border-radius: 4px; background: var(--color-tile-shadow); overflow: hidden; }
+.band-under .book-bar { height: 8px; border-radius: var(--radius-pill); background: var(--color-tile-shadow); overflow: hidden; }
 .band-under .book-bar b { display: block; height: 100%; background: var(--color-gold); }
 .binhead { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-4) 0 var(--space-2); font-family: var(--font-game); font-weight: 800; font-size: var(--fs-16-8); }
 .binhead i { width: 14px; height: 14px; border-radius: 4px; background: var(--bin); flex: none; }
@@ -668,7 +668,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 /* Home between 721 and 820 px tall (1280x800): 16 px between sections, so the page does not scroll. */
 @media (min-height: 721px) and (max-height: 820px) { .home { gap: var(--space-4); } }
 /* Profile while it loads: skeleton bars sized like the balance and the name. */
-.skel-balance { width: 64px; height: 28px; border-radius: 10px; }
+.skel-balance { width: 64px; height: 28px; border-radius: var(--radius-badge); }
 .skel-name { width: 110px; height: 14px; display: inline-block; margin-top: var(--space-1); }
 /* The done card (Home after today's sort): the gap between sections drops to 16 px so it fits, and on
    compact screens the card stacks (its marks row would not fit beside the button). */
@@ -704,8 +704,8 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 /* The done card's short line (only shown at compact heights). */
 
 .segmented { overflow: visible; }
-.seg-btn:first-child { border-radius: 10px 0 0 10px; }
-.seg-btn:last-child { border-radius: 0 10px 10px 0; }
+.seg-btn:first-child { border-radius: var(--radius-badge) 0 0 var(--radius-badge); }
+.seg-btn:last-child { border-radius: 0 var(--radius-badge) var(--radius-badge) 0; }
 .seg-btn:focus-visible { position: relative; z-index: 1; outline: 3px solid var(--color-focus); outline-offset: 2px; }
 
 @media (max-height: 460px) {
@@ -989,7 +989,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .level-row.is-recommended { border: 2px solid var(--color-brand); box-shadow: var(--edge-brand); }
 .level-badge {
   font-family: var(--font-game);
-  width: 36px; height: 36px; border-radius: 10px; background: var(--color-brand-soft); color: var(--color-brand);
+  width: 36px; height: 36px; border-radius: var(--radius-badge); background: var(--color-brand-soft); color: var(--color-brand);
   display: grid; place-items: center; font-weight: 800; font-size: clamp(1.1875rem, calc(1.1875rem + (100vw - 18.75rem) * 0.019256), 1.36562rem); line-height: 1;
 }
 .level-badge.is-done { background: var(--color-brand); color: var(--color-on-brand); }
@@ -1032,7 +1032,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   background: var(--color-surface); border-radius: 24px 24px 0 0; padding: var(--space-2) var(--space-4) var(--space-5);
   box-shadow: 0 -10px 30px rgb(0 0 0 / .2);
 }
-.book-grab { width: 40px; height: 5px; border-radius: 3px; background: #d3d7dd; margin: 0 auto var(--space-2); }
+.book-grab { width: 40px; height: 5px; border-radius: var(--radius-pill); background: #d3d7dd; margin: 0 auto var(--space-2); }
 .book-sheet-hero { height: 150px; border-radius: 18px; background: var(--color-sheet); display: grid; place-items: center; margin-top: var(--space-3); }
 .book-sheet-hero svg { height: 104px; width: auto; }
 .book-sheet-name-row { display: flex; align-items: center; gap: 10px; margin-top: var(--space-4); flex-wrap: wrap; }
@@ -1523,7 +1523,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .band-under { padding: var(--space-2) var(--gutter) 0; }
 .band-under .seg-wrap { margin-top: 0; }
 .band-under .seg { gap: var(--space-1); }
-.band-under .seg i { height: 8px; border-radius: 4px; background: var(--color-tile-shadow); }
+.band-under .seg i { height: 8px; border-radius: var(--radius-pill); background: var(--color-tile-shadow); }
 .band-under .seg i.done { background: var(--color-brand); }
 .band-under .seg i.now { background: var(--color-gold); }
 .band-under .seg-label { color: var(--color-muted); margin-top: var(--space-1); }
