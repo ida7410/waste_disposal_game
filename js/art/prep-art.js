@@ -53,13 +53,6 @@ const LABELS = {
   // A text label for now; real hazard symbols to come (owner is checking which ones).
   'spray-paint': `<rect x="36" y="72" width="48" height="16" rx="4" fill="#fff" ${O}/><text x="60" y="83.5" text-anchor="middle" font-size="8" font-weight="700" font-family="system-ui,sans-serif" fill="#b03a2e" textLength="38" lengthAdjust="spacingAndGlyphs">FLAMMABLE</text>`,
 };
-// What each drawn label shows, in words: the picture can be too small to read,
-// and screen readers can't see it. Describes the drawing above, not a rule.
-const LABEL_CAPTIONS = {
-  'compostable-cup': 'The label says “COMPOSTABLE”.',
-  'spray-paint': 'The label says “FLAMMABLE”.',
-};
-
 // The one word Learn's label box shows for an item's drawn label (round 13 fixes 4).
 const LABEL_WORDS = {
   'compostable-cup': 'Compostable',
@@ -69,11 +62,6 @@ const LABEL_WORDS = {
 /** Learn's label box: the label's word, or "Nothing on the label" when the item has none. */
 export function labelWord(itemId) {
   return LABEL_WORDS[itemId] ?? 'Nothing on the label';
-}
-
-/** Words for an item's drawn label, or '' if it has none. */
-export function labelCaption(itemId) {
-  return LABEL_CAPTIONS[itemId] ?? '';
 }
 
 // Smudges for state.dirty (any item).

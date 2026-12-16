@@ -102,11 +102,3 @@ export function saveBook(book, store = defaultStore()) {
     return false;
   }
 }
-
-export function clearBook(store = defaultStore()) {
-  try {
-    store?.removeItem(BOOK_KEY);
-  } catch {
-    // Storage blocked: nothing saved here.
-  }
-}
