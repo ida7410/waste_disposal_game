@@ -2,6 +2,7 @@
 // server re-scores it with the game's own modules and never trusts a score.
 import { randomUUID } from 'node:crypto';
 import { ApiError } from './http.js';
+import { hourKey, usedCount, countEvent } from './limits.js';
 import { gameData, levelItems, levelNumbers, dailyItemsFor, MODES, DATA_VERSION } from './game-data.js';
 import { layoutOf } from '../../js/levels.js';
 import { rankFor } from './leaderboard.js';
@@ -147,10 +148,8 @@ export async function submitRun(db, player, body, now) {
   if (existing) return existing.response;
   checkDay(body, now);
 
-  const limits = db.collection('limits');
-  const limitId = `runs:${player._id}:${now.toISOString().slice(0, 13)}`;
-  const used = (await limits.findOne({ _id: limitId }))?.count ?? 0;
-  if (used >= RUNS_PER_PLAYER_PER_HOUR) throw new ApiError(429, 'rate_limited', 'Too many runs this hour. Try again later.');
+  const limitId = hourKey(`runs:${player._id}`, now);
+  if ((await usedCount(db, limitId)) >= RUNS_PER_PLAYER_PER_HOUR) throw new ApiError(429, 'rate_limited', 'Too many runs this hour. Try again later.');
 
   const run = rescoreRun(body);
   const daily = body.mode === 'daily';
@@ -183,11 +182,7 @@ export async function submitRun(db, player, body, now) {
   await db.collection('players').updateOne({ _id: player._id }, { $set: daily ? { streak, lastSeenAt: now } : { lastSeenAt: now } });
   // Today's sort is one run a day, so it has no best of its own; the boards sum the days (17.3).
   const best = daily ? null : await updateBest(db, player, body, run, now);
-  await limits.updateOne(
-    { _id: limitId },
-    { $inc: { count: 1 }, $setOnInsert: { expiresAt: new Date(now.getTime() + 2 * 60 * 60 * 1000) } },
-    { upsert: true },
-  );
+  await countEvent(db, limitId, now);
   // Ranks (SPEC.md 14.7) are worked out after the run is stored, so it counts; kept with the response.
   const rank = {
     score: {

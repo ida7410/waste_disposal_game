@@ -97,6 +97,7 @@ data/items.json
 api/                    # Vercel functions: one file per route, HTTP wiring only
 api/_lib/               # API logic: pure functions taking a db argument (testable without a database)
 api/_lib/memory-db.js   # in-memory stand-in for MongoDB, used by tests and dev-api --memory
+api/_lib/limits.js      # hourly rate-limit counters (new players per IP, runs per player), shared by players.js and results.js
 vercel.json             # ships data/items.json and js/ with the API functions
 scripts/validate.mjs    # data validator (Node, no deps) - also run by CI
 scripts/dev-api.mjs     # game + API on localhost:8787, like Vercel; --memory needs no database
