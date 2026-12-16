@@ -84,9 +84,17 @@
   --bin-icon-fg: #ffffff;
 
   --radius: 14px;
+  /* Shared shapes (cleanup 8): pills and round chips, the big cards, the mid-size buttons. */
+  --radius-pill: 999px;
+  --radius-large: 16px;
+  --radius-medium: 12px;
   --radius-small: 8px;
   --band-height: 3.75rem; /* the top band on every screen (SPEC 16.4): 60 px at the base size */
   --shadow: 0 2px 8px rgb(20 30 50 / 0.08);
+  /* The game's chunky bottom edge under tiles and buttons (16.3). */
+  --edge-tile: 0 4px 0 var(--color-tile-shadow);
+  --edge-brand: 0 4px 0 var(--color-brand-dark);
+  --edge-band: 0 4px 0 var(--color-band);
   --color-backdrop: rgb(20 30 50 / 0.55);
   --shadow-lift: 0 10px 24px rgb(20 30 50 / 0.22);
 }

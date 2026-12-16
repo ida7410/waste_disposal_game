@@ -52,7 +52,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 
 /* Top bar */
 .pill {
-  font-size: var(--fs-13-6); font-weight: 600; padding: var(--space-1) var(--space-3); border-radius: 999px;
+  font-size: var(--fs-13-6); font-weight: 600; padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill);
   background: var(--color-accent-soft); color: var(--color-accent); white-space: nowrap;
 }
 
@@ -125,7 +125,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   position: relative; min-height: 84px; min-width: 44px; padding: var(--space-2) var(--space-1) var(--space-2);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1);
   font: inherit; color: var(--color-on-brand); cursor: pointer;
-  background: var(--bin-color); border: 0; border-radius: 16px;
+  background: var(--bin-color); border: 0; border-radius: var(--radius-large);
   box-shadow: 0 5px 0 color-mix(in srgb, var(--bin-color) 65%, #000);
   transition: transform .12s ease, opacity .2s ease, box-shadow .12s ease;
 }
@@ -135,7 +135,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   display: grid; place-items: center; background: #fff; color: var(--bin-color);
 }
 .binchip {
-  display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1); border-radius: 999px;
+  display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1); border-radius: var(--radius-pill);
   background: var(--bin-color); color: #fff; font-family: var(--font-game); font-weight: 800; font-size: var(--fs-15-2);
   white-space: nowrap; margin-left: auto;
 }
@@ -161,7 +161,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .prep { gap: var(--space-3); }
 .prep .stage { justify-content: flex-start; gap: var(--space-2); }
 /* Bin Day scene (16.4): the bottle, the sink and the Tilt handle sit inside one white tile. */
-.station { width: 100%; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2); min-height: 0; background: var(--color-surface); border: 1.5px solid var(--color-tile-border); border-radius: var(--radius); box-shadow: 0 4px 0 var(--color-tile-shadow); padding: var(--space-4) var(--space-3); }
+.station { width: 100%; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2); min-height: 0; background: var(--color-surface); border: 1.5px solid var(--color-tile-border); border-radius: var(--radius); box-shadow: var(--edge-tile); padding: var(--space-4) var(--space-3); }
 .bench { width: 100%; display: flex; align-items: flex-end; justify-content: center; gap: var(--space-3); }
 .item-holder {
   position: relative; z-index: 10; flex: none;
@@ -359,7 +359,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 /* The back arrow: its 44 px box starts 16 px left of the gutter so the chevron sits on the gutter; the box's right
    edge is pulled 10 px in so the title follows the arrow at --space-2 (the chevron is inset in its 24 px icon). */
 .band.has-back .band-row { gap: 0; }
-.band .iconbtn { margin: 0 -10px 0 calc(-1 * var(--space-4)); width: 44px; height: 44px; border: 0; background: none; color: var(--color-on-band); display: grid; place-items: center; border-radius: 12px; padding: 0; }
+.band .iconbtn { margin: 0 -10px 0 calc(-1 * var(--space-4)); width: 44px; height: 44px; border: 0; background: none; color: var(--color-on-band); display: grid; place-items: center; border-radius: var(--radius-medium); padding: 0; }
 .band .iconbtn svg { width: 24px; height: 24px; }
 .band .pill { background: rgb(255 255 255 / .16); color: var(--color-on-band); font-size: var(--fs-14-4); padding: var(--space-1) var(--space-3); }
 /* The score text sits 1 px high in its pill (checked zoomed at 390): nudged down so the ink is centred. */
@@ -376,15 +376,15 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .band .streak-pill, .band .points-pill { display: inline-flex; align-items: center; gap: var(--space-1); }
 .band .streak-pill svg, .band .points-pill svg { width: 16px; height: 16px; flex: none; }
 .band .points-pill { background: var(--color-gold); color: var(--color-on-gold); }
-.lead-card { display: flex; background: var(--color-surface); border: 2px solid var(--color-brand); border-radius: 16px; box-shadow: 0 4px 0 var(--color-band); padding: var(--space-4); }
+.lead-card { display: flex; background: var(--color-surface); border: 2px solid var(--color-brand); border-radius: var(--radius-large); box-shadow: var(--edge-band); padding: var(--space-4); }
 .lead-text { font-family: var(--font-game); font-weight: 800; font-size: var(--fs-20); line-height: 1.1; margin: 0; }
 .lead-sub { color: var(--color-muted); margin: 0; font-size: var(--fs-15-2); }
 .lead-card .actions { display: flex; flex-direction: column; gap: var(--space-3); }
-.lead-card .btn.gold { border: 0; width: 100%; min-height: 56px; font-size: var(--fs-21-6); border-radius: 16px; background: var(--color-gold); color: var(--color-on-gold); box-shadow: 0 5px 0 var(--color-gold-shadow); }
+.lead-card .btn.gold { border: 0; width: 100%; min-height: 56px; font-size: var(--fs-21-6); border-radius: var(--radius-large); background: var(--color-gold); color: var(--color-on-gold); box-shadow: 0 5px 0 var(--color-gold-shadow); }
 .lead-card .btn.gold svg { width: 20px; height: 20px; }
 .home-label { font-family: var(--font-game); font-weight: 800; font-size: var(--fs-16-8); margin: var(--space-2) 0 calc(-1 * var(--space-1)); }
 .step-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
-.step-row { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-3) 0 0; background: var(--color-surface); border: 1.5px solid var(--color-tile-border); border-radius: 16px; box-shadow: 0 4px 0 var(--color-tile-shadow); }
+.step-row { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-3) 0 0; background: var(--color-surface); border: 1.5px solid var(--color-tile-border); border-radius: var(--radius-large); box-shadow: var(--edge-tile); }
 .step-main { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: var(--space-3); align-items: center; padding: var(--space-3) var(--space-2) var(--space-3) var(--space-4); flex: 1; min-width: 0; text-align: left; font: inherit; color: var(--color-text); background: none; border: 0; cursor: pointer; }
 .step-main:disabled { opacity: .6; cursor: default; }
 .home { --step-badge: 36px; }
@@ -395,10 +395,10 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .step-line { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; font-size: var(--fs-13-6); color: var(--color-muted); }
 .step-body .bar { display: block; height: 5px; border-radius: 3px; background: #e6eaee; margin-top: var(--space-2); overflow: hidden; }
 .step-body .bar b { display: block; height: 100%; background: var(--color-brand); }
-.play-sm { width: 44px; height: 44px; border-radius: 12px; border: 0; background: var(--color-brand); color: #fff; display: grid; place-items: center; box-shadow: 0 3px 0 var(--color-band); cursor: pointer; }
+.play-sm { width: 44px; height: 44px; border-radius: var(--radius-medium); border: 0; background: var(--color-brand); color: #fff; display: grid; place-items: center; box-shadow: 0 3px 0 var(--color-band); cursor: pointer; }
 .play-sm svg { width: 20px; height: 20px; }
-.book-row { display: grid; grid-template-columns: 30px minmax(0, 1fr) 70px; gap: var(--space-3); align-items: center; padding: var(--space-3) var(--space-4); width: 100%; text-align: left; font: inherit; color: var(--color-text); cursor: pointer; background: var(--color-surface); border: 1.5px solid var(--color-tile-border); border-radius: 16px; box-shadow: 0 4px 0 var(--color-tile-shadow); }
-.start-chip { font-family: var(--font-body); font-weight: 700; line-height: 1.2; color: var(--color-brand); background: var(--color-brand-soft); border-radius: 999px; padding: var(--space-1) var(--space-2); white-space: nowrap; display: inline-flex; align-items: center; align-self: center; }
+.book-row { display: grid; grid-template-columns: 30px minmax(0, 1fr) 70px; gap: var(--space-3); align-items: center; padding: var(--space-3) var(--space-4); width: 100%; text-align: left; font: inherit; color: var(--color-text); cursor: pointer; background: var(--color-surface); border: 1.5px solid var(--color-tile-border); border-radius: var(--radius-large); box-shadow: var(--edge-tile); }
+.start-chip { font-family: var(--font-body); font-weight: 700; line-height: 1.2; color: var(--color-brand); background: var(--color-brand-soft); border-radius: var(--radius-pill); padding: var(--space-1) var(--space-2); white-space: nowrap; display: inline-flex; align-items: center; align-self: center; }
 .pts-empty { margin-top: var(--space-1); }
 .book-row svg { width: 24px; height: 24px; }
 .book-text { display: flex; flex-direction: column; }
@@ -466,7 +466,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .sum-heading { font-family: var(--font-game); font-weight: 800; font-size: var(--fs-21-6); line-height: 1.1; margin: var(--space-1) 0 0; }
 .sum-meta { color: var(--color-muted); margin: 0; }
 .daily-lines { width: 100%; display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-2); }
-.line-pts { display: flex; align-items: center; gap: var(--space-3); background: #fff8e5; border: 1.5px solid #f3dc9c; border-radius: 12px; padding: var(--space-2) var(--space-3); font-weight: 700; }
+.line-pts { display: flex; align-items: center; gap: var(--space-3); background: #fff8e5; border: 1.5px solid #f3dc9c; border-radius: var(--radius-medium); padding: var(--space-2) var(--space-3); font-weight: 700; }
 .coin-mini { display: inline-grid; place-items: center; flex: none; }
 .coin-mini svg { display: block; }
 .points-amount { display: inline-flex; align-items: center; gap: var(--space-1); font-weight: 700; color: var(--color-brand); }
@@ -491,7 +491,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
    These rules come after the older ones above and override them. ---- */
 
 /* 1. The tile: every white box (level rows, summary hero, missed items, book tiles, Profile). */
-.tile, .card { background: var(--color-surface); border: 1.5px solid var(--color-tile-border); border-radius: 16px; box-shadow: 0 4px 0 var(--color-tile-shadow); }
+.tile, .card { background: var(--color-surface); border: 1.5px solid var(--color-tile-border); border-radius: var(--radius-large); box-shadow: var(--edge-tile); }
 
 /* 2. Status lines: small, muted, one line, not bold. */
 .profile-status, .daily-line.is-status { font-size: var(--fs-14-4); color: var(--color-muted); font-weight: 400; margin: 0; }
@@ -519,7 +519,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .sum { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .sum .sum-meta { margin: 0; color: var(--color-text); font-size: var(--fs-16); }
 .sum .daily-lines { display: flex; flex-direction: column; gap: var(--space-2); width: 100%; margin-top: var(--space-2); }
-.sum .daily-line { display: flex; align-items: center; gap: var(--space-3); margin: 0; padding: var(--space-2) var(--space-3); border-radius: 12px; background: var(--color-bg); text-align: left; }
+.sum .daily-line { display: flex; align-items: center; gap: var(--space-3); margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-medium); background: var(--color-bg); text-align: left; }
 .sum .daily-line.line-pts { background: #fff6dd; }
 .sum .daily-line.is-status { background: none; padding: 0; justify-content: center; text-align: center; }
 .line-icon { display: inline-grid; width: 24px; height: 24px; flex: none; color: var(--color-brand); }
@@ -537,7 +537,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .ptsbox .coin { display: inline-grid; flex: none; }
 .pts-big { font-family: var(--font-game); font-weight: 800; font-size: clamp(2.6rem, calc(2.6rem + (100vw - 18.75rem) * 0.042162), 2.99rem); line-height: 1; margin: 0; }
 .pts-label { margin: var(--space-1) 0 0; color: var(--color-muted); font-weight: 600; }
-.soon-row { display: flex; gap: var(--space-3); align-items: center; padding: var(--space-3) var(--space-4); border-radius: 16px; background: var(--color-sheet); color: var(--color-muted); }
+.soon-row { display: flex; gap: var(--space-3); align-items: center; padding: var(--space-3) var(--space-4); border-radius: var(--radius-large); background: var(--color-sheet); color: var(--color-muted); }
 .soon-icon { display: inline-grid; width: 24px; height: 24px; flex: none; }
 .soon-icon svg { width: 100%; height: 100%; display: block; }
 .soon-title { margin: 0; font-weight: 600; }
@@ -568,13 +568,13 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .binhead-count { margin-left: auto; font-family: var(--font); font-size: var(--fs-13-6); font-weight: 600; color: var(--color-muted); }
 .book-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
 @media (max-width: 340px) { .book-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.book-tile { position: relative; align-self: stretch; border: 1.5px solid var(--color-tile-border); border-radius: 16px; background: var(--color-surface); box-shadow: 0 4px 0 var(--color-tile-shadow); }
+.book-tile { position: relative; align-self: stretch; border: 1.5px solid var(--color-tile-border); border-radius: var(--radius-large); background: var(--color-surface); box-shadow: var(--edge-tile); }
 .book-tile.is-hidden { min-height: 96px; border: 1.5px dashed #b9c1cc; background: var(--color-bg); box-shadow: none; color: var(--color-muted); }
 .book-tile.is-mastered { border: 2px solid var(--color-gold-edge); }
 .book-tile.is-highlight { box-shadow: 0 0 0 3px var(--color-gold), 0 4px 0 var(--color-tile-shadow); }
 .book-open { flex-direction: column; align-items: center; background: none; border: 0; font: inherit; color: inherit; text-align: center; }
 .book-name { overflow-wrap: anywhere; }
-.book-try { position: absolute; top: -8px; right: -6px; font-size: var(--fs-10-9); font-weight: 800; color: #fff; background: var(--color-try); border-radius: 999px; padding: var(--space-1) var(--space-2); line-height: 1.3; }
+.book-try { position: absolute; top: -8px; right: -6px; font-size: var(--fs-10-9); font-weight: 800; color: #fff; background: var(--color-try); border-radius: var(--radius-pill); padding: var(--space-1) var(--space-2); line-height: 1.3; }
 
 /* ?debug=layout (js/debug-layout.js): the gutter lines and the icon outlines. */
 .debug-layout .app { position: relative; }
@@ -642,7 +642,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 
 /* Leaderboards (List / Index): segmented controls, one tile of rows, the player's own row highlighted. */
 .leaderboard { gap: var(--space-3); }
-.segmented { display: flex; border: 1.5px solid var(--color-brand); border-radius: 12px; background: var(--color-surface); }
+.segmented { display: flex; border: 1.5px solid var(--color-brand); border-radius: var(--radius-medium); background: var(--color-surface); }
 .seg-btn { flex: 1; min-height: 44px; border: 0; background: transparent; color: var(--color-brand); font-family: var(--font-game); font-weight: 800; font-size: var(--fs-16); cursor: pointer; }
 .seg-btn + .seg-btn { border-left: 1.5px solid var(--color-brand); }
 .seg-btn[aria-pressed="true"] { background: var(--color-brand); color: var(--color-on-brand); }
@@ -733,8 +733,8 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 /* ---- Visual fixes 2 (ui-fixes-2): the item is the focus; hover never moves a tile; Delete my data. ---- */
 /* Which Bin? and Today's sort: the item is a white hero tile, about 40% of the space above the bins, centred. */
 .screen.play > .stage:not(.ask-stage) {
-  background: var(--color-surface); border: 1.5px solid var(--color-tile-border); border-radius: 16px;
-  box-shadow: 0 4px 0 var(--color-tile-shadow); padding: var(--space-4);
+  background: var(--color-surface); border: 1.5px solid var(--color-tile-border); border-radius: var(--radius-large);
+  box-shadow: var(--edge-tile); padding: var(--space-4);
 }
 .screen.play > .stage:not(.ask-stage) .item {
   width: auto; height: max(96px, calc((100dvh - 370px) * 0.4)); aspect-ratio: 1;
@@ -986,7 +986,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   cursor: pointer;
 }
 .level-row:disabled { opacity: .6; cursor: default; }
-.level-row.is-recommended { border: 2px solid var(--color-brand); box-shadow: 0 4px 0 var(--color-brand-dark); }
+.level-row.is-recommended { border: 2px solid var(--color-brand); box-shadow: var(--edge-brand); }
 .level-badge {
   font-family: var(--font-game);
   width: 36px; height: 36px; border-radius: 10px; background: var(--color-brand-soft); color: var(--color-brand);
@@ -1003,7 +1003,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   width: 48px; height: 48px; border-radius: 13px; background: var(--color-surface); border: 2px solid var(--color-brand);
   color: var(--color-brand); display: grid; place-items: center;
 }
-.level-play.is-solid { background: var(--color-brand); color: var(--color-on-brand); box-shadow: 0 4px 0 var(--color-brand-dark); }
+.level-play.is-solid { background: var(--color-brand); color: var(--color-on-brand); box-shadow: var(--edge-brand); }
 .level-play svg { width: 18px; height: 18px; }
 
 /* ---- ui-fixes-3: the sorting book (every tile identical) and the item sheet (proposals-3.html, frame 3) ---- */
@@ -1016,7 +1016,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   display: grid; grid-template-rows: 64px 2.3em 12px; justify-items: center; align-content: center; gap: 4px;
   padding: var(--space-2) var(--space-1);
 }
-.book-open:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; border-radius: 12px; }
+.book-open:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; border-radius: var(--radius-medium); }
 .book-art { width: 100%; height: 64px; display: grid; place-items: center; }
 .book-art svg { width: 56px; height: 56px; display: block; }
 .book-q { font-family: var(--font-game); font-weight: 800; font-size: clamp(1.625rem, calc(1.625rem + (100vw - 18.75rem) * 0.026351), 1.86875rem); color: #7d8090; }
@@ -1038,7 +1038,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .book-sheet-name-row { display: flex; align-items: center; gap: 10px; margin-top: var(--space-4); flex-wrap: wrap; }
 .book-sheet-name { font-family: var(--font-game); font-weight: 800; font-size: var(--fs-24); line-height: 1.1; margin: 0; }
 .book-sheet .binchip {
-  display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 5px; border-radius: 999px; color: #fff;
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 5px; border-radius: var(--radius-pill); color: #fff;
   font-family: var(--font-game); font-weight: 800; font-size: var(--fs-14); white-space: nowrap; background: var(--c);
 }
 .book-sheet .binchip-icon { width: 24px; height: 24px; border-radius: 50%; background: #fff; display: grid; place-items: center; }
@@ -1046,7 +1046,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .book-sheet-status { margin: var(--space-3) 0 0; display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-14); color: var(--color-muted); flex-wrap: wrap; }
 .book-sheet-status .book-dots, .book-sheet-status .book-dot { display: inline-flex; }
 .book-sheet-status .book-dots { gap: 4px; }
-.book-sheet-status .book-try { font-family: var(--font-game); font-weight: 800; font-size: var(--fs-12-8); color: #fff; background: var(--color-try); padding: 2px 9px; border-radius: 999px; }
+.book-sheet-status .book-try { font-family: var(--font-game); font-weight: 800; font-size: var(--fs-12-8); color: #fff; background: var(--color-try); padding: 2px 9px; border-radius: var(--radius-pill); }
 .book-sheet-why { margin-top: var(--space-4); padding: var(--space-3) var(--space-4); border-radius: 14px; background: var(--color-sheet); }
 .book-sheet-why b { display: block; font-family: var(--font-game); font-weight: 800; font-size: var(--fs-15-2); margin-bottom: 4px; }
 .book-sheet-why p { margin: 0; line-height: 1.45; font-size: var(--fs-15-2); }
@@ -1064,7 +1064,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .lead-card .btn-replay .btn-icon { display: inline-flex; }
 .lead-card .btn-replay .btn-icon svg { width: 16px; height: 16px; display: block; }
 /* Today's Sort keeps the brand outline (proposals-3.html); Done for Today stays a plain tile. */
-.home .lead-card:not(.is-plain) { border: 2px solid var(--color-brand); box-shadow: 0 4px 0 var(--color-brand-dark); }
+.home .lead-card:not(.is-plain) { border: 2px solid var(--color-brand); box-shadow: var(--edge-brand); }
 /* The item sheet's name row: the bin chip sits right after the name, 10 px gap, no space-between. */
 .book-sheet-name-row { justify-content: flex-start; }
 .book-sheet-name { flex: 0 1 auto; }
@@ -1090,7 +1090,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 /* ---- ui-fixes-3, round 4 ---- */
 /* Done for Today: the same 2 px border and flat edge as Today's Sort, in the normal tile colours, so both lead cards have
    the same outer height and top (only the colour differs). */
-.home .lead-card.is-plain { border: 2px solid var(--color-tile-border); box-shadow: 0 4px 0 var(--color-tile-shadow); }
+.home .lead-card.is-plain { border: 2px solid var(--color-tile-border); box-shadow: var(--edge-tile); }
 /* Step rows: the title, then the count, then the "Start Here" chip. When the chip doesn't fit, it wraps under the title
    row; the count stays on the title row (it never wraps on its own). */
 .home .step-name { display: flex; align-items: center; column-gap: var(--space-2); row-gap: var(--space-1); }
@@ -1322,7 +1322,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .book-name { flex-direction: column; justify-content: center; -webkit-line-clamp: unset; -webkit-box-orient: horizontal; display: flex; overflow: hidden; line-height: 1.15; }
 .book-try-tag {
   justify-self: center; align-self: center; font-family: var(--font-game); font-weight: 800; font-size: var(--fs-10-9);
-  line-height: 16px; padding: 0 6px; border-radius: 999px; background: var(--color-try); color: #fff; white-space: nowrap;
+  line-height: 16px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--color-try); color: #fff; white-space: nowrap;
 }
 .book-try-tag:empty { display: none; }
 /* The sheet's visually hidden Close button keeps its place for keyboard and screen-reader users only. */
@@ -1412,7 +1412,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   background: var(--color-surface);
   border: 1px solid var(--color-tile-border);
   border-radius: var(--radius);
-  box-shadow: 0 4px 0 var(--color-tile-shadow);
+  box-shadow: var(--edge-tile);
   padding: var(--space-4);
 }
 .wt-card h2 { font: 800 1.4rem/1.15 var(--font-game); margin: 0 0 var(--space-2); }
@@ -1488,7 +1488,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   background: var(--wt-bin);
   color: #fff;
   font: 800 1rem var(--font-game);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: var(--space-1) var(--space-3);
   line-height: 1.2;
 }
@@ -1500,7 +1500,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   background: var(--color-surface);
   border: 1px solid var(--color-tile-border);
   border-radius: var(--radius);
-  box-shadow: 0 4px 0 var(--color-tile-shadow);
+  box-shadow: var(--edge-tile);
   padding: var(--space-4);
 }
 .tutorial-complete .tc-title { font: 800 1.4rem/1.15 var(--font-game); margin: 0 0 var(--space-2); }
@@ -1553,7 +1553,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 
 /* Home: the recommended step (the first one whose levels are not all at 2 stars) has the level list's green border and
    dark green edge. The border is 0.5 px wider than a tile's, so the padding gives the 0.5 px back and nothing moves. */
-.home .step-row.is-recommended { border: 2px solid var(--color-brand); box-shadow: 0 4px 0 var(--color-brand-dark); padding: 10.5px 9.5px 8.5px 0; }
+.home .step-row.is-recommended { border: 2px solid var(--color-brand); box-shadow: var(--edge-brand); padding: 10.5px 9.5px 8.5px 0; }
 .home .step-row.is-recommended > .step-main { padding-left: 9.5px; }
 @media (max-height: 460px) {
   .home .step-row.is-recommended { padding: calc(var(--space-1) + 0.5px) 9.5px calc(var(--space-1) - 1.5px) 0; }
@@ -1568,7 +1568,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
    4 px edge like the tiles; pressed, the button moves down 3 px onto a 1 px edge. Green, red, gold, ghost, the tools and
    Delete My Data keep their own look (round 14: the Learn answers are white buttons too). */
 .btn:not(.btn-primary, .btn-ghost, .btn-danger, .btn-danger-outline, .gold, .tool) {
-  border-radius: 16px; font-weight: 800; box-shadow: 0 4px 0 var(--color-brand-dark);
+  border-radius: var(--radius-large); font-weight: 800; box-shadow: var(--edge-brand);
 }
 .btn:not(.btn-primary, .btn-ghost, .btn-danger, .btn-danger-outline, .gold, .tool):active:not(:disabled) {
   transform: translateY(3px); box-shadow: 0 1px 0 var(--color-brand-dark);
@@ -1590,7 +1590,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 /* Green buttons look like Home's green play button in the Practice list (its band-colour edge, 4 px like the white buttons' edge), with 16 px corners like the
    white buttons (the play button itself keeps 12 px). Labels and press behaviour stay as they were. */
 :root { --green-btn-radius: 16px; }
-.btn-primary { border-radius: var(--green-btn-radius); box-shadow: 0 4px 0 var(--color-band); }
+.btn-primary { border-radius: var(--green-btn-radius); box-shadow: var(--edge-band); }
 .btn-primary:disabled { box-shadow: none; }
 
 /* The main box's bottom padding is 2 px more in every height band (16 + 2, 8 + 2, 0 + 2), so the last tile's edge never
@@ -1624,7 +1624,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--space-2);
   width: 100%; padding: var(--space-2);
   background: var(--color-surface); border: 1.5px solid var(--color-tile-border); border-radius: var(--radius);
-  box-shadow: 0 4px 0 var(--color-tile-shadow);
+  box-shadow: var(--edge-tile);
 }
 /* The picture: 17% of the screen's height, at least 64 px and at most 160 px (round 13 fixes 5). */
 .learn .ask-art { flex: none; width: auto; height: clamp(64px, 17dvh, 160px); min-height: 0; aspect-ratio: 1; }
@@ -1636,7 +1636,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .learn .ask-art.has-tag { display: flex; align-items: center; justify-content: center; gap: var(--space-3); max-width: 100%; aspect-ratio: auto; }
 .learn .ask-art.has-tag svg { flex: none; margin: 0; }
 .label-tag {
-  flex: 0 1 auto; min-width: 0; padding: var(--space-1) var(--space-3); border-radius: 999px;
+  flex: 0 1 auto; min-width: 0; padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill);
   background: var(--color-accent-soft); color: var(--color-text); font-weight: 700; line-height: 1.25; text-align: center;
 }
 
@@ -1780,7 +1780,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   visibility: visible; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0; min-height: 28px;
 }
 .screen.prep .state-chip {
-  display: inline-block; padding: 3px 10px; border-radius: 999px; line-height: 22px; font-weight: 700;
+  display: inline-block; padding: 3px 10px; border-radius: var(--radius-pill); line-height: 22px; font-weight: 700;
   font-size: var(--fs-13-6);
   color: var(--color-try); background: var(--color-try-soft);
 }
@@ -1819,7 +1819,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .home .lead-card .actions.is-pair .btn.gold { flex: 1 1 auto; width: auto; min-width: 0; height: var(--pair-h); min-height: var(--pair-h); }
 .home .lead-card .actions.is-pair .btn-replay {
   flex: none; margin: 0; padding: 0; width: var(--pair-h); min-width: var(--pair-h); max-width: var(--pair-h);
-  height: var(--pair-h); min-height: var(--pair-h); border-radius: 16px;
+  height: var(--pair-h); min-height: var(--pair-h); border-radius: var(--radius-large);
 }
 .home .lead-card .actions.is-pair .btn-replay .btn-icon svg { width: 24px; height: 24px; }
 
@@ -1827,7 +1827,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
    colour, then what cost points ("−2 for 2 wrong taps"). The title row stays as it was, so it fits narrow phones. */
 .feedback-score { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--space-2); color: var(--color-muted); font-weight: 600; }
 .feedback-score .score-chip {
-  display: inline-block; padding: 2px 12px; border-radius: 999px; line-height: 24px; font-weight: 800; font-size: 1.05rem;
+  display: inline-block; padding: 2px 12px; border-radius: var(--radius-pill); line-height: 24px; font-weight: 800; font-size: 1.05rem;
   color: var(--color-good); background: var(--color-good-soft);
 }
 .feedback.is-try .feedback-score .score-chip { color: var(--color-try); background: var(--color-try-soft); }
@@ -1854,7 +1854,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .prep-wt .tools .tool { width: 100%; min-height: 44px; }
 .prep-wt .item-state { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0; min-height: 28px; }
 .prep-wt .state-chip {
-  display: inline-block; padding: 3px 10px; border-radius: 999px; line-height: 22px; font-weight: 700;
+  display: inline-block; padding: 3px 10px; border-radius: var(--radius-pill); line-height: 22px; font-weight: 700;
   font-size: var(--fs-13-6);
   color: var(--color-try); background: var(--color-try-soft);
 }
