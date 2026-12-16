@@ -32,7 +32,6 @@
   --fs-15-2: clamp(0.95rem, calc(0.95rem + (100vw - 18.75rem) * 0.015405), 1.0925rem);
   --fs-16: clamp(1rem, calc(1rem + (100vw - 18.75rem) * 0.016216), 1.15rem);
   --fs-16-8: clamp(1.05rem, calc(1.05rem + (100vw - 18.75rem) * 0.017027), 1.2075rem);
-  --fs-16-8-alt: clamp(1.05rem, calc(1.05rem + (100vw - 18.75rem) * 0.016216), 1.2rem); /* grows a little less than --fs-16-8 (19.2 px, not 19.3 px, at 448 px) */
   --fs-17-6: clamp(1.1rem, calc(1.1rem + (100vw - 18.75rem) * 0.017838), 1.265rem);
   --fs-18-4: clamp(1.15rem, calc(1.15rem + (100vw - 18.75rem) * 0.018649), 1.3225rem);
   --fs-20: clamp(1.25rem, calc(1.25rem + (100vw - 18.75rem) * 0.020270), 1.4375rem);
