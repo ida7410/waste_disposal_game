@@ -398,7 +398,7 @@ const STAR_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="t
 // at the bottom of the result card (round 13), set by the level's best stars:
 //   1 star or less: [Try Again]; 2 stars or more: [Next: …][↻]; the last level at 2 stars: [Finish the Course][↻].
 // A practice run: [Try Again]. Under the card, "Practice Missed Items" when something was missed (not in practice),
-// then a green "Return to Home" (round 13 fixes 6; not after Finish the Course, which already goes Home).
+// then "Back to Levels" (not for Today's sort), then a green "Return to Home" (round 13 fixes 6; not after Finish the Course, which already goes Home).
 export function renderSummary(root, {
   summary,
   title,
@@ -407,6 +407,7 @@ export function renderSummary(root, {
   stars = null,
   next = null,
   backLabel = 'Back to Levels',
+  levelsButton = true,
   onPractice,
   onReplay,
   onLevels,
@@ -426,6 +427,10 @@ export function renderSummary(root, {
   const practiceBtn = missed.length && !practice
     ? el('button', { class: 'btn btn-outline', type: 'button', onclick: onPractice }, 'Practice Missed Items')
     : null;
+  // The ‹ in the band is easy to miss, so the level list gets its own button (not after Today's sort, which has no list).
+  const levelsBtn = levelsButton
+    ? el('button', { class: 'btn btn-outline', type: 'button', onclick: onLevels }, 'Back to Levels')
+    : null;
   const homeBtn = finishCourse ? null : el('button', { class: 'btn btn-primary', type: 'button', onclick: onHome }, 'Return to Home');
 
   mount(root, el('div', { class: 'screen menu' },
@@ -444,7 +449,7 @@ export function renderSummary(root, {
 
     worthAnotherLook(missed, binLabel, null),
 
-    practiceBtn || homeBtn ? el('div', { class: 'actions' }, practiceBtn, homeBtn) : null));
+    practiceBtn || levelsBtn || homeBtn ? el('div', { class: 'actions' }, practiceBtn, levelsBtn, homeBtn) : null));
 }
 
 
