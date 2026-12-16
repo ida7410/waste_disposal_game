@@ -55,7 +55,7 @@ The three modes are steps on one learning path. Home lists them in this order, n
 - **All three steps are open from the start.** The order is a suggestion: a player with no progress sees a "Start here" label on Step 1. Nothing is locked between steps or levels (section 17.5).
 
 ### 4.1 Step 2: Which Bin? (`quick-sort`, tap a bin)
-- One item at a time. Player taps (or clicks, or uses the keyboard on) one of the bins in `bins`. No dragging in this mode; drag gestures belong to Prep & Sort.
+- One item at a time. Player taps (or clicks, or uses the keyboard on) one of the bins in `bins`. No dragging in this mode (no mode drags since round 21).
 - Quick Sort is about choosing the bin only. It does not check or change item state.
 - For items with `steps`, the feedback lists the prep in plain words, e.g. "Before binning: pour it out, put the lid on." Checking state is Prep & Sort's job.
 - Correct: short positive feedback + the item's `reason`.
@@ -63,11 +63,11 @@ The three modes are steps on one learning path. Home lists them in this order, n
 
 ### 4.2 Step 3: Bin Day (`prep-sort`, the main mode)
 - The item appears in its `start` state (e.g. bottle with liquid, lid off).
-- A small "workstation" shows the tools needed for this level: sink/tap, Green Bin for scraps, and the bins.
+- **Buttons only** (round 21): the item stands alone in the middle of the scene (no sink, no dragging). Under it are three tool buttons in one row (Empty, the lid toggle, Tape Ends; round 22), then the bins. **Read label** is a link under the item's name, in the same place as in Learn the Rules. Every level shows every tool (0.5.0), the lid toggle included, so the buttons don't give the answer away. The player decides which apply.
 - The player must perform the item's `steps` (in any reasonable order unless the item says otherwise), then put it in the correct bin.
 - **Bins check state, not just item.** Dropping a still-full container in the Blue Bin triggers a splash animation that stains a paper item in the bin, plus an explanation of contamination.
 - **Not every item needs prep.** A clean, empty can should go straight in. Doing unnecessary steps costs a little time but is not "wrong".
-- **No "Can't empty it now" in Bin Day** (removed in 0.4.0, round 19): the sink is right there, so the player empties the item. A full item in the Garbage is the wrong bin (−5); a full container in the Blue Bin scores 0 with a splash. Learn the Rules still asks "Can you empty it now?" (4.3), because there it's about real life.
+- **No "Can't empty it now" in Bin Day** (removed in 0.4.0, round 19): the Empty button is right there, so the player empties the item. A full item in the Garbage is the wrong bin (0); a full container in the Blue Bin scores 5 with a splash (one missed step, round 25). Learn the Rules still asks "Can you empty it now?" (4.3), because there it's about real life.
 
 ### 4.3 Step 1: Learn the Rules (`ask-questions`, decision flow)
 - The player gets an item and walks the flow tree from `flowStart`, one node at a time.
@@ -83,76 +83,83 @@ The three modes are steps on one learning path. Home lists them in this order, n
 
 ## 5. Interactions (acceptance criteria)
 
-All interactions use **Pointer Events** (one code path for touch + mouse) and each must have a **keyboard / button alternative** (e.g. "Pour" button that runs the same animation).
+Bin Day is played with buttons only (round 21, owner's decision): no dragging, no sink, no tilting. Every tool is one tap with a short animation. Messages are short and reused (text.js).
 
-### 5.1 Pour
-- Player drags the container over the sink zone.
-- While over the sink, rotating it (two-finger rotate, or drag horizontally while held, or a rotate handle) past ~100° makes liquid flow; the fill level drops smoothly.
-- Liquid stops if tilted back below the threshold or moved off the sink.
-- Done when fill level reaches 0. State `liquid` becomes `false`.
-- Pouring anywhere other than the sink: liquid spills, short hint "Pour it into a sink or drain."
-- Keyboard alternative: focus item, press "Pour" button → plays the pour.
+### 5.1 Empty
+- One **Empty** button does both pouring out liquid and scraping out food (the data keeps the `pour` and `scrape` actions; Empty runs whichever the item needs).
+- Tap: the liquid or food inside the drawing fades out over 0.5 s (instant under reduced motion). State `liquid` / `food` becomes `false`. Message: "Emptied."
+- Nothing to empty: nothing happens, no message, counted as a tool use.
+- Rinse was removed (round 21): no item needs it.
 
 ### 5.2 Lid
-- For containers that need their lids attached, a loose cap appears near the container.
-- Player drags the cap onto the container neck.
-- The cap snaps on within ~24 px.
-- State `lid` becomes `true`.
+- **One lid button that toggles** (round 22): it reads **Lid Off** while the lid is on and **Lid On** while it's off. For an item with no lid (a can, a box) it reads Lid On, and a tap says "No lid to put on." and counts as a tool use.
+- Tap **Lid On**: the item pulses and the lid is drawn on. State `lid` becomes `true`. Message: "Lid on."
+- The lid can go on a full item (round 21): a button that refused would tell the player the item must be emptied first.
 - Plastic bottles and suitable plastic containers keep their lids on.
+- **Lid twists (0.5.0).** Which way the lid must end depends on the item, as Circular Materials' Toronto rules say: plastic bottles and cartons with the lid on; glass jars and paper cups with the lid off.
+  - **Every lidded item starts with its lid on** (owner's decision, round 20). Emptying is blocked until the lid is off; the choice that counts is whether the lid goes back on.
+  - While the lid is on, Empty looks disabled (greyed, `aria-disabled`). In Bin Day levels 1 and 2 a tap says "Remove the lid before emptying." and counts as a tool use, and the next-step line and the Blue Bin's lid note show. In levels 3 and 4 a tap does nothing and is not counted, and the next-step line and lid note are hidden (`LID_HINT_MAX_LEVEL`, js/modes/station.js; it goes by the item's `binDayLevel`).
+  - Water bottle and milk carton: lid off, empty, lid back on. Steps `remove-lid, pour, lid`.
+  - Coffee cup: lid off, empty, the lid stays off. Steps `remove-lid, pour`. Pasta sauce jar: lid off, empty, the lid stays off.
+  - Only the **last** lid step in `steps` sets how the item must end (`pendingSteps`, js/state.js); an earlier one is how to get there. A lid in the wrong state is "Not quite" (0 points).
 
-### 5.3 Remove Lid
-- For glass jars and bottles, the lid starts attached.
-- Player drags the lid away from the container.
-- The detached lid is shown beside the container.
-- State `lid` becomes `false`.
-- The player must remove the lid before scraping food residue.
+### 5.3 Lid Off
+- Tap **Lid Off**: the item pulses and is drawn without its lid; the lid lies beside the item, on the line it stands on (round 22; only a picture, the button puts it back). State `lid` becomes `false`. Message: "Lid off." No lid on: "No lid to remove."
 - The metal lid and empty glass container are both recyclable.
 
-### 5.4 Scrape
-- Food residue shown as blobs inside the container.
-- Player rubs/swipes over the residue; each blob clears after enough swipe distance.
-- Scraps must be dragged (or auto-flicked) to the Green Bin.
-- State `food` becomes `false`.
-
-### 5.5 Rinse
-- Press and hold the item under the tap; a progress ring fills over ~1.5 s.
-- State `dirty` becomes `false`.
-
 ### 5.6 Fallback actions
-- `tape` (tape battery terminals), `flip` (read a label like "compostable" or a hazard symbol). The `separate` action was removed in 0.3.1 (it only existed for the greasy pizza box, which no longer has it).
+- `tape` (Tape Ends: "Ends taped." / "Nothing to tape."), `flip` (the Read label link under the name, round 22; since round 27 it shows no message, the tag beside the item shows the label; read a label like "compostable" or a hazard symbol). The `separate` action was removed in 0.3.1 (it only existed for the greasy pizza box, which no longer has it).
 - Prototype: one tap + short animation + a sentence explaining the action.
 
 ## 6. Scoring and feedback
+- **Round 25 (owner's choice): every item is worth 10 at most, and no score is ever below 0.** There is no bonus.
 - +10 correct bin with correct state.
-- 0 right bin but a prep step missed: the item loses its full mark. This includes a full/dirty item in the Blue Bin (which also splashes) and a lid left off or battery ends not taped.
+- Bin Day, right bin: 10, minus 5 for each step missed and 1 for each wrong tap, never below 0. A missed step includes a
+  full/dirty item in the Blue Bin (which also splashes; pour and scrape are one Empty button, so one step), a lid left
+  off and battery ends not taped. A wrong tap is a tool tap that did nothing ("Nothing to tape.", "No lid to put on.",
+  Empty on an empty item, Empty while the lid is on at levels 1–2). Read label is always free. Changing the state (even
+  the wrong way) is not a wrong tap; the missed step shows it.
 - +10 for "Can't empty it now" in Learn the Rules (the bin named by the item's `cantEmptyTo` leaf, e.g. Garbage): counted as right, because Toronto says packaging that can't be emptied and rinsed goes in the Garbage. The result title is "✓ That’s OK" on the green card.
-- −5 wrong bin.
-- +2 straight-in bonus in Prep & Sort: an item with no prep steps, binned with no tool presses. Speed never counts (no time limit, section 14.5).
+- Bin Day's result card shows the score at the start of the line under its title row (round 25b/25c, owner's
+  choice): a chip in the card's colour ("+8"), then what cost points ("−2 for 2 wrong taps", "−5 for a missed step").
+  "+10" or "+0" stands alone when nothing was lost or the bin was wrong. The title row is unchanged, so it fits narrow
+  phones.
+- 0 wrong bin, in every mode (round 25; it was −5). In Bin Day the taps don't change it. Speed never counts (no time limit, section 14.5).
 - Every result shows the item's one-line `reason`. Feedback copy is short, friendly and never shaming.
 - End of a level (Learn the Rules, Which Bin?, Bin Day): the score, the accuracy, and the items missed. Buttons, as in 16.4 (Summaries): a row at the bottom of the result card set by the level's best stars (**Try Again**, or **Next** with ↻ Try Again, or **Finish the Course** on the last level), and under the card **Practice Missed Items** when something was missed and **Return to Home**. No **All levels** button: the back arrow does that (17.5, 17.7).
 - Today's sort has its own summary (17.1).
 
 ## 7. Levels
 
-### 7.1 Which Bin? and Bin Day: four levels
-From `items.json` → `level` and `levels[]`. Levels rise in difficulty, and **every level mixes bins**, so no level can be passed by tapping the same bin each time (no bin is more than about half of a level).
+Each step gets harder in its own skill (0.5.0): Learn the Rules by the questions (7.2), Which Bin? by how tricky the bin is (7.1), Bin Day by the steps (7.1a).
+
+### 7.1 Which Bin?: four levels
+From `items.json` → `level` and `levels[]`. Levels rise in how tricky the bin is ("I thought this was recyclable but it wasn't"), and **every level mixes bins**, so no level can be passed by tapping the same bin each time (no bin is more than about half of a level).
 
 | Level | Name | What makes it harder |
 |---|---|---|
-| 1 | Basics | Obvious items, but every kind of bin appears |
-| 2 | Everyday mix-ups | Things most people get wrong anywhere (glass vs. jars, batteries, greasy boxes) |
-| 3 | Toronto surprises | Local rules that differ from elsewhere (coffee cups, chip bags, diapers, any light bulb) |
-| 4 | Details matter | Look-alikes where one detail changes the bin (clean vs. soiled plate, roll vs. used towel) |
+| 1 | Basics (13) | Obvious items, including dangerous-looking ones (lithium-ion battery, needle, spray paint), and every kind of bin appears |
+| 2 | Everyday mix-ups (13) | Things most people get wrong anywhere (plastic toy, glass vs. jars, chicken bones, batteries, greasy boxes) |
+| 3 | Toronto surprises (10) | Local rules that differ from elsewhere (coffee cups, diapers, any light bulb, wipes and hair in the garbage) |
+| 4 | Details matter (9) | Look-alikes where one detail changes the bin (clean vs. soiled plate, roll vs. used towel, a "compostable" cup, soft plastic bags) |
 
-Both steps use the same levels. Bin Day gets harder on its own as prep steps appear (glass jar in level 2, taping a lithium battery in level 4).
+### 7.1a Bin Day: four levels by the steps (0.5.0)
+From `items.json` → `binDayLevel` and `binDayLevels[]`. Only 10 items need a step, so each level mixes 2 to 4 step items with items that need nothing (already empty or already right; tapping tools on them that do nothing costs 1 a tap, round 25). Items with no `binDayLevel` are not in Bin Day.
+
+| Level | Name | Step items | Nothing needed |
+|---|---|---|---|
+| 1 | Empty It | pop can, foam container | cereal box, chip bag, toothpaste tube, wine bottle |
+| 2 | Lids | pasta sauce jar and coffee cup (lid off, empty, the lid stays off) | grocery bag, flyers, paper towel roll, tissue box |
+| 3 | Lid Twists | water bottle and milk carton (lid off, empty, the lid goes back on) | clean paper plate, drinking glass, t-shirt, mask |
+| 4 | Check First | AA and lithium-ion batteries (tape), cup with a label and spray paint can (read the label) | phone charger, light bulb, propane, leftover paint |
 
 ### 7.2 Learn the Rules: chapters of the tree
 From `items.json` → `chapters[]` (section 8). Each chapter **introduces** some questions of the flow tree:
 
 | Chapter | Name | Introduces | Its items |
 |---|---|---|---|
-| 1 | Danger first | Hazardous? Alcohol? | 10 items whose route ends there, plus 5 ordinary items to rule out |
-| 2 | What Is It Made Of? | Food, a diaper or pet waste? Paper or cardboard? Is it packaging? (asked in that order; No to all three is Garbage) | 15 food/organics and garbage items, plus 2 paper/packaging items that stop at the next chapter |
+| 1 | Danger first | Hazardous? Alcohol? | 10 items whose route ends there, plus 2 ordinary items to rule out (water bottle, banana peel; 0.5.0) |
+| 2 | What Is It Made Of? | Food, a diaper or pet waste? Paper or cardboard? Is it packaging? (asked in that order; No to all three is Garbage) | 15 food/organics and garbage items (no extras since 0.5.0, to even out the chapters: 12, 15, 10, 10) |
 | 3 | Paper | Tissue/napkin? Chemicals? Dirty from food? | 10 |
 | 4 | Packaging | Empty? Compostable? | 10 |
 
@@ -173,15 +180,16 @@ Key fields (see file for full schema):
 - `flowStart`: id of the first node.
 - `flowNodes[]`: the decision tree. Every node has `id` and `type`:
   - `question`: `question`, optional `examples`, `options` = exactly `yes` and `no`, each with `next` (node id).
-  - `prep`: `question` ("Is it empty?"), `prepQuestion`, `expectedPrepAnswer`, `liquidTo` (display text only, e.g. "sink" in "Pour it into the sink"; not a bin and not validated), `ifReady` (node id). Optional `cantEmptyTo`: a leaf with `partial: true` where an item ends if the player answers No to "Can you empty it now?" in Learn the Rules; if it's missing, No is not offered. Optional `scrapsTo` (bin id): where scraped-out food goes (the scrape gesture flicks scraps there); if it's missing, scraps just disappear. Prep & Sort reads `scrapsTo` from this node.
+  - `prep`: `question` ("Is it empty?"), `prepQuestion`, `expectedPrepAnswer`, `liquidTo` (display text only, e.g. "sink" in "Pour it into the sink"; not a bin and not validated), `ifReady` (node id). Optional `cantEmptyTo`: a leaf with `partial: true` where an item ends if the player answers No to "Can you empty it now?" in Learn the Rules; if it's missing, No is not offered. Optional `scrapsTo` (bin id): where scraped-out food goes Learn the Rules names it; Bin Day no longer shows scraps going to a bin (round 21).
   - `leaf`: `bin`, optional `note`, optional `partial: true` (the player-choice "can't empty it now" outcome, worth +10 and counted as right; no item may end there).
   The tree must be a real tree: every node reachable from `flowStart`, reached from exactly one place, no loops.
 - `actions[]`: allowed action ids (remove-lid action has been added).
 - `chapters[]` (Learn the Rules, section 7.2): `{ chapter, name, introduces: [node ids], alsoPlays: [item ids] }`. Validator rules: every non-leaf node is introduced by exactly one chapter; a node's chapter is never lower than its parent's; chapters are numbered 1, 2, 3… in order; `alsoPlays` items exist and belong to a later chapter; each item appears in at most one `alsoPlays`.
 - `version`: `major.minor.patch`. Bump **minor** when items, levels, chapters, routes or scoring change (resets device progress and leaderboards, sections 7.3 and 14.7). Bump **patch** for wording-only fixes.
-- `items[]`: `id`, `name`, `level`, `bin`, `exitNode` (the leaf its correct route ends at), `reason`, `start` (state flags), `steps` (ordered action ids), optional `note`, `exception`, `verified`.
+- `binDayLevels[]` (0.5.0): `{ level, name }`, Bin Day's own levels (7.1a).
+- `items[]`: `id`, `name`, `level` (Which Bin?), optional `binDayLevel` (Bin Day; required when `steps` isn't empty), `bin`, `exitNode` (the leaf its correct route ends at), `reason`, `start` (state flags), `steps` (ordered action ids), optional `note`, `exception`, `verified`.
 
-State flags used: `liquid`, `food`, `dirty`, `lid` (`false` means lid is off and must be put on), `terminals` (battery exposed). Removed in 0.3.1: the `parts` flag (with the `separate` action) and the item field `altBin` (never read). The validator rejects both with a message saying they were removed.
+State flags used: `liquid`, `food`, `dirty`, `lid` (`false` means the lid is off, `true` on; which way it must end comes from the last lid step, 5.2), `terminals` (battery exposed). Removed in 0.3.1: the `parts` flag (with the `separate` action) and the item field `altBin` (never read). The validator rejects both with a message saying they were removed.
 
 Optional item fields:
 - `exception: true`: the item really breaks the flow's rule, so its `exitNode` leaf's bin differs from its `bin` (e.g. "compostable" coffee pods → Blue Bin, while the flow sends compostable items to Garbage). The `reason` must explain the exception.
@@ -198,7 +206,7 @@ Process:
 3. Open a pull request. The template asks for Waste Wizard results for each new item.
 4. A GitHub Action runs the validator on every PR. A teammate reviews and merges. Vercel redeploys the game and the API from `main` automatically, so the server always scores against the same `items.json` the players see.
 
-`scripts/validate.mjs` (rules in `js/validate-core.js`) fails on: unknown bins/actions/levels/state flags; duplicate or badly formatted ids; missing or empty `reason`; a flow that isn't a tree (unknown targets, unreachable nodes, a node reached from two places, loops); questions without exactly Yes/No; a `cantEmptyTo` that isn't a partial leaf, or a `scrapsTo` that isn't a bin; an `exitNode` that isn't a leaf, is a partial leaf, or leads to a different bin (unless `exception: true`); `exception: true` on an item the flow already gets right; any `alsoExitNodes` (removed in 0.4.0: an item has one route); steps that don't match the start state (e.g. liquid but no `pour`); and the removed fields (`flow`, `exitStep`, `altBin`, `start.parts`). It warns on `verified: false`, levels with fewer than 10 items, and items with food or liquid whose route skips the "empty it" node.
+`scripts/validate.mjs` (rules in `js/validate-core.js`) fails on: unknown bins/actions/levels/state flags; duplicate or badly formatted ids; missing or empty `reason`; a flow that isn't a tree (unknown targets, unreachable nodes, a node reached from two places, loops); questions without exactly Yes/No; a `cantEmptyTo` that isn't a partial leaf, or a `scrapsTo` that isn't a bin; an `exitNode` that isn't a leaf, is a partial leaf, or leads to a different bin (unless `exception: true`); `exception: true` on an item the flow already gets right; any `alsoExitNodes` (removed in 0.4.0: an item has one route); steps that don't match the start state (e.g. liquid but no `pour`); and the removed fields (`flow`, `exitStep`, `altBin`, `start.parts`). It also fails on an unknown `binDayLevel`, or `steps` with no `binDayLevel` (0.5.0). It warns on `verified: false`, Which Bin? levels with fewer than 9 items, Bin Day levels with fewer than 5, and items with food or liquid whose route skips the "empty it" node.
 
 ### 8.2 Data source is swappable (future API)
 All loading goes through one function: `loadGameData(url)` in `js/data.js`.
@@ -231,7 +239,7 @@ The prototype should drop into a mobile app WebView later with minimal changes:
 - No pop-ups, `alert()` or new windows.
 
 ## 11. Accessibility
-- All drag interactions have button/keyboard alternatives.
+- No drag interactions (round 21); every action is a button.
 - Text contrast ≥ 4.5:1; bins are distinguishable by label and icon, not color alone.
 - Minimum touch target 44×44 px.
 - Screen-reader labels for items, bins and results (`aria-live="polite"` for feedback).
@@ -315,7 +323,7 @@ After a full, non-practice level, the client sends the **answers**, not the scor
     { "itemId": "water-bottle", "ms": 4200,
       "bin": "blue",                                  // quick-sort, prep-sort
       "actions": ["pour", "lid"],                     // prep-sort, in the order done ("gaveUp" is rejected since 0.4.0)
-      "noops": 0,                                     // prep-sort: tool presses that did nothing (they cost the straight-in bonus)
+      "noops": 0,                                     // prep-sort: tool presses that did nothing (wrong taps, −1 each; Read label isn't counted)
       "walk": [ { "node": "q-hazard", "answer": "no" } ]  // ask-questions, every answer in order
     }
   ]
@@ -457,7 +465,7 @@ Plain, polished mobile game, not a form. Concrete changes (from a review at 390�
 - Feedback card: one heading ("Right!" / "Not quite", or "That’s OK" for "Can't empty it now"), the bin row once, the reason, then the Next button. Don't repeat the bin name twice.
 
 **Bin Day**
-- Every on-screen control is labelled or explained: the rotate handle gets a label ("Tilt"), the loose cap is visibly a draggable cap, the sink shows "Pour here" while dragging. The hint line under the scene says the **next** thing to do for this item ("Drag the bottle over the sink"), updating as steps complete.
+- Every control is a labelled button. The hint line under the scene says the **next** thing to do for this item ("Remove the lid.", "Empty the item.", "Put the lid on.", "Tape the ends.", "Read the label.", then "Ready: put it in a bin."), updating as steps complete. Levels 3 and 4 hide it (5.2).
 
 **General**
 - One primary button per screen; secondary actions as outline buttons.
@@ -485,14 +493,15 @@ Each step has a short intro ("How to Play": the rules, "Your First Try", **Try t
 - **Fit:** every page fits without scrolling at 390 × 660 (an iPhone with Safari's bars). Smaller phones may scroll a little; the item is never shrunk to fit.
 
 **Which Bin? and Bin Day: the coach** (until their own walkthroughs are designed)
-- The example runs the real game mode with one item; a coach shows one instruction at a time. Steps are data in `tutorial-data.js`: `guide: [{ text, targets, wait, doneIf?, showMe?, short? }]`. `targets` are `data-guide` names (`bin-blue`, `tool-pour`, `item`, `sink`, `tilt`, `cap`, `neck`, `next`). `wait` is `{ type: 'event', event }` (`over-sink`, `poured`, `lid-on`, `binned`, `next`), `{ type: 'next' }` (a "read this" step: the bubble's Next moves on) or `{ type: 'timer', ms }`. `doneIf` skips a step an earlier event already did. `{label}` in a step's text is the real button's label.
+- **Examples:** Which Bin? sorts a banana peel. Bin Day prepares an aluminum pop can (tap Empty, then Blue Bin; no lid).
+- The example runs the real game mode with one item; a coach shows one instruction at a time. Steps are data in `tutorial-data.js`: `guide: [{ text, targets, wait, doneIf?, showMe?, short? }]`. `targets` are `data-guide` names (`bin-blue`, `tool-empty`, `item`, `next`). `wait` is `{ type: 'event', event }` (`answered`, `emptied`, `lid-on`, `binned`, `next`), `{ type: 'next' }` (a "read this" step: the bubble's Next moves on) or `{ type: 'timer', ms }`. `doneIf` skips a step an earlier event already did. `{label}` in a step's text is the real button's label.
 - **The glow is on the target itself** (class `coach-target`, a gold outline). The dim is drawn in page coordinates, so it scrolls with the page; it is visual only and never takes a tap.
 - **Taps are judged by element:** only the open step's target (the element inside its `data-guide`), the bubble and its buttons, and the band's back arrow act. Any other tap is ignored and repeats the instruction. No hit-testing by coordinates and no `visualViewport` offsets.
 - **The coach scrolls only when a step opens**, never on the player's scroll or a resize. During a tutorial the game screen keeps its full height and a fixed room is added below it, so a target can be scrolled above a pinned bubble.
 - **The bubble** never covers its target, the item or a drop zone: below the target, then above, then pinned to the bottom, then the top. It has `‹ Back`, the step number and `Next ›` (Next only on read-this steps and steps already seen), then Skip tutorial. Back shows earlier steps ("Done ✓"; nothing acts while looking back). The one-row bubble is used only on the last step.
-- **Gestures get "Show me"** (a ghost finger, off under reduced motion), and the button alternative is named in the bubble ("…or tap Pour out").
+- **No gestures** since round 21, so no "Show me" ghost finger in Bin Day (`ghost.js` stays for later walkthroughs).
 - **Events carry their target:** the game emits `{ type, target }` (`js/guide/bus.js`); files: `bus.js`, `steps.js` (pure), `coach.js`, `ghost.js`, `seen.js` in `js/guide/`.
-- **The steps:** Which Bin? (banana peel): look at the item (Next), tap Green Bin, the last step. Bin Day (water bottle): look at the item (Next); drag over the sink or tap Pour out; turn the handle or tap Pour out; drag the cap or tap Put Lid On; drag into the Blue Bin; the last step.
+- **The steps:** Which Bin? (banana peel): look at the item (Next), tap Green Bin, the last step. Bin Day (pop can): look at the item (Next); tap Empty; tap Blue Bin; the last step.
 - **Known, to replace:** Back over a step already done can't undo the game, so the screen has moved on. Their own walkthroughs will fix this.
 
 ### 15.5 Milestone
@@ -566,7 +575,7 @@ Chosen direction: chunky, tactile game tiles on the host's light background, wit
 - **Step rows:** see 16.4 (Home).
 - **Items are the focus:** on Which Bin? and Today's sort the item sits in a white hero tile, about 40% of the space above the bin sheet, centred. Learn the Rules shows the item as a large centred hero; "Read label" is a small text link under the name. Tapping it (round 13 fixes 5) shows a light green pill tag with the label's word ("Compostable", "Flammable" or "Nothing on the label") to the right of the picture; the picture moves left so the two are centred together, while the name (one size), the link and the card's height stay as they were. The link then reads "Hide label" and puts the item back. The name and the link sit 8 px closer than before (the link keeps its 44 px touch target). Bin Day shows the item larger in the scene. After an answer the item stays centred in the space above the result card.
 - **Hover never moves a tile or a bin.** Only a real press moves the bin down (`:active`). Hover only darkens a bin's colour slightly, inside `@media (hover: hover)`. The tutorial's target ring does not move with the bin.
-- **Resume and Start over** are 12 px apart.
+- **Resume and Start Over** share the lead card's one action row, 12 px apart: Resume fills the row and Start Over is the ↺ icon alone at its right: a square outline button exactly as tall as Resume (56 px; 48 px on medium Home; 44 px on short screens), 16 px corners like Resume, a 24 px icon, "Start Over" as its label and tooltip, no visible words (ui-fixes-4).
 - **Delete my data** is an outline button in the danger colour (border and text), full width at the bottom of Profile. Its confirmation is unchanged.
 - **Open:** on Bin Day the sink's rim reaches the scene box's right edge (within 2 px at 390 px wide). The Which Bin? item artwork has padding inside its box, so it draws smaller than the box.
 
@@ -654,29 +663,36 @@ One current rule per topic. (The round-by-round history is in the git log.)
 | Profile, Leaderboards | Home |
 | Sorting Book | Home, or, when opened from a summary ("Review …"), that summary. The summary is the current screen again once it is redrawn, so Review, Back, Review, Back needs one Back each time |
 
-### 16.4a Bin Day scene (ui-fixes-2)
-The Bin Day workstation (Prep & Sort) is one picture. Target: `docs/design/binday-target.html`.
-- **One scene box.** A 270 x 164 unit box (one unit = 1/300 of the target frame's width, origin at x 20, y 12) meets the
-  station, centred. The item stands on the left and the sink on the right, both on one counter line at y 170.
-- **The sink and the counter never move.** For a given screen size they are at the same place for every item, with or
-  without a state line. The state line always reserves its height (empty when the item has no state).
-- **Item slots.** Each item has a fixed slot: its height is its class share of the sink's height including the tap
-  (small 45%, medium 75%, large 90%), and its width is capped at 110 units. The drawing fits inside keeping its
-  proportions, so thin or wide items end up smaller and nothing overflows. The slot is sized from the item's largest
-  state (the union of its drawings: lid on or off, liquid, food), so the drawing never changes size during play.
-  Classes: small (pop can, chicken bones, lithium battery), large (paint tin, greasy pizza box), all other items medium.
-  Classes and measured bounds live in `js/art/prep-art.js` and `js/art/item-bounds.js` (art only, not disposal data).
-- **Ready.** The item stands on the counter, left of the sink. The loose cap sits on the counter beside the bottle,
-  about the width of its neck.
-- **Over the sink.** The item hovers just above the rim, centred over the basin, drawn in front of the tap (the tap may
-  be partly hidden behind it). It never reaches the title, the message or the card edge, at any size.
-- **Tilt handle** (44 px touch target): above-right of the item, or above-left when there is no room on the right. It
-  stays inside the card and never covers the title or the item.
-- **One message line.** One grey line (14 px; 12 px at compact sizes) with its height reserved, so nothing moves when
-  the text changes. Before the item is over the sink: "Next: drag it over the sink, or tap Pour out." Over the sink:
-  "Over the sink: turn the handle or tap Pour out."
-- **Tools:** "Pour Out", "Put Lid On" and the level's other tools. The buttons fill the row. Focus ring: 3 px, 2 px offset, as on the bins. Bin buttons: "Special Drop-off", "Return for Deposit" (display strings in items.json).
-- **Reduced motion:** the item moves instantly.
+### 16.4a Bin Day scene (ui-fixes-2, buttons only since round 21)
+The Bin Day workstation (Prep & Sort) is one picture.
+- **One scene box.** A 164 x 164 unit square, centred in the station; one unit = the smaller of the station's width / 164
+  and (height − 12 px) / 164. There is no sink and no counter (round 21).
+- **Order in the card (round 23, owner's choice, like the other modes; round 24 moved the state):** the instruction line
+  on top, then the state, the item big in the middle, then the item's name and Read label. The state shows as warm chips
+  ("Has liquid", "Lid on"; round 23c) so it's easy to see; none of these lines shrinks or overlaps another.
+- **Read label (round 24, as in Learn the Rules):** a tap shows a pill tag with the label's word ("Compostable",
+  "Flammable" or "Nothing on the label") 12 px from the item's edge (round 24b); the item moves left so the two are
+  centred together, and keeps its size unless the card is too narrow for both. The link then reads "Hide label". Only the first read counts
+  (the `flip` step); hiding and showing it again count nothing. The tag is gone on the next item and on the result card.
+- **Centred when lines are empty (round 26, owner's choice):** the card and the item keep their size. When the message
+  line or the state line is empty, the empty lines still hold their place, and what shows slides by half their height
+  so it's centred in the card (no wide gap on top). It slides back when a message or a chip appears.
+- **Label tag gap (round 26):** the tag sits 12 px from the item (the bench's auto margins no longer push it to the edge).
+- **Item stays still (round 27, owner's choice):** when only one of the message line and the state line is empty, the
+  content slides up by half the state line's height whichever one it is, so the item doesn't move when the chip and the
+  message swap. With only the chip showing, the content sits about 6 px below the exact centre.
+- **Long names (round 24b):** a name on two lines never pushes Read label out of the card; the item shrinks a little
+  instead (the scene is at least 72 px tall). The two message lines stay reserved even when empty (owner's choice).
+- **The item stands in the middle** of the box, centred both ways, and only moves to make room for the label tag.
+- **One item box (round 23).** Every item's longer side (height or width) is `ITEM_BOX` (140) of the 164 units, keeping
+  its proportions, so every item reads big. The box is sized from the item's largest state (the union of its drawings),
+  so the drawing never changes size during play. Measured bounds live in `js/art/item-bounds.js` (art only).
+- **The message,** on top, in the main text colour and semi-bold (round 23). It wraps onto a second line, never cut with "…" (round 23b); two lines' height is always reserved, so nothing moves when
+  the text changes. It shows the next step (16.4 Bin Day) or the result of the last tap.
+- **Tools:** Empty, the lid toggle (Lid Off / Lid On) and Tape Ends in one row (round 22), hidden on the result card
+  (round 24). Read label is a link under the item's name. Focus ring:
+  3 px, 2 px offset, as on the bins. Bin buttons: "Special Drop-off", "Return for Deposit" (display strings in items.json).
+- **Reduced motion:** the contents disappear at once; no pulse.
 - **Compact (460 px tall or less):** tools 36 px visible with a 44 px touch area; bins 6 px apart; item name 17 px.
 
 ### 16.5 Embed mode (E1, not built yet)
@@ -770,7 +786,7 @@ Not tied to the data version: re-clearing a level after a level redesign doesn't
 
 ### 17.4 Saving and resuming a run
 - After **every answer**, the run in progress is saved on the device: `sortright.run.v1` = `{ mode, level | day, dataVersion, itemIds, answers: [{ itemId, ..., ms }], startedAt }`. One run in progress at a time.
-- Closing (✕, swipe, host close, tab closed) never loses answers. Home's lead card offers **Resume: Toronto surprises, item 5 of 11**, with **Start over** as a secondary choice.
+- Closing (✕, swipe, host close, tab closed) never loses answers. Home's lead card offers **Resume: Toronto surprises, item 5 of 11**, with **Start Over** as a secondary choice.
 - A saved run expires after **24 hours**, or at the end of its Toronto day for Today's sort, or when `dataVersion`'s `major.minor` changes. Expired runs are discarded quietly.
 - Only the finished run is sent to the server (as now), with each item's real `ms`, so resuming doesn't affect scoring or the speed checks.
 

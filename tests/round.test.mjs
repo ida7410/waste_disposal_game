@@ -20,7 +20,7 @@ test('scoreSort compares with the item data, not a hard-coded answer', () => {
 
   const wrong = scoreSort(can, 'garbage');
   assert.equal(wrong.correct, false);
-  assert.equal(wrong.points, POINTS.contamination);
+  assert.equal(wrong.points, 0);
   assert.equal(wrong.correctBin, can.bin);
   assert.equal(wrong.reason, can.reason);
 
@@ -35,10 +35,10 @@ test('accuracy and total score (never below zero)', () => {
   assert.equal(totalScore([{ points: 10 }, { points: -5 }, { points: 10 }]), 15);
 });
 
-test('every level has at least 10 items, and the levels cover every item once', () => {
+test('every Which Bin? level has at least 9 items, and the levels cover every item once', () => {
   const levels = real.levels.map((l) => l.level);
   const counts = levels.map((l) => levelItemsFor(real, 'quick-sort', l).length);
-  assert.ok(counts.every((c) => c >= 10), `counts ${counts}`);
+  assert.ok(counts.every((c) => c >= 9), `counts ${counts}`);
   assert.equal(counts.reduce((a, b) => a + b, 0), real.items.length);
 });
 

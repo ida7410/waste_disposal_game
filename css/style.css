@@ -182,9 +182,9 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   transition: transform .35s ease;
 }
 .item-holder .item { width: 100%; height: 100%; }
-.tilt { width: 100%; height: 100%; transition: transform .3s ease; transform-origin: 50% 55%; }
+.item-art { width: 100%; height: 100%; }
 .tilt.is-turning { transition: none; }
-.tilt svg { width: 100%; height: 100%; display: block; pointer-events: none; }
+.item-art svg { width: 100%; height: 100%; display: block; pointer-events: none; }
 .tilt-handle {
   position: absolute; top: 0; right: 0; z-index: 12; width: 56px; height: 56px; box-sizing: border-box;
   display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
@@ -208,7 +208,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .rinse-ring.is-on { opacity: 1; }
 
 /* Scrape: blobs fade as they're rubbed; the scraps fly to their bin. */
-.tilt circle.blob { transition: opacity .15s; }
+.item-art circle.blob { transition: opacity .15s; }
 .item-holder.is-scraping .item { cursor: crosshair; }
 .scrap-fly {
   position: fixed; z-index: 50; width: 24px; height: 24px; border-radius: 45% 55% 50% 40%;
@@ -242,8 +242,8 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .neck-target.is-target { opacity: 1; background: rgb(52 80 122 / .12); }
 
 /* Fallback actions: short animation on the item. */
-.fx-flip .tilt { animation: flip .7s ease; }
-.fx-tape .tilt, .fx-separate .tilt { animation: pulse .7s ease; }
+.fx-flip .item-art { animation: flip .7s ease; }
+.fx-tape .item-art, .fx-separate .item-art { animation: pulse .7s ease; }
 .fx-scrape .tilt, .fx-rinse .tilt { animation: shake .7s ease; }
 @keyframes flip { 50% { transform: rotateY(180deg); } }
 @keyframes pulse { 50% { transform: scale(1.08); } }
@@ -1249,7 +1249,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   transform: translate(-50%, -50%);
 }
 .screen.prep .station.has-sink .cap.is-loose {
-  left: calc((42 + var(--ox)) / var(--hs) * 100% + 50%); top: calc((1 - var(--bp) / var(--hs) - 0.032) * 100%);
+  left: calc((42 + (var(--cw, 16) - 16) / 2 + var(--ox)) / var(--hs) * 100% + 50%); top: calc((1 - var(--bp) / var(--hs) - 0.032) * 100%);
 }
 .screen.prep .station.has-sink .item-holder.is-docked .cap.is-loose {
   transform: translate(calc(-50% - var(--u) * var(--dx)), calc(-50% + var(--u) * 68));
@@ -2083,3 +2083,128 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 /* The band and the row under it never shrink (round 14 fixes): in a screen taller than the phone (Learn's old
    2 x 2 card), the flex column used to squeeze the band from 60 px to 44 px. The page scrolls instead. */
 .band, .band-under { flex: none; }
+
+/* 0.5.0: every Bin Day level shows all six actions, so the tools are two rows of three (the gaps come from above). */
+.screen.prep .sheet .tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.screen.prep .sheet .tools .tool { width: 100%; }
+
+/* Round 20: Pour out and Scrape while the lid is on look like a disabled button (.btn:disabled), but still take a tap
+   so the easy levels can say why. */
+.screen.prep .sheet .tools .tool.is-off { opacity: .55; cursor: default; }
+
+/* ---- Round 21 (Bin Day): buttons only ----
+   No sink, no Tilt handle, no loose lid: the item stands in the middle of a square scene (164 x 164 scene units, --u is
+   one unit), centred both ways from its measured drawing (--hs, --ox, --bp, --vh; js/modes/station.js). */
+.screen.prep .station:not(.has-sink) .bench {
+  --u: min(calc(100cqw / 164), calc((100cqh - 12px) / 164));
+  position: relative; flex: none; display: block; width: calc(var(--u) * 164); height: calc(var(--u) * 164);
+  margin: auto; padding: 0; gap: 0;
+}
+.screen.prep .station:not(.has-sink) .item-holder {
+  position: absolute; margin: 0; flex: none; align-self: auto; aspect-ratio: auto;
+  width: calc(var(--u) * var(--hs)); height: calc(var(--u) * var(--hs));
+  left: calc(var(--u) * (82 - var(--ox) - var(--hs) / 2));
+  bottom: calc(var(--u) * ((164 - var(--vh)) / 2 - var(--bp)));
+}
+/* Empty: the liquid and the food fade out in 0.5 s, then the empty drawing shows. */
+.item.is-emptying .liquid, .item.is-emptying .blob { opacity: 0 !important; transition: opacity .5s ease; }
+@media (prefers-reduced-motion: reduce) { .item.is-emptying .liquid, .item.is-emptying .blob { transition: none; } }
+/* Lid on and Lid off: the same short pulse as Tape Ends while the drawing changes. */
+.fx-lid .item-art, .fx-remove-lid .item-art { animation: pulse .7s ease; }
+/* Round 22: three tools in one row (Empty, the lid toggle, Tape Ends). */
+.screen.prep .sheet .tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.screen.prep .sheet .tools .tool { width: 100%; }
+/* Read label: a link under the name, as in Learn. One text line tall; the 44 px touch area overlaps the lines around it. */
+.screen.prep .read-label {
+  position: relative; align-self: center; min-height: 0; margin: 0; line-height: 1.3; text-align: center;
+  font-size: clamp(0.85rem, calc(0.85rem + (100vw - 18.75rem) * 0.013784), 0.9775rem);
+}
+.screen.prep .read-label::after { content: ''; position: absolute; left: -8px; right: -8px; top: 50%; height: 44px; transform: translateY(-50%); }
+/* The lid that is off lies beside the item, on the line the item stands on (scene units, js/modes/station.js). */
+.screen.prep .station .loose-cap {
+  position: absolute; pointer-events: none;
+  width: calc(var(--u) * var(--cw) * var(--sc));
+  left: min(calc(var(--u) * (82 + var(--hw) + 6)), calc(var(--u) * (162 - var(--cw) * var(--sc))));
+  bottom: calc(var(--u) * (164 - var(--vh)) / 2);
+}
+.screen.prep .station .loose-cap svg { display: block; width: 100%; height: auto; }
+/* Round 23: the instruction is the first line of the card, in the main text colour so it's easy to find; the name,
+   Read label and the state line are under the item, as in the other modes. */
+.screen.prep .hint-slot .message { color: var(--color-text); font-weight: 600; }
+.screen.prep > .stage > .item-name { margin: 0; }
+/* Round 23b: the instruction wraps onto a second line instead of being cut with "…". Two lines are always reserved, so
+   the item never moves when the text changes. */
+.screen.prep .hint-slot { min-height: 40px; align-content: start; }
+.screen.prep .hint-slot .message { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; min-height: 40px; }
+@media (max-height: 460px) {
+  .screen.prep .hint-slot, .screen.prep .hint-slot .message { min-height: 32px; }
+}
+/* Round 23c: the name, Read label and the state never shrink or overlap (they are flex items of the stage). The state
+   shows as warm chips so it's easy to see. */
+.screen.prep > .stage > .item-name, .screen.prep > .stage > .read-label, .screen.prep > .stage > .item-state,
+.screen.prep > .stage > .hint-slot { flex: none; }
+.screen.prep > .stage > .item-state {
+  visibility: visible; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0; min-height: 28px;
+}
+.screen.prep .state-chip {
+  display: inline-block; padding: 3px 10px; border-radius: 999px; line-height: 22px; font-weight: 700;
+  font-size: clamp(0.85rem, calc(0.85rem + (100vw - 18.75rem) * 0.013784), 0.9775rem);
+  color: var(--color-try); background: var(--color-try-soft);
+}
+@media (max-height: 460px) {
+  .screen.prep > .stage > .item-state { min-height: 24px; }
+  .screen.prep .state-chip { padding: 1px 8px; line-height: 20px; }
+}
+/* Round 24: the tools are hidden on the result card. The round 20 and 22 grid rules above came later than
+   .sheet.is-result .tools, so they kept the tools showing and the card shifted after a bin tap. */
+.screen.prep .sheet.is-result .tools { display: none; }
+/* Round 24: Read label works as in Learn the Rules. The item and a tag with the label's word sit side by side, centred
+   together, so the item moves left. The item keeps its size unless the card is too narrow for both. */
+.screen.prep .station.has-tag { flex-direction: row; gap: var(--space-3); }
+.screen.prep .station.has-tag:not(.has-sink) .bench {
+  --u: min(calc(100cqw * 0.6 / var(--tw)), calc((100cqh - 12px) / 164));
+  width: calc(var(--u) * var(--tw));
+}
+/* Round 24b: with the tag showing, the scene is only as wide as the item (--tw, js/modes/station.js), so the tag sits
+   one gap (12 px) from the item's edge and the two are centred together. */
+.screen.prep .station.has-tag:not(.has-sink) .item-holder { left: calc(var(--u) * (var(--hw) - var(--ox) - var(--hs) / 2)); }
+.screen.prep .station.has-tag .loose-cap { left: calc(var(--u) * (var(--hw) * 2 + 6)); }
+/* Round 24b: a two-line name no longer pushes Read label out of the card; the item shrinks a little instead. */
+.screen.prep .scene-slot, .screen.prep .station { min-height: 72px; }
+.screen.prep .station .label-tag { flex: 0 1 auto; max-width: 36cqw; }
+/* Round 26: with the tag showing, the bench's auto margins (round 21) would take the free space and push the tag to
+   the card's edge; the bench and the tag sit together instead, 12 px apart. */
+.screen.prep .station.has-tag:not(.has-sink) .bench { margin: 0; }
+.screen.prep .station .label-tag[hidden] { display: none; }
+/* ---- ui-fixes-4: Resume and Start Over on one row ----
+   The action row is one fixed height, so the saved-run card puts Start Over at the right of Resume: [ Resume ] [ ↺ ].
+   Start Over is the ↺ icon alone (its name as label and tooltip) in a square exactly as tall as Resume: 56 px, 48 px on
+   medium Home (461-720 px tall), 44 px on short screens (460 px tall or less). Resume takes the rest of the row. */
+.home .lead-card .actions.is-pair { --pair-h: 56px; flex-direction: row; align-items: center; gap: var(--space-3); }
+@media (min-height: 461px) and (max-height: 720px) { .home .lead-card .actions.is-pair { --pair-h: 48px; } }
+@media (max-height: 460px) { .home .lead-card .actions.is-pair { --pair-h: 44px; } }
+.home .lead-card .actions.is-pair .btn.gold { flex: 1 1 auto; width: auto; min-width: 0; height: var(--pair-h); min-height: var(--pair-h); }
+.home .lead-card .actions.is-pair .btn-replay {
+  flex: none; margin: 0; padding: 0; width: var(--pair-h); min-width: var(--pair-h); max-width: var(--pair-h);
+  height: var(--pair-h); min-height: var(--pair-h); border-radius: 16px;
+}
+.home .lead-card .actions.is-pair .btn-replay .btn-icon svg { width: 24px; height: 24px; }
+
+/* Round 25b/25c: Bin Day's score line on the result card, under the title row: a score chip ("+8") in the card's
+   colour, then what cost points ("−2 for 2 wrong taps"). The title row stays as it was, so it fits narrow phones. */
+.feedback-score { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--space-2); color: var(--color-muted); font-weight: 600; }
+.feedback-score .score-chip {
+  display: inline-block; padding: 2px 12px; border-radius: 999px; line-height: 24px; font-weight: 800; font-size: 1.05rem;
+  color: var(--color-good); background: var(--color-good-soft);
+}
+.feedback.is-try .feedback-score .score-chip { color: var(--color-try); background: var(--color-try-soft); }
+
+/* Round 26 (owner's choice): when the message line or the state line is empty, what shows is centred in the card. The
+   empty lines keep their place (so the item keeps its size); the rest slides by half their height (js/modes/prep-sort.js). */
+.screen.prep > .stage > .hint-slot { transform: translateY(var(--lift-hint, 0px)); }
+.screen.prep > .stage > .item-state { transform: translateY(var(--lift-state, 0px)); }
+.screen.prep > .stage > .scene-slot, .screen.prep > .stage > .item-name, .screen.prep > .stage > .read-label {
+  transform: translateY(var(--lift-rest, 0px));
+}
+.screen.prep > .stage > * { transition: transform .2s ease; }
+@media (prefers-reduced-motion: reduce) { .screen.prep > .stage > * { transition: none; } }

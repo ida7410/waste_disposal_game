@@ -81,7 +81,12 @@ test('levelsFor: Which Bin? and Bin Day use levels; Learn the Rules uses chapter
   const quick = levelsFor(real, 'quick-sort');
   assert.deepEqual(quick.map((l) => l.name), real.levels.map((l) => l.name));
   assert.equal(quick.reduce((n, l) => n + l.items.length, 0), real.items.length);
-  assert.deepEqual(levelsFor(real, 'prep-sort').map((l) => l.items.length), quick.map((l) => l.items.length));
+  // Bin Day has its own levels, by the steps (0.5.0): every item with steps is in one, items without may be.
+  const prep = levelsFor(real, 'prep-sort');
+  assert.deepEqual(prep.map((l) => l.name), real.binDayLevels.map((l) => l.name));
+  const inPrep = new Set(prep.flatMap((l) => l.items.map((it) => it.id)));
+  assert.equal(inPrep.size, prep.reduce((n, l) => n + l.items.length, 0), 'no item twice');
+  for (const it of real.items) if (it.steps.length) assert.ok(inPrep.has(it.id), `${it.id} has steps, so it is in Bin Day`);
 
   const chapters = levelsFor(real, 'ask-questions');
   assert.deepEqual(chapters.map((c) => c.name), real.chapters.map((c) => c.name));

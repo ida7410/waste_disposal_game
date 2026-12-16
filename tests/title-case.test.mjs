@@ -22,12 +22,12 @@ export function titleCase(text) {
 
 // Button, chip and title strings the app shows (as written in the source).
 const UI_STRINGS = [
-  'Pour Out', 'Put Lid On', 'Lid Off', 'Tape Ends', 'Read Label',
+  'Pour Out', 'Put Lid On', 'Lid On', 'Lid Off', 'Tape Ends', 'Read Label',
   'Start Here', 'Good to Know', 'Skip Tutorial', 'Skip', 'Replay', 'Replay Tutorial', 'Replay Today’s Items', 'Play Again',
   'Practice Missed Items', 'Practice Done', 'Not Cleared Yet', 'Done for Today', 'Today’s Sort', 'How to Play',
   'Sorting Book', 'Back to Home', 'Back to Levels', 'Try Again', 'Your Profile', 'Redeem Points: Coming Soon',
   'Recommended', 'Leaderboards', 'Blue Bin', 'Green Bin', 'Garbage', 'Special Drop-Off', 'Return for Deposit',
-  'Next', 'Good to Know', 'Put Lid On', 'Sorting Book', 'Practice', 'Finish the Course', 'Home', 'Return to Home',
+  'Next', 'Good to Know', 'Put Lid On', 'Sorting Book', 'Practice', 'Finish the Course', 'Home', 'Return to Home', 'Start Over',
 ];
 
 const items = JSON.parse(readFileSync(new URL('../data/items.json', import.meta.url), 'utf8'));

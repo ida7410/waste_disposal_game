@@ -4,7 +4,7 @@
 // The tutorial layer never reaches into game internals. No DOM.
 
 // Events the game emits (each one carries the target that caused it).
-export const GUIDE_EVENTS = ['answered', 'over-sink', 'poured', 'lid-on', 'binned', 'next'];
+export const GUIDE_EVENTS = ['answered', 'emptied', 'lid-on', 'binned', 'next'];
 
 // data-guide names. The modes put these on their controls; tutorial-data.js uses them.
 export const targetOf = {

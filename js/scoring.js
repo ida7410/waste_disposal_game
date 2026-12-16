@@ -1,19 +1,30 @@
 // Scoring rules (SPEC.md 6). No DOM. The right answer always comes from the item data.
 import { pendingSteps, contaminants } from './state.js';
 
-// missedStep: right bin, but a prep step wasn't done. The item loses its full mark.
-export const POINTS = Object.freeze({ correct: 10, partial: 5, missedStep: 0, contamination: -5 });
-// Small time bonus in Prep & Sort for sending a no-prep item straight in.
-export const STRAIGHT_IN_BONUS = 2;
+// Round 25 (owner's choice): every item is worth 10 at most and no score is ever below 0.
+// A wrong bin scores 0. In Bin Day, the right bin scores 10, minus 5 for each step missed and 1 for each wrong tap
+// (a tool tap that did nothing; Read label is always free), never below 0. A wrong bin ignores the taps.
+export const POINTS = Object.freeze({ correct: 10, wrong: 0, missedStep: 5, wrongTap: 1 });
+
+// One "Empty" button does both pour and scrape, so a missed Empty counts as one step.
+const STEP_GROUP = { pour: 'empty', scrape: 'empty' };
+
+/** Steps the player missed, counted by button (pour and scrape are one Empty). */
+export function missedStepCount(pending, dirt = []) {
+  const groups = new Set(pending.map((s) => STEP_GROUP[s] ?? s));
+  if (dirt.length) groups.add('empty');
+  return groups.size;
+}
 
 /**
- * Score a Prep & Sort answer. Bins check state, not just the item:
- * - wrong bin: contamination
- * - right bin but liquid/food/dirt left: no marks + splash
- * - right bin, other steps left (lid off, ends not taped, label unread): no marks
- * - right bin, ready: correct (+ bonus if it needed no prep and none was done)
+ * Score a Prep & Sort (Bin Day) answer. Bins check state, not just the item:
+ * - wrong bin: 0 (the taps don't count)
+ * - right bin but liquid/food/dirt left: a missed step + splash
+ * - right bin, other steps left (lid off, ends not taped, label unread): a missed step each
+ * - right bin, ready: correct
+ * noops: tool taps that did nothing (Read label taps are never counted, js/modes/prep-sort.js).
  */
-export function scorePrep(item, state, binId, { actionsUsed = 0 } = {}) {
+export function scorePrep(item, state, binId, { noops = 0 } = {}) {
   const pending = pendingSteps(item, state);
   const dirt = contaminants(state);
   const base = {
@@ -25,23 +36,25 @@ export function scorePrep(item, state, binId, { actionsUsed = 0 } = {}) {
     pending,
     contaminants: dirt,
     splash: false,
-    bonus: 0,
+    wrongTaps: noops,
     correct: false,
   };
-  if (binId !== item.bin) return { ...base, outcome: 'wrong', points: POINTS.contamination };
-  if (dirt.length) return { ...base, outcome: 'contaminated', points: POINTS.missedStep, splash: true };
-  if (pending.length) return { ...base, outcome: 'partial', points: POINTS.missedStep };
-  const bonus = base.steps.length === 0 && actionsUsed === 0 ? STRAIGHT_IN_BONUS : 0;
-  return { ...base, outcome: 'correct', correct: true, points: POINTS.correct + bonus, bonus };
+  if (binId !== item.bin) return { ...base, outcome: 'wrong', points: POINTS.wrong };
+  const missed = missedStepCount(pending, dirt);
+  base.missedSteps = missed;
+  const points = Math.max(0, POINTS.correct - missed * POINTS.missedStep - noops * POINTS.wrongTap);
+  if (dirt.length) return { ...base, outcome: 'contaminated', points, splash: true };
+  if (pending.length) return { ...base, outcome: 'partial', points };
+  return { ...base, outcome: 'correct', correct: true, points };
 }
 
-const WALK_POINTS = { correct: POINTS.correct, exception: POINTS.correct, 'later-chapter': POINTS.correct, 'gave-up': POINTS.correct, missed: POINTS.contamination };
+const WALK_POINTS = { correct: POINTS.correct, exception: POINTS.correct, 'later-chapter': POINTS.correct, 'gave-up': POINTS.correct, missed: POINTS.wrong };
 
 /**
  * Score a finished Ask the Questions walk (js/flow.js): right leaf (or an
- * exception reached by good reasoning, a walk that stopped at a later chapter, or "can't empty it now") +10, a miss -5.
+ * exception reached by good reasoning, a walk that stopped at a later chapter, or "can't empty it now") +10, a miss 0.
  * "Can't empty it now" is a right answer: Toronto says food and drink packaging that can't be emptied and
- * rinsed goes in the Garbage (round 18). Bin Day has a sink, so it doesn't offer it (round 19).
+ * rinsed goes in the Garbage (round 18). Bin Day doesn't offer it (round 19).
  */
 export function scoreQuestions(walk) {
   const { item } = walk;
@@ -66,7 +79,7 @@ export function scoreSort(item, binId) {
     chosenBin: binId,
     correctBin: item.bin,
     correct,
-    points: correct ? POINTS.correct : POINTS.contamination,
+    points: correct ? POINTS.correct : POINTS.wrong,
     reason: item.reason,
     steps: Array.isArray(item.steps) ? item.steps : [],
   };

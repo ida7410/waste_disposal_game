@@ -61,14 +61,19 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
         el('span', { class: 'lead-done' }, lead.compact.done),
         el('span', { class: 'lead-rest' }, lead.compact.rest),
         el('span', { class: 'lead-rest-short' }, lead.compact.short)) : null,
-      el('div', { class: `actions${lead.marks ? ' lead-row' : ''}` },
+      // Resume and Start Over share one row (is-pair), so the row keeps the card's one fixed height.
+      el('div', { class: `actions${lead.marks ? ' lead-row' : ''}${lead.primary && lead.secondary ? ' is-pair' : ''}` },
         lead.marks ? marksRow(lead.marks) : null,
         lead.primary
           ? el('button', { class: 'btn gold', type: 'button', onclick: lead.primary.onClick },
             el('span', { html: PLAY }), el('span', { class: 'btn-label' }, lead.primary.label))
           : null,
-        // Replay is a smaller outline button (44 px); on the done card it sits at the right of the marks.
-        lead.secondary
+        // Start Over beside Resume: the ↺ icon alone in a square as tall as Resume, its name as label and tooltip.
+        lead.primary && lead.secondary
+          ? el('button', { class: 'btn btn-replay is-icon-only', type: 'button', title: lead.secondary.label, 'aria-label': lead.secondary.label, onclick: lead.secondary.onClick },
+            el('span', { class: 'btn-icon', 'aria-hidden': 'true', html: RETRY }))
+          // Replay is a smaller outline button (44 px); on the done card it sits at the right of the marks.
+          : lead.secondary
           ? el('button', { class: 'btn btn-replay', type: 'button', title: lead.secondary.label, onclick: lead.secondary.onClick },
             el('span', { class: 'btn-icon', 'aria-hidden': 'true', html: RETRY }),
             ...(lead.secondary.short
@@ -172,6 +177,8 @@ export function fitReplay(root) {
   const overflows = () => btn.scrollWidth > btn.clientWidth + 1 || (row && row.scrollWidth > row.clientWidth + 1);
   // On short screens (460 px tall or less) Replay is the icon alone; otherwise only when the words don't fit.
   const short = globalThis.matchMedia?.('(max-height: 460px)').matches;
+  // Start Over beside Resume (is-pair) is built as the icon alone and is left as it is.
+  if (row?.classList.contains('is-pair')) return;
   if (short || overflows()) {
     btn.classList.add('is-icon-only');
     btn.setAttribute('aria-label', btn.title || 'Replay');

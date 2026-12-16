@@ -8,26 +8,26 @@ import { markTutorialSeen, tutorialSeen, stepOpensTo, SEEN_KEY } from '../js/gui
 const answerStep = { text: 'Tap No.', targets: ['answer-no'], wait: { type: 'event', event: 'answered' } };
 const timerStep = { text: 'Look.', targets: [], wait: { type: 'timer', ms: 2000 } };
 const pourStep = {
-  text: 'Tilt it.', targets: ['tilt', 'tool-pour'], wait: { type: 'event', event: 'poured' }, doneIf: { event: 'poured' },
+  text: 'Empty it.', targets: ['item', 'tool-empty'], wait: { type: 'event', event: 'emptied' }, doneIf: { event: 'emptied' },
 };
 
 test('a step is done by its event from one of its targets; another control is "wrong"; another event is ignored', () => {
   assert.equal(judge(answerStep, { type: 'answered', target: 'answer-no' }), 'done');
   assert.equal(judge(answerStep, { type: 'answered', target: 'answer-yes' }), 'wrong');
-  assert.equal(judge(answerStep, { type: 'poured', target: 'answer-no' }), 'ignore');
+  assert.equal(judge(answerStep, { type: 'emptied', target: 'answer-no' }), 'ignore');
   assert.equal(judge(timerStep, { type: 'answered', target: 'answer-no' }), 'ignore', 'a timer step waits for time, not taps');
 });
 
 test('a button alternative named in the bubble counts as the target', () => {
-  assert.equal(judge(pourStep, { type: 'poured', target: 'tool-pour' }), 'done');
-  assert.equal(judge(pourStep, { type: 'poured', target: 'tilt' }), 'done');
+  assert.equal(judge(pourStep, { type: 'emptied', target: 'tool-empty' }), 'done');
+  assert.equal(judge(pourStep, { type: 'emptied', target: 'item' }), 'done');
 });
 
 test('a step already done earlier in the guide is skipped (a pour made with the button before the tilt step)', () => {
   const steps = [answerStep, pourStep, answerStep];
-  assert.equal(alreadyDone(pourStep, [{ type: 'poured', target: 'tool-pour' }]), true);
+  assert.equal(alreadyDone(pourStep, [{ type: 'emptied', target: 'tool-empty' }]), true);
   assert.equal(alreadyDone(pourStep, [{ type: 'answered', target: 'answer-no' }]), false);
-  assert.equal(firstOpen(steps, 1, [{ type: 'poured', target: 'tool-pour' }]), 2);
+  assert.equal(firstOpen(steps, 1, [{ type: 'emptied', target: 'tool-empty' }]), 2);
   assert.equal(firstOpen(steps, 1, []), 1);
   assert.equal(firstOpen(steps, 3, []), 3, 'past the end: nothing left');
 });

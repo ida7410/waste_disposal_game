@@ -86,20 +86,14 @@ js/guide/coach.js       # coach mark: highlight, dim, bubble, wrong-tap repeat (
 js/guide/ghost.js       # the 'Show me' ghost finger (DOM)
 js/tutorials/tutorial-data.js  # intros, the coach steps (Which Bin?, Bin Day) and the Learn walkthrough text (SPEC 15.4)
 js/tutorials/learn-walkthrough.js # Learn the Rules tutorial: step-by-step pages (SPEC 15.4) - DOM
-js/drag.js              # Pointer Events drag helper (targets, tap, optional SVG hooks)
 js/scroll-fade.js       # scrolling text in whole lines, the bottom fade, keyboard focus when it overflows - DOM
 js/modes/round-screen.js # the frame all three modes share: top bar, pills, feedback card, Next, events
 js/modes/quick-sort.js
 js/modes/prep-sort.js   # also toolsForLevel()
 js/modes/ask-questions.js
-js/modes/station.js     # the Prep & Sort workstation
-js/interactions/pour.js
-js/interactions/lid.js          # loose lid (plastic bottle)
-js/interactions/remove-lid.js   # jar lid removal
-js/interactions/scrape.js
-js/interactions/rinse.js
-js/interactions/fallback.js   # tape, flip
-js/art/                 # SVG drawing functions for items, bins, sink
+js/modes/station.js     # the Bin Day workstation: buttons only, Empty fades the contents, one lid toggle (rounds 21-22)
+js/interactions/fallback.js   # one tap + short animation (lid, lid off, tape, flip)
+js/art/                 # SVG drawing functions for items and bins
 data/items.json
 api/                    # Vercel functions: one file per route, HTTP wiring only
 api/_lib/               # API logic: pure functions taking a db argument (testable without a database)
@@ -119,9 +113,8 @@ tests/
 - Feedback copy: short, friendly, never shaming. Always show the item's `reason`.
 
 ## Code conventions
-- Use **Pointer Events** (`pointerdown/move/up`, `setPointerCapture`) for all drag gestures; one code path for touch and mouse. Add `touch-action: none` on draggable elements.
-- Every gesture must have a button/keyboard alternative that calls the same function.
-- Keep modules small and single-purpose (aim < 200 lines). Interactions export `start(itemEl, state, onDone)` and `stop()`.
+- Bin Day is buttons only (round 21, owner's decision): no drag gestures. If a gesture is ever added back, use **Pointer Events** (one code path for touch and mouse) and give it a button/keyboard alternative that calls the same function.
+- Keep modules small and single-purpose (aim < 200 lines). `fallback.js` exports `start(itemEl, state, onDone, opts)` and `stop()`.
 - State changes go through `state.js`; interactions never mutate state objects directly.
 - Wrap `localStorage` access in try/catch; the game must work without it.
 - Respect `prefers-reduced-motion`.

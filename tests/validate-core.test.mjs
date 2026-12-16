@@ -90,12 +90,32 @@ test('junk entries in items do not crash', () => {
 test('warnings: unverified items and small levels, without errors', () => {
   const data = clone();
   item(data, 'pop-can').verified = false;
-  // Two items out of level 4 (11 items) leave 9: a small-level warning.
-  const dropped = real.items.filter((it) => it.level === 4).slice(0, 2).map((it) => it.id);
+  // Two items with no steps out of level 4 (9 items) leave 7: a small-level warning.
+  const dropped = real.items.filter((it) => it.level === 4 && !it.steps.length).slice(0, 2).map((it) => it.id);
   data.items = data.items.filter((it) => !dropped.includes(it.id));
   const res = validateData(data);
   assert.deepEqual(res.errors, []);
   assert.ok(res.warnings.some((w) => w.includes('"pop-can" is not verified')));
-  assert.ok(res.warnings.some((w) => w.includes('Level 4 has 9 items')));
+  assert.ok(res.warnings.some((w) => w.includes('Level 4 has 7 items')));
   assert.ok(res.validItems.some((it) => it.id === 'pop-can'), 'unverified items are still playable');
+});
+
+// ---- Bin Day levels (0.5.0) ----
+
+test('Bin Day levels: an unknown binDayLevel, or steps with no binDayLevel, is an error', () => {
+  const data = clone();
+  item(data, 'pop-can').binDayLevel = 9;
+  delete item(data, 'sauce-jar').binDayLevel;
+  const res = validateData(data);
+  assert.ok(res.errors.some((e) => e.includes('"pop-can"') && e.includes('unknown Bin Day level 9')));
+  assert.ok(res.errors.some((e) => e.includes('"sauce-jar"') && e.includes('has steps but no "binDayLevel"')));
+});
+
+test('Bin Day levels: a lid step on a full container with its lid on is allowed (lid twist)', () => {
+  const res = validateData(clone());
+  assert.deepEqual(res.errors.filter((e) => e.includes('water-bottle')), []);
+  const data = clone();
+  item(data, 'pop-can').start = { lid: true };
+  item(data, 'pop-can').steps = ['lid'];
+  assert.ok(validateData(data).errors.some((e) => e.includes('"pop-can"') && e.includes("doesn't match the start state")));
 });

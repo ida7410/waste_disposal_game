@@ -237,7 +237,7 @@ function resumeLead(saved) {
     title: daily ? "Today's Sort" : resumeTitle(stepName, levelName(saved.mode, saved.level)),
     subtitle: resumeSubtitle(saved.results.length, saved.itemIds.length),
     primary: { label: 'Resume', onClick: () => resumeRun(saved) },
-    secondary: { label: 'Start over', onClick: () => { clearRun(); showHome(); } },
+    secondary: { label: 'Start Over', onClick: () => { clearRun(); showHome(); } },
   };
 }
 
@@ -561,7 +561,7 @@ function startTutorial(mode, then = null, from = HOME) {
   let coach = null; // the guided steps, stopped when the example ends
   const options = {
     items: [example],
-    level: mode === 'ask-questions' ? chapterOfItem(data, example) : example.level,
+    level: mode === 'ask-questions' ? chapterOfItem(data, example) : mode === 'prep-sort' ? example.binDayLevel : example.level,
     title: `${tutorial.band}: example`,
 
     // Tutorial examples must not count towards level progress.

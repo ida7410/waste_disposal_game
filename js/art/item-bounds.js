@@ -14,8 +14,8 @@ export const ITEM_BOUNDS = {
   'plastic-toy': { x: 24, y: 40, w: 72, h: 52 },
   'paint': { x: 28, y: 28.5, w: 64, h: 73.5 },
   'propane': { x: 34, y: 18, w: 52, h: 86 },
-  'milk-carton': { x: 38, y: 12, w: 44, h: 92 },
-  'sauce-jar': { x: 34, y: 18, w: 82, h: 86 },
+  'milk-carton': { x: 38, y: 4, w: 44, h: 100 }, // with its cap (0.5.0)
+  'sauce-jar': { x: 34, y: 18, w: 52, h: 86 }, // the removed lid is a loose cap now (0.5.0)
   'coffee-grounds': { x: 28.1, y: 14, w: 64, h: 82 },
   'greasy-pizza-box': { x: 14, y: 34, w: 92, h: 58 },
   'ceramic-mug': { x: 30, y: 34, w: 69, h: 66 },

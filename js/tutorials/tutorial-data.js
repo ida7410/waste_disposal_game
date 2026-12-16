@@ -25,41 +25,23 @@ export const TUTORIALS = {
   'prep-sort': {
     band: 'Bin Day',
     name: 'Bin Day',
-    description: 'Pour it out, put the lid on, then sort.',
+    description: 'Get it ready, then sort.',
     rules: [
       'Some items need preparation before sorting.',
       'Use the tools to get the item ready.',
       'Once it is ready, put it in the correct bin.',
     ],
-    exampleItemId: 'water-bottle',
-    exampleIntro: 'Prepare a plastic water bottle, then sort it.',
+    exampleItemId: 'pop-can',
+    exampleIntro: 'Prepare an aluminum pop can, then sort it.',
     guide: [
       {
-        text: 'Look at the item first. This **plastic bottle** still has water in it, and its cap is off. Let’s get it ready.',
+        text: 'Look at the item first. This **pop can** still has pop in it. Let’s get it ready.',
         targets: ['item'],
         wait: { type: 'next' },
       },
-      {
-        text: 'This bottle still has water in it. Drag it over the **sink**, or tap **Pour out**.',
-        targets: ['item', 'sink', 'tool-pour'],
-        wait: { type: 'event', event: 'over-sink' },
-        showMe: { kind: 'drag', from: 'item', to: 'sink' },
-      },
-      {
-        text: 'Turn the handle around the bottle to pour it out, or tap **Pour out**.',
-        targets: ['tilt', 'tool-pour'],
-        wait: { type: 'event', event: 'poured' },
-        doneIf: { event: 'poured' },
-        showMe: { kind: 'arc', from: 'tilt', around: 'bottle' },
-      },
-      {
-        text: 'Drag the **cap** onto the bottle, or tap **Put lid on**.',
-        targets: ['cap', 'neck', 'tool-lid'],
-        wait: { type: 'event', event: 'lid-on' },
-        showMe: { kind: 'drag', from: 'cap', to: 'item' },
-      },
-      { text: 'Ready: empty, with the lid on. Plastic bottles go in the **Blue Bin**. Drag it there.', targets: ['item', 'bin-blue'], wait: { type: 'event', event: 'binned' } },
-      { text: 'Keep lids on plastic bottles. Tap **{label}**.', short: 'Tap **{label}**.', targets: ['next'], wait: { type: 'event', event: 'next' } },
+      { text: 'Tap **Empty**.', targets: ['tool-empty'], wait: { type: 'event', event: 'emptied' } },
+      { text: 'Ready: it’s empty. Metal cans go in the **Blue Bin**. Tap **Blue Bin**.', targets: ['bin-blue'], wait: { type: 'event', event: 'binned' } },
+      { text: 'Read why, then tap **{label}**.', short: 'Tap **{label}**.', targets: ['next'], wait: { type: 'event', event: 'next' } },
     ],
   },
 

@@ -1,5 +1,5 @@
 {
-  "version": "0.4.0",
+  "version": "0.5.0",
   "region": "Toronto, ON",
   "rulesCheckedOn": "2026-12-04",
   "sourceNote": "All 40 items checked in the City of Toronto Waste Wizard on 2026-11-26. Flow claims (tissues/paper towels and food-soiled paper plates to Green Bin; all light bulb types are household hazardous waste) checked the same day. Recycling is run by Circular Materials since Jan 1, 2026; re-check before a pilot. v0.3.0 added five paper items (paper napkin, food-soiled and clean paper plates, paper towel roll, tissue box), all checked in Waste Wizard on 2026-12-04, along with the light bulb rule.",
@@ -290,6 +290,24 @@
       "name": "Details matter"
     }
   ],
+  "binDayLevels": [
+    {
+      "level": 1,
+      "name": "Empty It"
+    },
+    {
+      "level": 2,
+      "name": "Lids"
+    },
+    {
+      "level": 3,
+      "name": "Lid Twists"
+    },
+    {
+      "level": 4,
+      "name": "Check First"
+    }
+  ],
   "chapters": [
     {
       "chapter": 1,
@@ -300,10 +318,7 @@
       ],
       "alsoPlays": [
         "water-bottle",
-        "banana-peel",
-        "old-tshirt",
-        "tissue",
-        "cereal-box"
+        "banana-peel"
       ]
     },
     {
@@ -314,10 +329,7 @@
         "q-paper",
         "q-packaging"
       ],
-      "alsoPlays": [
-        "flyers",
-        "milk-carton"
-      ]
+      "alsoPlays": []
     },
     {
       "chapter": 3,
@@ -344,14 +356,16 @@
       "id": "water-bottle",
       "name": "Plastic Water Bottle",
       "level": 1,
+      "binDayLevel": 3,
       "bin": "blue",
       "exitNode": "leaf-packaging-blue",
       "reason": "Plastic bottles are recyclable. Empty it and keep the lid on.",
       "start": {
         "liquid": true,
-        "lid": false
+        "lid": true
       },
       "steps": [
+        "remove-lid",
         "pour",
         "lid"
       ],
@@ -361,6 +375,7 @@
       "id": "pop-can",
       "name": "Aluminum Pop Can",
       "level": 1,
+      "binDayLevel": 1,
       "bin": "blue",
       "exitNode": "leaf-packaging-blue",
       "reason": "Metal cans are recyclable once empty.",
@@ -376,6 +391,7 @@
       "id": "cereal-box",
       "name": "Empty Cereal Box",
       "level": 1,
+      "binDayLevel": 1,
       "bin": "blue",
       "exitNode": "leaf-paper-blue",
       "reason": "Clean boxboard is recyclable.",
@@ -387,6 +403,7 @@
       "id": "flyers",
       "name": "Flyers or Newspaper",
       "level": 1,
+      "binDayLevel": 2,
       "bin": "blue",
       "exitNode": "leaf-paper-blue",
       "reason": "Clean paper is recyclable.",
@@ -430,7 +447,7 @@
     {
       "id": "chicken-bones",
       "name": "Chicken Bones",
-      "level": 1,
+      "level": 2,
       "bin": "green",
       "exitNode": "leaf-organics-green",
       "reason": "Meat and bones are accepted in Toronto's Green Bin.",
@@ -442,6 +459,7 @@
       "id": "mask",
       "name": "Disposable Mask",
       "level": 1,
+      "binDayLevel": 3,
       "bin": "garbage",
       "exitNode": "leaf-other-garbage",
       "reason": "Masks aren't packaging and aren't organic.",
@@ -452,7 +470,7 @@
     {
       "id": "plastic-toy",
       "name": "Plastic Toy",
-      "level": 1,
+      "level": 2,
       "bin": "garbage",
       "exitNode": "leaf-other-garbage",
       "reason": "Toys aren't packaging, even if they're plastic. Donate if usable.",
@@ -464,6 +482,7 @@
       "id": "paint",
       "name": "Leftover Paint",
       "level": 1,
+      "binDayLevel": 4,
       "bin": "special",
       "exitNode": "leaf-special",
       "reason": "Paint is household hazardous waste.",
@@ -475,6 +494,7 @@
       "id": "propane",
       "name": "Propane Cylinder",
       "level": 1,
+      "binDayLevel": 4,
       "bin": "special",
       "exitNode": "leaf-special",
       "reason": "Pressurized cylinders are household hazardous waste.",
@@ -486,14 +506,18 @@
       "id": "milk-carton",
       "name": "Milk Carton",
       "level": 2,
+      "binDayLevel": 3,
       "bin": "blue",
       "exitNode": "leaf-packaging-blue",
-      "reason": "Milk and juice cartons are accepted in the Blue Bin.",
+      "reason": "Milk and juice cartons are accepted in the Blue Bin. Empty it and put the cap back on.",
       "start": {
-        "liquid": true
+        "liquid": true,
+        "lid": true
       },
       "steps": [
-        "pour"
+        "remove-lid",
+        "pour",
+        "lid"
       ],
       "verified": true
     },
@@ -501,6 +525,7 @@
       "id": "sauce-jar",
       "name": "Glass Pasta Sauce Jar",
       "level": 2,
+      "binDayLevel": 2,
       "bin": "blue",
       "exitNode": "leaf-packaging-blue",
       "reason": "Glass jars must be empty with their metal lids removed. Recycle the jar and metal lid in the Blue Bin.",
@@ -551,6 +576,7 @@
       "id": "drinking-glass",
       "name": "Broken Drinking Glass",
       "level": 2,
+      "binDayLevel": 3,
       "bin": "garbage",
       "exitNode": "leaf-other-garbage",
       "reason": "Drinking glasses and dishes are a different kind of glass from jars and bottles. Wrap sharp pieces.",
@@ -562,6 +588,7 @@
       "id": "old-tshirt",
       "name": "Old T-Shirt",
       "level": 2,
+      "binDayLevel": 3,
       "bin": "garbage",
       "exitNode": "leaf-other-garbage",
       "reason": "Textiles never go in the Blue Bin. Donate it if it's still wearable.",
@@ -584,6 +611,7 @@
       "id": "charger",
       "name": "Phone Charger",
       "level": 2,
+      "binDayLevel": 4,
       "bin": "special",
       "exitNode": "leaf-special",
       "reason": "Chargers and cables are electronic waste. Take them to an e-waste drop-off.",
@@ -606,6 +634,7 @@
       "id": "aa-batteries",
       "name": "AA Batteries",
       "level": 2,
+      "binDayLevel": 4,
       "bin": "special",
       "exitNode": "leaf-special",
       "reason": "Batteries are household hazardous waste and can start fires. Tape the positive end and take them to a drop-off.",
@@ -621,13 +650,16 @@
       "id": "coffee-cup",
       "name": "Paper Coffee Cup",
       "level": 3,
+      "binDayLevel": 2,
       "bin": "blue",
       "exitNode": "leaf-packaging-blue",
-      "reason": "Toronto has accepted paper hot and cold drink cups in the Blue Bin since 2024. Pour out the coffee first.",
+      "reason": "Toronto has accepted paper hot and cold drink cups in the Blue Bin since 2024. Pour out the coffee and take the lid off.",
       "start": {
-        "liquid": true
+        "liquid": true,
+        "lid": true
       },
       "steps": [
+        "remove-lid",
         "pour"
       ],
       "verified": true
@@ -635,7 +667,8 @@
     {
       "id": "chip-bag",
       "name": "Empty Chip Bag",
-      "level": 3,
+      "level": 4,
+      "binDayLevel": 1,
       "bin": "blue",
       "exitNode": "leaf-packaging-blue",
       "reason": "Chip bags and snack wrappers were added to Ontario's Blue Bin list in 2026.",
@@ -647,6 +680,7 @@
       "id": "toothpaste-tube",
       "name": "Empty Toothpaste Tube",
       "level": 3,
+      "binDayLevel": 1,
       "bin": "blue",
       "exitNode": "leaf-packaging-blue",
       "reason": "Toothpaste, deodorant and hand cream tubes are accepted as of 2026.",
@@ -658,6 +692,7 @@
       "id": "foam-takeout",
       "name": "Foam Takeout Container",
       "level": 3,
+      "binDayLevel": 1,
       "bin": "blue",
       "exitNode": "leaf-packaging-blue",
       "reason": "Foam food packaging is recyclable in Toronto. Scrape out the food first.",
@@ -672,7 +707,8 @@
     {
       "id": "grocery-bag",
       "name": "Empty Plastic Grocery Bag",
-      "level": 3,
+      "level": 4,
+      "binDayLevel": 2,
       "bin": "blue",
       "exitNode": "leaf-packaging-blue",
       "reason": "Soft, stretchy plastic bags go in Toronto's Blue Bin. Make sure it's empty.",
@@ -716,7 +752,8 @@
     {
       "id": "compostable-cup",
       "name": "Empty Cup With a Label",
-      "level": 3,
+      "level": 4,
+      "binDayLevel": 4,
       "bin": "garbage",
       "exitNode": "leaf-compostable-garbage",
       "reason": "Toronto's Green Bin can't process compostable plastics, and the Blue Bin doesn't take them either.",
@@ -730,6 +767,7 @@
       "id": "fluorescent-bulb",
       "name": "Light Bulb (Any Kind)",
       "level": 3,
+      "binDayLevel": 4,
       "bin": "special",
       "exitNode": "leaf-special",
       "reason": "In Toronto, every kind of light bulb is household hazardous waste: incandescent, LED, halogen and fluorescent. Take it to a drop-off.",
@@ -741,6 +779,7 @@
       "id": "wine-bottle",
       "name": "Empty Wine Bottle",
       "level": 3,
+      "binDayLevel": 1,
       "bin": "deposit",
       "exitNode": "leaf-deposit",
       "reason": "Alcohol containers aren't accepted in the Blue Bin. Return them to The Beer Store for the deposit.",
@@ -752,6 +791,7 @@
       "id": "paper-plate-clean",
       "name": "Clean Paper Plate",
       "level": 4,
+      "binDayLevel": 3,
       "bin": "blue",
       "exitNode": "leaf-paper-blue",
       "reason": "A clean paper plate is recyclable. Only food-soiled ones go in the Green Bin.",
@@ -774,6 +814,7 @@
       "id": "paper-towel-roll",
       "name": "Empty Paper Towel Roll",
       "level": 4,
+      "binDayLevel": 2,
       "bin": "blue",
       "exitNode": "leaf-paper-blue",
       "reason": "The cardboard roll is recyclable, even though paper towels themselves go in the Green Bin. Flatten it.",
@@ -807,6 +848,7 @@
       "id": "tissue-box",
       "name": "Empty Tissue Box",
       "level": 4,
+      "binDayLevel": 2,
       "bin": "blue",
       "exitNode": "leaf-paper-blue",
       "reason": "The box is clean boxboard, so it's recyclable, even though used tissues go in the Green Bin. Flatten it.",
@@ -817,7 +859,7 @@
     {
       "id": "baby-wipes",
       "name": "Baby Wipes",
-      "level": 4,
+      "level": 3,
       "bin": "garbage",
       "exitNode": "leaf-other-garbage",
       "reason": "Wipes contain plastic fibres, so they aren't organics.",
@@ -828,7 +870,7 @@
     {
       "id": "pet-hair",
       "name": "Hair or Pet Fur",
-      "level": 4,
+      "level": 3,
       "bin": "garbage",
       "exitNode": "leaf-other-garbage",
       "reason": "Hair and fur aren't accepted in Toronto's Green Bin.",
@@ -839,7 +881,8 @@
     {
       "id": "lithium-battery",
       "name": "Lithium-Ion Battery (Phone or Laptop)",
-      "level": 4,
+      "level": 1,
+      "binDayLevel": 4,
       "bin": "special",
       "exitNode": "leaf-special",
       "reason": "Lithium-ion batteries are household hazardous waste and must never go in any bin. Tape the terminals first.",
@@ -854,7 +897,7 @@
     {
       "id": "needle",
       "name": "Used Needle",
-      "level": 4,
+      "level": 1,
       "bin": "special",
       "exitNode": "leaf-special",
       "reason": "Needles and syringes are household hazardous waste.",
@@ -865,7 +908,8 @@
     {
       "id": "spray-paint",
       "name": "Spray Paint Can",
-      "level": 4,
+      "level": 1,
+      "binDayLevel": 4,
       "bin": "special",
       "exitNode": "leaf-special",
       "reason": "Aerosols with flammable, toxic or corrosive symbols aren't accepted in the Blue Bin. Regular hairspray and cooking spray cans are.",

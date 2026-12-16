@@ -27,6 +27,14 @@ No rule changed. Only the colours of two bin buttons, so white text on them reac
 |---|---|---|---|
 | Blue Bin note on lids (`leaf-packaging-blue`) | "Keep lids on." for every Blue Bin item (later: "...Remove metal lids from glass jars and bottles.") | Glass jars: "Lids off". Plastic tub and jar lids: "Lids on" | Note is now "Keep lids on plastic containers. Take metal lids off glass jars." Matches the glass sauce jar's `remove-lid` step |
 
+## Lids at home (checked 2026-12-13, Circular Materials, Toronto residential recycling since 2026-01-01)
+| Item | Circular Materials says | In the game |
+|---|---|---|
+| Paper hot and cold drink cups | Accepted; remove lids | Coffee cup: lid off, pour, the lid stays off |
+| Milk and juice cartons | Accepted; keep lids on | Milk carton: lid off, pour, the cap goes back on |
+| Plastic bottles | Accepted; keep lids on | Water bottle: lid off, pour, the lid goes back on |
+| Glass jars | Accepted; lids off | Pasta sauce jar: lid off, scrape, the lid stays off |
+
 ## Changes made after the check
 | Item / rule | Before | Waste Wizard says | Change |
 |---|---|---|---|

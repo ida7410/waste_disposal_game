@@ -12,7 +12,7 @@ const LIQUID = { 'water-bottle': '#4ea3ea', 'pop-can': '#7b3f1d', 'milk-carton':
 const CONTAINERS = {
   bottle: {
     body: 'M53 21h14v10c11 5 15 11 15 20v52a5 5 0 0 1-5 5H43a5 5 0 0 1-5-5V51c0-9 4-15 15-20z',
-    liquid: [40, 108], cap: [51, 12, 18, 9], capFill: '#5a6b7d',
+    liquid: [40, 108], cap: [51, 12, 18, 9], capFill: '#5a6b7d', looseW: 16,
     over: '<rect x="38" y="62" width="44" height="16" fill="#fff" opacity=".55"/>',
   },
   can: {
@@ -21,11 +21,14 @@ const CONTAINERS = {
   },
   carton: {
     body: 'M38 36l10-20h24l10 20v68H38z', liquid: [40, 104],
+    cap: [53, 4, 14, 8], capFill: '#4a7fc1', // placeholder cap until the new drawings (0.5.0)
     over: `<path d="M48 16h24v-4H48zM38 36h44" fill="none" ${O}/>`,
   },
   cup: {
     body: 'M34 28h52l-7 76H41z', liquid: [34, 104],
-    over: `<rect x="30" y="20" width="60" height="10" rx="3" fill="#f2f2f2" ${O}/>`,
+    // A cup with a lid state draws its lid as a cap (placeholder, 0.5.0); one without keeps the plain rim.
+    over: `<rect x="30" y="20" width="60" height="10" rx="3" fill="#f2f2f2" ${O}/>`, overOnlyWithoutLid: true,
+    cap: [30, 20, 60, 10], capFill: '#f2f2f2',
   },
   jar: {
     body: 'M34 40a10 10 0 0 1 10-10h32a10 10 0 0 1 10 10v54a10 10 0 0 1-10 10H44a10 10 0 0 1-10-10z',
@@ -85,7 +88,8 @@ export function capSvg(cap, fill) {
 
 /**
  * Draw an item in its current state.
- * Returns { svg, cap: [x,y,w,h] | null, capSvg } so the lid interaction can place the loose cap.
+ * Returns { svg, cap: [x,y,w,h] | null, capSvg, looseWidth }. Bin Day (round 21) uses only svg; a lid that is off
+ * is simply not drawn. cap is null for an item with no lid state (a cup with no lid, a can).
  */
 export function drawPrepItem(item, state, fill = state.liquid ? 1 : 0) {
   const [shape, color] = artFor(item.id);
@@ -104,52 +108,18 @@ export function drawPrepItem(item, state, fill = state.liquid ? 1 : 0) {
     const blobs = c.food.map(([cx, cy, r, fill], i) => `<circle class="blob" data-i="${i}" cx="${cx}" cy="${cy}" r="${r}" fill="${fill}"/>`);
     parts.push(`<g clip-path="url(#${id})">${blobs.join('')}</g>`);
   }
-  parts.push(`<path d="${c.body}" fill="none" ${O}/>`, c.over ?? '');
+  const lidState = state.lid === true || state.lid === false;
+  parts.push(`<path d="${c.body}" fill="none" ${O}/>`, c.overOnlyWithoutLid && lidState ? '' : c.over ?? '');
 
-  // Draw exactly ONE lid, depending on the current state.
-  if (c.cap) {
-
-      // Lid is still attached to the container.
-      if (state.lid === true) {
-          const [x, y, w, h] = c.cap;
-
-          parts.push(`
-              <rect
-                  class="prep-cap"
-                  x="${x}"
-                  y="${y}"
-                  width="${w}"
-                  height="${h}"
-                  rx="2"
-                  fill="${c.capFill}"
-                  ${O}
-              />
-          `);
-      }
-
-      // Lid has been removed: show it beside the jar.
-      else if (
-          item.steps?.includes('remove-lid') &&
-          state.lid === false
-      ) {
-          parts.push(`
-              <g class="detached-cap" transform="rotate(8 102 27)">
-                  <rect
-                      x="88"
-                      y="22"
-                      width="28"
-                      height="10"
-                      rx="2"
-                      fill="${c.capFill}"
-                      ${O}
-                  />
-              </g>
-          `);
-      }
+  // The lid on the container. A lid that is off is not drawn (round 21: no loose cap).
+  if (c.cap && state.lid === true) {
+    const [x, y, w, h] = c.cap;
+    parts.push(`<rect class="prep-cap" x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${c.capFill}" ${O}/>`);
   }
   if (LABELS[item.id] && state.labelRead) parts.push(LABELS[item.id]);
   const svg = `<svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">${parts.join('')}</svg>`;
-  return { svg, cap: c.cap ?? null, capSvg: c.cap ? capSvg(c.cap, c.capFill) : '' };
+  const cap = c.cap && lidState ? c.cap : null;
+  return { svg, cap, capSvg: cap ? capSvg(cap, c.capFill) : '', looseWidth: c.looseW ?? cap?.[2] ?? 0 };
 }
 
 function withOverlays(item, state, svg, shape) {
@@ -190,28 +160,15 @@ export function setFill(rootEl, fill) {
   rect.setAttribute('height', String(bottom - y));
 }
 
-// Bin Day item slots (docs/design/binday-target.html). Each item has a fixed slot: its height is the class share of
-// the sink's height including the tap (small 45%, medium 75%, large 90%), and its width is capped at SLOT_WIDTH units.
-// The drawing fits inside the slot keeping its proportions, so thin or wide items end up smaller and nothing overflows.
-// The slot is sized for the item's largest state (its union bounds), so the drawing never changes size during play.
-// Scene units: one unit = 1/300 of the scene box width.
+// Bin Day item box (round 23, owner's choice: a big item in the middle, as in the other modes). Every item fits the
+// same square box keeping its proportions: its longer side (height or width) is ITEM_BOX units of the 164-unit scene.
+// The box is sized for the item's largest state (its union bounds), so the drawing never changes size during play.
 import { ITEM_BOUNDS } from './item-bounds.js';
 
-const SIZE_SHARE = { small: 0.45, medium: 0.75, large: 0.9 };
-const SIZE_CLASS = {
-  'chicken-bones': 'small', 'pop-can': 'small', 'lithium-battery': 'small',
-  'water-bottle': 'medium', flyers: 'medium', 'milk-carton': 'medium',
-  paint: 'large', 'greasy-pizza-box': 'large',
-};
-export const SINK_HEIGHT_UNITS = 110; // the sink drawing, tap to basin foot (sink.js)
-export const SLOT_WIDTH = 110; // the widest an item's drawing may be (scene units)
+export const SCENE_UNITS = 164; // the square scene (css/style.css, round 21 block)
+export const ITEM_BOX = 140; // the side of every item's box (scene units)
 const CANVAS = 120;
 const DEFAULT_BOUNDS = { x: 30, y: 20, w: 60, h: 80 }; // for an item without a measured drawing
-
-/** The item's class (small, medium or large). Unlisted items are medium. */
-export function itemClass(itemId) {
-  return SIZE_CLASS[itemId] ?? 'medium';
-}
 
 /**
  * Layout of an item in scene units. side: the square the 120-unit canvas is drawn in; offsetX: the drawing's centre
@@ -220,8 +177,7 @@ export function itemClass(itemId) {
  */
 export function itemLayout(itemId) {
   const b = ITEM_BOUNDS[itemId] ?? DEFAULT_BOUNDS;
-  const slotHeight = SIZE_SHARE[itemClass(itemId)] * SINK_HEIGHT_UNITS;
-  const scale = Math.min(slotHeight / b.h, SLOT_WIDTH / b.w); // units per canvas unit
+  const scale = ITEM_BOX / Math.max(b.h, b.w); // units per canvas unit
   return {
     side: CANVAS * scale,
     offsetX: (b.x + b.w / 2 - CANVAS / 2) * scale,

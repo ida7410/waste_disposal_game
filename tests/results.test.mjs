@@ -72,7 +72,7 @@ function clientScore(mode, item, a, level = 1) {
   if (mode === 'quick-sort') return scoreSort(item, a.bin);
   if (mode === 'prep-sort') {
     const state = a.actions.reduce((s, x) => applyAction(s, x).state, createItemState(item));
-    return scorePrep(item, state, a.bin, { actionsUsed: a.actions.length + (a.noops ?? 0) });
+    return scorePrep(item, state, a.bin, { noops: a.noops ?? 0 });
   }
   let w = startWalk(flow, item, level);
   for (const s of a.walk) w = answerWalk(flow, w, s.answer);
@@ -115,9 +115,11 @@ test('wrong answers are scored the game\'s way too', async () => {
   const r1 = await submitRun(db, player, body('quick-sort', 1, quick), NOW);
   assert.equal(r1.score, totalScore(level1.map((it, i) => clientScore('quick-sort', it, quick[i]))));
   // Prep & Sort: skip every step.
-  const prep = level1.map((it) => prepAnswer(it, { skip: it.steps }));
+  // Bin Day has its own levels (0.5.0).
+  const binDay1 = itemsOf(1, 'prep-sort');
+  const prep = binDay1.map((it) => prepAnswer(it, { skip: it.steps }));
   const r2 = await submitRun(db, player, body('prep-sort', 1, prep), NOW);
-  assert.equal(r2.score, totalScore(level1.map((it, i) => clientScore('prep-sort', it, prep[i]))));
+  assert.equal(r2.score, totalScore(binDay1.map((it, i) => clientScore('prep-sort', it, prep[i]))));
   // Ask: a miss on the first question for every item.
   const ask = chapter1.map((it) => {
     const first = currentPrompt(flow, startWalk(flow, it));
@@ -151,7 +153,7 @@ test('the cereal box has one route: its packaging route is a miss (0.4.0)', asyn
 test('Bin Day has no "Can\'t empty it now" (0.4.0): an answer that gives up is rejected', async () => {
   const db = await setup();
   const { player } = await newPlayer(db);
-  const answers = itemsOf(2, 'prep-sort').map((it) => (it.id === 'milk-carton'
+  const answers = itemsOf(2, 'prep-sort').map((it) => (it.id === 'coffee-cup'
     ? { itemId: it.id, ms: 2000, bin: 'garbage', actions: [], gaveUp: true }
     : prepAnswer(it)));
   await assert.rejects(submitRun(db, player, body('prep-sort', 2, answers), NOW), (e) => e.code === 'invalid_run');
