@@ -1,8 +1,6 @@
-// Tutorials (SPEC.md 15.4). The intro is short; the teaching is in `guide`: one
-// instruction at a time, pointing at the control to use. `targets` are data-guide
-// names (js/guide/bus.js); `wait` names the event that completes the step, or is
-// { type: 'next' } for a "read this" step (it points at the item or the question and
-// says why; the bubble's Next moves on). Back in the bubble shows earlier steps again.
+// Tutorials (SPEC.md 15.4). The intro is short; the teaching is in `walkthrough`: page by page, one item, where only
+// the right button works (js/tutorials/learn-walkthrough.js and sort-walkthrough.js). Since rounds 28 and 29 no
+// tutorial uses the old coach (`guide` steps, js/guide/coach.js).
 export const TUTORIALS = {
   'quick-sort': {
     band: 'Which Bin?',
@@ -15,11 +13,18 @@ export const TUTORIALS = {
     ],
     exampleItemId: 'banana-peel',
     exampleIntro: 'Sort a banana peel.',
-    guide: [
-      { text: 'Look at the item first. This is a **banana peel**: it’s food scraps.', targets: ['item'], wait: { type: 'next' } },
-      { text: 'Food scraps go in the **Green Bin**. Tap **Green Bin**.', targets: ['bin-green'], wait: { type: 'event', event: 'answered' } },
-      { text: 'Read why, then tap **{label}**.', short: 'Tap **{label}**.', targets: ['next'], wait: { type: 'event', event: 'next' } },
-    ],
+    // The Which Bin? walkthrough (SPEC 15.4, round 28), not the coach. The right bin is the item's own bin.
+    walkthrough: {
+      meet: [
+        'Look at the item, then pick its bin.',
+        'It’s a **banana peel**.',
+        'It’s **food scraps**.',
+      ],
+      lede: 'Next, you’ll pick the bin it goes in.',
+      tip: 'Food scraps go in the **Green Bin**. Tap **Green Bin**.',
+      // Shown after the item's reason on the result page.
+      result: 'Tap **Finish**.',
+    },
   },
 
   'prep-sort': {
@@ -33,16 +38,22 @@ export const TUTORIALS = {
     ],
     exampleItemId: 'pop-can',
     exampleIntro: 'Prepare an aluminum pop can, then sort it.',
-    guide: [
-      {
-        text: 'Look at the item first. This **pop can** still has pop in it. Let’s get it ready.',
-        targets: ['item'],
-        wait: { type: 'next' },
-      },
-      { text: 'Tap **Empty**.', targets: ['tool-empty'], wait: { type: 'event', event: 'emptied' } },
-      { text: 'Ready: it’s empty. Metal cans go in the **Blue Bin**. Tap **Blue Bin**.', targets: ['bin-blue'], wait: { type: 'event', event: 'binned' } },
-      { text: 'Read why, then tap **{label}**.', short: 'Tap **{label}**.', targets: ['next'], wait: { type: 'event', event: 'next' } },
-    ],
+    // The Bin Day walkthrough (SPEC 15.4, round 29), not the coach. One Get It Ready page per prep step: `action`
+    // is applied to the item, `tool` is the button that works. The right bin is the item's own bin.
+    walkthrough: {
+      meet: [
+        'Look at the item, get it ready, then pick its bin.',
+        'It’s an **aluminum pop can**.',
+        'There’s **still pop** in it.',
+      ],
+      lede: 'Next, you’ll get it ready, then pick its bin.',
+      prep: [
+        { action: 'pour', tool: 'empty', tip: 'There’s still pop in it. Tap **Empty**.' },
+      ],
+      tip: 'It’s empty now. Metal cans go in the **Blue Bin**. Tap **Blue Bin**.',
+      // Shown after the item's reason on the result page.
+      result: 'Tap **Finish**.',
+    },
   },
 
   'ask-questions': {

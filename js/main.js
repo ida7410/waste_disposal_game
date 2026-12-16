@@ -49,6 +49,7 @@ import { startPrepSort, toolsForLevel } from './modes/prep-sort.js';
 import { startAskQuestions } from './modes/ask-questions.js';
 import { startCoach } from './guide/coach.js';
 import { startLearnWalkthrough } from './tutorials/learn-walkthrough.js';
+import { startSortWalkthrough } from './tutorials/sort-walkthrough.js';
 import { backOf, homeScreen, levelsScreen, tutorialScreen, playScreen, summaryScreen, homeChildScreen, bookScreen } from './nav.js';
 import { markTutorialSeen, stepOpensTo, tutorialSeen } from './guide/seen.js';
 
@@ -551,6 +552,29 @@ function startTutorial(mode, then = null, from = HOME) {
         else showLevels(mode);
       },
       // The band's back arrow: the screen the tutorial was opened from, without marking it seen.
+      onLeave: goBack
+    });
+    return;
+  }
+
+  // Which Bin? (round 28) and Bin Day (round 29) are step-by-step walkthroughs too, like Learn: no game mode,
+  // nothing recorded. Bin Day shows the game's tool buttons.
+  if (mode === 'quick-sort' || mode === 'prep-sort') {
+    active = startSortWalkthrough(root, {
+      item: example,
+      data,
+      title: `${tutorial.band}: Example`,
+      steps: tutorial.walkthrough,
+      tools: mode === 'prep-sort' ? toolsForLevel(data, example.binDayLevel) : null,
+      onFinish: () => {
+        active = null;
+        showTutorialComplete(mode, tutorial, then, null, from);
+      },
+      onSkip: () => {
+        markTutorialSeen(mode);
+        if (then) then();
+        else showLevels(mode);
+      },
       onLeave: goBack
     });
     return;
