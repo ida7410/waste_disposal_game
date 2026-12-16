@@ -117,16 +117,32 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
   // Round 26 (owner's choice): the card keeps its size and the item keeps its size, but when the message line or the
   // state line is empty, what is showing is centred in the card (no wide gap on top). The empty lines still hold their
   // place, so the item never resizes; the content slides by half the empty height (css: --lift-*).
+  // Round 27 (owner's choice): when only one line is empty, the item slides by the same amount (half the state line)
+  // whichever line it is, so it stays still when the chip and the message swap.
   function recenter() {
     const stage = hintSlot.parentElement;
     if (!stage || frame.isAnswered()) return;
     const gap = parseFloat(getComputedStyle(stage).rowGap) || 0;
-    const hintH = msgEl.hidden || msgEl.textContent ? 0 : hintSlot.offsetHeight + gap;
-    const stateH = stateEl.childElementCount ? 0 : stateEl.offsetHeight + gap;
-    const half = (hintH + stateH) / 2;
-    stage.style.setProperty('--lift-hint', `${half}px`);
-    stage.style.setProperty('--lift-state', `${half - hintH}px`);
-    stage.style.setProperty('--lift-rest', `${half - hintH - stateH}px`);
+    const hintEmpty = !msgEl.hidden && !msgEl.textContent;
+    const stateEmpty = !stateEl.childElementCount;
+    let hint = 0;
+    let st = 0;
+    let rest = 0;
+    if (hintEmpty && stateEmpty) {
+      const hintH = hintSlot.offsetHeight + gap;
+      const half = (hintH + stateEl.offsetHeight + gap) / 2;
+      hint = half;
+      st = half - hintH;
+      rest = -half;
+    } else if (hintEmpty || stateEmpty) {
+      const d = (stateEl.offsetHeight + gap) / 2;
+      hint = d;
+      st = -d;
+      rest = -d;
+    }
+    stage.style.setProperty('--lift-hint', `${hint}px`);
+    stage.style.setProperty('--lift-state', `${st}px`);
+    stage.style.setProperty('--lift-rest', `${rest}px`);
   }
   const onResize = () => recenter();
   globalThis.addEventListener?.('resize', onResize);
@@ -193,7 +209,10 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     const note = ['lid', 'remove-lid'].includes(action) && lidHintFor(item) ? exitNote(item) : '';
     const done = actionDoneText(action);
     hintText = hintFor(item, state);
-    say(note ? `${done} ${note}` : done);
+    // Round 27 (owner's choice): Read label shows no message, the tag beside the item already shows the label; the
+    // message line keeps what it showed before.
+    if (action === 'flip') renderMessage();
+    else say(note ? `${done} ${note}` : done);
     station.render(state);
     showState();
   }

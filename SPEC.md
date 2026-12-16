@@ -108,7 +108,7 @@ Bin Day is played with buttons only (round 21, owner's decision): no dragging, n
 - The metal lid and empty glass container are both recyclable.
 
 ### 5.6 Fallback actions
-- `tape` (Tape Ends: "Ends taped." / "Nothing to tape."), `flip` (the Read label link under the name, round 22: "Label read."; read a label like "compostable" or a hazard symbol). The `separate` action was removed in 0.3.1 (it only existed for the greasy pizza box, which no longer has it).
+- `tape` (Tape Ends: "Ends taped." / "Nothing to tape."), `flip` (the Read label link under the name, round 22; since round 27 it shows no message, the tag beside the item shows the label; read a label like "compostable" or a hazard symbol). The `separate` action was removed in 0.3.1 (it only existed for the greasy pizza box, which no longer has it).
 - Prototype: one tap + short animation + a sentence explaining the action.
 
 ## 6. Scoring and feedback
@@ -678,6 +678,9 @@ The Bin Day workstation (Prep & Sort) is one picture.
   line or the state line is empty, the empty lines still hold their place, and what shows slides by half their height
   so it's centred in the card (no wide gap on top). It slides back when a message or a chip appears.
 - **Label tag gap (round 26):** the tag sits 12 px from the item (the bench's auto margins no longer push it to the edge).
+- **Item stays still (round 27, owner's choice):** when only one of the message line and the state line is empty, the
+  content slides up by half the state line's height whichever one it is, so the item doesn't move when the chip and the
+  message swap. With only the chip showing, the content sits about 6 px below the exact centre.
 - **Long names (round 24b):** a name on two lines never pushes Read label out of the card; the item shrinks a little
   instead (the scene is at least 72 px tall). The two message lines stay reserved even when empty (owner's choice).
 - **The item stands in the middle** of the box, centred both ways, and only moves to make room for the label tag.
