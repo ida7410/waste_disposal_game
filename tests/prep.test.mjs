@@ -328,9 +328,9 @@ test('round 22: three tools (Empty, one lid toggle, Tape Ends); Read label is a 
 
 test('the Bin Day score line (round 25b): the points, then what cost points', async () => {
   const { scoreLineParts } = await import('../js/text.js');
-  assert.deepEqual(scoreLineParts({ points: 8, wrongTaps: 2 }), { score: '+8', why: '(−2 for 2 wrong taps)' });
-  assert.deepEqual(scoreLineParts({ points: 5, missedSteps: 1 }), { score: '+5', why: '(−5 for a missed step)' });
-  assert.deepEqual(scoreLineParts({ points: 4, missedSteps: 1, wrongTaps: 1 }), { score: '+4', why: '(−5 for a missed step, −1 for a wrong tap)' });
+  assert.deepEqual(scoreLineParts({ points: 8, wrongTaps: 2 }), { score: '+8', why: '−2 for 2 wrong taps' });
+  assert.deepEqual(scoreLineParts({ points: 5, missedSteps: 1 }), { score: '+5', why: '−5 for a missed step' });
+  assert.deepEqual(scoreLineParts({ points: 4, missedSteps: 1, wrongTaps: 1 }), { score: '+4', why: '−5 for a missed step, −1 for a wrong tap' });
   assert.deepEqual(scoreLineParts({ points: 10 }), { score: '+10', why: '' });
   assert.deepEqual(scoreLineParts({ points: 0, wrongTaps: 3, wrongBin: true }), { score: '+0', why: '' });
   const aa = byId('aa-batteries');

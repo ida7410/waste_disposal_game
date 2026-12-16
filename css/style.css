@@ -2187,7 +2187,11 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 }
 .home .lead-card .actions.is-pair .btn-replay .btn-icon svg { width: 24px; height: 24px; }
 
-/* Round 25b: Bin Day's score line on the result card, under the title: "+8 (−2 for 2 wrong taps)". */
-.feedback-score { margin: 0; font-size: 1.05rem; color: var(--color-text); }
-.feedback-score strong { font-weight: 800; }
-.feedback-score-why { color: var(--color-muted); font-weight: 600; }
+/* Round 25b/25c: Bin Day's score line on the result card, under the title row: a score chip ("+8") in the card's
+   colour, then what cost points ("−2 for 2 wrong taps"). The title row stays as it was, so it fits narrow phones. */
+.feedback-score { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--space-2); color: var(--color-muted); font-weight: 600; }
+.feedback-score .score-chip {
+  display: inline-block; padding: 2px 12px; border-radius: 999px; line-height: 24px; font-weight: 800; font-size: 1.05rem;
+  color: var(--color-good); background: var(--color-good-soft);
+}
+.feedback.is-try .feedback-score .score-chip { color: var(--color-try); background: var(--color-try-soft); }

@@ -363,12 +363,12 @@ export function percent(fraction) {
 }
 
 /**
- * Bin Day's score line on the result card (round 25b, owner's choice): the points, then what cost points.
- * "+8", "(−2 for 2 wrong taps)"; "+10" alone when nothing was lost; "+0" alone for a wrong bin.
+ * Bin Day's score line on the result card (round 25b/25c, owner's choice): a score chip, then what cost points.
+ * "+8", "−2 for 2 wrong taps"; "+10" alone when nothing was lost; "+0" alone for a wrong bin.
  */
 export function scoreLineParts({ points, missedSteps = 0, wrongTaps = 0, wrongBin = false }) {
   const lost = [];
   if (!wrongBin && missedSteps) lost.push(`−${missedSteps * 5} for ${missedSteps === 1 ? 'a missed step' : `${missedSteps} missed steps`}`);
   if (!wrongBin && wrongTaps) lost.push(`−${wrongTaps} for ${wrongTaps === 1 ? 'a wrong tap' : `${wrongTaps} wrong taps`}`);
-  return { score: `+${points}`, why: lost.length ? `(${lost.join(', ')})` : '' };
+  return { score: `+${points}`, why: lost.join(', ') };
 }

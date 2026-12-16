@@ -120,8 +120,10 @@ Bin Day is played with buttons only (round 21, owner's decision): no dragging, n
   Empty on an empty item, Empty while the lid is on at levels 1–2). Read label is always free. Changing the state (even
   the wrong way) is not a wrong tap; the missed step shows it.
 - +10 for "Can't empty it now" in Learn the Rules (the bin named by the item's `cantEmptyTo` leaf, e.g. Garbage): counted as right, because Toronto says packaging that can't be emptied and rinsed goes in the Garbage. The result title is "✓ That’s OK" on the green card.
-- Bin Day's result card shows the score under its title (round 25b, owner's choice): "+8 (−2 for 2 wrong taps)",
-  "+5 (−5 for a missed step)", or "+10" / "+0" alone when nothing was lost or the bin was wrong.
+- Bin Day's result card shows the score at the start of the line under its title row (round 25b/25c, owner's
+  choice): a chip in the card's colour ("+8"), then what cost points ("−2 for 2 wrong taps", "−5 for a missed step").
+  "+10" or "+0" stands alone when nothing was lost or the bin was wrong. The title row is unchanged, so it fits narrow
+  phones.
 - 0 wrong bin, in every mode (round 25; it was −5). In Bin Day the taps don't change it. Speed never counts (no time limit, section 14.5).
 - Every result shows the item's one-line `reason`. Feedback copy is short, friendly and never shaming.
 - End of a level (Learn the Rules, Which Bin?, Bin Day): the score, the accuracy, and the items missed. Buttons, as in 16.4 (Summaries): a row at the bottom of the result card set by the level's best stars (**Try Again**, or **Next** with ↻ Try Again, or **Finish the Course** on the last level), and under the card **Practice Missed Items** when something was missed and **Return to Home**. No **All levels** button: the back arrow does that (17.5, 17.7).

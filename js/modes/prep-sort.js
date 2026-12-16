@@ -217,12 +217,15 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
 
   function scoreLine(r) {
     const { score, why } = lineOf(r);
-    return el('p', { class: 'feedback-score' }, el('strong', {}, score), why ? el('span', { class: 'feedback-score-why' }, ` ${why}`) : null);
+    // Round 25c (owner's choice): the score is a chip at the start of the line, so it reads as the score.
+    return el('p', { class: 'feedback-score' },
+      el('span', { class: 'score-chip', 'aria-label': `Score ${score}` }, score),
+      why ? el('span', { class: 'feedback-score-why' }, why) : null);
   }
 
   function scoreText(r) {
     const { score, why } = lineOf(r);
-    return `${score} ${why}`.trim() + '.';
+    return `Score ${score}.${why ? ` ${why}.` : ''}`;
   }
 
   function showFeedback(r) {
