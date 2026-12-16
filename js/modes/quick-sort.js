@@ -3,7 +3,7 @@
 import { el, announce } from '../dom.js';
 import { answer, currentItem } from '../round.js';
 import { prepSentence, resultHeading, resultTitle } from '../text.js';
-import { binIconSvg } from '../art/bins.js';
+import { binButton, binRow, resetBins, markBins } from './bin-buttons.js';
 import { drawWithLabelShowing } from '../art/prep-art.js';
 import { createRoundFrame } from './round-screen.js';
 
@@ -24,17 +24,14 @@ export function startQuickSort(root, { bins, items, level, title, practice = fal
     markStageFeedback: true,
   });
 
-  const binEls = bins.map((b) => el('button', {
-    class: 'bin', type: 'button', 'data-bin': b.id, style: { '--bin-color': b.color ?? '#5f6b7a' },
-    onclick: () => choose(b.id),
-  }, el('span', { class: 'bin-icon', html: binIconSvg(b.id) }), el('span', { class: 'bin-label' }, b.label)));
+  const binEls = bins.map((b) => binButton(b, { onclick: () => choose(b.id) }));
 
   frame.mountScreen({
     className: 'screen play',
     stageClass: 'stage',
     stageLabel: 'Item to sort',
     stage: [itemEl, nameEl, hintEl, frame.feedback],
-    bins: el('nav', { class: 'bins', 'aria-label': 'Bins', style: { '--bin-count': String(bins.length) } }, binEls),
+    bins: binRow(binEls),
   });
   frame.start(showItem);
 
@@ -45,11 +42,7 @@ export function startQuickSort(root, { bins, items, level, title, practice = fal
     hintEl.textContent = HINT;
     hintEl.style.visibility = '';
     frame.beginItem();
-    for (const b of binEls) {
-      b.classList.remove('is-correct', 'is-chosen', 'is-dim');
-      b.disabled = false;
-      b.setAttribute('aria-label', b.textContent);
-    }
+    resetBins(binEls);
     announce(`Item ${frame.round.index + 1} of ${frame.round.items.length}: ${item.name}. Choose a bin.`);
   }
 
@@ -61,14 +54,7 @@ export function startQuickSort(root, { bins, items, level, title, practice = fal
     const r = out.result;
     frame.emitResult({ itemId: r.itemId, correct: r.correct, bin: binId, ms });
 
-    for (const b of binEls) {
-      const id = b.dataset.bin;
-      b.disabled = true;
-      b.classList.toggle('is-correct', id === r.correctBin);
-      b.classList.toggle('is-chosen', id === binId);
-      b.classList.toggle('is-dim', id !== r.correctBin && id !== binId);
-      if (id === r.correctBin) b.setAttribute('aria-label', `${b.textContent} (right bin)`);
-    }
+    markBins(binEls, r.correctBin, binId);
     const heading = resultHeading(r.correct, binLabel(r.correctBin), frame.round.index);
     const prep = prepSentence(r.steps);
     frame.showFeedback({

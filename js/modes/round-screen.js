@@ -6,7 +6,7 @@ import { el, mount, announce } from '../dom.js';
 import { createRound, next, isDone, summarize, score, startRound } from '../round.js';
 import { emit } from '../events.js';
 import { band, bandUnder, segmentBar, refitBand } from '../band.js';
-import { binIconSvg } from '../art/bins.js';
+import { binIconSvg, BIN_FALLBACK_COLOR } from '../art/bins.js';
 import { cardParts } from './feedback-parts.js';
 import { wholeLines } from '../scroll-fade.js';
 
@@ -175,7 +175,7 @@ export function createRoundFrame(root, cfg) {
 
 // The bin chip on a result card: the bin's icon and name on its colour.
 function binChip({ id, label, color }) {
-  return el('span', { class: 'binchip', style: { '--bin-color': color ?? '#5f6b7a' } },
+  return el('span', { class: 'binchip', style: { '--bin-color': color ?? BIN_FALLBACK_COLOR } },
     el('span', { class: 'binchip-icon', html: binIconSvg(id) }), el('span', {}, label));
 }
 

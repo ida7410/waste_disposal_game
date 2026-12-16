@@ -81,10 +81,12 @@ js/daily.js            # Today's sort: the same five for a Toronto date, the don
 js/dialogs.js          # pop-ups (<dialog>): privacy note, first nickname
 js/guide/seen.js        # the tutorial seen flag, sortright.tutorials.v1 (no DOM)
 js/tutorials/tutorial-data.js  # intros and the three walkthroughs' text (SPEC 15.4)
+js/tutorials/walkthrough-frame.js # the band, page swap, green answer and shared cards every walkthrough uses - DOM
 js/tutorials/learn-walkthrough.js # Learn the Rules tutorial: step-by-step pages (SPEC 15.4) - DOM
 js/tutorials/sort-walkthrough.js  # Which Bin? and Bin Day tutorials: step-by-step pages (SPEC 15.4) - DOM
 js/scroll-fade.js       # scrolling text in whole lines, the bottom fade, keyboard focus when it overflows - DOM
 js/modes/round-screen.js # the frame all three modes share: top bar, pills, feedback card, Next, events
+js/modes/bin-buttons.js  # the bin buttons and their row, reset and marks (Which Bin?, Bin Day, walkthroughs)
 js/modes/quick-sort.js
 js/modes/prep-sort.js   # also toolsForLevel()
 js/modes/ask-questions.js

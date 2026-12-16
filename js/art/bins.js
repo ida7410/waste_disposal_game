@@ -2,6 +2,9 @@
 // shape as well as a colour. Unknown bins (e.g. from a partner feed) get a
 // generic icon; their label is always shown next to it.
 
+/** The colour of a bin that has none in items.json (e.g. from a partner feed). */
+export const BIN_FALLBACK_COLOR = '#5f6b7a';
+
 const ICONS = {
   // Circular arrows: recycling.
   // Two chasing arrows around a circle: recycling.

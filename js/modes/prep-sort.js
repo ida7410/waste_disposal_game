@@ -9,7 +9,7 @@ import {
   actionDoneText, prepHeading, scoreLineParts, contaminationText, nextTimeSentence, stateChips, nextStepText, resultTitle,
 } from '../text.js';
 import { pendingSteps, blockedReason } from '../state.js';
-import { binIconSvg } from '../art/bins.js';
+import { binButton, binRow, resetBins, markBins } from './bin-buttons.js';
 import { drawPrepItem, splashSvg, labelWord } from '../art/prep-art.js';
 import { createStation, lidHintFor } from './station.js';
 import { createFlow, nodeById } from '../flow.js';
@@ -79,10 +79,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     onStop: () => station.destroy(),
   });
 
-  const binEls = bins.map((b) => el('button', {
-    class: 'bin', type: 'button', 'data-bin': b.id, style: { '--bin-color': b.color ?? '#5f6b7a' },
-    onclick: () => choose(b.id),
-  }, el('span', { class: 'bin-icon', html: binIconSvg(b.id) }), el('span', { class: 'bin-label' }, b.label)));
+  const binEls = bins.map((b) => binButton(b, { onclick: () => choose(b.id) }));
 
   const station = createStation({
     tools: stationTools,
@@ -103,7 +100,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     stage: [hintSlot, stateEl, el('div', { class: 'scene-slot' }, station.rootEl, resultArt), nameEl, labelBtn],
     // The prep tools sit in the bottom sheet, above the bins: every control is in one place (SPEC 16.4).
     sheetTop: [station.toolsEl],
-    bins: el('nav', { class: 'bins', 'aria-label': 'Bins', style: { '--bin-count': String(bins.length) } }, binEls),
+    bins: binRow(binEls),
   });
   frame.start(showItem);
 
@@ -187,12 +184,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     msgEl.hidden = false;
     transient = '';
     renderMessage();
-    for (const b of binEls) {
-      b.classList.remove('is-correct', 'is-chosen', 'is-dim');
-      b.querySelector('.splash')?.remove();
-      b.disabled = false;
-      b.setAttribute('aria-label', b.textContent);
-    }
+    resetBins(binEls);
     const chips = stateChips(state).join(', ');
     announce(`Item ${frame.round.index + 1} of ${frame.round.items.length}: ${item.name}. ${chips}`);
   }
@@ -232,20 +224,10 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     };
     frame.commit(record(frame.round, r).round);
     frame.emitResult({ itemId: r.itemId, correct: r.correct, bin: binId, ms, outcome: r.outcome });
-    markBins(r, binId);
+    markBins(binEls, r.correctBin, binId);
+    // A splash on the chosen bin when the item still held something (SPEC 4.3).
+    if (r.splash) binEls.find((b) => b.dataset.bin === binId)?.append(el('span', { class: 'splash', 'aria-hidden': 'true', html: splashSvg() }));
     showFeedback(r);
-  }
-
-  function markBins(r, binId) {
-    for (const b of binEls) {
-      const id = b.dataset.bin;
-      b.disabled = true;
-      b.classList.toggle('is-correct', id === r.correctBin);
-      b.classList.toggle('is-chosen', id === binId);
-      b.classList.toggle('is-dim', id !== r.correctBin && id !== binId);
-      if (id === r.correctBin) b.setAttribute('aria-label', `${b.textContent} (right bin)`);
-      if (r.splash && id === binId) b.append(el('span', { class: 'splash', 'aria-hidden': 'true', html: splashSvg() }));
-    }
   }
 
   function lineOf(r) {
