@@ -663,9 +663,11 @@ The Bin Day workstation (Prep & Sort) is one picture.
   on top, then the state, the item big in the middle, then the item's name and Read label. The state shows as warm chips
   ("Has liquid", "Lid on"; round 23c) so it's easy to see; none of these lines shrinks or overlaps another.
 - **Read label (round 24, as in Learn the Rules):** a tap shows a pill tag with the label's word ("Compostable",
-  "Flammable" or "Nothing on the label") to the right of the item; the item moves left so the two are centred together,
-  and keeps its size unless the card is too narrow for both. The link then reads "Hide label". Only the first read counts
+  "Flammable" or "Nothing on the label") 12 px from the item's edge (round 24b); the item moves left so the two are
+  centred together, and keeps its size unless the card is too narrow for both. The link then reads "Hide label". Only the first read counts
   (the `flip` step); hiding and showing it again count nothing. The tag is gone on the next item and on the result card.
+- **Long names (round 24b):** a name on two lines never pushes Read label out of the card; the item shrinks a little
+  instead (the scene is at least 72 px tall). The two message lines stay reserved even when empty (owner's choice).
 - **The item stands in the middle** of the box, centred both ways, and only moves to make room for the label tag.
 - **One item box (round 23).** Every item's longer side (height or width) is `ITEM_BOX` (140) of the 164 units, keeping
   its proportions, so every item reads big. The box is sized from the item's largest state (the union of its drawings),

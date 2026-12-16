@@ -2162,8 +2162,15 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
    together, so the item moves left. The item keeps its size unless the card is too narrow for both. */
 .screen.prep .station.has-tag { flex-direction: row; gap: var(--space-3); }
 .screen.prep .station.has-tag:not(.has-sink) .bench {
-  --u: min(calc(100cqw * 0.6 / 164), calc((100cqh - 12px) / 164));
+  --u: min(calc(100cqw * 0.6 / var(--tw)), calc((100cqh - 12px) / 164));
+  width: calc(var(--u) * var(--tw));
 }
+/* Round 24b: with the tag showing, the scene is only as wide as the item (--tw, js/modes/station.js), so the tag sits
+   one gap (12 px) from the item's edge and the two are centred together. */
+.screen.prep .station.has-tag:not(.has-sink) .item-holder { left: calc(var(--u) * (var(--hw) - var(--ox) - var(--hs) / 2)); }
+.screen.prep .station.has-tag .loose-cap { left: calc(var(--u) * (var(--hw) * 2 + 6)); }
+/* Round 24b: a two-line name no longer pushes Read label out of the card; the item shrinks a little instead. */
+.screen.prep .scene-slot, .screen.prep .station { min-height: 72px; }
 .screen.prep .station .label-tag { flex: 0 1 auto; max-width: 36cqw; }
 .screen.prep .station .label-tag[hidden] { display: none; }
 /* ---- ui-fixes-4: Resume and Start Over on one row ----

@@ -72,6 +72,7 @@ export function createStation({ tools, onAction, onNoop, say }) {
     looseCap.style.setProperty('--hw', String(lay.halfWidth));
     looseCap.style.setProperty('--vh', String(lay.visibleHeight));
     looseCap.style.setProperty('--sc', String(lay.side / 120));
+    rootEl.style.setProperty('--hw', String(lay.halfWidth));
     render(nextState);
   }
 
@@ -85,6 +86,9 @@ export function createStation({ tools, onAction, onNoop, say }) {
     looseCap.hidden = !capOff;
     looseCap.innerHTML = capOff ? drawn.capSvg : '';
     if (capOff) looseCap.style.setProperty('--cw', String(drawn.looseWidth || drawn.cap[2]));
+    // With the label tag showing, the scene is only as wide as the item (and its loose lid), so the tag sits close by.
+    const capUnits = capOff ? 6 + (drawn.looseWidth || drawn.cap[2]) * (itemLayout(item.id).side / 120) : 0;
+    rootEl.style.setProperty('--tw', String(itemLayout(item.id).halfWidth * 2 + capUnits));
     const words = stateChips(state);
     stateDesc.textContent = words.length ? `It looks like: ${words.join(', ').toLowerCase()}.` : '';
     // Empty looks disabled while the lid is on, but still takes a tap (see useTool).
