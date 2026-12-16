@@ -72,7 +72,7 @@ function clientScore(mode, item, a, level = 1) {
   if (mode === 'quick-sort') return scoreSort(item, a.bin);
   if (mode === 'prep-sort') {
     const state = a.actions.reduce((s, x) => applyAction(s, x).state, createItemState(item));
-    return scorePrep(item, state, a.bin, { actionsUsed: a.actions.length + (a.noops ?? 0) });
+    return scorePrep(item, state, a.bin, { noops: a.noops ?? 0 });
   }
   let w = startWalk(flow, item, level);
   for (const s of a.walk) w = answerWalk(flow, w, s.answer);

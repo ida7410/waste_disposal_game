@@ -67,7 +67,7 @@ test('the walk stops at the first answer that leaves the route', () => {
   assert.deepEqual(w.missed.expected, ['yes']);
   const r = scoreQuestions(w);
   assert.equal(r.correct, false);
-  assert.equal(r.points, POINTS.contamination);
+  assert.equal(r.points, 0);
   assert.equal(r.missedNode, 'q-food');
   assert.equal(r.reason, byId('banana-peel').reason);
   assert.equal(answerWalk(flow, w, 'yes'), w, 'nothing changes once done');

@@ -83,7 +83,7 @@ function scorePrepAnswer(item, a) {
   // Bin Day has no "Can't empty it now" since 0.4.0 (round 19): the sink is right there.
   if (a.gaveUp !== undefined) throw invalid(`"${item.id}": "Can't empty it now" isn't part of Bin Day.`);
   if (typeof a.bin !== 'string') throw invalid(`"${item.id}": bin is missing.`);
-  return scorePrep(item, state, a.bin, { actionsUsed: actions.length + noops });
+  return scorePrep(item, state, a.bin, { noops });
 }
 
 /**

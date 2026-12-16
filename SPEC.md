@@ -67,7 +67,7 @@ The three modes are steps on one learning path. Home lists them in this order, n
 - The player must perform the item's `steps` (in any reasonable order unless the item says otherwise), then put it in the correct bin.
 - **Bins check state, not just item.** Dropping a still-full container in the Blue Bin triggers a splash animation that stains a paper item in the bin, plus an explanation of contamination.
 - **Not every item needs prep.** A clean, empty can should go straight in. Doing unnecessary steps costs a little time but is not "wrong".
-- **No "Can't empty it now" in Bin Day** (removed in 0.4.0, round 19): the Empty button is right there, so the player empties the item. A full item in the Garbage is the wrong bin (−5); a full container in the Blue Bin scores 0 with a splash. Learn the Rules still asks "Can you empty it now?" (4.3), because there it's about real life.
+- **No "Can't empty it now" in Bin Day** (removed in 0.4.0, round 19): the Empty button is right there, so the player empties the item. A full item in the Garbage is the wrong bin (0); a full container in the Blue Bin scores 5 with a splash (one missed step, round 25). Learn the Rules still asks "Can you empty it now?" (4.3), because there it's about real life.
 
 ### 4.3 Step 1: Learn the Rules (`ask-questions`, decision flow)
 - The player gets an item and walks the flow tree from `flowStart`, one node at a time.
@@ -112,11 +112,15 @@ Bin Day is played with buttons only (round 21, owner's decision): no dragging, n
 - Prototype: one tap + short animation + a sentence explaining the action.
 
 ## 6. Scoring and feedback
+- **Round 25 (owner's choice): every item is worth 10 at most, and no score is ever below 0.** There is no bonus.
 - +10 correct bin with correct state.
-- 0 right bin but a prep step missed: the item loses its full mark. This includes a full/dirty item in the Blue Bin (which also splashes) and a lid left off or battery ends not taped.
+- Bin Day, right bin: 10, minus 5 for each step missed and 1 for each wrong tap, never below 0. A missed step includes a
+  full/dirty item in the Blue Bin (which also splashes; pour and scrape are one Empty button, so one step), a lid left
+  off and battery ends not taped. A wrong tap is a tool tap that did nothing ("Nothing to tape.", "No lid to put on.",
+  Empty on an empty item, Empty while the lid is on at levels 1–2). Read label is always free. Changing the state (even
+  the wrong way) is not a wrong tap; the missed step shows it.
 - +10 for "Can't empty it now" in Learn the Rules (the bin named by the item's `cantEmptyTo` leaf, e.g. Garbage): counted as right, because Toronto says packaging that can't be emptied and rinsed goes in the Garbage. The result title is "✓ That’s OK" on the green card.
-- −5 wrong bin.
-- +2 straight-in bonus in Prep & Sort: an item with no prep steps, binned with no tool presses. Speed never counts (no time limit, section 14.5).
+- 0 wrong bin, in every mode (round 25; it was −5). In Bin Day the taps don't change it. Speed never counts (no time limit, section 14.5).
 - Every result shows the item's one-line `reason`. Feedback copy is short, friendly and never shaming.
 - End of a level (Learn the Rules, Which Bin?, Bin Day): the score, the accuracy, and the items missed. Buttons, as in 16.4 (Summaries): a row at the bottom of the result card set by the level's best stars (**Try Again**, or **Next** with ↻ Try Again, or **Finish the Course** on the last level), and under the card **Practice Missed Items** when something was missed and **Return to Home**. No **All levels** button: the back arrow does that (17.5, 17.7).
 - Today's sort has its own summary (17.1).
@@ -136,7 +140,7 @@ From `items.json` → `level` and `levels[]`. Levels rise in how tricky the bin 
 | 4 | Details matter (9) | Look-alikes where one detail changes the bin (clean vs. soiled plate, roll vs. used towel, a "compostable" cup, soft plastic bags) |
 
 ### 7.1a Bin Day: four levels by the steps (0.5.0)
-From `items.json` → `binDayLevel` and `binDayLevels[]`. Only 10 items need a step, so each level mixes 2 to 4 step items with items that need nothing (already empty or already right; leaving them alone earns the +2 bonus). Items with no `binDayLevel` are not in Bin Day.
+From `items.json` → `binDayLevel` and `binDayLevels[]`. Only 10 items need a step, so each level mixes 2 to 4 step items with items that need nothing (already empty or already right; tapping tools on them that do nothing costs 1 a tap, round 25). Items with no `binDayLevel` are not in Bin Day.
 
 | Level | Name | Step items | Nothing needed |
 |---|---|---|---|
@@ -315,7 +319,7 @@ After a full, non-practice level, the client sends the **answers**, not the scor
     { "itemId": "water-bottle", "ms": 4200,
       "bin": "blue",                                  // quick-sort, prep-sort
       "actions": ["pour", "lid"],                     // prep-sort, in the order done ("gaveUp" is rejected since 0.4.0)
-      "noops": 0,                                     // prep-sort: tool presses that did nothing (they cost the straight-in bonus)
+      "noops": 0,                                     // prep-sort: tool presses that did nothing (wrong taps, −1 each; Read label isn't counted)
       "walk": [ { "node": "q-hazard", "answer": "no" } ]  // ask-questions, every answer in order
     }
   ]

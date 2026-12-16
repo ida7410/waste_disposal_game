@@ -55,7 +55,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
   const stationTools = [...new Set(tools)];
 
   const states = new Map(); // item id -> state
-  const used = new Map(); // item id -> tool uses, for the straight-in bonus
+  const used = new Map(); // item id -> tool uses (wrong taps = uses that changed nothing)
   const actionLog = new Map(); // item id -> actions that changed the item, in order (sent to the API)
   let item = null;
   let state = null;
@@ -88,7 +88,8 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     tools: stationTools,
     onAction,
     say,
-    onNoop: () => used.set(item.id, (used.get(item.id) ?? 0) + 1),
+    // A tap that did nothing is a wrong tap (-1, round 25); Read label is always free, so it isn't counted.
+    onNoop: (action) => { if (action !== 'flip') used.set(item.id, (used.get(item.id) ?? 0) + 1); },
   });
 
   frame.mountScreen({
@@ -186,7 +187,7 @@ export function startPrepSort(root, { data, items, level, title, tools, practice
     const actionsUsed = used.get(item.id) ?? 0;
     const actions = actionLog.get(item.id) ?? [];
     const r = {
-      ...scorePrep(item, state, binId, { actionsUsed }),
+      ...scorePrep(item, state, binId, { noops: Math.max(0, actionsUsed - actions.length) }),
       ms,
       // Replayed by the server in this order; noops are tool presses that did nothing.
       answer: { itemId: item.id, ms, bin: binId, actions, noops: Math.max(0, actionsUsed - actions.length) },

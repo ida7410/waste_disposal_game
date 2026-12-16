@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import {
   createItemState, applyAction, canApply, pendingSteps, contaminants, needsEmptying, blockedReason,
 } from '../js/state.js';
-import { scorePrep, POINTS, STRAIGHT_IN_BONUS } from '../js/scoring.js';
+import { scorePrep, POINTS, missedStepCount } from '../js/scoring.js';
 import { stateChips, prepHeading, nextTimeSentence, toolLabel, actionDoneText, nothingToDoText, nextStepText } from '../js/text.js';
 import { validateData } from '../js/validate-core.js';
 import { createFlow, nodeById } from '../js/flow.js';
@@ -102,36 +102,36 @@ test('contaminants and the "can\'t empty" option', () => {
 
 test('scorePrep: right bin and ready is correct', () => {
   const bottle = byId('water-bottle');
-  const r = scorePrep(bottle, doAll(bottle), bottle.bin, { actionsUsed: 2 });
+  const r = scorePrep(bottle, doAll(bottle), bottle.bin);
   assert.equal(r.outcome, 'correct');
   assert.equal(r.correct, true);
   assert.equal(r.points, POINTS.correct);
   assert.equal(r.reason, bottle.reason);
 });
 
-test('scorePrep: full container in its (recycling) bin splashes and loses its full mark', () => {
+test('scorePrep: full container in its (recycling) bin splashes and loses 5 for the missed Empty (round 25)', () => {
   const bottle = byId('water-bottle');
   const r = scorePrep(bottle, createItemState(bottle), bottle.bin);
   assert.equal(r.outcome, 'contaminated');
   assert.equal(r.splash, true);
-  assert.equal(r.points, 0);
+  assert.equal(r.points, 5);
   assert.deepEqual(r.contaminants, ['liquid']);
 });
 
-test('scorePrep: emptied but lid off loses its full mark', () => {
+test('scorePrep: emptied but lid off loses 5 for the missed step (round 25)', () => {
   const bottle = byId('milk-carton');
   const s = ['remove-lid', 'pour'].reduce((st, a) => applyAction(st, a).state, createItemState(bottle));
   const r = scorePrep(bottle, s, bottle.bin);
   assert.equal(r.outcome, 'partial');
-  assert.equal(r.points, 0);
+  assert.equal(r.points, 5);
   assert.deepEqual(r.pending, ['lid']);
   assert.equal(r.correct, false);
 });
 
-test('scorePrep: untaped batteries in the right bin get no marks', () => {
+test('scorePrep: untaped batteries in the right bin lose 5 (round 25)', () => {
   const aa = byId('aa-batteries');
   const r = scorePrep(aa, createItemState(aa), aa.bin);
-  assert.equal(r.points, POINTS.missedStep);
+  assert.equal(r.points, POINTS.correct - POINTS.missedStep);
   assert.equal(r.splash, false);
   assert.deepEqual(r.pending, ['tape']);
 });
@@ -140,21 +140,29 @@ test('scorePrep: wrong bin, and giving up', () => {
   const can = byId('pop-can');
   const wrong = scorePrep(can, doAll(can), 'green');
   assert.equal(wrong.outcome, 'wrong');
-  assert.equal(wrong.points, POINTS.contamination);
+  assert.equal(wrong.points, 0);
   assert.equal(wrong.splash, false);
+  assert.equal(scorePrep(can, doAll(can), 'green', { noops: 3 }).points, 0, 'a wrong bin ignores the taps');
 
   // Bin Day has no "Can't empty it now" (round 19): a full can in the Garbage is just the wrong bin.
   const full = scorePrep(can, createItemState(can), 'garbage');
   assert.equal(full.outcome, 'wrong');
-  assert.equal(full.points, POINTS.contamination);
+  assert.equal(full.points, 0);
 });
 
-test('scorePrep: straight-in bonus only for no-prep items with no extra actions', () => {
+test('scorePrep (round 25): 10 at most, -1 a wrong tap, -5 a missed step, never below 0, no bonus', () => {
   const box = byId('cereal-box');
-  assert.equal(scorePrep(box, createItemState(box), box.bin).points, POINTS.correct + STRAIGHT_IN_BONUS);
-  assert.equal(scorePrep(box, createItemState(box), box.bin, { actionsUsed: 1 }).points, POINTS.correct);
-  const can = byId('pop-can');
-  assert.equal(scorePrep(can, doAll(can), can.bin).bonus, 0);
+  assert.equal(scorePrep(box, createItemState(box), box.bin).points, 10);
+  assert.equal(scorePrep(box, createItemState(box), box.bin, { noops: 2 }).points, 8);
+  assert.equal(scorePrep(box, createItemState(box), box.bin, { noops: 2 }).correct, true);
+  assert.equal(scorePrep(box, createItemState(box), box.bin, { noops: 30 }).points, 0);
+  const aa = byId('aa-batteries');
+  assert.equal(scorePrep(aa, createItemState(aa), aa.bin, { noops: 3 }).points, 2);
+  assert.equal(scorePrep(aa, createItemState(aa), aa.bin, { noops: 9 }).points, 0);
+  // Pour and scrape are one Empty button, so both left count as one missed step.
+  assert.equal(missedStepCount(['pour', 'scrape'], ['liquid', 'food']), 1);
+  assert.equal(missedStepCount(['pour', 'lid'], ['liquid']), 2);
+  assert.equal(missedStepCount([], []), 0);
 });
 
 test('Prep & Sort reads "can\'t empty" and scraps from the prep node', () => {

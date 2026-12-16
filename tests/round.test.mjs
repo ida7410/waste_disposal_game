@@ -20,7 +20,7 @@ test('scoreSort compares with the item data, not a hard-coded answer', () => {
 
   const wrong = scoreSort(can, 'garbage');
   assert.equal(wrong.correct, false);
-  assert.equal(wrong.points, POINTS.contamination);
+  assert.equal(wrong.points, 0);
   assert.equal(wrong.correctBin, can.bin);
   assert.equal(wrong.reason, can.reason);
 
