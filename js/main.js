@@ -153,7 +153,7 @@ function homeSteps() {
     const rec = recommendedLevel(list, bestOf);
     const totalStars = list.reduce((n, l) => n + starsFor(bestOf(l.level)), 0);
     const cleared = list.filter((l) => isCleared(bestOf(l.level))).length;
-    const label = rec === null ? null : `${unitName(m.id)} ${rec}, ${levelName(m.id, rec)}`;
+    const label = rec === null ? null : `Level ${rec}, ${levelName(m.id, rec)}`;
     return {
       id: m.id,
       name: m.name,
@@ -567,16 +567,10 @@ function startTutorial(mode, then = null, from = HOME) {
 
 // ---- Level selection ----
 
-/** Learn the Rules counts chapters; the other steps count levels (SPEC.md 7). */
-// The band's short title (SPEC 16.4): "Which Bin? · Basics", "Learn · Ch. 4", "Bin Day · Basics".
+// The band's short title (SPEC 16.4): "Which Bin? · Basics", "Learn · Basics", "Bin Day · Basics".
 function bandTitle(mode, level) {
-  if (mode === 'ask-questions') return `Learn · Ch. ${level}`;
-  const short = mode === 'prep-sort' ? 'Bin Day' : 'Which Bin?';
+  const short = mode === 'prep-sort' ? 'Bin Day' : mode === 'ask-questions' ? 'Learn' : 'Which Bin?';
   return `${short} · ${levelName(mode, level)}`;
-}
-
-function unitName(mode) {
-  return mode === 'ask-questions' ? 'Chapter' : 'Level';
 }
 
 function levelName(mode, level) {
@@ -655,7 +649,6 @@ function showLevels(mode) {
     tag: `${modeInfo?.blurb ?? ''} ${cleared} of ${list.length} cleared.`.trim(),
     starsEarned,
     starsMax: 3 * list.length,
-    unit: unitName(mode),
     levels,
 
     onPick: (level) => enterLevel(mode, level),
