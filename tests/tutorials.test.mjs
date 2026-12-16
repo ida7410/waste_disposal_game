@@ -11,8 +11,8 @@ import { createFlow, startWalk, answerWalk, currentPrompt } from '../js/flow.js'
 const data = JSON.parse(readFileSync(new URL('../data/items.json', import.meta.url), 'utf8'));
 const FIXED = new Set(['next', 'item', 'question']);
 
-// The coach tutorials (Which Bin?, Bin Day). Learn the Rules is a walkthrough, not the coach.
-const COACH = Object.entries(TUTORIALS).filter(([mode]) => mode !== 'ask-questions');
+// The coach tutorials (Bin Day). Learn the Rules and Which Bin? (round 28) are walkthroughs, not the coach.
+const COACH = Object.entries(TUTORIALS).filter(([, t]) => Array.isArray(t.guide));
 
 // Every target name a mode can put on a control (SPEC 15.4 data-guide).
 function validTargets() {
@@ -108,3 +108,16 @@ function walkThrough(flow, item, steps) {
   for (const s of steps) walk = answerWalk(flow, walk, s.right);
   return walk;
 }
+
+test('Which Bin? (round 28): a walkthrough, not the coach: Look at the item first, then the banana peel and food scraps', () => {
+  const t = TUTORIALS['quick-sort'];
+  assert.equal(t.guide, undefined, 'no coach steps');
+  const w = t.walkthrough;
+  assert.equal(w.meet.length, 3);
+  assert.ok(w.meet[0].startsWith('Look at the item'));
+  assert.ok(w.meet[1].includes('banana peel') && w.meet[2].includes('food scraps'));
+  assert.ok(w.tip.includes('Tap **Green Bin**'));
+  const item = data.items.find((i) => i.id === t.exampleItemId);
+  assert.equal(item.bin, 'green', 'the right bin is the item\'s own bin');
+  assert.ok(data.bins.some((b) => b.id === item.bin && b.label === 'Green Bin'));
+});

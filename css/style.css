@@ -2208,3 +2208,8 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 }
 .screen.prep > .stage > * { transition: transform .2s ease; }
 @media (prefers-reduced-motion: reduce) { .screen.prep > .stage > * { transition: none; } }
+/* Round 28: the Which Bin? walkthrough (SPEC 15.4) uses Learn's item card and the game's bin buttons. Only the right
+   bin works: it glows; the others are faded. A tap turns it green with a check, then the result opens. */
+.which-wt .bin.wt-off { opacity: 0.35; }
+.which-wt .bin.wt-right { outline: 3px solid var(--color-good); outline-offset: 3px; animation: none; }
+.which-wt .bin .wt-check { color: var(--color-on-brand); }

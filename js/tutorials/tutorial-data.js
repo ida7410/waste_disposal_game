@@ -15,11 +15,18 @@ export const TUTORIALS = {
     ],
     exampleItemId: 'banana-peel',
     exampleIntro: 'Sort a banana peel.',
-    guide: [
-      { text: 'Look at the item first. This is a **banana peel**: it’s food scraps.', targets: ['item'], wait: { type: 'next' } },
-      { text: 'Food scraps go in the **Green Bin**. Tap **Green Bin**.', targets: ['bin-green'], wait: { type: 'event', event: 'answered' } },
-      { text: 'Read why, then tap **{label}**.', short: 'Tap **{label}**.', targets: ['next'], wait: { type: 'event', event: 'next' } },
-    ],
+    // The Which Bin? walkthrough (SPEC 15.4, round 28), not the coach. The right bin is the item's own bin.
+    walkthrough: {
+      meet: [
+        'Look at the item, then pick its bin.',
+        'It’s a **banana peel**.',
+        'It’s **food scraps**.',
+      ],
+      lede: 'Next, you’ll pick the bin it goes in.',
+      tip: 'Food scraps go in the **Green Bin**. Tap **Green Bin**.',
+      // Shown after the item's reason on the result page.
+      result: 'Tap **Finish**.',
+    },
   },
 
   'prep-sort': {

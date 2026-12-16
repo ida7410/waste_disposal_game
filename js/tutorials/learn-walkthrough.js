@@ -19,7 +19,7 @@ function walkAfter(flow, item, steps, n) {
 }
 
 // **bold** becomes <strong>; everything else is plain text (the same rule as js/guide/coach.js).
-function richText(s) {
+export function richText(s) {
   return s.split(/\*\*(.+?)\*\*/).map((part, i) => (i % 2 ? el('strong', {}, part) : part));
 }
 
