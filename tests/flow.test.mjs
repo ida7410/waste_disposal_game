@@ -32,7 +32,9 @@ function walkTo(item, leaf = item.exitNode, override = {}) {
 test('next() and routeTo() follow the tree', () => {
   assert.equal(next(flow, 'q-hazard', 'no'), 'q-alcohol');
   assert.equal(next(flow, 'q-paper', 'yes'), 'q-paper-tissue');
-  assert.equal(next(flow, 'q-packaging', 'no'), 'leaf-other-garbage');
+  assert.equal(next(flow, 'q-packaging', 'no'), 'q-plastic-ware');
+  assert.equal(next(flow, 'q-plastic-ware', 'yes'), 'leaf-plastic-blue');
+  assert.equal(next(flow, 'q-plastic-ware', 'no'), 'leaf-other-garbage');
   assert.equal(next(flow, 'q-empty', 'ready'), 'q-compostable');
   assert.equal(next(flow, 'q-empty', 'cant-empty'), 'leaf-cant-empty');
   assert.equal(next(flow, 'q-hazard', 'maybe'), null);
@@ -105,12 +107,14 @@ test('prompts: Yes/No questions with examples, and the two-part prep node', () =
   let w = startWalk(flow, byId('sauce-jar'));
   assert.equal(currentPrompt(flow, w).kind, 'question');
   assert.ok(currentPrompt(flow, w).examples.includes('light bulb'));
+  assert.ok(currentPrompt(flow, w).goodToKnow.includes('electronics'));
   w = answerWalk(flow, answerWalk(flow, w, 'no'), 'no');
   const food = currentPrompt(flow, w);
   assert.equal(food.kind, 'question');
   assert.equal(food.text, 'Is it food, a diaper or pet waste?');
   assert.deepEqual(food.options.map((o) => o.label), ['Yes', 'No']);
   assert.ok(food.examples.includes('eggshells'));
+  assert.equal(food.goodToKnow, '');
   w = answerWalk(flow, answerWalk(flow, w, 'no'), 'no');
   assert.equal(currentPrompt(flow, w).text, 'Is it packaging?');
   w = answerWalk(flow, w, 'yes');

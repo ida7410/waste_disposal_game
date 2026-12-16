@@ -9,6 +9,7 @@ import { band, bandUnder, segmentBar, refitBand } from '../band.js';
 import { binIconSvg, BIN_FALLBACK_COLOR } from '../art/bins.js';
 import { cardParts } from './feedback-parts.js';
 import { wholeLines } from '../scroll-fade.js';
+import { tipBlock } from '../tip.js';
 
 /**
  * cfg: { mode, level, title, items, practice, tutorial, ordered, resume,
@@ -179,14 +180,3 @@ function binChip({ id, label, color }) {
     el('span', { class: 'binchip-icon', html: binIconSvg(id) }), el('span', {}, label));
 }
 
-// "Good to know": the exit leaf's note, closed by default (SPEC 16.4). Only shown when there is a note.
-function tipBlock(text) {
-  const panel = el('p', { class: 'tip-text', hidden: true }, text);
-  const btn = el('button', { class: 'tip-toggle', type: 'button', 'aria-expanded': 'false' }, 'Good to Know');
-  btn.addEventListener('click', () => {
-    const open = btn.getAttribute('aria-expanded') !== 'true';
-    btn.setAttribute('aria-expanded', String(open));
-    panel.hidden = !open;
-  });
-  return el('div', { class: 'tip' }, btn, panel);
-}

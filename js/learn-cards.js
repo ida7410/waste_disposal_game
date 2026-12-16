@@ -3,6 +3,7 @@
 // look and behave the same; their screens carry the `learn` class, which the CSS for these parts is scoped to.
 // Sizes change only with the screen's height (css/style.css, "Learn: one set of rules"). DOM only.
 import { el } from './dom.js';
+import { tipBlock } from './tip.js';
 
 /**
  * The item card: the picture, the name and, under the name, any `extra` nodes (Learn's "Read label" link).
@@ -16,16 +17,20 @@ export function itemCard({ extra = [], label = null } = {}) {
   return { card, art, name };
 }
 
-/** The question card: "Question N", the question, its examples note and the answer buttons. Returns { card, parts }. */
+/**
+ * The question card: "Question N", the question, its examples note, a closed "Good to Know" when the question has one,
+ * and the answer buttons. Returns { card, parts }.
+ */
 export function questionCard({ id }) {
   const parts = {
     num: el('p', { class: 'card-kicker' }),
     text: el('h2', { class: 'question-text', id }),
     note: el('p', { class: 'question-note' }),
+    tip: el('div', { class: 'question-tip', hidden: true }),
     answers: el('div', { class: 'answers' }),
   };
   const card = el('section', { class: 'question', 'aria-labelledby': id },
-    parts.num, parts.text, parts.note, parts.answers);
+    parts.num, parts.text, parts.note, parts.tip, parts.answers);
   return { card, parts };
 }
 
@@ -34,7 +39,7 @@ export function questionCard({ id }) {
  * "For example: ..." note and its answers (Yes / No side by side). answer(option, index) gives each button's extra
  * props ({ class, onclick, disabled, ... }).
  */
-export function fillQuestionCard({ num, text, note, answers }, prompt, n, answer = () => ({})) {
+export function fillQuestionCard({ num, text, note, tip, answers }, prompt, n, answer = () => ({})) {
   num.textContent = `Question ${n}`;
   text.textContent = prompt.text;
   answers.replaceChildren(...prompt.options.map((o, i) => {
@@ -44,4 +49,9 @@ export function fillQuestionCard({ num, text, note, answers }, prompt, n, answer
   }));
   note.textContent = prompt.examples ? `For example: ${prompt.examples}` : '';
   note.hidden = !prompt.examples;
+  // A new question starts with Good to Know closed (or none).
+  if (tip) {
+    tip.replaceChildren(...(prompt.goodToKnow ? [tipBlock(prompt.goodToKnow)] : []));
+    tip.hidden = !prompt.goodToKnow;
+  }
 }

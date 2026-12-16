@@ -157,6 +157,9 @@ function checkNode(n, nodes, binIds, errors) {
     return;
   }
   if (!n.question) errors.push(`${where}: missing question.`);
+  if (n.goodToKnow !== undefined && (typeof n.goodToKnow !== 'string' || !n.goodToKnow.trim())) {
+    errors.push(`${where}: goodToKnow must be a sentence (or left out).`);
+  }
 
   if (n.type === 'question') {
     const answers = (Array.isArray(n.options) ? n.options : []).map((o) => o?.answer).sort().join(',');

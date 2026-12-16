@@ -1,5 +1,5 @@
 {
-  "version": "0.5.0",
+  "version": "0.6.0",
   "region": "Toronto, ON",
   "rulesCheckedOn": "2026-12-04",
   "sourceNote": "All 40 items checked in the City of Toronto Waste Wizard on 2026-11-26. Flow claims (tissues/paper towels and food-soiled paper plates to Green Bin; all light bulb types are household hazardous waste) checked the same day. Recycling is run by Circular Materials since Jan 1, 2026; re-check before a pilot. v0.3.0 added five paper items (paper napkin, food-soiled and clean paper plates, paper towel roll, tissue box), all checked in Waste Wizard on 2026-12-04, along with the light bulb rule.",
@@ -35,7 +35,7 @@
     {
       "id": "q-hazard",
       "type": "question",
-      "question": "Is it a battery, electronic, or hazardous?",
+      "question": "Is it a battery, electronics or hazardous waste?",
       "examples": "medicine, needle, paint, propane, any light bulb, a hazard symbol",
       "options": [
         {
@@ -48,7 +48,8 @@
           "label": "No",
           "next": "q-alcohol"
         }
-      ]
+      ],
+      "goodToKnow": "In Toronto, electronics are devices that store, show or send information, sound or pictures, like phones, computers, TVs and chargers. A cord alone doesn't count: toasters, kettles and string lights go in Garbage."
     },
     {
       "id": "q-alcohol",
@@ -107,12 +108,29 @@
       "id": "q-packaging",
       "type": "question",
       "question": "Is it packaging?",
-      "examples": "bottle, can, jar, tub, tube, cup, carton, takeout container, wrapper, chip bag, grocery bag",
+      "examples": "bottle, can, jar, tub, tube, cup, carton, takeout container, wrapper, chip bag, any plastic bag",
       "options": [
         {
           "answer": "yes",
           "label": "Yes",
           "next": "q-empty"
+        },
+        {
+          "answer": "no",
+          "label": "No",
+          "next": "q-plastic-ware"
+        }
+      ]
+    },
+    {
+      "id": "q-plastic-ware",
+      "type": "question",
+      "question": "Is it a plastic plate, cutlery, straw or plant pot?",
+      "options": [
+        {
+          "answer": "yes",
+          "label": "Yes",
+          "next": "leaf-plastic-blue"
         },
         {
           "answer": "no",
@@ -248,13 +266,18 @@
       "id": "leaf-compostable-garbage",
       "type": "leaf",
       "bin": "garbage",
-      "note": "Toronto's Green Bin can't process compostable cups, cutlery or bags."
+      "note": "Toronto's Green Bin can't process compostable cups, cutlery or bags. Coffee pods go in the Blue Bin, even compostable ones."
     },
     {
       "id": "leaf-packaging-blue",
       "type": "leaf",
       "bin": "blue",
       "note": "Keep lids on plastic containers. Take metal lids off glass jars."
+    },
+    {
+      "id": "leaf-plastic-blue",
+      "type": "leaf",
+      "bin": "blue"
     },
     {
       "id": "leaf-other-garbage",
@@ -327,7 +350,8 @@
       "introduces": [
         "q-food",
         "q-paper",
-        "q-packaging"
+        "q-packaging",
+        "q-plastic-ware"
       ],
       "alsoPlays": []
     },
