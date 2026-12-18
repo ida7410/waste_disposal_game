@@ -1,99 +1,132 @@
-// The demo host page (SPEC 16.7): a pretend parking app that opens Sortify at its three entry points (16.2).
-// Sortify runs in frames from this same site; the page listens only to its own origin and to messages with
-// source 'sortify' (16.5). The entry-point rules are in rules.js.
-import { afterParking, afterParkingNotNow, afterParkingPlay, hideDailyCard, dailyCardHidden, resetDemoRules } from './rules.js';
+// The demo host page (SPEC 16.7): a pretend parking app and a pretend bike share app that open Sortify at its entry
+// points (16.2). Sortify runs in frames from this same site; the page listens only to its own origin and to messages
+// with source 'sortify' (16.5). The entry-point rules are in rules.js, the bike map in map.js.
+import { afterSession, sessionNotNow, sessionPlay, hideDailyCard, dailyCardHidden, resetDemoRules } from './rules.js';
+import { mapSvg } from './map.js';
 
 const $ = (id) => document.getElementById(id);
 const store = window.localStorage;
 const gameUrl = (entry) =>
   `../index.html?embed=1&entry=${encodeURIComponent(entry)}&hostOrigin=${encodeURIComponent(location.origin)}`;
 
-// ---- Tabs ----
-let tab = 'home';
-function showTab(name) {
-  tab = name;
-  for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', String(b.dataset.tab === name));
-  for (const s of document.querySelectorAll('[data-screen]')) s.hidden = s.dataset.screen !== name;
-  if (name === 'home') loadDailyCard();
-  if (name === 'park') resetParking();
-  if (name === 'charge') startCharging();
-}
-for (const b of document.querySelectorAll('[data-tab]')) b.addEventListener('click', () => showTab(b.dataset.tab));
-for (const b of document.querySelectorAll('[data-go]')) b.addEventListener('click', () => showTab(b.dataset.go));
+// What the demo says when entry point B is skipped (16.2 rules).
+const WHY = {
+  first: (what) => `Demo: no Sortify card after the first ${what}. Try another to see it.`,
+  today: () => 'Demo: the Sortify card already showed today.',
+  paused: () => 'Demo: the Sortify card is paused for 7 days after two Not Now in a row.',
+};
+const SESSIONS = {
+  park: { title: "You're parked. Got a minute?", what: 'parking session', note: 'park-note', entry: 'home' },
+  ride: { title: 'Ride done. Got a minute?', what: 'ride', note: 'ride-note', entry: 'home' },
+};
 
-// ---- A: Item of the Day ----
+// ---- The two apps ----
+let app = 'park';
+function showApp(name) {
+  app = name;
+  for (const b of document.querySelectorAll('[data-app]')) b.setAttribute('aria-selected', String(b.dataset.app === name));
+  $('app-park').hidden = name !== 'park';
+  $('app-bike').hidden = name !== 'bike';
+  document.querySelector('.phone').classList.toggle('bike-mode', name === 'bike');
+  closeAfter();
+  if (name === 'park') showPark('home');
+  else stopRide();
+}
+for (const b of document.querySelectorAll('[data-app]')) b.addEventListener('click', () => showApp(b.dataset.app));
+
+// ---- Parking app: home, session, charging ----
+let parkScreen = 'home';
+let timer = null;
+function showPark(name) {
+  parkScreen = name;
+  clearTimeout(timer);
+  for (const s of document.querySelectorAll('[data-park]')) s.hidden = s.dataset.park !== name;
+  $('park-note').textContent = '';
+  $('park-home-note').textContent = '';
+  if (name === 'home') loadDailyCard();
+  if (name === 'charge') { $('charge-card').hidden = false; $('charge-link').hidden = true; } // a new charging session
+  document.querySelector(`[data-park="${name}"]`).scrollTop = 0;
+}
+for (const b of document.querySelectorAll('[data-park-back]')) b.addEventListener('click', () => showPark('home'));
+$('park-new').addEventListener('click', () => {
+  showPark('session');
+  timer = setTimeout(() => sessionDone('park'), 1000);
+});
+$('park-ev').addEventListener('click', () => showPark('charge'));
+$('park-gated').addEventListener('click', () => { $('park-home-note').textContent = 'Demo: gated parking is not part of this demo.'; });
+$('demo-reset').addEventListener('click', () => {
+  resetDemoRules(store);
+  $('park-note').textContent = 'Demo rules reset: the next parking session and ride count as the first.';
+});
+
+// Entry point A: the Item of the Day card in the parking app's bottom sheet.
 const dailyFrame = $('daily-frame');
 function loadDailyCard() {
   const hidden = dailyCardHidden(store);
-  dailyFrame.closest('.daily').hidden = hidden;
+  $('daily').hidden = hidden;
   $('daily-hidden').hidden = !hidden;
   if (!hidden) dailyFrame.src = gameUrl('daily');
+  else dailyFrame.removeAttribute('src');
 }
-$('daily-hide').addEventListener('click', () => {
-  hideDailyCard(store);
-  dailyFrame.removeAttribute('src');
-  loadDailyCard();
-});
+$('daily-hide').addEventListener('click', () => { hideDailyCard(store); loadDailyCard(); });
 
-// ---- B: After you park ----
-let parkTimer = null;
-const note = (text) => { $('park-note').textContent = text; };
-const WHY = {
-  first: 'Demo: no Sortify card on the first parking session. Start another session to see it.',
-  today: 'Demo: the Sortify card already showed today.',
-  paused: 'Demo: the Sortify card is paused for 7 days after two Not Now in a row.',
-};
-function resetParking() {
-  clearTimeout(parkTimer);
-  $('park-start').hidden = false;
-  $('park-status').hidden = true;
-  $('park-end').hidden = true;
-  $('after-park').hidden = true;
-  note('');
-}
-$('park-start').addEventListener('click', () => {
-  $('park-start').hidden = true;
-  $('park-status').hidden = false;
-  $('park-end').hidden = false;
-  note('');
-  parkTimer = setTimeout(() => {
-    const out = afterParking(store);
-    if (out.show) {
-      $('after-park').hidden = false;
-      $('pop-play').focus();
-    } else note(WHY[out.why]);
-  }, 1000);
-});
-$('park-end').addEventListener('click', resetParking);
-$('pop-later').addEventListener('click', () => {
-  $('after-park').hidden = true;
-  if (afterParkingNotNow(store)) note(WHY.paused);
-  $('park-end').focus();
-});
-$('pop-play').addEventListener('click', () => {
-  afterParkingPlay(store);
-  $('after-park').hidden = true;
-  openSheet('home', $('park-end'));
-});
-$('park-reset').addEventListener('click', () => {
-  resetDemoRules(store);
-  note('Demo rules reset: the next parking session counts as the first.');
-});
-
-// ---- C: While charging ----
-function startCharging() {
-  // Each visit to the charging screen is a new charging session: the card shows in full again.
-  $('charge-card').hidden = false;
-  $('charge-link').hidden = true;
-}
+// Entry point C: while charging. ✕ collapses the card to a one-line link for this charging session.
 $('charge-dismiss').addEventListener('click', () => {
   $('charge-card').hidden = true;
   $('charge-link').hidden = false;
   $('charge-link').focus();
 });
+
+// ---- Bike app: a drawn map, Scan starts a pretend ride, End Ride ends it ----
+$('map').innerHTML = mapSvg();
+let rideTimer = null;
+function stopRide() {
+  clearInterval(rideTimer);
+  $('ride-idle').hidden = false;
+  $('ride-on').hidden = true;
+}
+$('ride-start').addEventListener('click', () => {
+  $('ride-note').textContent = '';
+  $('ride-idle').hidden = true;
+  $('ride-on').hidden = false;
+  let seconds = 12;
+  const clock = $('ride-on').querySelector('.bike-h');
+  clock.textContent = '0:12';
+  rideTimer = setInterval(() => { seconds += 1; clock.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`; }, 1000);
+  $('ride-end').focus();
+});
+$('ride-end').addEventListener('click', () => {
+  stopRide();
+  sessionDone('ride');
+});
+
+// ---- Entry point B: after a parking session starts, or after a ride ends ----
+let afterKind = null;
+function sessionDone(kind) {
+  const out = afterSession(store, kind);
+  const s = SESSIONS[kind];
+  if (!out.show) { $(s.note).textContent = WHY[out.why](s.what); return; }
+  afterKind = kind;
+  $('pop-title').textContent = s.title;
+  $('after').hidden = false;
+  $('pop-play').focus();
+}
+function closeAfter() { $('after').hidden = true; afterKind = null; }
+$('pop-later').addEventListener('click', () => {
+  const kind = afterKind;
+  closeAfter();
+  if (kind && sessionNotNow(store, kind)) $(SESSIONS[kind].note).textContent = WHY.paused();
+});
+$('pop-play').addEventListener('click', () => {
+  const kind = afterKind;
+  closeAfter();
+  sessionPlay(store, kind);
+  openSheet(SESSIONS[kind].entry, kind === 'park' ? document.querySelector('[data-park="session"] [data-park-back]') : $('ride-start'));
+});
+
 for (const b of document.querySelectorAll('[data-play]')) b.addEventListener('click', () => openSheet(b.dataset.play, b));
 
-// ---- The sheet: the full game over the dimmed host ----
+// ---- The sheet: the full game over the dimmed app ----
 const sheet = $('sheet');
 const sheetFrame = $('sheet-frame');
 let returnFocus = null;
@@ -110,18 +143,22 @@ function closeSheet() {
   sheet.hidden = true;
   $('sheet-backdrop').hidden = true;
   sheetFrame.removeAttribute('src');
-  if (tab === 'home') loadDailyCard(); // the game may have answered or moved on; show the card as it is now
+  if (app === 'park' && parkScreen === 'home') loadDailyCard(); // the game may have answered or moved on
   returnFocus?.focus?.();
 }
 $('sheet-backdrop').addEventListener('click', closeSheet);
 // A tap on the handle closes; a drag decides by itself (below), so the click after a drag is ignored.
 let dragged = false;
-$('sheet-handle').addEventListener('click', () => { if (dragged) dragged = false; else closeSheet(); });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+const handle = $('sheet-handle');
+handle.addEventListener('click', () => { if (dragged) dragged = false; else closeSheet(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (!sheet.hidden) closeSheet();
+  else if (!$('after').hidden) $('pop-later').click();
+});
 
 // Drag the handle down to close; a short drag springs back.
 let dragFrom = null;
-const handle = $('sheet-handle');
 handle.addEventListener('pointerdown', (e) => { dragFrom = e.clientY; handle.setPointerCapture(e.pointerId); });
 handle.addEventListener('pointermove', (e) => {
   if (dragFrom == null) return;
@@ -132,7 +169,7 @@ handle.addEventListener('pointerup', (e) => {
   const moved = e.clientY - dragFrom;
   dragFrom = null;
   dragged = Math.abs(moved) > 5;
-  if (moved > 80) { e.preventDefault(); closeSheet(); } else sheet.style.transform = '';
+  if (moved > 80) closeSheet(); else sheet.style.transform = '';
 });
 handle.addEventListener('pointercancel', () => { dragFrom = null; sheet.style.transform = ''; });
 
@@ -149,4 +186,4 @@ window.addEventListener('message', (e) => {
   }
 });
 
-showTab('home');
+showApp('park');
