@@ -16,6 +16,12 @@ button { font: inherit; cursor: pointer; }
 .demo-tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: #ffd166; color: #3a2b00; }
 .phones { display: flex; flex-wrap: wrap; justify-content: center; gap: 32px; padding: 16px; }
 .mock { width: 390px; max-width: 100%; display: flex; flex-direction: column; gap: 10px; }
+/* Side by side: the headings, the notes and the phones each share one row, so both phones start at the same height
+   however many notes each has (Ida: "make it aligned"). */
+@media (min-width: 860px) {
+  .phones { display: grid; grid-template-columns: repeat(2, 390px); grid-template-rows: auto auto auto; column-gap: 32px; row-gap: 10px; }
+  .mock { display: grid; grid-row: span 3; grid-template-rows: subgrid; gap: 10px; width: auto; }
+}
 .mock h2 { margin: 0; font-size: 19px; }
 .mock-notes { margin: 0; padding-left: 18px; font-size: 14px; color: #4c505a; min-height: 4.2em; }
 .mock-notes li + li { margin-top: 2px; }
@@ -28,6 +34,9 @@ button { font: inherit; cursor: pointer; }
 
 /* ---- Parking app ---- */
 .park-screen { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; background: linear-gradient(#fff 0, #f4f5f8 120px); }
+/* The phone screen still scrolls, but without a desktop scrollbar inside the phone (a phone shows none). */
+.park-screen { scrollbar-width: none; }
+.park-screen::-webkit-scrollbar { display: none; }
 .park-top { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; }
 .park-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 8px; border: 0; background: none;
   color: var(--color-brand); font-size: 21px; font-weight: 500; }
