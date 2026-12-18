@@ -1,12 +1,11 @@
 // What Goes Where (SPEC.md 17.7a): each bin, the rules that send things there and game items as examples, opened from
 // the Sorting Book. Also the route block on the book's item sheet ("How You Get There"). DOM. All text is data, set as
-// text; the drawings come from js/art.
+// text.
 import { el, mount } from './dom.js';
 import { whereGoes, routeLines } from './where.js';
-import { createItemState } from './state.js';
-import { drawPrepItem } from './art/prep-art.js';
 import { BIN_FALLBACK_COLOR } from './art/bins.js';
 import { band, pageLede } from './band.js';
+import { nameList } from './text.js';
 
 /** data: the game data; flow: createFlow(data); onBack: back to the book. */
 export function renderWhere(root, { data, flow, onBack }) {
@@ -22,17 +21,13 @@ export function renderWhere(root, { data, flow, onBack }) {
     ...sections));
 }
 
-// One rule: the sentence, the leaf's note if it has one, then up to three items drawn small with their names.
+// One rule: the sentence, the leaf's note if it has one, then up to three game items by name (Ida's pick: names in
+// words, not drawings).
 function ruleCard({ rule, note, examples }) {
   return el('li', { class: 'where-rule' },
     el('p', { class: 'where-text' }, rule),
     note ? el('p', { class: 'where-note' }, note) : null,
-    examples.length
-      ? el('ul', { class: 'where-examples', role: 'list', 'aria-label': 'Examples' }, examples.map((it) =>
-        el('li', { class: 'where-example' },
-          el('span', { class: 'where-art', 'aria-hidden': 'true', html: drawPrepItem(it, createItemState(it)).svg }),
-          el('span', { class: 'where-name' }, it.name))))
-      : null);
+    examples.length ? el('p', { class: 'where-examples' }, `For example: ${nameList(examples.map((it) => it.name))}`) : null);
 }
 
 /**

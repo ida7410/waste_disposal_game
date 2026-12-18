@@ -137,8 +137,8 @@ function dots(marks) {
     el('span', { class: `book-dot${i < marks ? ' is-earned' : ''}` }));
 }
 
-/** The bin as a coloured chip: its icon in a white disc, then its name (the same chip as the bin's on the sheet). */
-function binChip(bin) {
+/** The bin as a coloured chip: its icon in a white disc, then its name (the book sheet's chip; Sort My Item uses it too). */
+export function binChip(bin) {
   return el('span', { class: 'binchip', style: { '--c': bin.color ?? BIN_FALLBACK_COLOR } },
     el('span', { class: 'binchip-icon', 'aria-hidden': 'true', html: binIconSvg(bin.id) }),
     el('span', {}, bin.label));

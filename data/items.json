@@ -196,6 +196,7 @@
       "type": "prep",
       "question": "Is it empty, with no food or liquid left?",
       "prepQuestion": "Can you empty it now?",
+      "askQuestion": "Is it empty, or can you empty it now?",
       "expectedPrepAnswer": "yes",
       "liquidTo": "sink",
       "scrapsTo": "green",

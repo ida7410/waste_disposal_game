@@ -67,6 +67,8 @@ js/screens.js          # menu screens: Home, tutorial, level list, summaries, lo
 js/book-screen.js      # the sorting book (17.7) - DOM
 js/where.js            # What Goes Where groups and one item's route lines (17.7a) - no DOM
 js/where-screen.js     # What Goes Where page and the route block on the book sheet (17.7a) - DOM
+js/sort-my-item.js     # Sort My Item: one question at a time, Back One Step, the bin at the end (17.7b) - no DOM
+js/sort-my-item-screen.js # Sort My Item screen, opened from Home (17.7b) - DOM
 js/profile.js          # the profile screen (14.4, 14.8, 16.4) - DOM
 js/icons.js            # icons drawn in code (16.3); points use the sparkle - no DOM
 js/dom.js              # small DOM helpers: data text is always set as text, never as HTML

@@ -29,3 +29,6 @@ export const bookScreen = (show, from) => screen('book', show, from);
 
 /** What Goes Where (17.7a): opened from the Sorting Book, so Back returns to it. */
 export const whereScreen = (show, book) => screen('where', show, book);
+
+/** Sort My Item (17.7b): opened from Home, so Back returns Home. */
+export const sortItemScreen = (show, home) => screen('sort-my-item', show, home);
