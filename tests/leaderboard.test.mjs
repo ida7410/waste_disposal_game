@@ -102,18 +102,16 @@ test('a player without a nickname is never listed, but gets a rank when they sen
   assert.equal((await board(db)).me, null, 'no token, no "me"');
 });
 
-test('the score boards and the streak board count the same days, even across a data version change (SPEC 14.7)', async () => {
+test('only the current data layout counts (SPEC 14.7): a run from an older layout is not listed', async () => {
   const db = await setup();
-  const ann = await player(db, 'Ann');
-  // Yesterday's Today's sort was played on an older data version (before a version bump).
-  const yesterday = daysAgo(1);
-  const old = await run(db, ann, yesterday);
-  await db.collection('results').updateOne({ _id: `${ann.playerId}:daily:${torontoDay(yesterday)}` }, { $set: { dataVersion: '0.2.0' } });
-  const today = await run(db, ann, NOW);
-  const streak = await board(db, { board: 'streaks' }, NOW, ann.playerId);
-  assert.equal(streak.me.current, 2, 'two days on the streak board');
-  assert.deepEqual((await board(db, { period: 'all' }, NOW, ann.playerId)).me.score, old.score + today.score, 'and both days in the all-time score');
-  assert.deepEqual((await board(db, { period: 'week' }, NOW, ann.playerId)).me.score, old.score + today.score, 'and in this week (same Toronto week)');
+  await db.collection('results').insertOne({
+    _id: 'old-1', playerId: 'old-1', runId: randomUUID(), mode: 'daily', day: '2026-12-09', level: null,
+    dataVersion: '0.2.0', score: 99999, accuracy: 1, correct: 5, total: 5, items: [], group: null,
+    week: '2026-W50', createdAt: NOW, response: {},
+  });
+  await db.collection('players').insertOne({ _id: 'old-1', tokenHash: 'x', nickname: 'Old', streak: { current: 0, best: 0, lastDay: null } });
+  await run(db, await player(db, 'Ann'), NOW);
+  assert.deepEqual(names(await board(db)), ['Ann']);
 });
 
 test('streaks: the current streak as it shows today; a lapsed streak shows 0 and is not listed', async () => {
