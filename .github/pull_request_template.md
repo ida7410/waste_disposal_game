@@ -15,6 +15,8 @@ For **each new or changed item** (`id`):
 - [ ] **`start` and `steps`** match the item's real state (e.g. liquid needs `pour`).
 - [ ] **`node scripts/validate.mjs` passes** locally with no errors.
 
+- [ ] **Leaf `rule` lines** (What Goes Where) still say what ends at each leaf, if `flowNodes` changed.
+
 If the schema changed (a field added, removed or renamed): `js/validate-core.js`, SPEC.md section 8 and this template are updated in the same PR.
 
 ## Version

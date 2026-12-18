@@ -27,6 +27,8 @@ const FLAME = flameSvg();
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>';
 const TROPHY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 13v4M8 20h8M9 17h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const PERSON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+// Sort My Item (SPEC 17.7b): a bin with a question mark.
+const SORT_ITEM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14l-1.3 13a1.5 1.5 0 0 1-1.5 1.4H7.8a1.5 1.5 0 0 1-1.5-1.4zM3.5 7h17M9.5 7V4.5h5V7" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M10.3 11.6a1.8 1.8 0 1 1 2.5 1.6c-.5.3-.8.7-.8 1.2v.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1" fill="currentColor"/></svg>';
 const BOOK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z" fill="var(--color-brand-soft)" stroke="var(--color-brand)" stroke-width="2"/><path d="M4 21.5A2.5 2.5 0 0 1 6.5 19H20" fill="none" stroke="var(--color-brand)" stroke-width="2"/></svg>';
 
 /**
@@ -35,7 +37,7 @@ const BOOK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.
  * book row, and the links. Its rows show numbers; the progress bar and the play button
  * for the recommended level are part of each row.
  */
-export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLeaderboard = null, onBook = null, startHere = false, lead = null, book = null }) {
+export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLeaderboard = null, onBook = null, onSortMyItem = null, startHere = false, lead = null, book = null }) {
   // After the rows are drawn: if "Start here" would wrap, it takes the count's place on the name line (and again on resize).
   const streakPill = el('span', { class: 'pill streak-pill', hidden: true }, el('span', { html: FLAME }), el('span', { class: 'streak-text' }));
   // The points pill opens Profile at the points card (round 5): a 44 px tap area, named by showPoints.
@@ -108,6 +110,7 @@ export function renderHome(root, { steps, onOpen, onPlay, onProfile = null, onLe
       el('span', { class: 'book-text' }, el('span', { class: 'book-title' }, 'Sorting Book'), el('span', { class: 'meta' }, book.text)),
       el('span', { class: 'bookbar' }, el('b', { style: { width: `${book.percent}%` } }))) : null,
     el('div', { class: 'links' },
+      onSortMyItem ? el('button', { class: 'link', type: 'button', onclick: onSortMyItem }, el('span', { html: SORT_ITEM }), el('span', {}, 'Sort My Item')) : null,
       onLeaderboard ? el('button', { class: 'link', type: 'button', onclick: onLeaderboard }, el('span', { html: TROPHY }), el('span', {}, 'Leaderboards')) : null,
       onProfile ? el('button', { class: 'link', type: 'button', onclick: onProfile }, el('span', { html: PERSON }), el('span', {}, 'Profile')) : null)));
 }
@@ -117,7 +120,7 @@ const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M1
 const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const RETRY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.1-5M5 4v4h4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-function marksRow(marks) {
+export function marksRow(marks) {
   const right = marks.filter(Boolean).length;
   return el('ol', { class: 'marks-row', 'aria-label': `${right} of ${marks.length} right` },
     marks.map((ok) => el('li', { class: `mark ${ok ? 'is-right' : 'is-try'}`, 'aria-label': ok ? 'right' : 'not right', html: ok ? TICK : CROSS })));
@@ -518,7 +521,7 @@ export function showDailyLines(root, lines) {
 
 const SUMMARY_ROWS = 3;
 // The summary's line box, filled with skeleton rows until the server answers (loaders: layout-matched).
-function dailyLinesBox() {
+export function dailyLinesBox() {
   return el('div', { class: 'daily-lines', role: 'status', 'aria-busy': 'true', 'aria-label': 'Loading your result' },
     Array.from({ length: SUMMARY_ROWS }, () => el('p', { class: 'daily-line is-skeleton', 'aria-hidden': 'true' }, el('span', { class: 'skel-bar' }))));
 }

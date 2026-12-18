@@ -50,7 +50,9 @@ js/state.js            # item state model (liquid, food, dirty, lid, ...) - no D
 js/scoring.js          # scoring rules - no DOM
 js/flow.js             # walks flowNodes tree; routeTo(leafId), next(nodeId, answer) - no DOM
 js/host.js             # host settings: window.Sortify first, then window.SortRight (SPEC 15.1)
-js/events.js           # emits window.Sortify.onEvent hook
+js/events.js           # every event for the host: window.Sortify.onEvent, or in embed mode a postMessage (js/embed.js)
+js/embed.js            # embed mode (SPEC 16.5): ?embed=1&entry=, the host origin, sending to the host - no DOM
+js/daily-card.js       # the Item of the Day card for ?embed=1&entry=daily (SPEC 16.6) - DOM
 js/config.js           # API_URL ('' = this website); window.Sortify.apiUrl overrides (null = off)
 js/streak.js           # daily streak rules, Toronto day keys - no DOM, used by the server
 js/levels.js           # each step's levels; Learn the Rules groups and run picks - no DOM, used by the server
@@ -65,6 +67,10 @@ js/stars.js            # filled and outline stars (inline SVG)
 js/band.js             # the top band (16.4): back, title, pills, progress bar - DOM
 js/screens.js          # menu screens: Home, tutorial, level list, summaries, load error - DOM
 js/book-screen.js      # the sorting book (17.7) - DOM
+js/where.js            # What Goes Where groups and one item's route lines (17.7a) - no DOM
+js/where-screen.js     # What Goes Where page and the route block on the book sheet (17.7a) - DOM
+js/sort-my-item.js     # Sort My Item: one question at a time, Back One Step, the bin at the end (17.7b) - no DOM
+js/sort-my-item-screen.js # Sort My Item screen, opened from Home (17.7b) - DOM
 js/profile.js          # the profile screen (14.4, 14.8, 16.4) - DOM
 js/icons.js            # icons drawn in code (16.3); points use the sparkle - no DOM
 js/dom.js              # small DOM helpers: data text is always set as text, never as HTML
@@ -100,9 +106,12 @@ vercel.json             # ships data/items.json and js/ with the API functions
 scripts/validate.mjs    # data validator (Node, no deps) - also run by CI
 scripts/dev-api.mjs     # game + API on localhost:8787, like Vercel; --memory needs no database
 scripts/setup-db.mjs    # creates the database indexes once (node --env-file=.env scripts/setup-db.mjs); not run on every cold start
+scripts/demo-data.mjs   # demo players and Today's sort runs for showing the leaderboards (add|remove --yes); every doc has demo: true
 .github/workflows/validate.yml
 .github/pull_request_template.md
 tests/
+docs/embed-test.html   # dev only: the Item of the Day card in a 320x200 frame, the full game in a frame, the message log
+demo/                  # E2 demo mockup page (SPEC 16.7): two fake phones, pretend parking and bike apps, that open Sortify at its entry points; rules.js holds the 16.2 frequency rules, map.js the drawn bike map
 ```
 
 ## Rules about disposal content (important)

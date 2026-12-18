@@ -519,9 +519,9 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .sum { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .sum .sum-meta { margin: 0; color: var(--color-text); font-size: var(--fs-16); }
 .sum .daily-lines { display: flex; flex-direction: column; gap: var(--space-2); width: 100%; margin-top: var(--space-2); }
-.sum .daily-line { display: flex; align-items: center; gap: var(--space-3); margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-medium); background: var(--color-bg); text-align: left; }
-.sum .daily-line.line-pts { background: #fff6dd; }
-.sum .daily-line.is-status { background: none; padding: 0; justify-content: center; text-align: center; }
+.sum .daily-line, .daily-card .daily-line { display: flex; align-items: center; gap: var(--space-3); margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-medium); background: var(--color-bg); text-align: left; }
+.sum .daily-line.line-pts, .daily-card .daily-line.line-pts { background: #fff6dd; }
+.sum .daily-line.is-status, .daily-card .daily-line.is-status { background: none; padding: 0; justify-content: center; text-align: center; }
 .line-icon { display: inline-grid; width: 24px; height: 24px; flex: none; color: var(--color-brand); }
 .line-icon svg { width: 100%; height: 100%; display: block; }
 .missed { display: flex; flex-direction: column; gap: var(--space-2); }
@@ -1861,3 +1861,88 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   font-size: var(--fs-13-6);
   color: var(--color-try); background: var(--color-try-soft);
 }
+
+/* ---- What Goes Where and How You Get There (SPEC 17.7a) ---- */
+/* The book's button to the page: a full-width outline button under the count and bar. */
+.book-screen .book-where { width: 100%; margin: var(--space-2) 0 0; font-family: var(--font-game); font-weight: 800; font-size: var(--fs-16-8); border-radius: var(--radius-large); }
+.where-screen .where-bin:first-of-type .binhead { margin-top: 0; }
+.where-rules, .route-list { list-style: none; margin: 0; padding: 0; }
+.where-rules { display: flex; flex-direction: column; gap: var(--space-2); }
+/* One rule: a white tile with the bin's colour as a thin left edge. */
+.where-rule {
+  padding: var(--space-3) var(--space-4); background: var(--color-surface); border: 1.5px solid var(--color-tile-border);
+  border-left: 5px solid var(--bin, var(--color-muted)); border-radius: var(--radius-large); box-shadow: var(--edge-tile);
+}
+.where-text { margin: 0; font-weight: 700; font-size: var(--fs-15-2); line-height: 1.35; }
+.where-note { margin: var(--space-1) 0 0; font-size: var(--fs-14); line-height: 1.4; color: var(--color-muted); }
+.where-examples { margin: var(--space-2) 0 0; font-size: var(--fs-14); line-height: 1.4; }
+/* How You Get There on the item sheet: one row per question, joined by a line on the left; the answer is lit. */
+.book-route { margin-top: var(--space-4); }
+.book-route > b { display: block; font-family: var(--font-game); font-weight: 800; font-size: var(--fs-15-2); margin-bottom: var(--space-2); }
+.route-step { position: relative; padding: 0 0 var(--space-3) var(--space-4); border-left: 2px solid var(--color-tile-border); margin-left: var(--space-1); }
+.route-step::before { content: ""; position: absolute; left: -6px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--color-surface); border: 2px solid var(--color-muted); }
+.route-step.route-end { border-left-color: transparent; padding-bottom: 0; }
+.route-step.route-end::before { background: var(--color-muted); }
+.route-q { display: block; font-size: var(--fs-15-2); line-height: 1.35; }
+.route-answers { display: flex; gap: var(--space-2); margin-top: var(--space-1); }
+.route-a { min-width: 48px; text-align: center; padding: 2px var(--space-3); border-radius: var(--radius-pill); font-family: var(--font-game); font-weight: 800; font-size: var(--fs-14); color: var(--color-muted); border: 1.5px solid var(--color-tile-border); }
+.route-a.is-lit { color: var(--color-accent-text); background: var(--color-accent); border-color: var(--color-accent); }
+
+/* ---- Sort My Item (SPEC 17.7b) ---- */
+/* Learn's question card (the screen carries .learn), a tip above it after "Yes, I can empty it", and the two step
+   buttons under it. The bin at the end sits in the same white card. */
+.sort-screen .sort-body { display: flex; flex-direction: column; gap: var(--space-3); }
+.sort-tip {
+  margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-medium);
+  background: var(--color-accent-soft); font-size: var(--fs-15-2); line-height: 1.4; font-weight: 700;
+}
+.sort-controls { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); margin-top: var(--space-3); }
+.sort-controls .btn { min-height: 44px; font-family: var(--font-game); font-weight: 800; }
+.sort-result { align-items: flex-start; }
+.sort-result-title { margin: 0; font-family: var(--font-game); font-size: var(--fs-20-8); line-height: 1.2; }
+.sort-result .binchip { margin-left: 0; font-size: var(--fs-18-4); }
+.sort-note, .sort-also { margin: 0; font-size: var(--fs-15-2); line-height: 1.4; }
+.sort-note { color: var(--color-muted); }
+
+/* Embed mode (SPEC 16.5, E1): ✕ close at the right end of every band. The ✕ sits on the gutter, --space-2 after the
+   pills (the cross is inset 16 px in its 44 px box, as the back chevron is). */
+.band .iconbtn.band-close { flex: none; margin: 0 calc(-1 * var(--space-4)) 0 calc(var(--space-2) - var(--space-4)); }
+
+/* The Item of the Day card (SPEC 16.6, E1): ?embed=1&entry=daily, no band, fits 320 × 200 (a long reason scrolls). */
+html:has(.app.is-daily-card), html:has(.app.is-daily-card) body { background: var(--color-surface); }
+.app.is-daily-card { min-height: 0; max-width: none; padding: var(--space-3); }
+.daily-card { display: flex; flex-direction: column; gap: var(--space-2); }
+.dc-top { display: flex; align-items: center; gap: var(--space-3); }
+.dc-art { width: 56px; height: 56px; flex: none; }
+.dc-art svg { width: 100%; height: 100%; display: block; }
+.dc-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dc-kicker { font-size: var(--fs-12); font-weight: 600; color: var(--color-muted); }
+.dc-name { font-size: var(--fs-18-4); line-height: 1.15; }
+.dc-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font-size: var(--fs-14-4); color: var(--color-muted); }
+.dc-result { font-family: var(--font-game); font-weight: 800; }
+.daily-card.is-good .dc-result { color: var(--color-good); }
+.daily-card.is-try .dc-result { color: var(--color-try); }
+.daily-card .binchip { margin-left: 0; font-size: var(--fs-14-4); }
+.daily-card .bins { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 5px; }
+.daily-card .bins > .bin { grid-column: auto; min-height: 72px; }
+/* Three bins share one row here, so a long name ("Return for Deposit") may take two lines. */
+.daily-card .bin-label { white-space: normal; overflow-wrap: normal; font-size: var(--fs-12-5); }
+.dc-reason { font-size: var(--fs-14-4); line-height: 1.35; }
+.dc-action { width: 100%; }
+.daily-card.is-done { gap: var(--space-3); }
+
+/* ---- E2 (4a): the item drawing fits the white card in a short frame ----
+   At about 460 to 720 px tall (a host app's sheet, a small window) the drawing kept its height, so it covered
+   "Item 2 of 5" above the card and spilled out of it. It now shrinks to the room left (at least 64 px; the drawing keeps
+   its shape inside), and the card never centres its content past its own top edge. */
+@media (min-height: 461px) {
+  .screen.play > .stage:not(.ask-stage) { justify-content: safe center; }
+  .screen.play > .stage:not(.ask-stage) .item { flex: 0 1 auto; min-height: 64px; max-width: 100%; }
+  .screen.play > .stage:not(.ask-stage) > :not(.item) { flex: none; }
+}
+/* The Item of the Day card when Today's Sort is done: the five marks, the result line and the server's lines. */
+.daily-card.is-done .marks-row { justify-content: flex-start; }
+.daily-card .daily-lines { min-height: 0; margin-top: 0; }
+.daily-card .daily-lines.is-none { display: none; }
+.daily-card .daily-line { min-height: 28px; font-size: var(--fs-14-4); }
+.daily-card .daily-line.is-skeleton { min-height: 28px; }

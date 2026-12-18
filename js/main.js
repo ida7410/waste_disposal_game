@@ -4,9 +4,17 @@ import { levelsFor, levelItemsFor, learnGroups, learnRunItems, layoutOf } from '
 import { bestAccuracy, recordLevel, setProgressLayout } from './progress.js';
 import { recommendedLevel, starsFor, isCleared } from './recommend.js';
 import { saveRun, loadRun, clearRun } from './run-save.js';
-import { dailyItems, markDailyDone, isDailyDone, dailyResult, dailyRecord } from './daily.js';
+import { dailyItems, markDailyDone, isDailyDone, dailyResult, dailyRecord, dailyChoices, seedDailyRun } from './daily.js';
+import { createRound, answer as answerItem, startRound, currentItem, isDone, summarize } from './round.js';
+import { embedOptions } from './embed.js';
+import { emit } from './events.js';
+import { setCloseAction } from './band.js';
+import { renderDailyCard } from './daily-card.js';
 import { loadBook, saveBook, recordBookAnswer, mergeBooks, masteredCount } from './book.js';
 import { renderBook } from './book-screen.js';
+import { renderWhere } from './where-screen.js';
+import { renderSortMyItem } from './sort-my-item-screen.js';
+import { createFlow } from './flow.js';
 import { msUntilTorontoMidnight, torontoDay } from './streak.js';
 
 import {
@@ -49,13 +57,15 @@ import { startPrepSort, toolsForLevel } from './modes/prep-sort.js';
 import { startAskQuestions } from './modes/ask-questions.js';
 import { startLearnWalkthrough } from './tutorials/learn-walkthrough.js';
 import { startSortWalkthrough } from './tutorials/sort-walkthrough.js';
-import { backOf, homeScreen, levelsScreen, tutorialScreen, playScreen, summaryScreen, homeChildScreen, bookScreen } from './nav.js';
+import { backOf, homeScreen, levelsScreen, tutorialScreen, playScreen, summaryScreen, homeChildScreen, bookScreen, whereScreen, sortItemScreen } from './nav.js';
 import { markTutorialSeen, stepOpensTo, tutorialSeen } from './guide/seen.js';
 
 // Every import loaded: tell js/boot-check.js not to show its "couldn't start" screen.
 document.documentElement.dataset.booted = 'true';
 
 const root = document.getElementById('app');
+// Embed mode (SPEC.md 16.5): ?embed=1 inside a host app, and which screen it opens (?entry=).
+const EMBED = embedOptions(globalThis.location?.search);
 
 let data = null;
 let active = null; // Running mode, so it can be stopped when we leave.
@@ -69,7 +79,8 @@ async function boot() {
     data = await loadGameData(resolveDataUrl());
     // Level layout changes clear saved level progress once (SPEC.md 7.3).
     setProgressLayout(data.version);
-    showHome();
+    if (EMBED.embed) startEmbed();
+    else showHome();
     connect();
   } catch (e) {
     console.error('Sortify: could not load game data.', e);
@@ -90,6 +101,138 @@ function connect() {
     if (p.created) showStreak();
     void catchUpBook();
   });
+}
+
+// ---- Embed mode (SPEC.md 16.5, 16.6) ----
+
+/** Inside a host app: ✕ on every band, the entry screen, and the content height for the host. */
+function startEmbed() {
+  setCloseAction(closeEmbed);
+  openEntry(EMBED.entry);
+  watchHeight();
+  // The player's Sortify points for the host (the `points` event), as Home asks for them.
+  if (onlineOn() && online.loadPlayer()) showStreak();
+}
+
+function openEntry(entry) {
+  root.classList.toggle('is-daily-card', entry === 'daily');
+  ({ home: showHome, continue: openContinue, today: openToday, daily: showDailyCard })[entry]?.();
+}
+
+/** entry=today: Today's Sort, resumed if it was started (e.g. on the Item of the Day card); Home once it's done. */
+function openToday() {
+  const saved = loadRun({ layout: layoutOf(data.version) });
+  if (saved?.mode === 'daily') return startDaily({ resume: saved });
+  if (isDailyDone(new Date())) return showHome();
+  return startDaily();
+}
+
+/**
+ * entry=continue (16.2 C): the run left half-way, else Today's Sort while it isn't done, else the next level of the
+ * step with the green border on Home, else Home.
+ */
+function openContinue() {
+  const saved = loadRun({ layout: layoutOf(data.version) });
+  if (saved) return resumeRun(saved);
+  if (!isDailyDone(new Date())) return startDaily();
+  const step = homeSteps().find((s) => s.recommended);
+  if (step) return enterLevel(step.id, step.next.level);
+  return showHome();
+}
+
+// Results still being sent: ✕ waits for them (at most 2 s) so closing never loses a finished run (16.5).
+const sending = new Set();
+function track(promise) {
+  sending.add(promise);
+  void promise.finally(() => sending.delete(promise));
+}
+let closing = false;
+async function closeEmbed() {
+  if (closing) return;
+  closing = true;
+  if (sending.size) await Promise.race([Promise.allSettled([...sending]), new Promise((r) => setTimeout(r, 2000))]);
+  closing = false;
+  emit('close');
+}
+
+/** The full game for an entry: the host's open-full; with no host listening, it opens here instead. */
+function openFull(entry) {
+  if (!emit('open-full', { entry })) openEntry(entry);
+}
+
+/** `ready` with the content height once drawn, then `resize` whenever it changes (hosts that size the frame to fit). */
+function watchHeight() {
+  let last = null;
+  const report = () => {
+    const height = Math.ceil(root.getBoundingClientRect().height);
+    if (height === last) return;
+    emit(last === null ? 'ready' : 'resize', { height });
+    last = height;
+  };
+  requestAnimationFrame(() => {
+    report();
+    if (typeof ResizeObserver === 'function') new ResizeObserver(report).observe(root);
+  });
+}
+
+/**
+ * The Item of the Day card (16.6): today's next item, answered once; the card plays Today's Sort one item at a time
+ * (the same saved run as the full game, so either can carry on) and, after the fifth, shows the day's result.
+ */
+function showDailyCard() {
+  here = HOME;
+  leaveMode();
+  const now = new Date();
+  renderDailyCard(root, {
+    view: dailyCardView(torontoDay(now), now),
+    binOf: (id) => data.bins.find((b) => b.id === id) ?? null,
+    onNext: showDailyCard,
+    onPlayMore: () => openFull('home'),
+  });
+  paintSummaryLines();
+}
+
+// Today's Sort finished on the card in this page: its done view waits for the server's lines (points, streak, rank).
+let cardFinished = false;
+
+function dailyCardView(day, now) {
+  if (isDailyDone(now)) return { kind: 'done', result: dailyResult(now), wait: shortNext(msUntilTorontoMidnight(now)), lines: cardFinished };
+  const five = dailyItems(data.items, day);
+  const saved = loadRun({ layout: layoutOf(data.version) });
+  const mine = saved?.mode === 'daily' && saved.day === day ? saved : null;
+  const round = startRound(createRound(five, { rng: null }), mine);
+  // All five answered in the full game, but left before its summary: the card finishes the day.
+  if (isDone(round)) {
+    const summary = finishDailyOnCard(round, day);
+    return { kind: 'done', result: dailyRecord(summary), wait: shortNext(msUntilTorontoMidnight(now)), lines: true };
+  }
+  const item = currentItem(round);
+  return {
+    kind: 'ask',
+    item,
+    n: round.index + 1,
+    of: five.length,
+    choices: dailyChoices(data.bins, item, day),
+    onChoose: (binId, ms) => {
+      const { round: after, result: r } = answerItem(round, binId, ms);
+      bookAnswer(after);
+      if (mine) saveDailyRun(after, day, mine.startedAt);
+      else seedDailyRun(data.items, r, { dataVersion: data.version });
+      emit('daily_answer', { itemId: item.id, correct: r.correct, n: round.index + 1, of: five.length });
+      const left = five.length - after.results.length;
+      if (left === 0) finishDailyOnCard(after, day);
+      return { correct: r.correct, correctBin: r.correctBin, reason: r.reason, left };
+    },
+  };
+}
+
+function finishDailyOnCard(round, day) {
+  const summary = summarize(round);
+  finishDaily(summary);
+  cardFinished = true;
+  summaryLines = null;
+  sendDaily(summary, day);
+  return summary;
 }
 
 // Counts leaderboard requests: an answer for a screen already left is dropped.
@@ -133,6 +276,7 @@ function showHome() {
     onProfile: onlineOn() ? openProfile : null,
     onLeaderboard: online.enabled ? () => showLeaderboard() : null,
     onBook: () => showBook(),
+    onSortMyItem: showSortMyItem,
     startHere: !anyLevelCleared(),
     lead: homeLead(),
     book: bookSummary(),
@@ -269,19 +413,9 @@ function startDaily({ items = dailyItems(data.items, torontoDay(new Date())), pr
     ordered: true,
     resume,
 
-    // Saved after every answer, so a run can be resumed on its own day (17.4).
     onAnswer: (round) => {
       bookAnswer(round);
-      if (!practice) {
-        saveRun({
-          mode: 'daily',
-          day,
-          dataVersion: data.version,
-          itemIds: round.items.map((it) => it.id),
-          results: round.results,
-          startedAt,
-        });
-      }
+      if (!practice) saveDailyRun(round, day, startedAt);
     },
 
     onExit: goBack,
@@ -289,11 +423,7 @@ function startDaily({ items = dailyItems(data.items, torontoDay(new Date())), pr
     onFinish: (summary) => {
       active = null;
       summaryLines = null;
-      if (!practice) {
-        clearRun();
-        // One record from the one summary: the score, the count and the marks are stored together.
-        markDailyDone(new Date(), undefined, dailyRecord(summary));
-      }
+      if (!practice) finishDaily(summary);
       // Each summary sets `here` to itself when drawn, so Back from the book (which redraws it) leaves it current.
       let sum = null;
       if (practice) {
@@ -332,6 +462,17 @@ function startDaily({ items = dailyItems(data.items, torontoDay(new Date())), pr
       }
     },
   });
+}
+
+/** Today's run is saved after every answer (here or on the card), so it can be resumed on its own day (17.4). */
+function saveDailyRun(round, day, startedAt) {
+  saveRun({ mode: 'daily', day, dataVersion: data.version, itemIds: round.items.map((it) => it.id), results: round.results, startedAt });
+}
+
+/** Today's Sort is done: the saved run goes, and one record from the one summary (score, count and marks together). */
+function finishDaily(summary) {
+  clearRun();
+  markDailyDone(new Date(), undefined, dailyRecord(summary));
 }
 
 function acceptPrivacy() {
@@ -376,14 +517,14 @@ function sendRun(mode, level, summary) {
   // Online off: no result line, and the skeleton is cleared (it never stays forever).
   if (!onlineOn()) { setSummaryLines([]); return; }
   const body = { runId: newRunId(), mode, level, dataVersion: data.version, answers: summary.answers };
-  void online.submitRun(body).then((res) => {
+  track(online.submitRun(body).then((res) => {
     if (!res.ok) {
       setSummaryLines([serverResultText(res)]);
       return;
     }
     setSummaryLines(levelLines(res.data));
     rememberBalance(res.data);
-  });
+  }));
 }
 
 // The Sortify points balance on Home. It only goes up, so a slow answer can't lower it.
@@ -394,6 +535,7 @@ function rememberBalance(data) {
   if (typeof balance !== 'number') return;
   knownBalance = Math.max(knownBalance ?? 0, balance);
   showPoints(root, knownBalance);
+  emit('points', { balance: knownBalance });
 }
 
 /** Today's sort goes to the server as one daily run (SPEC.md 14.5, 17.1). Practice never does. */
@@ -402,7 +544,7 @@ function sendDaily(summary, day) {
   const body = { runId: newRunId(), mode: 'daily', day, dataVersion: data.version, answers: summary.answers };
   // The nickname is asked for at the same time as the run, not after it (no extra wait on the summary).
   const meAsked = online.me();
-  void online.submitRun(body).then(async (res) => {
+  track(online.submitRun(body).then(async (res) => {
     // Counted already (here or on another device): Home shows it as done too.
     if (res.code === 'already_played') markDailyDone(new Date());
     if (!res.ok) {
@@ -411,11 +553,14 @@ function sendDaily(summary, day) {
     }
     // The nickname decides whether the summary asks for one.
     const me = await meAsked;
+    // On the small card the Profile can't open, so the nickname note is left out there.
+    const onCard = root.classList.contains('is-daily-card');
     const lines = dailyLines(res.data, me.ok ? (me.data?.nickname ?? null) : undefined)
+      .filter((line) => !(onCard && line === NICKNAME_NOTE))
       .map((line) => (line === NICKNAME_NOTE ? { text: line, onClick: openProfile } : line));
     setSummaryLines(lines);
     rememberBalance(res.data);
-  });
+  }));
 }
 
 
@@ -444,11 +589,34 @@ function showBook(highlight = [], from = HOME) {
     items: data.items,
     bins: data.bins,
     book: loadBook(),
+    flow: dataFlow(),
     highlight,
     onBack: goBack,
+    onWhere: () => showWhere(here),
   });
   render();
   void catchUpBook(render);
+}
+
+/** What Goes Where (17.7a), opened from the book; Back returns to the book. */
+function showWhere(book) {
+  here = whereScreen(() => showWhere(book), book);
+  leaveMode();
+  renderWhere(root, { data, flow: dataFlow(), onBack: goBack });
+}
+
+/** Sort My Item (17.7b), opened from Home; Back returns Home. No points, nothing saved. */
+function showSortMyItem() {
+  here = sortItemScreen(() => showSortMyItem(), HOME);
+  leaveMode();
+  renderSortMyItem(root, { data, flow: dataFlow(), onBack: goBack });
+}
+
+// The question tree, indexed once per data file (the book and What Goes Where both read it).
+let flowCache = null;
+function dataFlow() {
+  if (flowCache?.data !== data) flowCache = { data, flow: createFlow(data) };
+  return flowCache.flow;
 }
 
 // ---- Tutorial introduction ----

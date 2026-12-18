@@ -15,16 +15,26 @@ export function el(tag, props = {}, ...children) {
     else if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
     else node.setAttribute(key, value === true ? '' : value);
   }
-  for (const child of children.flat()) {
-    if (child == null || child === false) continue;
-    node.append(child instanceof Node ? child : String(child));
-  }
+  for (const child of kept(children)) node.append(child instanceof Node ? child : String(child));
   return node;
+}
+
+/**
+ * Replace a node's children, skipping null and false as el() does (replaceChildren on its own would show the word
+ * "null"). Children are flattened one level, as in el().
+ */
+export function fill(parent, ...children) {
+  parent.replaceChildren(...kept(children));
+  return parent;
+}
+
+function kept(children) {
+  return children.flat().filter((child) => child != null && child !== false);
 }
 
 /** Replace a container's content and move focus to its heading for screen readers and keyboards. */
 export function mount(root, ...nodes) {
-  root.replaceChildren(...nodes);
+  fill(root, ...nodes);
   root.querySelector('[data-autofocus]')?.focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }

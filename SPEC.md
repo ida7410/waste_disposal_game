@@ -175,11 +175,11 @@ Key fields (see file for full schema):
 - `flowStart`: id of the first node.
 - `flowNodes[]`: the decision tree. Every node has `id` and `type`:
   - `question`: `question`, optional `examples`, optional `goodToKnow` (a sentence shown under the examples in a closed **Good to Know** toggle on Learn the Rules' question card, 16.4; 0.6.0), `options` = exactly `yes` and `no`, each with `next` (node id).
-  - `prep`: `question` ("Is it empty?"), `prepQuestion`, `expectedPrepAnswer`, `liquidTo` (display text only, e.g. "sink" in "Pour it into the sink"; not a bin and not validated), `ifReady` (node id). Optional `cantEmptyTo`: a leaf with `partial: true` where an item ends if the player answers No to "Can you empty it now?" in Learn the Rules; if it's missing, No is not offered. Optional `scrapsTo` (bin id): where scraped-out food goes Learn the Rules names it; Bin Day no longer shows scraps going to a bin (round 21).
-  - `leaf`: `bin`, optional `note`, optional `partial: true` (the player-choice "can't empty it now" outcome, worth +10 and counted as right; no item may end there).
+  - `prep`: `question` ("Is it empty?"), `prepQuestion`, `expectedPrepAnswer`, `liquidTo` (display text only, e.g. "sink" in "Pour it into the sink"; not a bin and not validated), `ifReady` (node id). Optional `cantEmptyTo`: a leaf with `partial: true` where an item ends if the player answers No to "Can you empty it now?" in Learn the Rules; if it's missing, No is not offered. Optional `askQuestion`: Sort My Item's one emptying question (17.7b). Optional `scrapsTo` (bin id): where scraped-out food goes Learn the Rules names it; Bin Day no longer shows scraps going to a bin (round 21).
+  - `leaf`: `bin`, optional `rule` (one short line saying what ends here, e.g. "Clean paper and cardboard", shown on What Goes Where, 17.7a; a leaf without one is left off that page), optional `note`, optional `partial: true` (the player-choice "can't empty it now" outcome, worth +10 and counted as right; no item may end there).
   The tree must be a real tree: every node reachable from `flowStart`, reached from exactly one place, no loops.
 - `actions[]`: allowed action ids (remove-lid action has been added).
-- `version`: `major.minor.patch`. Bump **minor** when items, levels, chapters, routes or scoring change (resets device progress and leaderboards, sections 7.3 and 14.7). Bump **patch** for wording-only fixes.
+- `version`: `major.minor.patch`. Bump **minor** when items, levels, chapters, routes or scoring change (resets device progress, leaderboards and streaks, sections 7.3, 14.3 and 14.7). Bump **patch** for wording-only fixes.
 - `binDayLevels[]` (0.5.0): `{ level, name }`, Bin Day's own levels (7.1a).
 - `items[]`: `id`, `name`, `level` (Which Bin?), optional `binDayLevel` (Bin Day; required when `steps` isn't empty), `bin`, `exitNode` (the leaf its correct route ends at), `reason`, `start` (state flags), `steps` (ordered action ids), optional `note`, `exception`, `verified`.
 
@@ -290,6 +290,7 @@ MongoDB Atlas free cluster (database "sortright")
   - any later day, or no `lastDay`: `current = 1`
   - `best = max(best, current)`
 - **Display:** a streak is "alive" if `lastDay` is today or yesterday; otherwise show 0 (don't wait for the next play to reset it).
+- **Data version:** the streak belongs to the data's `major.minor` it was kept on (`streakLayout` on the player). After a version change it starts over, as the score boards do (14.7), so the streak and the score always count the same days (`streakOf` in `api/_lib/players.js`).
 - **Server only.** Stored on the player document. Home shows it once `GET /api/players/me` answers; Today's sort's summary shows the streak returned with the result (17.1). There is no local streak: with no connection, no streak is shown.
 
 ### 14.4 Players
@@ -343,15 +344,15 @@ See 14.3: the streak lives only on the server.
 - **Streaks** (`board=streaks`): each player's current daily streak as it shows today (14.3), then their best. `period` does not apply.
 - **Only** players with a nickname are listed, and only players with a place: a score above 0, or a streak above 0. A zero has no rank.
 - Ties on score go to whoever got there first (the earlier latest run). Ties on streak go to the longer best, then by name.
-- Only runs whose `dataVersion` has the current `major.minor` count, so a level redesign starts the boards fresh.
+- Only runs whose `dataVersion` has the current `major.minor` count, so a level redesign starts the boards fresh. The streak board starts fresh too (14.3), so it counts the same days as the score boards.
 - Response: `{ board, period, entries, me }`. Score entries are `{ rank, nickname, score }`; streak entries are `{ rank, nickname, current, best }`. `me` is `{ rank, score }` or `{ rank, current, best }`, or `null` without a valid token. It is filled for a player without a nickname too: where they would sit.
-- `limit`: default 20, max 50. Cached for 30 s per board.
+- `limit`: default 20, max 50. Not cached: a run that was just saved, or a nickname that was just added, shows on the board straight away.
 - **Summaries** get the player's own places: `rank: { score: { week, all }, streak }`, each `null` when there is no place (14.5, 17.1).
 - **Client:** render nicknames with `textContent` only. Never through `dom.js`'s `html` option or `innerHTML`.
 
 ### 14.8 Data model and privacy
 **Collections**
-- `players`: `{ _id: playerId, tokenHash, kind: "anonymous", group: string|null, nickname: string|null, createdAt, lastSeenAt, streak: { current, best, lastDay } }`. Unique index on `tokenHash`.
+- `players`: `{ _id: playerId, tokenHash, kind: "anonymous", group: string|null, nickname: string|null, createdAt, lastSeenAt, streak: { current, best, lastDay }, streakLayout }`. Unique index on `tokenHash`.
 - `results`: `{ _id, playerId, runId, mode, level, day, dataVersion, score, accuracy, correct, total, items: [{ itemId, outcome, correct, points, ms }], group, week, createdAt, response }`. Unique index `{ playerId, runId }`; index `{ mode, level, week, score: -1 }`. Today's sort (`mode: "daily"`) also gets the `_id` `<playerId>:daily:<day>`, so two runs for the same day can't both count.
 - `points`: the Sortify points ledger, `{ _id, playerId, kind, amount, day, createdAt }` (17.2).
 - `bests`: `{ _id: "<playerId>:<mode>:<level>", playerId, nickname, mode, level, dataVersion, score, accuracy, achievedAt }`. A run on a newer `major.minor` replaces an older best even if its score is lower. Index `{ mode, level, score: -1, accuracy: -1, achievedAt: 1 }`. When a nickname changes, update it here too.
@@ -397,7 +398,9 @@ All responses are JSON. Errors: `{ "error": { "code": "snake_case", "message": "
 | U2–U3 | done (merged to `main`) | Guided tutorials, and the UI pass with the Green Bin colour (section 15.4, 15.3, 16.3, 16.4). |
 | ui-fixes-2, ui-fixes-3 | done (merged to `main`) | Bin Day scene and Home rows (16.4a, 16.4), navigation, Title Case, the sorting book (16.4b) |
 | domain rename | done (`rename-domain`) | The site address is `https://sortify-capstone.vercel.app` |
-| E1–E2, G5 | not started | Embed mode, the daily item view, the demo host page and the demo reset (sections 16 and 17.8, 17.9). |
+| E1 | built on `embed-e1` (not merged) | Embed mode and the daily item view (16.5, 16.6). |
+| E2 | built on `demo-e2` (from `embed-e1`, not merged) | The demo host page (section 16.7). |
+| G5 | not started | The demo reset (sections 17.8, 17.9). |
 
 Each milestone: tests pass with no network and no database (14.11), then stop for review.
 
@@ -512,8 +515,8 @@ Each step has a short intro ("How to Play": the rules, "Your First Try", **Try t
 | ui-fixes-3 | done, merged to `main` | 16.4 and 16.4b (Home rows and lead cards, navigation, tutorial once per step, Title Case, sorting book, result card height), `scripts/check-home-layout.mjs` |
 | domain rename | done (`rename-domain`) | The address is `https://sortify-capstone.vercel.app` in the docs and the API tests |
 | ui-fluid | rounds 1–13 done on `ui-fluid`, not merged (round 11: Learn walkthrough, 15.4; round 13: level list fit, summary buttons in the card, white buttons, recommendation at 2 stars) | Fluid type and spacing, Home fit, the game screens on short and tall phones, iPhone Safari fixes, tutorials (15.4, 16.3 "Spacing", 16.4) |
-| E1 | not started (after the owner says the UI is done) | 16.5 embed mode + 16.6 daily item view |
-| E2 | not started | 16.7 demo host page with all three entry points (16.2) |
+| E1 | built on `embed-e1` (not merged) | 16.5 embed mode + 16.6 daily item view |
+| E2 | built on `demo-e2` (not merged) | 16.7 demo host page with all three entry points (16.2) |
 
 **Leftovers:** none open from U3. The Bin Day tilt handle is fixed (16.4a). Summary at 460 px tall or less shows one missed item (a rule, 16.4).
 
@@ -692,25 +695,29 @@ The Bin Day workstation (Prep & Sort) is one picture.
 - **Reduced motion:** the contents disappear at once; no pulse.
 - **Compact (460 px tall or less):** tools 36 px visible with a 44 px touch area; bins 6 px apart; item name 17 px.
 
-### 16.5 Embed mode (E1, not built yet)
+### 16.5 Embed mode (E1)
 `index.html?embed=1` (any other existing parameters still work):
 - **Hides page chrome that belongs to a full site** (page header/footer). The sheet layout (16.4) is the whole UI.
-- **✕ close** sends `close` to the host (below). Progress, answers and results are saved **before** sending it, so closing never loses work. Back ‹ only navigates inside Sortify.
-- **Entry parameter** `entry=home|continue|today|daily` (default `home`): `continue` opens the lead card's item directly (17.4–17.5); `today` opens Today's sort; `daily` renders 16.6.
+- **✕ close** sends `close` to the host (below). It is the last thing in every band (js/band.js), on the gutter, a 44 px icon button named "Close Sortify". Progress, answers and results are saved **before** sending it, so closing never loses work: answers are saved as they're given (17.4), and a finished run still being sent gets up to 2 s before `close` goes. Back ‹ only navigates inside Sortify.
+- **Entry parameter** `entry=home|continue|today|daily` (default `home`; an unknown value opens Home): `continue` opens the run left half-way (17.4), else Today's sort while it isn't done, else the next level of the step with the green border on Home (17.5), else Home; `today` opens Today's sort (resumed when started, e.g. on the daily card; Home once it's done); `daily` renders 16.6.
 - **Talking to the host**, in this order:
   1. `window.Sortify?.onEvent?.(event)` if the host injected it (native WebView), else
   2. `window.parent.postMessage({ source: 'sortify', ...event }, hostOrigin)` when inside an iframe. `hostOrigin` comes from `window.Sortify.hostOrigin` or the `hostOrigin` URL parameter; if neither is set, use the iframe's `document.referrer` origin. Never `'*'`.
-- **Events:** `{ type: 'ready', height }` once loaded (content height in px, for hosts that size the container to fit), `{ type: 'resize', height }` when it changes, `{ type: 'close' }`, `{ type: 'open-full', entry }` (from the daily card's "Play more"), plus the existing `level_start`, `item_result`, `level_end`. No personal data in events (section 10).
-- Nothing in embed mode opens new windows or navigates the top-level page.
+- **Events:** `{ type: 'ready', height }` once loaded (content height in px, for hosts that size the container to fit), `{ type: 'resize', height }` when it changes, `{ type: 'close' }`, `{ type: 'open-full', entry }` (from the daily card's "Play more"), `{ type: 'points', balance }` whenever the game learns the player's Sortify points total (so a host can show it without reading the game's storage), plus the existing `level_start`, `item_result`, `level_end`. No personal data in events (section 10).
+- Nothing in embed mode opens new windows or navigates the top-level page. With no host listening (no hook, not in a frame, or no known origin), `open-full` opens that entry in the same page instead.
+- Code: `js/embed.js` (the query, the host origin, sending; no DOM), `js/events.js` (every event goes through it). `docs/embed-test.html` is a plain test page (not the E2 demo): the card in a 320×200 frame, the full game in a frame, and a log of the messages.
 
-### 16.6 Daily item view (`entry=daily`, E1, not built yet)
-- **Which item:** the **first item of Today's sort** (17.1), so the pick lives in one place.
-- **Options:** three bin buttons: the correct bin plus two others, picked deterministically from the date so they don't change on reload, in a stable shuffled order.
-- **After answering:** ✓ or ↺, the correct bin, the item's `reason` (two lines max), and **Keep going: 4 more** → `open-full` with `entry: 'today'`, which opens Today's sort at item 2.
-- The answer is saved as **item 1 of today's run** (17.4), so it counts when the player finishes Today's sort in the full game. On its own it earns nothing and doesn't keep the streak. It may send a `daily_answer` event for the host.
+### 16.6 Daily item view (`entry=daily`, E1)
+- **Which item:** the **next unanswered item of Today's sort** (17.1): item 1 at first, so the pick lives in one place. The card plays the whole of Today's sort one item at a time (E2, Ida's pick); items 2 to 5 say "Today's Sort · Item 2 of 5" in place of "Item of the Day".
+- **Layout:** "Item of the Day", the item's drawing (56 px) beside its name and "Which bin does it go in?", then the three bins in one row (a long bin name takes two lines). No band. Code: `js/daily-card.js`.
+- **Options:** three bin buttons: the correct bin plus two others, picked deterministically from the date and the item so they don't change on reload, in a stable shuffled order, with the right bin moving from item to item (`dailyChoices` in `js/daily.js`).
+- **After answering:** ✓ Right! or ↻ Not quite with the correct bin's chip on the item's row, the item's whole `reason` (a long one scrolls a little), and **Next Item** (after item 5, **See Results**).
+- **Done:** after the fifth answer the card finishes Today's sort the same way the full game does (the run is sent, so it earns its points and keeps the streak) and shows the five marks, "Done for Today", "3 of 5 right · Score 30 · Next in 2 h", the server's lines (points, streak, rank; no nickname note, since the Profile can't open in the card) and **Play More** → `open-full` with `entry: 'home'`. Opened again later the same day, it shows the marks and that line.
+- Each answer counts in the sorting book (17.7) like any Today's sort answer.
+- Answers are saved in **today's run** (17.4), the same run as the full game's, so either can carry on from the other. Each sends a `daily_answer` event (`{ itemId, correct, n, of }`) for the host.
 - Fits in **320×200** without scrolling.
 
-### 16.7 Demo host page (`demo/index.html`, E2, not built yet)
+### 16.7 Demo host page (`demo/index.html`, E2)
 A static page in this repo, deployed with the game, used to present the idea. It imitates a **generic parking app**, clearly marked as a demo, with **no partner logo, name or exact screens**: header text "Parking app (demo)", neutral greys, the partner teal allowed only for its buttons.
 
 - Three scenario buttons at the top: **Home**, **Start parking**, **Charging**.
@@ -720,6 +727,11 @@ A static page in this repo, deployed with the game, used to present the idea. It
 - **The sheet:** a bottom sheet over the dimmed host, 88% tall, rounded top, grab handle; contains an iframe of `../index.html?embed=1&entry=…`. Closes on the game's `close` event, on dragging the handle down, and on tapping the dimmed area.
 - Listens for `postMessage` only from the game's own origin and only messages with `source: 'sortify'`.
 - Plain HTML/CSS/JS like the rest of the project; no dependencies. Works at 390×844.
+- As built (December 2026, Ida's picks): after seeing the partner's two apps, the demo follows their layouts and greens, with **no partner logo, name or "P" mark** (the sign says only "Location ID ####", the text says "the app", and the map's parking button is a plain car icon). It is a **mockup page** (Ida's ask): a short header and description, then two fake phone screens side by side, stacked on a narrow screen, each with a few lines on where Sortify shows. Each phone works on its own, with its own game sheet and its own "Got a minute?" card; opening the game in one phone closes it in the other, since the game keeps one saved run at a time (17.1).
+  - **Parking:** Map and Menu at the top, the sign drawing and its hint, and a bottom sheet with the **Item of the Day** card (A, ✕ on the host's row above it) over **New Session**, **Enable Gated Parking** and **Enable EV Charging** (NEW). New Session opens an active-session screen and, after 1 s, **"You're parked. Got a minute?"** (B). Enable EV Charging opens a charging screen with its dark Sortify card (C); each visit counts as a new charging session. C asks the player to "pick up where you left off" instead of naming the next level, so the host page doesn't read the game's storage.
+  - **Bike:** a drawn map with made-up streets and station pins (`demo/map.js`, no map service), the menu, search and side buttons, and a "Hi there, / Take a ride" sheet with **Scan** and a small **Sortify** row. Scan starts a pretend ride; **End Ride** shows **"Ride done. Got a minute?"** (B).
+  - **The small card everywhere (Ida's picks, E2 round 2):** every Play Sortify (after parking, after a ride, while charging, the bike's Sortify row and the points row) opens the **same small card** (16.6) in a sheet sized to the card's `resize` height, at the next unanswered item or the day's result. Only **Play More** on the result opens the full game, in the 88% sheet. The parking home's sign is smaller and higher, with a **Sortify points** row under it that shows the total from the `points` event and opens the small card (points only, nothing to redeem). **Reset Demo Rules** stays on the session screen.
+  - The 16.2 rules for B apply to each app on its own (`demo/rules.js`, tested). When B is skipped, a line says why, and **Reset Demo Rules** (on the parking session screen) clears only the demo's own `sortifyDemo.*` keys, never the game's data or the player (the full reset is G5, later).
 
 ## 17. A daily game: Today's sort, points, sorting book
 
@@ -809,6 +821,18 @@ Not tied to the data version: re-clearing a level after a level redesign doesn't
 - Stored on the device (`sortright.book.v1`). For players who said yes to saving, the device merges the server's copy from `GET /api/players/me/book`, which is rebuilt from the player's results. Replays and practice on missed items exist only on the device, so the device copy can hold a few marks the server doesn't; the merge is a union, so nothing is lost or counted twice.
 - **Delete my data** clears the device book too (it's a `sortright.*` key).
 - Opens from Home ("Sorting book") and from the summary: "Review the one you missed" for one missed item, "Review the items you missed" for more. The book opens with those items highlighted.
+
+### 17.7a What Goes Where and each item's route
+- **What Goes Where:** a page opened by a **What Goes Where** button at the top of the Sorting Book; Back returns to the book. One section per bin (`data.bins` order, the book's bin heading). Under each bin, one card per leaf of that bin that has a `rule` (SPEC 8), in question order: the `rule`, the leaf's `note` if any, and up to **3** game items that end at that leaf (lowest Which Bin? level first, exceptions left out), listed by name in one line ("For example: …", names in words, not drawings). Shown whether or not the item is seen in the book (a learning page). No points, nothing saved.
+- **How You Get There:** on each item's book sheet, under Why: the questions the item is asked from `flowStart` to its `exitNode`, top to bottom, each with Yes and No and the item's answer lit, then the item's bin chip. "Is it empty?" is followed by "Can you empty it now?" Yes for an item that starts full, as Learn the Rules asks. Scrolls up and down only.
+- Both come from the tree (`js/where.js`, no DOM); nothing about bins is hard-coded.
+
+### 17.7b Sort My Item
+- A tool for a real item in someone's hand, opened from the **Sort My Item** link on Home (beside Leaderboards and Profile); Back returns Home. No points, nothing saved, nothing sent.
+- One question at a time from `flowStart`, on Learn's question card ("Question N", the question, its For example note, Good to Know, Yes and No). The emptying (prep) node is **one** question here: its `askQuestion` ("Is it empty, or can you empty it now?"; the node's `question` if missing). **Yes** goes on to `ifReady` and shows a tip above the next question ("First, pour any liquid into the sink and scrape any food into the Green Bin.", from `liquidTo` and `scrapsTo`). **No, I Can't Empty It** ends at `cantEmptyTo` (only offered when the node has one). Learn the Rules keeps its two emptying questions.
+- Under the card: **Back One Step** (undoes the last answer) and **Start Over**, both off at the first question.
+- At a leaf: "It Goes In", the bin chip, the leaf's `note` if any, and "Also here:" with the game items What Goes Where lists for that leaf (up to 3, by name).
+- Logic in `js/sort-my-item.js` (no DOM), screen in `js/sort-my-item-screen.js`.
 
 ### 17.8 Demo reset
 - The demo page (16.7) gets a **Reset demo** button: after an on-screen "Reset everything?" confirmation, it calls `DELETE /api/players/me` for the demo device's player (if any), then clears every `sortright.*` key and the demo's own entry-point frequency keys. Next open shows the first-time privacy note, no streak, no points, all levels open.

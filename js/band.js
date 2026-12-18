@@ -4,11 +4,18 @@
 import { el } from './dom.js';
 
 const BACK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const CLOSE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
 const TITLE_FLOOR_REM = 1.2;
+
+// Embed mode (SPEC 16.5): every band ends with ✕, which hands Sortify back to the host. Set once at boot; null = no ✕.
+let closeAction = null;
+export function setCloseAction(fn) {
+  closeAction = typeof fn === 'function' ? fn : null;
+}
 
 /**
  * The band (SPEC 16.4): one row, the same height on every screen. It holds only the back arrow, the title and the
- * pills (score, points, streak), or a Skip. Descriptions and progress are not in the band: they go on the page
+ * pills (score, points, streak), or a Skip, and in embed mode ✕ close at the end. Descriptions and progress are not in the band: they go on the page
  * (pageLede) or in the row under it (bandUnder).
  * title: "Step · Level". back: { label, onClick } (an icon button with a name). pills: pill nodes.
  * onSplit(levelText | null): when the title is too long even at its floor size, the level moves to the row under the
@@ -18,7 +25,8 @@ export function band({ title, back = null, pills = [], onSplit = null }) {
   const row = el('div', { class: 'band-row' },
     back ? el('button', { class: 'iconbtn', type: 'button', 'aria-label': back.label, onclick: back.onClick, html: BACK_ICON }) : null,
     el('h1', { class: 'band-title', tabindex: '-1', 'data-autofocus': true }, title),
-    ...pills);
+    ...pills,
+    closeAction ? el('button', { class: 'iconbtn band-close', type: 'button', 'aria-label': 'Close Sortify', onclick: closeAction, html: CLOSE_ICON }) : null);
   const header = el('header', { class: back ? 'band has-back' : 'band' }, row);
   const ctx = { title, onSplit, header, row };
   CONTEXTS.set(row, ctx);

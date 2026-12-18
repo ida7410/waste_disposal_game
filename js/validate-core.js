@@ -146,6 +146,10 @@ function checkNode(n, nodes, binIds, errors) {
   }
   if (n.type === 'leaf') {
     if (!binIds.has(n.bin)) errors.push(`${where}: unknown bin "${n.bin}".`);
+    // The line What Goes Where shows for this leaf (SPEC 8, 17.7a). Optional: a leaf without one is left off that page.
+    if (n.rule !== undefined && (typeof n.rule !== 'string' || !n.rule.trim())) {
+      errors.push(`${where}: rule must be a short line of text (or left out).`);
+    }
     return;
   }
   if (!n.question) errors.push(`${where}: missing question.`);
@@ -159,6 +163,10 @@ function checkNode(n, nodes, binIds, errors) {
   }
   if (n.type === 'prep') {
     if (!n.prepQuestion) errors.push(`${where}: missing prepQuestion.`);
+    // Sort My Item's one emptying question (SPEC 8, 17.7b). Optional: without it, Sort My Item asks `question`.
+    if (n.askQuestion !== undefined && (typeof n.askQuestion !== 'string' || !n.askQuestion.trim())) {
+      errors.push(`${where}: askQuestion must be a short question (or left out).`);
+    }
     // Both optional (SPEC.md 8): no cantEmptyTo = only "Carry it"; no scrapsTo = scraps disappear.
     if (n.scrapsTo !== undefined && !binIds.has(n.scrapsTo)) errors.push(`${where}: scrapsTo is unknown bin "${n.scrapsTo}".`);
     if (n.cantEmptyTo !== undefined) {
