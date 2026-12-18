@@ -114,6 +114,25 @@ test('only the current data layout counts (SPEC 14.7): a run from an older layou
   assert.deepEqual(names(await board(db)), ['Ann']);
 });
 
+test('after a data version change the streak and the score boards count the same days (SPEC 14.3, 14.7)', async () => {
+  const db = await setup();
+  const ann = await player(db, 'Ann');
+  // Two days of Today's sort on an older data version: a 2-day streak kept on that version.
+  await run(db, ann, daysAgo(2));
+  await run(db, ann, daysAgo(1));
+  await db.collection('results').updateMany({ playerId: ann.playerId }, { $set: { dataVersion: '0.2.0' } });
+  await db.collection('players').updateOne({ _id: ann.playerId }, { $set: { streakLayout: '0.2' } });
+  // Today, on this version: the old days are gone from every board, so the streak starts over.
+  const today = await run(db, ann, NOW);
+  assert.equal(today.streak.current, 1, 'the summary says day 1');
+  const streak = await board(db, { board: 'streaks' }, NOW, ann.playerId);
+  const all = await board(db, { period: 'all' }, NOW, ann.playerId);
+  assert.deepEqual([streak.me.current, streak.me.best], [1, 1], 'streak board: today only');
+  assert.equal(all.me.score, today.score, 'all-time score: today only');
+  const me = await handle(meRoute, { method: 'GET', headers: { authorization: `Bearer ${ann.token}` } }, deps(db, NOW), METHODS);
+  assert.equal(me.body.streak.current, 1, 'Home shows the same streak');
+});
+
 test('streaks: the current streak as it shows today; a lapsed streak shows 0 and is not listed', async () => {
   const db = await setup();
   const ann = await player(db, 'Ann');

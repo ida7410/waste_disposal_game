@@ -6,6 +6,7 @@ import { ApiError } from './http.js';
 import { LAYOUT } from './game-data.js';
 import { isoWeek, torontoDay, streakForDisplay } from '../../js/streak.js';
 import { layoutOf } from '../../js/levels.js';
+import { streakOf } from './players.js';
 
 const DEFAULT_LIMIT = 20;
 export const MAX_LIMIT = 50;
@@ -83,11 +84,12 @@ function sumByPlayer(runs) {
   return [...by.values()];
 }
 
-// Streaks: every player's streak as it shows today (a streak not kept alive shows 0).
+// Streaks: every player's streak as it shows today (a streak not kept alive shows 0), on this data
+// version only, like the score boards (streakOf).
 async function streaksNow(db, today) {
   const players = await db.collection('players').find({}).toArray();
   return players.map((p) => {
-    const s = streakForDisplay(p.streak, today);
+    const s = streakForDisplay(streakOf(p), today);
     return { playerId: p._id, nickname: p.nickname ?? null, current: s.current, best: s.best };
   });
 }

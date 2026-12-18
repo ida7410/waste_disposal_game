@@ -179,7 +179,7 @@ Key fields (see file for full schema):
   - `leaf`: `bin`, optional `note`, optional `partial: true` (the player-choice "can't empty it now" outcome, worth +10 and counted as right; no item may end there).
   The tree must be a real tree: every node reachable from `flowStart`, reached from exactly one place, no loops.
 - `actions[]`: allowed action ids (remove-lid action has been added).
-- `version`: `major.minor.patch`. Bump **minor** when items, levels, chapters, routes or scoring change (resets device progress and leaderboards, sections 7.3 and 14.7). Bump **patch** for wording-only fixes.
+- `version`: `major.minor.patch`. Bump **minor** when items, levels, chapters, routes or scoring change (resets device progress, leaderboards and streaks, sections 7.3, 14.3 and 14.7). Bump **patch** for wording-only fixes.
 - `binDayLevels[]` (0.5.0): `{ level, name }`, Bin Day's own levels (7.1a).
 - `items[]`: `id`, `name`, `level` (Which Bin?), optional `binDayLevel` (Bin Day; required when `steps` isn't empty), `bin`, `exitNode` (the leaf its correct route ends at), `reason`, `start` (state flags), `steps` (ordered action ids), optional `note`, `exception`, `verified`.
 
@@ -290,6 +290,7 @@ MongoDB Atlas free cluster (database "sortright")
   - any later day, or no `lastDay`: `current = 1`
   - `best = max(best, current)`
 - **Display:** a streak is "alive" if `lastDay` is today or yesterday; otherwise show 0 (don't wait for the next play to reset it).
+- **Data version:** the streak belongs to the data's `major.minor` it was kept on (`streakLayout` on the player). After a version change it starts over, as the score boards do (14.7), so the streak and the score always count the same days (`streakOf` in `api/_lib/players.js`).
 - **Server only.** Stored on the player document. Home shows it once `GET /api/players/me` answers; Today's sort's summary shows the streak returned with the result (17.1). There is no local streak: with no connection, no streak is shown.
 
 ### 14.4 Players
@@ -343,7 +344,7 @@ See 14.3: the streak lives only on the server.
 - **Streaks** (`board=streaks`): each player's current daily streak as it shows today (14.3), then their best. `period` does not apply.
 - **Only** players with a nickname are listed, and only players with a place: a score above 0, or a streak above 0. A zero has no rank.
 - Ties on score go to whoever got there first (the earlier latest run). Ties on streak go to the longer best, then by name.
-- Only runs whose `dataVersion` has the current `major.minor` count, so a level redesign starts the boards fresh.
+- Only runs whose `dataVersion` has the current `major.minor` count, so a level redesign starts the boards fresh. The streak board starts fresh too (14.3), so it counts the same days as the score boards.
 - Response: `{ board, period, entries, me }`. Score entries are `{ rank, nickname, score }`; streak entries are `{ rank, nickname, current, best }`. `me` is `{ rank, score }` or `{ rank, current, best }`, or `null` without a valid token. It is filled for a player without a nickname too: where they would sit.
 - `limit`: default 20, max 50. Not cached: a run that was just saved, or a nickname that was just added, shows on the board straight away.
 - **Summaries** get the player's own places: `rank: { score: { week, all }, streak }`, each `null` when there is no place (14.5, 17.1).
@@ -351,7 +352,7 @@ See 14.3: the streak lives only on the server.
 
 ### 14.8 Data model and privacy
 **Collections**
-- `players`: `{ _id: playerId, tokenHash, kind: "anonymous", group: string|null, nickname: string|null, createdAt, lastSeenAt, streak: { current, best, lastDay } }`. Unique index on `tokenHash`.
+- `players`: `{ _id: playerId, tokenHash, kind: "anonymous", group: string|null, nickname: string|null, createdAt, lastSeenAt, streak: { current, best, lastDay }, streakLayout }`. Unique index on `tokenHash`.
 - `results`: `{ _id, playerId, runId, mode, level, day, dataVersion, score, accuracy, correct, total, items: [{ itemId, outcome, correct, points, ms }], group, week, createdAt, response }`. Unique index `{ playerId, runId }`; index `{ mode, level, week, score: -1 }`. Today's sort (`mode: "daily"`) also gets the `_id` `<playerId>:daily:<day>`, so two runs for the same day can't both count.
 - `points`: the Sortify points ledger, `{ _id, playerId, kind, amount, day, createdAt }` (17.2).
 - `bests`: `{ _id: "<playerId>:<mode>:<level>", playerId, nickname, mode, level, dataVersion, score, accuracy, achievedAt }`. A run on a newer `major.minor` replaces an older best even if its score is lower. Index `{ mode, level, score: -1, accuracy: -1, achievedAt: 1 }`. When a nickname changes, update it here too.

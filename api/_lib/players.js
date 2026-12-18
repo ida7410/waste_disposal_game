@@ -6,7 +6,16 @@ import { ApiError } from './http.js';
 import { hourKey, usedCount, countEvent } from './limits.js';
 import { newToken, hashToken } from './auth.js';
 import { emptyStreak } from '../../js/streak.js';
+import { LAYOUT } from './game-data.js';
 import { cleanGroup } from '../../js/group.js';
+
+/**
+ * The player's streak on this data version (SPEC.md 14.3): a streak kept on an older version
+ * starts over, as the score boards do (14.7), so the streak and the score always count the same days.
+ */
+export function streakOf(player) {
+  return player?.streakLayout === LAYOUT && player.streak ? player.streak : emptyStreak();
+}
 
 // High on purpose: a whole venue can share one Wi-Fi address. This only
 // stops a script from creating players in bulk.

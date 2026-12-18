@@ -7,6 +7,7 @@ import { readConfig } from '../api/_lib/config.js';
 import { newToken, hashToken, hashIp, bearerToken, requirePlayer } from '../api/_lib/auth.js';
 import { createMemoryDb } from '../api/_lib/memory-db.js';
 import { ensureIndexes } from '../api/_lib/db.js';
+import { LAYOUT } from '../api/_lib/game-data.js';
 import { createAnonymousPlayer, NEW_PLAYERS_PER_IP_PER_HOUR } from '../api/_lib/players.js';
 import { cleanGroup, groupFromSearch } from '../js/group.js';
 import { healthRoute, createPlayerRoute, meRoute, DATA_VERSION } from '../api/_lib/routes.js';
@@ -232,7 +233,7 @@ test('GET /me: the streak uses the server\'s Toronto day and the "alive" rule', 
   const { db, deps } = await setup();
   const { playerId, token } = await createAnonymousPlayer(db, { now: NOW, ipHash: 'x' });
   const auth = { authorization: `Bearer ${token}` };
-  await db.collection('players').updateOne({ _id: playerId }, { $set: { streak: { current: 4, best: 6, lastDay: '2026-12-02' } } });
+  await db.collection('players').updateOne({ _id: playerId }, { $set: { streak: { current: 4, best: 6, lastDay: '2026-12-02' }, streakLayout: LAYOUT } });
   let res = await call(meRoute, ['GET'], req({ headers: auth }), deps);
   assert.deepEqual(res.body.streak, { current: 4, best: 6, lastDay: '2026-12-02' }, 'yesterday: alive');
   // 06:00 UTC on Dec 5 is 1 am in Toronto, Dec 5: three days after the last play.
