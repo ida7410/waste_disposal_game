@@ -1,70 +1,117 @@
-/* The demo host page (SPEC 16.7). A generic parking app in neutral greys; the brand teal only on its buttons.
-   Colours come from css/theme.css where the game already has them; the greys here belong to the pretend host. */
+/* The demo host page (SPEC 16.7): two pretend host apps that follow the partner apps' layouts and greens
+   (Ida's pick 1a), with no partner logo, name or "P" mark. The parking green comes from css/theme.css; the bike
+   app's own greens and the hosts' greys are set here, because they belong to the pretend hosts, not to Sortify. */
+:root { --bike-green: #2d5e2e; --bike-green-dark: #1e4620; --host-text: #1f2329; --host-grey: #6b6e7a; --badge-new: #b48cf2; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; }
-body { font: 16px/1.4 var(--font); color: #1f2329; background: #d9dde2; display: flex; justify-content: center; align-items: center; }
+body { font: 16px/1.35 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; color: var(--host-text); background: #d9dde2;
+  display: flex; justify-content: center; align-items: center; }
+button { font: inherit; cursor: pointer; }
+.muted { color: var(--host-grey); }
 
 /* A phone-sized frame on a big screen; the whole screen on a phone. */
-.phone { position: relative; width: 390px; height: min(844px, 100dvh); background: #f4f5f7; border-radius: 28px; overflow: hidden;
+.phone { position: relative; width: 390px; height: min(844px, 100dvh); background: #fff; border-radius: 28px; overflow: hidden;
   display: flex; flex-direction: column; box-shadow: 0 8px 32px rgb(0 0 0 / .18); }
 @media (max-width: 480px) { body { display: block; } .phone { width: 100%; height: 100dvh; border-radius: 0; box-shadow: none; } }
 
-.demo-bar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); background: #2b2f36; color: #fff; }
-.demo-tag { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: #ffd166; color: #3a2b00; }
+.demo-bar { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 10px; padding-top: max(6px, env(safe-area-inset-top));
+  background: #2b2f36; color: #fff; }
+.demo-tag { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: #ffd166; color: #3a2b00; }
 .demo-tabs { display: flex; gap: 4px; flex: 1; }
-.demo-tabs button { flex: 1; min-height: 36px; border: 0; border-radius: 8px; background: transparent; color: #cfd3da; font: 600 13px/1 var(--font); }
-.demo-tabs button[aria-selected="true"] { background: #fff; color: #1f2329; }
+.demo-tabs button { flex: 1; min-height: 34px; border: 0; border-radius: 8px; background: transparent; color: #cfd3da; font-weight: 600; font-size: 14px; }
+.demo-tabs button[aria-selected="true"] { background: #fff; color: var(--host-text); }
+.app { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
-.host-header { padding: 14px 16px; background: #fff; border-bottom: 1px solid #e1e4e8; }
-.host-header h1 { margin: 0; font-size: 18px; font-weight: 700; color: #3b4048; }
-
-.host-screen { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-.muted { color: #5f6670; }
-.field { padding: 12px 14px; border-radius: 12px; background: #fff; border: 1px solid #dfe2e6; color: #5f6670; }
-.host-row { display: flex; gap: 8px; }
-.host-row .host-btn { flex: 1; }
-.host-btn { min-height: 48px; padding: 0 16px; border-radius: 16px; border: 2px solid var(--color-brand); background: var(--color-brand); color: var(--color-on-brand); font: 700 16px/1 var(--font); cursor: pointer; }
-.host-btn:active { background: var(--color-brand-dark); }
-.host-btn-outline { background: #fff; color: var(--color-brand); }
-.host-btn-light { background: #fff; color: var(--color-band); border-color: #fff; }
-.host-btn-wide { width: 100%; }
-.host-h2 { margin: 8px 0 0; font-size: 15px; color: #3b4048; }
-.host-list { list-style: none; margin: 0; padding: 0; background: #fff; border-radius: 12px; border: 1px solid #e1e4e8; }
-.host-list li { display: flex; justify-content: space-between; padding: 12px 14px; }
-.host-list li + li { border-top: 1px solid #eceef1; }
-.host-card { background: #fff; border-radius: 14px; border: 1px solid #e1e4e8; padding: 14px; display: flex; flex-direction: column; gap: 6px; }
-.host-card-row { display: flex; justify-content: space-between; }
-.host-card.status { border-color: #b8d9cc; }
-.charge-big { font-size: 34px; }
+/* ---- Parking app ---- */
+.park-screen { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; background: linear-gradient(#fff 0, #f4f5f8 120px); }
+.park-top { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; }
+.park-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 8px; border: 0; background: none;
+  color: var(--color-brand); font-size: 21px; font-weight: 500; }
+.park-link svg { width: 24px; height: 24px; fill: var(--color-brand); }
+.park-link svg .cut { fill: none; stroke: #fff; stroke-width: 1.4; }
+.park-title { font-size: 18px; font-weight: 700; }
+.park-spacer { width: 80px; }
+.park-body { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 8px 32px 20px; }
+.sign { position: relative; width: 210px; height: 210px; border-radius: 50%; background: #e9ebef; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+.sign-board { position: absolute; top: 2px; width: 92px; height: 140px; background: #fff; border-radius: 6px; box-shadow: 0 2px 6px rgb(0 0 0 / .12);
+  display: flex; align-items: center; justify-content: center; }
+.sign-band { width: 112px; padding: 6px 0 4px; background: var(--color-brand); color: #fff; border-radius: 4px; display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.sign-band span { font-size: 12px; font-weight: 600; }
+.sign-band strong { font-size: 22px; letter-spacing: 1px; }
+.sign-pole { width: 12px; height: 68px; background: #727789; }
+.park-hint { margin: 0; text-align: center; font-size: 17px; color: var(--host-grey); }
+.park-sheet { flex: none; display: flex; flex-direction: column; gap: 12px; padding: 10px 14px 20px; padding-bottom: max(20px, env(safe-area-inset-bottom));
+  background: #f4f5f7; border-radius: 22px 22px 0 0; box-shadow: 0 -1px 0 #e1e3e8, 0 -6px 16px rgb(0 0 0 / .05); }
+.grab { align-self: center; width: 40px; height: 5px; border-radius: 3px; background: #8a8d96; margin-bottom: 4px; }
+.pbtn { min-height: 54px; padding: 0 16px; border-radius: 10px; border: 1.5px solid var(--color-brand); background: var(--color-brand);
+  color: #fff; font-size: 20px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 12px; position: relative; }
+.pbtn:active { background: var(--color-brand-dark); }
+.pbtn-outline { background: #fff; color: var(--color-brand); }
+.pbtn-outline:active { background: var(--color-brand-soft); }
+.pbtn-dark { color: var(--host-text); border-color: #3b3f47; }
+.pbtn-light { background: #fff; color: var(--color-band); border-color: #fff; }
+.badge-new { position: absolute; right: 16px; padding: 3px 8px; border-radius: 4px; background: var(--badge-new); color: #fff; font-size: 13px; font-weight: 700; }
+.park-pad { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 8px 14px 20px; }
+.pcard { background: #fff; border-radius: 14px; border: 1px solid #e1e4e8; padding: 16px; display: flex; flex-direction: column; gap: 6px; }
+.pcard-label { font-size: 14px; font-weight: 600; color: var(--color-brand); }
+.pcard-big { font-size: 34px; }
 .charge-bar { height: 8px; border-radius: 4px; background: #e6e9ed; overflow: hidden; }
-.charge-bar span { display: block; height: 100%; background: #7b8794; }
+.charge-bar span { display: block; width: 62%; height: 100%; background: var(--color-brand); }
 
-.icon-btn { width: 44px; height: 44px; border: 0; border-radius: 12px; background: transparent; color: #5f6670; font-size: 18px; cursor: pointer; }
-.icon-btn.on-dark { color: #fff; }
-.link-btn { align-self: center; min-height: 44px; border: 0; background: none; color: var(--color-brand); font: 600 15px/1 var(--font); text-decoration: underline; cursor: pointer; }
-.demo-note { margin: 0; font-size: 14px; color: #5f6670; text-align: center; }
-.demo-note:empty { display: none; }
-
-/* Entry point A: the Item of the Day card in a frame (16.6). The frame's height follows the game's resize events. */
-.daily { background: #fff; border-radius: 16px; border: 1px solid #e1e4e8; overflow: hidden; }
-.daily-head { display: flex; align-items: center; justify-content: space-between; padding-left: 14px; border-bottom: 1px solid #eceef1; }
-.daily-from { font-size: 13px; font-weight: 700; color: #5f6670; }
+/* Entry point A: the Item of the Day card (16.6) at the top of the parking app's bottom sheet. */
+.daily { background: #fff; border-radius: 14px; border: 1px solid #e1e4e8; overflow: hidden; }
+.daily-head { display: flex; align-items: center; justify-content: space-between; padding-left: 12px; border-bottom: 1px solid #eceef1; }
+.daily-from { font-size: 13px; font-weight: 700; color: var(--host-grey); }
 .daily-frame { display: block; width: 100%; height: 200px; border: 0; }
 
 /* Entry point C: a dark card under the charging status. */
-.sortify-card { position: relative; background: var(--color-band); color: var(--color-on-band); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.sortify-card { position: relative; background: var(--color-band); color: #fff; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
 .sortify-card p { margin: 0; color: var(--color-band-text-soft); }
 .sortify-card-title { font-size: 20px; padding-right: 40px; }
 .sortify-card .icon-btn { position: absolute; top: 6px; right: 6px; }
 
-/* Entry point B and the sheet sit over the dimmed host. */
+.icon-btn { width: 44px; height: 44px; border: 0; border-radius: 12px; background: transparent; color: var(--host-grey); font-size: 18px; }
+.icon-btn.on-dark { color: #fff; }
+.link-btn { align-self: center; min-height: 44px; border: 0; background: none; color: var(--color-brand); font-weight: 600; font-size: 15px; text-decoration: underline; }
+.demo-note { margin: 0; font-size: 14px; color: var(--host-grey); text-align: center; }
+.demo-note:empty { display: none; }
+
+/* ---- Bike share app ---- */
+.bike { background: #efefed; }
+.map { position: absolute; inset: 0; }
+.map svg { width: 100%; height: 100%; display: block; }
+.map-btn { width: 52px; height: 52px; border: 0; border-radius: 12px; background: #fff; box-shadow: 0 2px 8px rgb(0 0 0 / .16);
+  display: flex; align-items: center; justify-content: center; }
+.map-btn svg { width: 28px; height: 28px; fill: none; stroke: #1a1a1a; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.map-menu { position: absolute; top: 14px; left: 14px; }
+.map-search { position: absolute; top: 14px; right: 14px; }
+.map-side { position: absolute; right: 14px; bottom: 190px; display: flex; flex-direction: column; gap: 10px; }
+.bike-sheet { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 22px 22px 0 0; box-shadow: 0 -4px 16px rgb(0 0 0 / .1);
+  padding: 18px 18px 22px; padding-bottom: max(22px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
+.ride-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.bike-hi { display: block; font-size: 18px; color: #3a3a3a; }
+.bike-h { display: block; font-size: 30px; font-weight: 800; letter-spacing: -.5px; }
+.scan { min-height: 56px; padding: 0 26px; border: 0; border-radius: 999px; background: var(--bike-green); color: #fff; font-size: 22px; font-weight: 700;
+  box-shadow: 0 2px 6px rgb(0 0 0 / .2); }
+.scan:active { background: var(--bike-green-dark); }
+.bike-sortify { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; border: 1px solid #e3e5e8; border-radius: 14px;
+  background: #f6f7f8; text-align: left; color: var(--host-text); }
+.bike-sortify > span:nth-child(2) { flex: 1; display: flex; flex-direction: column; font-size: 15px; }
+.bike-sortify-icon { width: 36px; height: 36px; border-radius: 10px; background: var(--color-band); display: flex; align-items: center; justify-content: center; }
+.bike-sortify-icon svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.bike-sortify-go { font-size: 24px; color: var(--host-grey); }
+.bike .pbtn { border-color: var(--bike-green); }
+.bike-mode .pop .pbtn { background: var(--bike-green); border-color: var(--bike-green); border-radius: 999px; }
+.bike-mode .pop .pbtn-outline { background: #fff; color: var(--bike-green); }
+
+/* Entry point B and the game's sheet sit over the dimmed app. */
 .overlay { position: absolute; inset: 0; background: rgb(20 24 30 / .5); display: flex; align-items: center; justify-content: center; padding: 24px; z-index: 2; }
 .pop { width: 100%; background: #fff; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 10px; text-align: center; }
 .pop p { margin: 0 0 6px; }
 .pop-title { font-size: 20px; }
 .sheet { position: absolute; left: 0; right: 0; bottom: 0; height: 88%; background: var(--color-sheet); border-radius: 20px 20px 0 0; z-index: 3;
-  display: flex; flex-direction: column; overflow: hidden; touch-action: none; transition: transform .2s ease; }
+  display: flex; flex-direction: column; overflow: hidden; transition: transform .2s ease; }
 .sheet-handle { flex: none; height: 28px; border: 0; background: transparent; display: flex; justify-content: center; align-items: center; cursor: grab; touch-action: none; }
 .sheet-handle span { width: 40px; height: 5px; border-radius: 3px; background: #b4bac2; }
 .sheet-frame { flex: 1; width: 100%; border: 0; background: var(--color-bg); }

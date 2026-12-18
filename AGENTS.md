@@ -106,7 +106,7 @@ scripts/setup-db.mjs    # creates the database indexes once (node --env-file=.en
 .github/pull_request_template.md
 tests/
 docs/embed-test.html   # dev only: the Item of the Day card in a 320x200 frame, the full game in a frame, the message log
-demo/                  # E2 demo host page (SPEC 16.7): a pretend parking app that opens Sortify at its entry points; rules.js holds the 16.2 frequency rules
+demo/                  # E2 demo host page (SPEC 16.7): pretend parking and bike apps that open Sortify at its entry points; rules.js holds the 16.2 frequency rules, map.js the drawn bike map
 ```
 
 ## Rules about disposal content (important)
