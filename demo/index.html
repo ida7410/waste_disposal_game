@@ -3,141 +3,167 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Sortify in a parking app and a bike app (demo)</title>
+  <title>Sortify inside a parking app and a bike app (mockup)</title>
   <link rel="stylesheet" href="../css/theme.css">
   <link rel="stylesheet" href="demo.css">
 </head>
 <body>
-  <!-- SPEC 16.7: two pretend host apps (parking and bike share) that follow the partner apps' layouts, marked as a
-       demo, with no partner logo, name or "P" mark. They show where Sortify's entry points (16.2) would sit. -->
-  <div class="phone">
-    <nav class="demo-bar" aria-label="Demo">
-      <span class="demo-tag">Demo</span>
-      <div class="demo-tabs" role="tablist">
-        <button type="button" role="tab" data-app="park" aria-selected="true">Parking</button>
-        <button type="button" role="tab" data-app="bike" aria-selected="false">Bike</button>
-      </div>
-    </nav>
-
-    <!-- ===== Parking app ===== -->
-    <div class="app park" id="app-park">
-      <section class="park-screen" data-park="home">
-        <header class="park-top">
-          <button type="button" class="park-link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 9 3l6 2.5L21 3v15.5L15 21l-6-2.5L3 21z"/><path class="cut" d="M9 3v15.5M15 5.5V21"/></svg>Map</button>
-          <button type="button" class="park-link">Menu</button>
-        </header>
-        <div class="park-body">
-          <div class="sign" aria-hidden="true">
-            <div class="sign-board"><div class="sign-band"><span>Location ID</span><strong>####</strong></div></div>
-            <div class="sign-pole"></div>
-          </div>
-          <p class="park-hint">Look for the app's Location ID number on signs or parking meter decals. Start a new session when you are ready!</p>
-        </div>
-        <div class="park-sheet">
-          <span class="grab" aria-hidden="true"></span>
-          <section class="daily" id="daily" aria-label="Sortify">
-            <div class="daily-head">
-              <span class="daily-from">Sortify</span>
-              <button type="button" class="icon-btn" id="daily-hide" aria-label="Hide until tomorrow">✕</button>
+  <!-- SPEC 16.7: a mockup page with two pretend host apps side by side (stacked on a narrow screen), following the
+       partner apps' layouts and greens with no partner logo, name or "P" mark. Each phone works on its own and shows
+       where Sortify's entry points (16.2) would sit. -->
+  <header class="page-head">
+    <span class="demo-tag">Mockup</span>
+    <h1>Sortify inside a parking app and a bike app</h1>
+    <p>Two pretend apps show where Sortify could open. They follow the partner's layouts without its name or logo. Everything inside the phones works, so tap around.</p>
+  </header>
+  <div class="phones">
+    <section class="mock" aria-labelledby="park-h">
+      <h2 id="park-h">Parking app</h2>
+      <ul class="mock-notes">
+        <li><strong>Item of the Day:</strong> the card at the top of the home sheet. One tap answers it.</li>
+        <li><strong>After you park:</strong> tap New Session for the "Got a minute?" card.</li>
+        <li><strong>While charging:</strong> tap Enable EV Charging for the charging card.</li>
+      </ul>
+      <div class="phone" id="phone-park" data-kind="park">
+      <div class="app park" id="app-park">
+        <section class="park-screen" data-park="home">
+          <header class="park-top">
+            <button type="button" class="park-link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 9 3l6 2.5L21 3v15.5L15 21l-6-2.5L3 21z"/><path class="cut" d="M9 3v15.5M15 5.5V21"/></svg>Map</button>
+            <button type="button" class="park-link">Menu</button>
+          </header>
+          <div class="park-body">
+            <div class="sign" aria-hidden="true">
+              <div class="sign-board"><div class="sign-band"><span>Location ID</span><strong>####</strong></div></div>
+              <div class="sign-pole"></div>
             </div>
-            <iframe id="daily-frame" class="daily-frame" title="Sortify: Item of the Day"></iframe>
-          </section>
-          <p class="demo-note" id="daily-hidden" hidden>The Item of the Day is hidden until tomorrow.</p>
-          <button type="button" class="pbtn" id="park-new">New Session</button>
-          <button type="button" class="pbtn pbtn-outline" id="park-gated">Enable Gated Parking</button>
-          <button type="button" class="pbtn pbtn-outline pbtn-dark" id="park-ev">Enable EV Charging <span class="badge-new">NEW</span></button>
-          <p class="demo-note" id="park-home-note" role="status"></p>
-        </div>
-      </section>
-
-      <section class="park-screen" data-park="session" hidden>
-        <header class="park-top">
-          <button type="button" class="park-link" data-park-back>‹ Back</button>
-          <span class="park-title">Session</span>
-          <span class="park-spacer"></span>
-        </header>
-        <div class="park-pad">
-          <div class="pcard">
-            <span class="pcard-label">Active Session</span>
-            <strong class="pcard-big">1:59:58</strong>
-            <span class="muted">Location ID 1234 · ends in 2 hours</span>
+            <p class="park-hint">Look for the app's Location ID number on signs or parking meter decals. Start a new session when you are ready!</p>
           </div>
-          <button type="button" class="pbtn pbtn-outline" data-park-back>End Session</button>
-          <p class="demo-note" id="park-note" role="status"></p>
-          <button type="button" class="link-btn" id="demo-reset">Reset Demo Rules</button>
-        </div>
-      </section>
-
-      <section class="park-screen" data-park="charge" hidden>
-        <header class="park-top">
-          <button type="button" class="park-link" data-park-back>‹ Back</button>
-          <span class="park-title">EV Charging</span>
-          <span class="park-spacer"></span>
-        </header>
-        <div class="park-pad">
-          <div class="pcard">
-            <span class="pcard-label">Charging</span>
-            <strong class="pcard-big">62%</strong>
-            <div class="charge-bar" aria-hidden="true"><span></span></div>
-            <span class="muted">24 min left</span>
+          <div class="park-sheet">
+            <span class="grab" aria-hidden="true"></span>
+            <section class="daily" id="daily" aria-label="Sortify">
+              <div class="daily-head">
+                <span class="daily-from">Sortify</span>
+                <button type="button" class="icon-btn" id="daily-hide" aria-label="Hide until tomorrow">✕</button>
+              </div>
+              <iframe id="daily-frame" class="daily-frame" title="Sortify: Item of the Day"></iframe>
+            </section>
+            <p class="demo-note" id="daily-hidden" hidden>The Item of the Day is hidden until tomorrow.</p>
+            <button type="button" class="pbtn" id="park-new">New Session</button>
+            <button type="button" class="pbtn pbtn-outline" id="park-gated">Enable Gated Parking</button>
+            <button type="button" class="pbtn pbtn-outline pbtn-dark" id="park-ev">Enable EV Charging <span class="badge-new">NEW</span></button>
+            <p class="demo-note" id="park-home-note" role="status"></p>
           </div>
-          <section class="sortify-card" id="charge-card" aria-label="Sortify">
-            <button type="button" class="icon-btn on-dark" id="charge-dismiss" aria-label="Dismiss">✕</button>
-            <strong class="sortify-card-title">24 minutes to fill</strong>
-            <p>Pick up where you left off in Sortify.</p>
-            <button type="button" class="pbtn pbtn-light" data-play="continue">Play Sortify</button>
-          </section>
-          <button type="button" class="link-btn" id="charge-link" data-play="continue" hidden>Play Sortify while you charge ›</button>
-        </div>
-      </section>
-    </div>
+        </section>
 
-    <!-- ===== Bike share app ===== -->
-    <div class="app bike" id="app-bike" hidden>
-      <div class="map" id="map" aria-hidden="true"></div>
-      <button type="button" class="map-btn map-menu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-      <button type="button" class="map-btn map-search" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button>
-      <div class="map-side">
-        <button type="button" class="map-btn" aria-label="My location"><svg viewBox="0 0 24 24"><path d="M20 4 4 11l7 2 2 7z"/></svg></button>
-        <button type="button" class="map-btn" aria-label="Filters"><svg viewBox="0 0 24 24"><path d="M4 8h16M4 16h16"/><circle cx="9" cy="8" r="2.2"/><circle cx="15" cy="16" r="2.2"/></svg></button>
-        <button type="button" class="map-btn" aria-label="Parking"><svg viewBox="0 0 24 24"><path d="M5 16v-4l2-5h10l2 5v4z"/><path d="M5 16v2M19 16v2M5 12h14"/><circle cx="8" cy="14" r=".9"/><circle cx="16" cy="14" r=".9"/></svg></button>
-        <button type="button" class="map-btn" aria-label="Favourites"><svg viewBox="0 0 24 24"><path d="m12 4 2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7L9.6 9z"/></svg></button>
-      </div>
-      <div class="bike-sheet">
-        <div class="ride-row" id="ride-idle">
-          <div><span class="bike-hi">Hi there,</span><strong class="bike-h">Take a ride</strong></div>
-          <button type="button" class="scan" id="ride-start">Scan</button>
-        </div>
-        <div class="ride-row" id="ride-on" hidden>
-          <div><span class="bike-hi">Riding · Bike 4127</span><strong class="bike-h">0:12</strong></div>
-          <button type="button" class="scan" id="ride-end">End Ride</button>
-        </div>
-        <button type="button" class="bike-sortify" data-play="today">
-          <span class="bike-sortify-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 8h12l-1 12H7zM4 8h16M9 8V5h6v3M10 11v6M14 11v6"/></svg></span>
-          <span><strong>Sortify</strong><span class="muted">Sort one item of the day</span></span>
-          <span class="bike-sortify-go" aria-hidden="true">›</span>
-        </button>
-        <p class="demo-note" id="ride-note" role="status"></p>
-      </div>
-    </div>
+        <section class="park-screen" data-park="session" hidden>
+          <header class="park-top">
+            <button type="button" class="park-link" data-park-back>‹ Back</button>
+            <span class="park-title">Session</span>
+            <span class="park-spacer"></span>
+          </header>
+          <div class="park-pad">
+            <div class="pcard">
+              <span class="pcard-label">Active Session</span>
+              <strong class="pcard-big">1:59:58</strong>
+              <span class="muted">Location ID 1234 · ends in 2 hours</span>
+            </div>
+            <button type="button" class="pbtn pbtn-outline" data-park-back>End Session</button>
+            <p class="demo-note" id="park-note" role="status"></p>
+            <button type="button" class="link-btn" id="demo-reset">Reset Demo Rules</button>
+          </div>
+        </section>
 
-    <!-- Entry point B, after a parking session or a bike ride -->
-    <div class="overlay" id="after" hidden>
-      <div class="pop" role="dialog" aria-modal="true" aria-labelledby="pop-title">
-        <strong id="pop-title" class="pop-title"></strong>
-        <p class="muted">One short sort keeps your Sortify streak going.</p>
-        <button type="button" class="pbtn" id="pop-play">Play Sortify</button>
-        <button type="button" class="pbtn pbtn-outline" id="pop-later">Not Now</button>
+        <section class="park-screen" data-park="charge" hidden>
+          <header class="park-top">
+            <button type="button" class="park-link" data-park-back>‹ Back</button>
+            <span class="park-title">EV Charging</span>
+            <span class="park-spacer"></span>
+          </header>
+          <div class="park-pad">
+            <div class="pcard">
+              <span class="pcard-label">Charging</span>
+              <strong class="pcard-big">62%</strong>
+              <div class="charge-bar" aria-hidden="true"><span></span></div>
+              <span class="muted">24 min left</span>
+            </div>
+            <section class="sortify-card" id="charge-card" aria-label="Sortify">
+              <button type="button" class="icon-btn on-dark" id="charge-dismiss" aria-label="Dismiss">✕</button>
+              <strong class="sortify-card-title">24 minutes to fill</strong>
+              <p>Pick up where you left off in Sortify.</p>
+              <button type="button" class="pbtn pbtn-light" data-play="continue">Play Sortify</button>
+            </section>
+            <button type="button" class="link-btn" id="charge-link" data-play="continue" hidden>Play Sortify while you charge ›</button>
+          </div>
+        </section>
       </div>
-    </div>
 
-    <!-- The full game over the dimmed app -->
-    <div class="overlay sheet-backdrop" id="sheet-backdrop" hidden></div>
-    <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Sortify" hidden>
-      <button type="button" class="sheet-handle" id="sheet-handle" aria-label="Close Sortify"><span></span></button>
-      <iframe id="sheet-frame" class="sheet-frame" title="Sortify"></iframe>
-    </div>
+      <div class="overlay" data-after hidden>
+        <div class="pop" role="dialog" aria-modal="true" aria-labelledby="pop-title-park">
+          <strong id="pop-title-park" class="pop-title" data-pop-title></strong>
+          <p class="muted">One short sort keeps your Sortify streak going.</p>
+          <button type="button" class="pbtn" data-pop-play>Play Sortify</button>
+          <button type="button" class="pbtn pbtn-outline" data-pop-later>Not Now</button>
+        </div>
+      </div>
+      <div class="overlay sheet-backdrop" data-backdrop hidden></div>
+      <div class="sheet" data-sheet role="dialog" aria-modal="true" aria-label="Sortify" hidden>
+        <button type="button" class="sheet-handle" data-handle aria-label="Close Sortify"><span></span></button>
+        <iframe class="sheet-frame" data-sheet-frame title="Sortify"></iframe>
+      </div>
+      </div>
+    </section>
+    <section class="mock" aria-labelledby="bike-h">
+      <h2 id="bike-h">Bike share app</h2>
+      <ul class="mock-notes">
+        <li><strong>Sortify row:</strong> in the Take a Ride sheet, under Scan. It opens Today's Sort.</li>
+        <li><strong>After a ride:</strong> tap Scan, then End Ride for the "Got a minute?" card.</li>
+      </ul>
+      <div class="phone" id="phone-bike" data-kind="ride">
+      <div class="app bike" id="app-bike">
+        <div class="map" id="map" aria-hidden="true"></div>
+        <button type="button" class="map-btn map-menu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+        <button type="button" class="map-btn map-search" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button>
+        <div class="map-side">
+          <button type="button" class="map-btn" aria-label="My location"><svg viewBox="0 0 24 24"><path d="M20 4 4 11l7 2 2 7z"/></svg></button>
+          <button type="button" class="map-btn" aria-label="Filters"><svg viewBox="0 0 24 24"><path d="M4 8h16M4 16h16"/><circle cx="9" cy="8" r="2.2"/><circle cx="15" cy="16" r="2.2"/></svg></button>
+          <button type="button" class="map-btn" aria-label="Parking"><svg viewBox="0 0 24 24"><path d="M5 16v-4l2-5h10l2 5v4z"/><path d="M5 16v2M19 16v2M5 12h14"/><circle cx="8" cy="14" r=".9"/><circle cx="16" cy="14" r=".9"/></svg></button>
+          <button type="button" class="map-btn" aria-label="Favourites"><svg viewBox="0 0 24 24"><path d="m12 4 2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7L9.6 9z"/></svg></button>
+        </div>
+        <div class="bike-sheet">
+          <div class="ride-row" id="ride-idle">
+            <div><span class="bike-hi">Hi there,</span><strong class="bike-h">Take a ride</strong></div>
+            <button type="button" class="scan" id="ride-start">Scan</button>
+          </div>
+          <div class="ride-row" id="ride-on" hidden>
+            <div><span class="bike-hi">Riding · Bike 4127</span><strong class="bike-h">0:12</strong></div>
+            <button type="button" class="scan" id="ride-end">End Ride</button>
+          </div>
+          <button type="button" class="bike-sortify" data-play="today">
+            <span class="bike-sortify-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 8h12l-1 12H7zM4 8h16M9 8V5h6v3M10 11v6M14 11v6"/></svg></span>
+            <span><strong>Sortify</strong><span class="muted">Sort one item of the day</span></span>
+            <span class="bike-sortify-go" aria-hidden="true">›</span>
+          </button>
+          <p class="demo-note" id="ride-note" role="status"></p>
+        </div>
+      </div>
+
+      <div class="overlay" data-after hidden>
+        <div class="pop" role="dialog" aria-modal="true" aria-labelledby="pop-title-bike">
+          <strong id="pop-title-bike" class="pop-title" data-pop-title></strong>
+          <p class="muted">One short sort keeps your Sortify streak going.</p>
+          <button type="button" class="pbtn" data-pop-play>Play Sortify</button>
+          <button type="button" class="pbtn pbtn-outline" data-pop-later>Not Now</button>
+        </div>
+      </div>
+      <div class="overlay sheet-backdrop" data-backdrop hidden></div>
+      <div class="sheet" data-sheet role="dialog" aria-modal="true" aria-label="Sortify" hidden>
+        <button type="button" class="sheet-handle" data-handle aria-label="Close Sortify"><span></span></button>
+        <iframe class="sheet-frame" data-sheet-frame title="Sortify"></iframe>
+      </div>
+      </div>
+    </section>
   </div>
+  <p class="page-foot">The "Got a minute?" card skips the first session, shows at most once a day and pauses for 7 days after two Not Now in a row. A line in the phone says when it was skipped.</p>
   <script type="module" src="demo.js"></script>
 </body>
 </html>
