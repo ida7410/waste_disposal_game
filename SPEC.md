@@ -399,7 +399,8 @@ All responses are JSON. Errors: `{ "error": { "code": "snake_case", "message": "
 | ui-fixes-2, ui-fixes-3 | done (merged to `main`) | Bin Day scene and Home rows (16.4a, 16.4), navigation, Title Case, the sorting book (16.4b) |
 | domain rename | done (`rename-domain`) | The site address is `https://sortify-capstone.vercel.app` |
 | E1 | built on `embed-e1` (not merged) | Embed mode and the daily item view (16.5, 16.6). |
-| E2, G5 | not started | The demo host page and the demo reset (sections 16.7, 17.8, 17.9). |
+| E2 | built on `demo-e2` (from `embed-e1`, not merged) | The demo host page (section 16.7). |
+| G5 | not started | The demo reset (sections 17.8, 17.9). |
 
 Each milestone: tests pass with no network and no database (14.11), then stop for review.
 
@@ -515,7 +516,7 @@ Each step has a short intro ("How to Play": the rules, "Your First Try", **Try t
 | domain rename | done (`rename-domain`) | The address is `https://sortify-capstone.vercel.app` in the docs and the API tests |
 | ui-fluid | rounds 1–13 done on `ui-fluid`, not merged (round 11: Learn walkthrough, 15.4; round 13: level list fit, summary buttons in the card, white buttons, recommendation at 2 stars) | Fluid type and spacing, Home fit, the game screens on short and tall phones, iPhone Safari fixes, tutorials (15.4, 16.3 "Spacing", 16.4) |
 | E1 | built on `embed-e1` (not merged) | 16.5 embed mode + 16.6 daily item view |
-| E2 | not started | 16.7 demo host page with all three entry points (16.2) |
+| E2 | built on `demo-e2` (not merged) | 16.7 demo host page with all three entry points (16.2) |
 
 **Leftovers:** none open from U3. The Bin Day tilt handle is fixed (16.4a). Summary at 460 px tall or less shows one missed item (a rule, 16.4).
 
@@ -716,7 +717,7 @@ The Bin Day workstation (Prep & Sort) is one picture.
 - The answer is saved as **item 1 of today's run** (17.4), so it counts when the player finishes Today's sort in the full game. On its own it earns nothing and doesn't keep the streak. It sends a `daily_answer` event (`{ itemId, correct }`) for the host.
 - Fits in **320×200** without scrolling.
 
-### 16.7 Demo host page (`demo/index.html`, E2, not built yet)
+### 16.7 Demo host page (`demo/index.html`, E2)
 A static page in this repo, deployed with the game, used to present the idea. It imitates a **generic parking app**, clearly marked as a demo, with **no partner logo, name or exact screens**: header text "Parking app (demo)", neutral greys, the partner teal allowed only for its buttons.
 
 - Three scenario buttons at the top: **Home**, **Start parking**, **Charging**.
@@ -726,6 +727,7 @@ A static page in this repo, deployed with the game, used to present the idea. It
 - **The sheet:** a bottom sheet over the dimmed host, 88% tall, rounded top, grab handle; contains an iframe of `../index.html?embed=1&entry=…`. Closes on the game's `close` event, on dragging the handle down, and on tapping the dimmed area.
 - Listens for `postMessage` only from the game's own origin and only messages with `source: 'sortify'`.
 - Plain HTML/CSS/JS like the rest of the project; no dependencies. Works at 390×844.
+- As built (December 2026, Ida's picks): on a big screen the app sits in a 390×844 phone frame; on a phone it fills the screen. A dark **Demo** bar at the top holds the three scenarios. The demo applies the 16.2 rules in `demo/rules.js` (tested). When B is skipped, a line on the screen says why (first session, already shown today, paused), and a **Reset Demo Rules** link clears only the demo's own `sortifyDemo.*` keys, never the game's data or the player (the full reset is G5, later). A's ✕ is on the host's row above the card. C asks the player to "pick up where you left off" instead of naming the next level, so the host page doesn't read the game's storage. Each visit to Charging counts as a new charging session.
 
 ## 17. A daily game: Today's sort, points, sorting book
 

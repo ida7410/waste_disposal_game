@@ -111,6 +111,7 @@ scripts/demo-data.mjs   # demo players and Today's sort runs for showing the lea
 .github/pull_request_template.md
 tests/
 docs/embed-test.html   # dev only: the Item of the Day card in a 320x200 frame, the full game in a frame, the message log
+demo/                  # E2 demo host page (SPEC 16.7): a pretend parking app that opens Sortify at its entry points; rules.js holds the 16.2 frequency rules
 ```
 
 ## Rules about disposal content (important)
