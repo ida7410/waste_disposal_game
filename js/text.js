@@ -355,3 +355,15 @@ export function scoreLineParts({ points, missedSteps = 0, wrongTaps = 0, wrongBi
   if (!wrongBin && wrongTaps) lost.push(`−${wrongTaps} for ${wrongTaps === 1 ? 'a wrong tap' : `${wrongTaps} wrong taps`}`);
   return { score: `+${points}`, why: lost.join(', ') };
 }
+
+/** "Pop Can, Milk Carton, Jar" (What Goes Where, Sort My Item). Commas only, since some names hold "or" or "and". */
+export function nameList(names) {
+  return names.join(', ');
+}
+
+/** Sort My Item, after "Yes" to the emptying question: what to do with what's left, from the prep node. */
+export function emptyTipText({ liquidTo, scrapsLabel } = {}) {
+  const liquid = liquidTo ? `pour any liquid into the ${liquidTo}` : 'pour out any liquid';
+  const scraps = scrapsLabel ? `scrape any food into the ${scrapsLabel}` : 'scrape out any food';
+  return `First, ${liquid} and ${scraps}.`;
+}

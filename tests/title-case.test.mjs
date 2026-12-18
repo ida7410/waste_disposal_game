@@ -28,6 +28,7 @@ const UI_STRINGS = [
   'Sorting Book', 'Back to Home', 'Back to Levels', 'Try Again', 'Your Profile', 'Redeem Points: Coming Soon',
   'Recommended', 'Leaderboards', 'Blue Bin', 'Green Bin', 'Garbage', 'Special Drop-Off', 'Return for Deposit',
   'Next', 'Good to Know', 'Put Lid On', 'Sorting Book', 'Practice', 'Finish the Course', 'Home', 'Return to Home', 'Start Over',
+  'What Goes Where', 'How You Get There', 'Sort My Item', 'Back One Step', 'It Goes In', 'No, I Can’t Empty It',
 ];
 
 const items = JSON.parse(readFileSync(new URL('../data/items.json', import.meta.url), 'utf8'));
