@@ -5,7 +5,7 @@ import { bestAccuracy, recordLevel, setProgressLayout } from './progress.js';
 import { recommendedLevel, starsFor, isCleared } from './recommend.js';
 import { saveRun, loadRun, clearRun } from './run-save.js';
 import { dailyItems, markDailyDone, isDailyDone, dailyResult, dailyRecord, dailyChoices, seedDailyRun } from './daily.js';
-import { createRound, answer as answerItem } from './round.js';
+import { createRound, answer as answerItem, startRound, currentItem, isDone, summarize } from './round.js';
 import { embedOptions } from './embed.js';
 import { emit } from './events.js';
 import { setCloseAction } from './band.js';
@@ -110,6 +110,8 @@ function startEmbed() {
   setCloseAction(closeEmbed);
   openEntry(EMBED.entry);
   watchHeight();
+  // The player's Sortify points for the host (the `points` event), as Home asks for them.
+  if (onlineOn() && online.loadPlayer()) showStreak();
 }
 
 function openEntry(entry) {
@@ -173,47 +175,64 @@ function watchHeight() {
   });
 }
 
-/** The Item of the Day card (16.6): today's item 1, answered once; the answer is item 1 of today's run. */
+/**
+ * The Item of the Day card (16.6): today's next item, answered once; the card plays Today's Sort one item at a time
+ * (the same saved run as the full game, so either can carry on) and, after the fifth, shows the day's result.
+ */
 function showDailyCard() {
   here = HOME;
   leaveMode();
   const now = new Date();
-  const day = torontoDay(now);
-  const five = dailyItems(data.items, day);
   renderDailyCard(root, {
-    view: dailyCardView(five, day, now),
+    view: dailyCardView(torontoDay(now), now),
     binOf: (id) => data.bins.find((b) => b.id === id) ?? null,
-    onKeepGoing: () => openFull('today'),
+    onNext: showDailyCard,
     onPlayMore: () => openFull('home'),
   });
+  paintSummaryLines();
 }
 
-function dailyCardView(five, day, now) {
-  const item = five[0];
-  if (isDailyDone(now)) {
-    const r = dailyResult(now);
-    const wait = shortNext(msUntilTorontoMidnight(now));
-    return { kind: 'done', line: r ? `${r.correct} of ${r.total} right · ${wait}` : wait };
-  }
-  // Answered already (here or in the full game): the card shows that answer, not the question again.
+// Today's Sort finished on the card in this page: its done view waits for the server's lines (points, streak, rank).
+let cardFinished = false;
+
+function dailyCardView(day, now) {
+  if (isDailyDone(now)) return { kind: 'done', result: dailyResult(now), wait: shortNext(msUntilTorontoMidnight(now)), lines: cardFinished };
+  const five = dailyItems(data.items, day);
   const saved = loadRun({ layout: layoutOf(data.version) });
-  const first = saved?.mode === 'daily' && saved.day === day ? saved.results[0] : null;
-  if (first) {
-    return { kind: 'answered', item, correct: first.correct, correctBin: first.correctBin, reason: first.reason, left: five.length - saved.results.length };
+  const mine = saved?.mode === 'daily' && saved.day === day ? saved : null;
+  const round = startRound(createRound(five, { rng: null }), mine);
+  // All five answered in the full game, but left before its summary: the card finishes the day.
+  if (isDone(round)) {
+    const summary = finishDailyOnCard(round, day);
+    return { kind: 'done', result: dailyRecord(summary), wait: shortNext(msUntilTorontoMidnight(now)), lines: true };
   }
+  const item = currentItem(round);
   return {
     kind: 'ask',
     item,
+    n: round.index + 1,
+    of: five.length,
     choices: dailyChoices(data.bins, item, day),
     onChoose: (binId, ms) => {
-      const out = answerItem(createRound(five, { rng: null }), binId, ms);
-      const r = out.result;
-      bookAnswer(out.round);
-      seedDailyRun(data.items, r, { dataVersion: data.version });
-      emit('daily_answer', { itemId: item.id, correct: r.correct });
-      return { correct: r.correct, correctBin: r.correctBin, reason: r.reason, left: five.length - 1 };
+      const { round: after, result: r } = answerItem(round, binId, ms);
+      bookAnswer(after);
+      if (mine) saveDailyRun(after, day, mine.startedAt);
+      else seedDailyRun(data.items, r, { dataVersion: data.version });
+      emit('daily_answer', { itemId: item.id, correct: r.correct, n: round.index + 1, of: five.length });
+      const left = five.length - after.results.length;
+      if (left === 0) finishDailyOnCard(after, day);
+      return { correct: r.correct, correctBin: r.correctBin, reason: r.reason, left };
     },
   };
+}
+
+function finishDailyOnCard(round, day) {
+  const summary = summarize(round);
+  finishDaily(summary);
+  cardFinished = true;
+  summaryLines = null;
+  sendDaily(summary, day);
+  return summary;
 }
 
 // Counts leaderboard requests: an answer for a screen already left is dropped.
@@ -394,19 +413,9 @@ function startDaily({ items = dailyItems(data.items, torontoDay(new Date())), pr
     ordered: true,
     resume,
 
-    // Saved after every answer, so a run can be resumed on its own day (17.4).
     onAnswer: (round) => {
       bookAnswer(round);
-      if (!practice) {
-        saveRun({
-          mode: 'daily',
-          day,
-          dataVersion: data.version,
-          itemIds: round.items.map((it) => it.id),
-          results: round.results,
-          startedAt,
-        });
-      }
+      if (!practice) saveDailyRun(round, day, startedAt);
     },
 
     onExit: goBack,
@@ -414,11 +423,7 @@ function startDaily({ items = dailyItems(data.items, torontoDay(new Date())), pr
     onFinish: (summary) => {
       active = null;
       summaryLines = null;
-      if (!practice) {
-        clearRun();
-        // One record from the one summary: the score, the count and the marks are stored together.
-        markDailyDone(new Date(), undefined, dailyRecord(summary));
-      }
+      if (!practice) finishDaily(summary);
       // Each summary sets `here` to itself when drawn, so Back from the book (which redraws it) leaves it current.
       let sum = null;
       if (practice) {
@@ -457,6 +462,17 @@ function startDaily({ items = dailyItems(data.items, torontoDay(new Date())), pr
       }
     },
   });
+}
+
+/** Today's run is saved after every answer (here or on the card), so it can be resumed on its own day (17.4). */
+function saveDailyRun(round, day, startedAt) {
+  saveRun({ mode: 'daily', day, dataVersion: data.version, itemIds: round.items.map((it) => it.id), results: round.results, startedAt });
+}
+
+/** Today's Sort is done: the saved run goes, and one record from the one summary (score, count and marks together). */
+function finishDaily(summary) {
+  clearRun();
+  markDailyDone(new Date(), undefined, dailyRecord(summary));
 }
 
 function acceptPrivacy() {
@@ -519,6 +535,7 @@ function rememberBalance(data) {
   if (typeof balance !== 'number') return;
   knownBalance = Math.max(knownBalance ?? 0, balance);
   showPoints(root, knownBalance);
+  emit('points', { balance: knownBalance });
 }
 
 /** Today's sort goes to the server as one daily run (SPEC.md 14.5, 17.1). Practice never does. */
@@ -536,7 +553,10 @@ function sendDaily(summary, day) {
     }
     // The nickname decides whether the summary asks for one.
     const me = await meAsked;
+    // On the small card the Profile can't open, so the nickname note is left out there.
+    const onCard = root.classList.contains('is-daily-card');
     const lines = dailyLines(res.data, me.ok ? (me.data?.nickname ?? null) : undefined)
+      .filter((line) => !(onCard && line === NICKNAME_NOTE))
       .map((line) => (line === NICKNAME_NOTE ? { text: line, onClick: openProfile } : line));
     setSummaryLines(lines);
     rememberBalance(res.data);

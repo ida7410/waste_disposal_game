@@ -73,6 +73,21 @@ test('the card shows three bins: the right one and two others, the same all day'
   }
 });
 
+test('every item of the day gets its own three bins, and the right one moves between items', () => {
+  let moved = 0;
+  for (let i = 0; i < 60; i++) {
+    const day = addDays('2026-12-01', i);
+    const places = dailyItems(data.items, day).map((item) => {
+      const three = dailyChoices(data.bins, item, day);
+      assert.equal(new Set(three.map((b) => b.id)).size, 3);
+      assert.ok(three.some((b) => b.id === item.bin));
+      return three.findIndex((b) => b.id === item.bin);
+    });
+    if (new Set(places).size > 1) moved += 1;
+  }
+  assert.ok(moved >= 55, `the right bin moved within the day on ${moved} of 60 days`);
+});
+
 test('the right bin is not always in the same place', () => {
   const places = new Set();
   for (let i = 0; i < 60; i++) {

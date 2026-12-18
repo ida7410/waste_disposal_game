@@ -116,11 +116,12 @@ export function isDailyDone(now = new Date(), store = defaultStore()) {
 export const DAILY_CHOICES = 3;
 
 /**
- * The card's three bins (16.6): the item's bin and two others, picked from the day so a reload shows the same
- * three, in the same shuffled order. `bins` is data.bins.
+ * The card's three bins for one of today's items (16.6): the item's bin and two others, picked from the day and the
+ * item so a reload shows the same three, in the same shuffled order, and the right bin moves from item to item.
+ * `bins` is data.bins.
  */
 export function dailyChoices(bins, item, day) {
-  const rng = generator(seedOf(`${day}:choices`));
+  const rng = generator(seedOf(`${day}:${item.id}:choices`));
   const right = bins.find((b) => b.id === item.bin);
   const others = shuffled(bins.filter((b) => b.id !== item.bin), rng).slice(0, DAILY_CHOICES - 1);
   return shuffled([right, ...others].filter(Boolean), rng);

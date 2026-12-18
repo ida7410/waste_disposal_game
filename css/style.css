@@ -519,9 +519,9 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .sum { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .sum .sum-meta { margin: 0; color: var(--color-text); font-size: var(--fs-16); }
 .sum .daily-lines { display: flex; flex-direction: column; gap: var(--space-2); width: 100%; margin-top: var(--space-2); }
-.sum .daily-line { display: flex; align-items: center; gap: var(--space-3); margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-medium); background: var(--color-bg); text-align: left; }
-.sum .daily-line.line-pts { background: #fff6dd; }
-.sum .daily-line.is-status { background: none; padding: 0; justify-content: center; text-align: center; }
+.sum .daily-line, .daily-card .daily-line { display: flex; align-items: center; gap: var(--space-3); margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-medium); background: var(--color-bg); text-align: left; }
+.sum .daily-line.line-pts, .daily-card .daily-line.line-pts { background: #fff6dd; }
+.sum .daily-line.is-status, .daily-card .daily-line.is-status { background: none; padding: 0; justify-content: center; text-align: center; }
 .line-icon { display: inline-grid; width: 24px; height: 24px; flex: none; color: var(--color-brand); }
 .line-icon svg { width: 100%; height: 100%; display: block; }
 .missed { display: flex; flex-direction: column; gap: var(--space-2); }
@@ -1930,3 +1930,19 @@ html:has(.app.is-daily-card), html:has(.app.is-daily-card) body { background: va
 .dc-reason { font-size: var(--fs-14-4); line-height: 1.35; }
 .dc-action { width: 100%; }
 .daily-card.is-done { gap: var(--space-3); }
+
+/* ---- E2 (4a): the item drawing fits the white card in a short frame ----
+   At about 460 to 720 px tall (a host app's sheet, a small window) the drawing kept its height, so it covered
+   "Item 2 of 5" above the card and spilled out of it. It now shrinks to the room left (at least 64 px; the drawing keeps
+   its shape inside), and the card never centres its content past its own top edge. */
+@media (min-height: 461px) {
+  .screen.play > .stage:not(.ask-stage) { justify-content: safe center; }
+  .screen.play > .stage:not(.ask-stage) .item { flex: 0 1 auto; min-height: 64px; max-width: 100%; }
+  .screen.play > .stage:not(.ask-stage) > :not(.item) { flex: none; }
+}
+/* The Item of the Day card when Today's Sort is done: the five marks, the result line and the server's lines. */
+.daily-card.is-done .marks-row { justify-content: flex-start; }
+.daily-card .daily-lines { min-height: 0; margin-top: 0; }
+.daily-card .daily-lines.is-none { display: none; }
+.daily-card .daily-line { min-height: 28px; font-size: var(--fs-14-4); }
+.daily-card .daily-line.is-skeleton { min-height: 28px; }
