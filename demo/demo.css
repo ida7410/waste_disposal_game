@@ -10,9 +10,9 @@ button { font: inherit; cursor: pointer; }
 
 /* The mockup page: a short header, then the two phones side by side (stacked on a narrow screen). */
 .page-head { max-width: 860px; margin: 0 auto; padding: 28px 16px 8px; }
-.page-head h1 { margin: 10px 0 6px; font-size: 26px; line-height: 1.2; }
-.page-head p, .page-foot { margin: 0; color: #4c505a; }
-.page-foot { max-width: 860px; margin: 0 auto; padding: 8px 16px 32px; font-size: 14px; }
+.page-head h1 { margin: 10px 0 6px; font-size: 30px; line-height: 1.2; }
+.page-head p { margin: 0; color: #4c505a; font-size: 17px; }
+.page-head .page-rules { margin-top: 6px; font-size: 15px; }
 .demo-tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: #ffd166; color: #3a2b00; }
 .phones { display: flex; flex-wrap: wrap; justify-content: center; gap: 32px; padding: 16px; }
 .mock { width: 390px; max-width: 100%; display: flex; flex-direction: column; gap: 10px; }
@@ -22,8 +22,8 @@ button { font: inherit; cursor: pointer; }
   .phones { display: grid; grid-template-columns: repeat(2, 390px); grid-template-rows: auto auto auto; column-gap: 32px; row-gap: 10px; }
   .mock { display: grid; grid-row: span 3; grid-template-rows: subgrid; gap: 10px; width: auto; }
 }
-.mock h2 { margin: 0; font-size: 19px; }
-.mock-notes { margin: 0; padding-left: 18px; font-size: 14px; color: #4c505a; min-height: 4.2em; }
+.mock h2 { margin: 0; font-size: 22px; }
+.mock-notes { margin: 0; padding-left: 20px; font-size: 16px; color: #4c505a; min-height: 4.2em; }
 .mock-notes li + li { margin-top: 2px; }
 
 /* A fake phone screen. Each one works on its own: its own game sheet and its own "Got a minute?" card. */
@@ -142,3 +142,26 @@ button { font: inherit; cursor: pointer; }
 .sheet.is-card { height: auto; max-height: 88%; background: #fff; }
 .sheet.is-card .sheet-frame { flex: none; height: 220px; background: #fff; }
 @media (prefers-reduced-motion: reduce) { .sheet { transition: none; } }
+
+/* Wide screens (Ida: "make phone a bit smaller and enlarge the font size / make it fill the whole screen"): the page
+   uses the whole window and fits on one screen. Each app's heading and notes sit to the left of its phone; the phones
+   share one height, sized to the window (at most 780 px), with the real phone's 1:2 shape. */
+@media (min-width: 1100px) {
+  body { min-height: 100dvh; }
+  .page-head { max-width: none; padding: 20px 40px 4px; }
+  .page-head h1 { font-size: 34px; margin: 8px 0 6px; }
+  .page-head p { font-size: 19px; }
+  .page-head .page-rules { font-size: 17px; }
+  .phones { --phone-h: clamp(560px, calc(100dvh - 210px), 780px); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: none; column-gap: 48px; row-gap: 0; padding: 12px 40px 20px; justify-content: stretch; }
+  .mock { display: grid; grid-row: auto; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr; column-gap: 24px; row-gap: 12px;
+    width: auto; max-width: none; align-content: start; }
+  .mock h2 { grid-column: 1; grid-row: 1; font-size: 26px; }
+  .mock-notes { grid-column: 1; grid-row: 2; font-size: 19px; min-height: 0; }
+  .mock-notes li + li { margin-top: 10px; }
+  .phone { grid-column: 2; grid-row: 1 / span 2; height: var(--phone-h); width: calc(var(--phone-h) / 2); }
+  /* The smaller phone: the host apps' big buttons and links a little smaller, so "Enable EV Charging" clears its NEW badge. */
+  .phone .pbtn { min-height: 48px; font-size: 17px; }
+  .phone .park-link { font-size: 18px; }
+  .phone .badge-new { right: 10px; font-size: 12px; }
+}
