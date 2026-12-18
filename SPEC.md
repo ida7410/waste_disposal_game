@@ -397,7 +397,8 @@ All responses are JSON. Errors: `{ "error": { "code": "snake_case", "message": "
 | U2–U3 | done (merged to `main`) | Guided tutorials, and the UI pass with the Green Bin colour (section 15.4, 15.3, 16.3, 16.4). |
 | ui-fixes-2, ui-fixes-3 | done (merged to `main`) | Bin Day scene and Home rows (16.4a, 16.4), navigation, Title Case, the sorting book (16.4b) |
 | domain rename | done (`rename-domain`) | The site address is `https://sortify-capstone.vercel.app` |
-| E1–E2, G5 | not started | Embed mode, the daily item view, the demo host page and the demo reset (sections 16 and 17.8, 17.9). |
+| E1 | built on `embed-e1` (not merged) | Embed mode and the daily item view (16.5, 16.6). |
+| E2, G5 | not started | The demo host page and the demo reset (sections 16.7, 17.8, 17.9). |
 
 Each milestone: tests pass with no network and no database (14.11), then stop for review.
 
@@ -512,7 +513,7 @@ Each step has a short intro ("How to Play": the rules, "Your First Try", **Try t
 | ui-fixes-3 | done, merged to `main` | 16.4 and 16.4b (Home rows and lead cards, navigation, tutorial once per step, Title Case, sorting book, result card height), `scripts/check-home-layout.mjs` |
 | domain rename | done (`rename-domain`) | The address is `https://sortify-capstone.vercel.app` in the docs and the API tests |
 | ui-fluid | rounds 1–13 done on `ui-fluid`, not merged (round 11: Learn walkthrough, 15.4; round 13: level list fit, summary buttons in the card, white buttons, recommendation at 2 stars) | Fluid type and spacing, Home fit, the game screens on short and tall phones, iPhone Safari fixes, tutorials (15.4, 16.3 "Spacing", 16.4) |
-| E1 | not started (after the owner says the UI is done) | 16.5 embed mode + 16.6 daily item view |
+| E1 | built on `embed-e1` (not merged) | 16.5 embed mode + 16.6 daily item view |
 | E2 | not started | 16.7 demo host page with all three entry points (16.2) |
 
 **Leftovers:** none open from U3. The Bin Day tilt handle is fixed (16.4a). Summary at 460 px tall or less shows one missed item (a rule, 16.4).
@@ -692,22 +693,26 @@ The Bin Day workstation (Prep & Sort) is one picture.
 - **Reduced motion:** the contents disappear at once; no pulse.
 - **Compact (460 px tall or less):** tools 36 px visible with a 44 px touch area; bins 6 px apart; item name 17 px.
 
-### 16.5 Embed mode (E1, not built yet)
+### 16.5 Embed mode (E1)
 `index.html?embed=1` (any other existing parameters still work):
 - **Hides page chrome that belongs to a full site** (page header/footer). The sheet layout (16.4) is the whole UI.
-- **✕ close** sends `close` to the host (below). Progress, answers and results are saved **before** sending it, so closing never loses work. Back ‹ only navigates inside Sortify.
-- **Entry parameter** `entry=home|continue|today|daily` (default `home`): `continue` opens the lead card's item directly (17.4–17.5); `today` opens Today's sort; `daily` renders 16.6.
+- **✕ close** sends `close` to the host (below). It is the last thing in every band (js/band.js), on the gutter, a 44 px icon button named "Close Sortify". Progress, answers and results are saved **before** sending it, so closing never loses work: answers are saved as they're given (17.4), and a finished run still being sent gets up to 2 s before `close` goes. Back ‹ only navigates inside Sortify.
+- **Entry parameter** `entry=home|continue|today|daily` (default `home`; an unknown value opens Home): `continue` opens the run left half-way (17.4), else Today's sort while it isn't done, else the next level of the step with the green border on Home (17.5), else Home; `today` opens Today's sort (resumed when started, e.g. on the daily card; Home once it's done); `daily` renders 16.6.
 - **Talking to the host**, in this order:
   1. `window.Sortify?.onEvent?.(event)` if the host injected it (native WebView), else
   2. `window.parent.postMessage({ source: 'sortify', ...event }, hostOrigin)` when inside an iframe. `hostOrigin` comes from `window.Sortify.hostOrigin` or the `hostOrigin` URL parameter; if neither is set, use the iframe's `document.referrer` origin. Never `'*'`.
 - **Events:** `{ type: 'ready', height }` once loaded (content height in px, for hosts that size the container to fit), `{ type: 'resize', height }` when it changes, `{ type: 'close' }`, `{ type: 'open-full', entry }` (from the daily card's "Play more"), plus the existing `level_start`, `item_result`, `level_end`. No personal data in events (section 10).
-- Nothing in embed mode opens new windows or navigates the top-level page.
+- Nothing in embed mode opens new windows or navigates the top-level page. With no host listening (no hook, not in a frame, or no known origin), `open-full` opens that entry in the same page instead.
+- Code: `js/embed.js` (the query, the host origin, sending; no DOM), `js/events.js` (every event goes through it). `docs/embed-test.html` is a plain test page (not the E2 demo): the card in a 320×200 frame, the full game in a frame, and a log of the messages.
 
-### 16.6 Daily item view (`entry=daily`, E1, not built yet)
+### 16.6 Daily item view (`entry=daily`, E1)
 - **Which item:** the **first item of Today's sort** (17.1), so the pick lives in one place.
-- **Options:** three bin buttons: the correct bin plus two others, picked deterministically from the date so they don't change on reload, in a stable shuffled order.
-- **After answering:** ✓ or ↺, the correct bin, the item's `reason` (two lines max), and **Keep going: 4 more** → `open-full` with `entry: 'today'`, which opens Today's sort at item 2.
-- The answer is saved as **item 1 of today's run** (17.4), so it counts when the player finishes Today's sort in the full game. On its own it earns nothing and doesn't keep the streak. It may send a `daily_answer` event for the host.
+- **Layout:** "Item of the Day", the item's drawing (56 px) beside its name and "Which bin does it go in?", then the three bins in one row (a long bin name takes two lines). No band. Code: `js/daily-card.js`.
+- **Options:** three bin buttons: the correct bin plus two others, picked deterministically from the date so they don't change on reload, in a stable shuffled order (`dailyChoices` in `js/daily.js`).
+- **After answering:** ✓ Right! or ↻ Not quite with the correct bin's chip on the item's row, the item's whole `reason` (a long one scrolls a little), and **Keep Going: 4 More** → `open-full` with `entry: 'today'`, which opens Today's sort at item 2.
+- **Already answered:** when today's run was started (here or in the full game), the card shows item 1's answer as it was and **Keep Going: N More**. When Today's sort is done: "Done for Today", "3 of 5 right · Next in 2 h" and **Play More** → `open-full` with `entry: 'home'`.
+- The answer counts in the sorting book (17.7) like any Today's sort answer.
+- The answer is saved as **item 1 of today's run** (17.4), so it counts when the player finishes Today's sort in the full game. On its own it earns nothing and doesn't keep the streak. It sends a `daily_answer` event (`{ itemId, correct }`) for the host.
 - Fits in **320×200** without scrolling.
 
 ### 16.7 Demo host page (`demo/index.html`, E2, not built yet)

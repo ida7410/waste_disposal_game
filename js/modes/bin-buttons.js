@@ -1,5 +1,5 @@
-// The bin buttons and their row (SPEC.md 16.4): Which Bin?, Bin Day and the Which Bin? and Bin Day walkthroughs
-// build them here, so they look and behave the same. DOM only.
+// The bin buttons, their row and the bin chip (SPEC.md 16.4): Which Bin?, Bin Day, the Which Bin? and Bin Day
+// walkthroughs and the Item of the Day card build them here, so they look and behave the same. DOM only.
 import { el } from '../dom.js';
 import { binIconSvg, BIN_FALLBACK_COLOR } from '../art/bins.js';
 
@@ -9,6 +9,12 @@ export function binButton(b, { extraClass = '', disabled = false, onclick = null
     class: extraClass ? `bin ${extraClass}` : 'bin', type: 'button', 'data-bin': b.id, disabled,
     style: { '--bin-color': b.color ?? BIN_FALLBACK_COLOR }, onclick,
   }, el('span', { class: 'bin-icon', html: binIconSvg(b.id) }), el('span', { class: 'bin-label' }, b.label));
+}
+
+/** The bin chip on a result card (and the Item of the Day card): the bin's icon and name on its colour. */
+export function binChip({ id, label, color }) {
+  return el('span', { class: 'binchip', style: { '--bin-color': color ?? BIN_FALLBACK_COLOR } },
+    el('span', { class: 'binchip-icon', html: binIconSvg(id) }), el('span', {}, label));
 }
 
 /** The row of bin buttons. */

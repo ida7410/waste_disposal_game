@@ -50,7 +50,9 @@ js/state.js            # item state model (liquid, food, dirty, lid, ...) - no D
 js/scoring.js          # scoring rules - no DOM
 js/flow.js             # walks flowNodes tree; routeTo(leafId), next(nodeId, answer) - no DOM
 js/host.js             # host settings: window.Sortify first, then window.SortRight (SPEC 15.1)
-js/events.js           # emits window.Sortify.onEvent hook
+js/events.js           # every event for the host: window.Sortify.onEvent, or in embed mode a postMessage (js/embed.js)
+js/embed.js            # embed mode (SPEC 16.5): ?embed=1&entry=, the host origin, sending to the host - no DOM
+js/daily-card.js       # the Item of the Day card for ?embed=1&entry=daily (SPEC 16.6) - DOM
 js/config.js           # API_URL ('' = this website); window.Sortify.apiUrl overrides (null = off)
 js/streak.js           # daily streak rules, Toronto day keys - no DOM, used by the server
 js/levels.js           # each step's levels; Learn the Rules groups and run picks - no DOM, used by the server
@@ -107,6 +109,7 @@ scripts/setup-db.mjs    # creates the database indexes once (node --env-file=.en
 .github/workflows/validate.yml
 .github/pull_request_template.md
 tests/
+docs/embed-test.html   # dev only: the Item of the Day card in a 320x200 frame, the full game in a frame, the message log
 ```
 
 ## Rules about disposal content (important)

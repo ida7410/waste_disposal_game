@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sortify embed test (dev only)</title>
+  <style>
+    /* A plain test page for embed mode (SPEC 16.5, 16.6). Not part of the game; the demo host page is E2. */
+    body { margin: 0; padding: 16px; font: 15px/1.4 system-ui, sans-serif; background: #eef0f3; color: #1d2433; }
+    h1 { font-size: 18px; margin: 0 0 4px; }
+    p { margin: 0 0 12px; color: #5b5d70; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+    button { min-height: 44px; padding: 0 14px; font: inherit; border: 1px solid #b9c1cc; background: #fff; border-radius: 10px; }
+    .card { width: 320px; height: 200px; border: 0; border-radius: 16px; background: #fff; display: block; box-shadow: 0 2px 8px rgb(0 0 0 / .12); }
+    .full { width: 390px; max-width: 100%; height: 700px; border: 1px solid #b9c1cc; border-radius: 16px; background: #fff; display: block; }
+    #log { font: 12px/1.5 ui-monospace, monospace; background: #fff; border-radius: 10px; padding: 8px; height: 140px; overflow: auto; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>Embed test (for testing only)</h1>
+  <p>The Item of the Day card at 320 × 200, and the full game in a frame. The log lists the messages the game sends.</p>
+  <iframe id="card" class="card" title="Item of the Day" src="../index.html?embed=1&amp;entry=daily"></iframe>
+  <p></p>
+  <div class="row">
+    <button type="button" data-entry="home">Open Home</button>
+    <button type="button" data-entry="continue">Open Continue</button>
+    <button type="button" data-entry="today">Open Today's Sort</button>
+    <button type="button" id="reload">Reload Card</button>
+  </div>
+  <iframe id="full" class="full" title="Sortify" hidden></iframe>
+  <p></p>
+  <div id="log" aria-live="polite"></div>
+  <script>
+    const card = document.getElementById('card');
+    const full = document.getElementById('full');
+    const log = document.getElementById('log');
+    const open = (entry) => {
+      full.hidden = false;
+      full.src = `../index.html?embed=1&entry=${encodeURIComponent(entry)}`;
+    };
+    document.querySelectorAll('[data-entry]').forEach((b) => b.addEventListener('click', () => open(b.dataset.entry)));
+    document.getElementById('reload').addEventListener('click', () => { card.src = card.src; });
+    // Only the game's own origin, and only Sortify's messages.
+    window.addEventListener('message', (e) => {
+      if (e.origin !== location.origin || e.data?.source !== 'sortify') return;
+      const from = e.source === card.contentWindow ? 'card' : 'full';
+      log.textContent = `${new Date().toLocaleTimeString()} ${from}: ${JSON.stringify(e.data)}\n` + log.textContent;
+      if (e.data.type === 'open-full') open(e.data.entry);
+      if (e.data.type === 'close' && from === 'full') { full.hidden = true; full.removeAttribute('src'); card.src = card.src; }
+    });
+  </script>
+</body>
+</html>
