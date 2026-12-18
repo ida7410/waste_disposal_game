@@ -345,7 +345,7 @@ See 14.3: the streak lives only on the server.
 - Ties on score go to whoever got there first (the earlier latest run). Ties on streak go to the longer best, then by name.
 - Only runs whose `dataVersion` has the current `major.minor` count, so a level redesign starts the boards fresh.
 - Response: `{ board, period, entries, me }`. Score entries are `{ rank, nickname, score }`; streak entries are `{ rank, nickname, current, best }`. `me` is `{ rank, score }` or `{ rank, current, best }`, or `null` without a valid token. It is filled for a player without a nickname too: where they would sit.
-- `limit`: default 20, max 50. Cached for 30 s per board.
+- `limit`: default 20, max 50. Not cached: a run that was just saved, or a nickname that was just added, shows on the board straight away.
 - **Summaries** get the player's own places: `rank: { score: { week, all }, streak }`, each `null` when there is no place (14.5, 17.1).
 - **Client:** render nicknames with `textContent` only. Never through `dom.js`'s `html` option or `innerHTML`.
 

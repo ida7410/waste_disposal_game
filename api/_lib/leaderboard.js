@@ -7,7 +7,6 @@ import { LAYOUT } from './game-data.js';
 import { isoWeek, torontoDay, streakForDisplay } from '../../js/streak.js';
 import { layoutOf } from '../../js/levels.js';
 
-export const CACHE_MS = 30_000;
 const DEFAULT_LIMIT = 20;
 export const MAX_LIMIT = 50;
 const BOARDS = ['score', 'streaks'];
@@ -26,9 +25,6 @@ const byName = (a, b) => {
 
 // A place is for a player with something to show: points above 0, or a streak above 0.
 const hasPlace = (board, c) => (board === 'score' ? c.points > 0 : c.current > 0);
-
-// One cache per database (so tests stay apart): key -> { at, list }.
-const caches = new WeakMap();
 
 /** Best points first; ties go to whoever's last best was set first. */
 function comparePoints(a, b) {
@@ -104,22 +100,6 @@ async function candidates(db, { board, period }, now) {
     : pointsAll(db);
 }
 
-// Boards are cached for CACHE_MS (SPEC.md 14.7).
-async function cachedCandidates(db, q, now) {
-  let cache = caches.get(db);
-  if (!cache) {
-    cache = new Map();
-    caches.set(db, cache);
-  }
-  const week = q.board === 'score' && q.period === 'week' ? isoWeek(torontoDay(now)) : '';
-  const key = [q.board, q.period, week, LAYOUT].join('|');
-  const hit = cache.get(key);
-  if (hit && now.getTime() - hit.at < CACHE_MS) return hit.list;
-  const list = await candidates(db, q, now);
-  cache.set(key, { at: now.getTime(), list });
-  return list;
-}
-
 // Position among the listed (named) players: 1 + how many are strictly better.
 // Works for a player without a nickname too: where they would sit.
 function rankOf(board, list, mine) {
@@ -137,9 +117,12 @@ const toMe = (board, c, rank) => (board === 'score'
   ? { rank, score: c.points }
   : { rank, current: c.current, best: c.best });
 
-/** { board, period, entries, me } for GET /api/leaderboard. `playerId` is the signed-in player, or null. */
+/**
+ * { board, period, entries, me } for GET /api/leaderboard. `playerId` is the signed-in player, or null.
+ * Read fresh every time (no cache), so a run or a new nickname shows on the board straight away.
+ */
 export async function leaderboardBody(db, q, { playerId = null, now }) {
-  const list = await cachedCandidates(db, q, now);
+  const list = await candidates(db, q, now);
   const cmp = compareFor(q.board);
   const named = list.filter((c) => typeof c.nickname === 'string' && hasPlace(q.board, c)).sort(cmp);
   const entries = named.slice(0, q.limit).map((c, i) => toEntry(q.board, c, i + 1));
@@ -152,7 +135,7 @@ export async function leaderboardBody(db, q, { playerId = null, now }) {
   };
 }
 
-/** A player's place on one board right after a run (no cache: they want to see it now). */
+/** A player's place on one board right after a run. */
 export async function rankFor(db, { board, period }, playerId, now) {
   const list = await candidates(db, { board, period }, now);
   const mine = list.find((c) => c.playerId === playerId);

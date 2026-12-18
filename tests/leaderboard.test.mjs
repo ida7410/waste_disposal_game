@@ -9,7 +9,7 @@ import { createMemoryDb } from '../api/_lib/memory-db.js';
 import { ensureIndexes } from '../api/_lib/db.js';
 import { createAnonymousPlayer } from '../api/_lib/players.js';
 import { submitRun } from '../api/_lib/results.js';
-import { leaderboardBody, parseQuery, CACHE_MS, MAX_LIMIT } from '../api/_lib/leaderboard.js';
+import { leaderboardBody, parseQuery, MAX_LIMIT } from '../api/_lib/leaderboard.js';
 import { handle } from '../api/_lib/http.js';
 import { readConfig } from '../api/_lib/config.js';
 import { leaderboardRoute, meRoute } from '../api/_lib/routes.js';
@@ -173,15 +173,23 @@ test('GET /api/leaderboard: a bad query is 400; a missing or unknown token is ig
   assert.equal((await handle(leaderboardRoute, { method: 'POST', headers: {}, body: {} }, deps(db, NOW), { methods: ['GET'] })).status, 405);
 });
 
-test('boards are cached for 30 seconds (SPEC 14.7)', async () => {
+test('a run that was just saved, and a nickname that was just added, show on the board straight away (SPEC 14.7)', async () => {
   const db = await setup();
-  await run(db, await player(db, 'Ann'), NOW);
-  const first = await board(db, {}, NOW);
-  await run(db, await player(db, 'Ben'), new Date(NOW.getTime() + 5000));
-  const soon = await board(db, {}, new Date(NOW.getTime() + 5000));
-  assert.equal(soon.entries.length, first.entries.length, 'still the cached board');
-  const later = await board(db, {}, new Date(NOW.getTime() + CACHE_MS + 1000));
-  assert.equal(later.entries.length, first.entries.length + 1);
+  const ann = await player(db, 'Ann');
+  const before = await board(db, { period: 'week' }, NOW, ann.playerId);
+  assert.deepEqual([before.entries.length, before.me], [0, null]);
+  const saved = await run(db, ann, new Date(NOW.getTime() + 5000));
+  const after = await board(db, { period: 'week' }, new Date(NOW.getTime() + 10000), ann.playerId);
+  assert.deepEqual(names(after), ['Ann'], 'the run shows at once, not 30 s later');
+  assert.deepEqual(after.me, saved.rank.score.week, 'the board agrees with the summary\'s rank');
+  // A player who plays first and adds a nickname after.
+  const ben = await player(db);
+  await run(db, ben, new Date(NOW.getTime() + 15000));
+  await board(db, { period: 'week' }, new Date(NOW.getTime() + 16000), ben.playerId);
+  const res = await handle(meRoute, { method: 'PATCH', headers: { authorization: `Bearer ${ben.token}` }, body: { nickname: 'Ben' } }, deps(db, NOW), METHODS);
+  assert.equal(res.status, 200);
+  const named = await board(db, { period: 'week' }, new Date(NOW.getTime() + 18000), ben.playerId);
+  assert.deepEqual(names(named), ['Ann', 'Ben']);
 });
 
 test('the summary gets this player\'s places: points this week and all time, and the streak board', async () => {
