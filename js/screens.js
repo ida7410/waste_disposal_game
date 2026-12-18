@@ -117,7 +117,7 @@ const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M1
 const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const RETRY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.1-5M5 4v4h4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-function marksRow(marks) {
+export function marksRow(marks) {
   const right = marks.filter(Boolean).length;
   return el('ol', { class: 'marks-row', 'aria-label': `${right} of ${marks.length} right` },
     marks.map((ok) => el('li', { class: `mark ${ok ? 'is-right' : 'is-try'}`, 'aria-label': ok ? 'right' : 'not right', html: ok ? TICK : CROSS })));
@@ -518,7 +518,7 @@ export function showDailyLines(root, lines) {
 
 const SUMMARY_ROWS = 3;
 // The summary's line box, filled with skeleton rows until the server answers (loaders: layout-matched).
-function dailyLinesBox() {
+export function dailyLinesBox() {
   return el('div', { class: 'daily-lines', role: 'status', 'aria-busy': 'true', 'aria-label': 'Loading your result' },
     Array.from({ length: SUMMARY_ROWS }, () => el('p', { class: 'daily-line is-skeleton', 'aria-hidden': 'true' }, el('span', { class: 'skel-bar' }))));
 }

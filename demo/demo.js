@@ -1,5 +1,6 @@
 // The demo mockup page (SPEC 16.7): a pretend parking app and a pretend bike share app side by side, each opening
-// Sortify at its entry points (16.2). Each phone has its own game sheet and its own "Got a minute?" card. Sortify
+// Sortify at its entry points (16.2). Each phone has its own Sortify sheet and its own "Got a minute?" card. Every
+// Play Sortify opens the small card (entry=daily) in the sheet; only Play More on it opens the full game there. Sortify
 // runs in frames from this same site; the page listens only to its own origin and to messages with source 'sortify'
 // (16.5). The entry-point rules are in rules.js, the bike map in map.js.
 import { afterSession, sessionNotNow, sessionPlay, hideDailyCard, dailyCardHidden, resetDemoRules } from './rules.js';
@@ -39,11 +40,20 @@ function phone(el, { onClosed = () => {} } = {}) {
     open(entry, from = document.activeElement) {
       for (const other of phones) if (other !== api) other.close(); // one game at a time (one saved run, 17.1)
       returnFocus = from;
-      frame.src = gameUrl(entry);
+      api.load(entry);
       backdrop.hidden = false;
       sheet.hidden = false;
       sheet.style.transform = '';
       frame.focus();
+    },
+    /** The small card fits its sheet to the card's height; any other entry is the full game, 88% of the phone. */
+    load(entry) {
+      sheet.classList.toggle('is-card', entry === 'daily');
+      frame.style.height = '';
+      frame.src = gameUrl(entry);
+    },
+    fit(height) {
+      if (sheet.classList.contains('is-card') && height > 0) frame.style.height = `${height}px`;
     },
     close() {
       if (sheet.hidden) return;
@@ -76,7 +86,7 @@ function phone(el, { onClosed = () => {} } = {}) {
   q('[data-pop-play]').addEventListener('click', () => {
     api.closeAfter();
     sessionPlay(store, kind);
-    api.open('home', afterFocus);
+    api.open('daily', afterFocus);
   });
   for (const b of el.querySelectorAll('[data-play]')) b.addEventListener('click', () => api.open(b.dataset.play, b));
 
@@ -104,8 +114,10 @@ function phone(el, { onClosed = () => {} } = {}) {
 // ---- Parking app: home, session, charging ----
 let parkScreen = 'home';
 let timer = null;
-const park = phone($('phone-park'), { onClosed: () => { if (parkScreen === 'home') loadDailyCard(); } });
-const bike = phone($('phone-bike'));
+// Whichever sheet closes, the home card shows where Today's Sort is now (it may have moved on in the sheet).
+const refreshHome = () => { if (parkScreen === 'home') loadDailyCard(); };
+const park = phone($('phone-park'), { onClosed: refreshHome });
+const bike = phone($('phone-bike'), { onClosed: refreshHome });
 const phones = [park, bike];
 
 function showPark(name) {
@@ -186,6 +198,8 @@ document.addEventListener('keydown', (e) => {
 window.addEventListener('message', (e) => {
   if (e.origin !== location.origin || e.data?.source !== 'sortify') return;
   const { type } = e.data;
+  // Any Sortify frame says the player's points total when it knows it (6a: the Sortify points row).
+  if (type === 'points' && Number.isFinite(e.data.balance)) $('park-points-value').textContent = String(e.data.balance);
   if (e.source === dailyFrame.contentWindow) {
     if ((type === 'ready' || type === 'resize') && e.data.height > 0) dailyFrame.style.height = `${e.data.height}px`;
     if (type === 'open-full') park.open(e.data.entry ?? 'home', dailyFrame);
@@ -194,7 +208,8 @@ window.addEventListener('message', (e) => {
   const from = phones.find((p) => e.source === p.frame.contentWindow);
   if (!from) return;
   if (type === 'close') from.close();
-  if (type === 'open-full') from.frame.src = gameUrl(e.data.entry ?? 'home');
+  if (type === 'ready' || type === 'resize') from.fit(e.data.height);
+  if (type === 'open-full') from.load(e.data.entry ?? 'home');
 });
 
 showPark('home');

@@ -35,15 +35,26 @@ button { font: inherit; cursor: pointer; }
 .park-link svg .cut { fill: none; stroke: #fff; stroke-width: 1.4; }
 .park-title { font-size: 18px; font-weight: 700; }
 .park-spacer { width: 80px; }
-.park-body { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 8px 32px 20px; }
-.sign { position: relative; width: 210px; height: 210px; border-radius: 50%; background: #e9ebef; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
-.sign-board { position: absolute; top: 2px; width: 92px; height: 140px; background: #fff; border-radius: 6px; box-shadow: 0 2px 6px rgb(0 0 0 / .12);
+.park-body { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 12px; padding: 4px 24px 16px; }
+/* The Location ID sign, smaller and higher than in the real app, to make room for the Sortify points row (6a). */
+.sign { position: relative; width: 140px; height: 140px; border-radius: 50%; background: #e9ebef; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+.sign-board { position: absolute; top: 2px; width: 62px; height: 94px; background: #fff; border-radius: 5px; box-shadow: 0 2px 6px rgb(0 0 0 / .12);
   display: flex; align-items: center; justify-content: center; }
-.sign-band { width: 112px; padding: 6px 0 4px; background: var(--color-brand); color: #fff; border-radius: 4px; display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
-.sign-band span { font-size: 12px; font-weight: 600; }
-.sign-band strong { font-size: 22px; letter-spacing: 1px; }
-.sign-pole { width: 12px; height: 68px; background: #727789; }
-.park-hint { margin: 0; text-align: center; font-size: 17px; color: var(--host-grey); }
+.sign-band { width: 76px; padding: 4px 0 3px; background: var(--color-brand); color: #fff; border-radius: 3px; display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.sign-band span { font-size: 9px; font-weight: 600; }
+.sign-band strong { font-size: 16px; letter-spacing: 1px; }
+.sign-pole { width: 9px; height: 46px; background: #727789; }
+.park-hint { margin: 0; text-align: center; font-size: 15px; color: var(--host-grey); }
+/* Sortify points (6a): the player's total, tap for the small Sortify card. Points only, nothing to redeem. */
+.points-row { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 6px 14px; border: 1px solid #e1e4e8; border-radius: 12px;
+  background: #fff; color: var(--host-text); font: inherit; text-align: left; }
+.points-row:active { background: var(--color-brand-soft); }
+.coin svg { width: 26px; height: 26px; display: block; }
+.coin circle { fill: #f2b705; }
+.coin path { fill: #fff; }
+.points-label { flex: 1; font-size: 16px; font-weight: 600; }
+.points-value { font-size: 18px; color: var(--color-brand); }
+.points-go { font-size: 22px; color: var(--host-grey); }
 .park-sheet { flex: none; display: flex; flex-direction: column; gap: 12px; padding: 10px 14px 20px; padding-bottom: max(20px, env(safe-area-inset-bottom));
   background: #f4f5f7; border-radius: 22px 22px 0 0; box-shadow: 0 -1px 0 #e1e3e8, 0 -6px 16px rgb(0 0 0 / .05); }
 .grab { align-self: center; width: 40px; height: 5px; border-radius: 3px; background: #8a8d96; margin-bottom: 4px; }
@@ -118,4 +129,7 @@ button { font: inherit; cursor: pointer; }
 .sheet-handle { flex: none; height: 28px; border: 0; background: transparent; display: flex; justify-content: center; align-items: center; cursor: grab; touch-action: none; }
 .sheet-handle span { width: 40px; height: 5px; border-radius: 3px; background: #b4bac2; }
 .sheet-frame { flex: 1; width: 100%; border: 0; background: var(--color-bg); }
+/* The small Sortify card (16.6) in the sheet: as tall as the card says it is (its resize event), never the full game. */
+.sheet.is-card { height: auto; max-height: 88%; background: #fff; }
+.sheet.is-card .sheet-frame { flex: none; height: 220px; background: #fff; }
 @media (prefers-reduced-motion: reduce) { .sheet { transition: none; } }

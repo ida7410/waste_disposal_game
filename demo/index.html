@@ -20,7 +20,8 @@
     <section class="mock" aria-labelledby="park-h">
       <h2 id="park-h">Parking app</h2>
       <ul class="mock-notes">
-        <li><strong>Item of the Day:</strong> the card at the top of the home sheet. One tap answers it.</li>
+        <li><strong>Item of the Day:</strong> the card at the top of the home sheet. It plays Today's Sort one item at a time, then shows the score and points.</li>
+        <li><strong>Sortify points:</strong> the row under the sign shows the player's points. Tap it for the same small card.</li>
         <li><strong>After you park:</strong> tap New Session for the "Got a minute?" card.</li>
         <li><strong>While charging:</strong> tap Enable EV Charging for the charging card.</li>
       </ul>
@@ -37,6 +38,12 @@
               <div class="sign-pole"></div>
             </div>
             <p class="park-hint">Look for the app's Location ID number on signs or parking meter decals. Start a new session when you are ready!</p>
+            <button type="button" class="points-row" id="park-points" data-play="daily">
+              <span class="coin" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m12 6.5 1.6 3.4 3.7.4-2.8 2.5.8 3.7-3.3-1.9-3.3 1.9.8-3.7-2.8-2.5 3.7-.4z"/></svg></span>
+              <span class="points-label">Sortify points</span>
+              <strong class="points-value" id="park-points-value">0</strong>
+              <span class="points-go" aria-hidden="true">›</span>
+            </button>
           </div>
           <div class="park-sheet">
             <span class="grab" aria-hidden="true"></span>
@@ -90,9 +97,9 @@
               <button type="button" class="icon-btn on-dark" id="charge-dismiss" aria-label="Dismiss">✕</button>
               <strong class="sortify-card-title">24 minutes to fill</strong>
               <p>Pick up where you left off in Sortify.</p>
-              <button type="button" class="pbtn pbtn-light" data-play="continue">Play Sortify</button>
+              <button type="button" class="pbtn pbtn-light" data-play="daily">Play Sortify</button>
             </section>
-            <button type="button" class="link-btn" id="charge-link" data-play="continue" hidden>Play Sortify while you charge ›</button>
+            <button type="button" class="link-btn" id="charge-link" data-play="daily" hidden>Play Sortify while you charge ›</button>
           </div>
         </section>
       </div>
@@ -115,7 +122,7 @@
     <section class="mock" aria-labelledby="bike-h">
       <h2 id="bike-h">Bike share app</h2>
       <ul class="mock-notes">
-        <li><strong>Sortify row:</strong> in the Take a Ride sheet, under Scan. It opens Today's Sort.</li>
+        <li><strong>Sortify row:</strong> in the Take a Ride sheet, under Scan. It opens the small Sortify card.</li>
         <li><strong>After a ride:</strong> tap Scan, then End Ride for the "Got a minute?" card.</li>
       </ul>
       <div class="phone" id="phone-bike" data-kind="ride">
@@ -138,9 +145,9 @@
             <div><span class="bike-hi">Riding · Bike 4127</span><strong class="bike-h">0:12</strong></div>
             <button type="button" class="scan" id="ride-end">End Ride</button>
           </div>
-          <button type="button" class="bike-sortify" data-play="today">
+          <button type="button" class="bike-sortify" data-play="daily">
             <span class="bike-sortify-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 8h12l-1 12H7zM4 8h16M9 8V5h6v3M10 11v6M14 11v6"/></svg></span>
-            <span><strong>Sortify</strong><span class="muted">Sort one item of the day</span></span>
+            <span><strong>Sortify</strong><span class="muted">Sort today's items, one at a time</span></span>
             <span class="bike-sortify-go" aria-hidden="true">›</span>
           </button>
           <p class="demo-note" id="ride-note" role="status"></p>
@@ -163,7 +170,7 @@
       </div>
     </section>
   </div>
-  <p class="page-foot">The "Got a minute?" card skips the first session, shows at most once a day and pauses for 7 days after two Not Now in a row. A line in the phone says when it was skipped.</p>
+  <p class="page-foot">Every Play Sortify opens the same small card at the next unanswered item, or shows the day's result once Today's Sort is done. Play More on that result opens the full game. The "Got a minute?" card skips the first session, shows at most once a day and pauses for 7 days after two Not Now in a row. A line in the phone says when it was skipped.</p>
   <script type="module" src="demo.js"></script>
 </body>
 </html>
