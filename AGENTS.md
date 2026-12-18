@@ -65,6 +65,8 @@ js/stars.js            # filled and outline stars (inline SVG)
 js/band.js             # the top band (16.4): back, title, pills, progress bar - DOM
 js/screens.js          # menu screens: Home, tutorial, level list, summaries, load error - DOM
 js/book-screen.js      # the sorting book (17.7) - DOM
+js/where.js            # What Goes Where groups and one item's route lines (17.7a) - no DOM
+js/where-screen.js     # What Goes Where page and the route block on the book sheet (17.7a) - DOM
 js/profile.js          # the profile screen (14.4, 14.8, 16.4) - DOM
 js/icons.js            # icons drawn in code (16.3); points use the sparkle - no DOM
 js/dom.js              # small DOM helpers: data text is always set as text, never as HTML

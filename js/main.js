@@ -7,6 +7,8 @@ import { saveRun, loadRun, clearRun } from './run-save.js';
 import { dailyItems, markDailyDone, isDailyDone, dailyResult, dailyRecord } from './daily.js';
 import { loadBook, saveBook, recordBookAnswer, mergeBooks, masteredCount } from './book.js';
 import { renderBook } from './book-screen.js';
+import { renderWhere } from './where-screen.js';
+import { createFlow } from './flow.js';
 import { msUntilTorontoMidnight, torontoDay } from './streak.js';
 
 import {
@@ -49,7 +51,7 @@ import { startPrepSort, toolsForLevel } from './modes/prep-sort.js';
 import { startAskQuestions } from './modes/ask-questions.js';
 import { startLearnWalkthrough } from './tutorials/learn-walkthrough.js';
 import { startSortWalkthrough } from './tutorials/sort-walkthrough.js';
-import { backOf, homeScreen, levelsScreen, tutorialScreen, playScreen, summaryScreen, homeChildScreen, bookScreen } from './nav.js';
+import { backOf, homeScreen, levelsScreen, tutorialScreen, playScreen, summaryScreen, homeChildScreen, bookScreen, whereScreen } from './nav.js';
 import { markTutorialSeen, stepOpensTo, tutorialSeen } from './guide/seen.js';
 
 // Every import loaded: tell js/boot-check.js not to show its "couldn't start" screen.
@@ -444,11 +446,27 @@ function showBook(highlight = [], from = HOME) {
     items: data.items,
     bins: data.bins,
     book: loadBook(),
+    flow: dataFlow(),
     highlight,
     onBack: goBack,
+    onWhere: () => showWhere(here),
   });
   render();
   void catchUpBook(render);
+}
+
+/** What Goes Where (17.7a), opened from the book; Back returns to the book. */
+function showWhere(book) {
+  here = whereScreen(() => showWhere(book), book);
+  leaveMode();
+  renderWhere(root, { data, flow: dataFlow(), onBack: goBack });
+}
+
+// The question tree, indexed once per data file (the book and What Goes Where both read it).
+let flowCache = null;
+function dataFlow() {
+  if (flowCache?.data !== data) flowCache = { data, flow: createFlow(data) };
+  return flowCache.flow;
 }
 
 // ---- Tutorial introduction ----

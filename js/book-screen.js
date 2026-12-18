@@ -7,13 +7,15 @@ import { createItemState } from './state.js';
 import { drawPrepItem } from './art/prep-art.js';
 import { binIconSvg, BIN_FALLBACK_COLOR } from './art/bins.js';
 import { band, bandUnder } from './band.js';
+import { routeBlock } from './where-screen.js';
 
 
 /**
  * items: data.items; bins: data.bins; book: the merged book; highlight: item ids to show
- * (from the summary). Hidden tiles have no name, picture or reason.
+ * (from the summary). Hidden tiles have no name, picture or reason. flow: createFlow(data), for each sheet's route;
+ * onWhere opens What Goes Where (17.7a).
  */
-export function renderBook(root, { items, bins, book, highlight = [], onBack }) {
+export function renderBook(root, { items, bins, book, flow = null, highlight = [], onBack, onWhere = null }) {
   const total = items.length;
   const mastered = masteredCount(book, items);
 
@@ -32,7 +34,7 @@ export function renderBook(root, { items, bins, book, highlight = [], onBack }) 
     if (e.key === 'Escape') closeSheet();
   };
   // A seen tile opens the item sheet: the bin chip sits after the name, the marks and a Try Again tag when the last answer
-  // was wrong, and the reason. No Close button: the ✕, a tap outside or Esc closes it. Focus moves into it and back.
+  // was wrong, the reason, and the item's route through the questions (17.7a). No Close button: the ✕, a tap outside or Esc closes it. Focus moves into it and back.
   const openSheet = (item, v, trigger) => {
     closeSheet();
     returnTo = trigger;
@@ -55,7 +57,8 @@ export function renderBook(root, { items, bins, book, highlight = [], onBack }) 
         status,
         el('div', { class: 'book-sheet-why' },
           el('b', {}, 'Why'),
-          el('p', {}, item.reason))));
+          el('p', {}, item.reason)),
+        flow ? routeBlock(flow, item, bin ? binChip(bin) : null) : null));
     root.append(sheet);
     document.addEventListener('keydown', onKey, true);
     attachSwipeDown(sheet.querySelector('.book-sheet'), closeSheet);
@@ -82,6 +85,7 @@ export function renderBook(root, { items, bins, book, highlight = [], onBack }) 
   mount(root, el('div', { class: 'screen menu book-screen' },
     band({ title: 'Sorting Book', back: { label: 'Back', onClick: onBack } }),
     bandUnder(el('p', { class: 'band-count' }, `${mastered} of ${total} mastered`), bar),
+    onWhere ? el('button', { class: 'btn btn-outline book-where', type: 'button', onclick: onWhere }, 'What Goes Where') : null,
     mastered === total && total > 0
       ? el('p', { class: 'book-complete' }, 'Sorting book complete: every item mastered.')
       : null,

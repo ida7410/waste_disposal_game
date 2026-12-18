@@ -176,7 +176,7 @@ Key fields (see file for full schema):
 - `flowNodes[]`: the decision tree. Every node has `id` and `type`:
   - `question`: `question`, optional `examples`, optional `goodToKnow` (a sentence shown under the examples in a closed **Good to Know** toggle on Learn the Rules' question card, 16.4; 0.6.0), `options` = exactly `yes` and `no`, each with `next` (node id).
   - `prep`: `question` ("Is it empty?"), `prepQuestion`, `expectedPrepAnswer`, `liquidTo` (display text only, e.g. "sink" in "Pour it into the sink"; not a bin and not validated), `ifReady` (node id). Optional `cantEmptyTo`: a leaf with `partial: true` where an item ends if the player answers No to "Can you empty it now?" in Learn the Rules; if it's missing, No is not offered. Optional `scrapsTo` (bin id): where scraped-out food goes Learn the Rules names it; Bin Day no longer shows scraps going to a bin (round 21).
-  - `leaf`: `bin`, optional `note`, optional `partial: true` (the player-choice "can't empty it now" outcome, worth +10 and counted as right; no item may end there).
+  - `leaf`: `bin`, optional `rule` (one short line saying what ends here, e.g. "Clean paper and cardboard", shown on What Goes Where, 17.7a; a leaf without one is left off that page), optional `note`, optional `partial: true` (the player-choice "can't empty it now" outcome, worth +10 and counted as right; no item may end there).
   The tree must be a real tree: every node reachable from `flowStart`, reached from exactly one place, no loops.
 - `actions[]`: allowed action ids (remove-lid action has been added).
 - `version`: `major.minor.patch`. Bump **minor** when items, levels, chapters, routes or scoring change (resets device progress and leaderboards, sections 7.3 and 14.7). Bump **patch** for wording-only fixes.
@@ -809,6 +809,11 @@ Not tied to the data version: re-clearing a level after a level redesign doesn't
 - Stored on the device (`sortright.book.v1`). For players who said yes to saving, the device merges the server's copy from `GET /api/players/me/book`, which is rebuilt from the player's results. Replays and practice on missed items exist only on the device, so the device copy can hold a few marks the server doesn't; the merge is a union, so nothing is lost or counted twice.
 - **Delete my data** clears the device book too (it's a `sortright.*` key).
 - Opens from Home ("Sorting book") and from the summary: "Review the one you missed" for one missed item, "Review the items you missed" for more. The book opens with those items highlighted.
+
+### 17.7a What Goes Where and each item's route
+- **What Goes Where:** a page opened by a **What Goes Where** button at the top of the Sorting Book; Back returns to the book. One section per bin (`data.bins` order, the book's bin heading). Under each bin, one card per leaf of that bin that has a `rule` (SPEC 8), in question order: the `rule`, the leaf's `note` if any, and up to **3** game items that end at that leaf (lowest Which Bin? level first, exceptions left out), drawn small with their names. Shown whether or not the item is seen in the book (a learning page). No points, nothing saved.
+- **How You Get There:** on each item's book sheet, under Why: the questions the item is asked from `flowStart` to its `exitNode`, top to bottom, each with Yes and No and the item's answer lit, then the item's bin chip. "Is it empty?" is followed by "Can you empty it now?" Yes for an item that starts full, as Learn the Rules asks. Scrolls up and down only.
+- Both come from the tree (`js/where.js`, no DOM); nothing about bins is hard-coded.
 
 ### 17.8 Demo reset
 - The demo page (16.7) gets a **Reset demo** button: after an on-screen "Reset everything?" confirmation, it calls `DELETE /api/players/me` for the demo device's player (if any), then clears every `sortright.*` key and the demo's own entry-point frequency keys. Next open shows the first-time privacy note, no streak, no points, all levels open.

@@ -26,3 +26,6 @@ export const summaryScreen = (show, parent) => screen('summary', show, parent);
 /** Today's Sort, Profile, Leaderboards: Home. The Sorting Book: Home, or the summary it was opened from. */
 export const homeChildScreen = (kind, show, home) => screen(kind, show, home);
 export const bookScreen = (show, from) => screen('book', show, from);
+
+/** What Goes Where (17.7a): opened from the Sorting Book, so Back returns to it. */
+export const whereScreen = (show, book) => screen('where', show, book);

@@ -1861,3 +1861,33 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   font-size: var(--fs-13-6);
   color: var(--color-try); background: var(--color-try-soft);
 }
+
+/* ---- What Goes Where and How You Get There (SPEC 17.7a) ---- */
+/* The book's button to the page: a full-width outline button under the count and bar. */
+.book-screen .book-where { width: 100%; margin: var(--space-2) 0 0; font-family: var(--font-game); font-weight: 800; font-size: var(--fs-16-8); border-radius: var(--radius-large); }
+.where-screen .where-bin:first-of-type .binhead { margin-top: 0; }
+.where-rules, .where-examples, .route-list { list-style: none; margin: 0; padding: 0; }
+.where-rules { display: flex; flex-direction: column; gap: var(--space-2); }
+/* One rule: a white tile with the bin's colour as a thin left edge. */
+.where-rule {
+  padding: var(--space-3) var(--space-4); background: var(--color-surface); border: 1.5px solid var(--color-tile-border);
+  border-left: 5px solid var(--bin, var(--color-muted)); border-radius: var(--radius-large); box-shadow: var(--edge-tile);
+}
+.where-text { margin: 0; font-weight: 700; font-size: var(--fs-15-2); line-height: 1.35; }
+.where-note { margin: var(--space-1) 0 0; font-size: var(--fs-14); line-height: 1.4; color: var(--color-muted); }
+.where-examples { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-3); }
+.where-example { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); text-align: center; }
+.where-art { width: 100%; height: 64px; border-radius: var(--radius-medium); background: var(--color-sheet); display: grid; place-items: center; }
+.where-art svg { height: 52px; width: auto; max-width: 90%; }
+.where-name { font-size: var(--fs-13-6); line-height: 1.25; overflow-wrap: anywhere; }
+/* How You Get There on the item sheet: one row per question, joined by a line on the left; the answer is lit. */
+.book-route { margin-top: var(--space-4); }
+.book-route > b { display: block; font-family: var(--font-game); font-weight: 800; font-size: var(--fs-15-2); margin-bottom: var(--space-2); }
+.route-step { position: relative; padding: 0 0 var(--space-3) var(--space-4); border-left: 2px solid var(--color-tile-border); margin-left: var(--space-1); }
+.route-step::before { content: ""; position: absolute; left: -6px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--color-surface); border: 2px solid var(--color-muted); }
+.route-step.route-end { border-left-color: transparent; padding-bottom: 0; }
+.route-step.route-end::before { background: var(--color-muted); }
+.route-q { display: block; font-size: var(--fs-15-2); line-height: 1.35; }
+.route-answers { display: flex; gap: var(--space-2); margin-top: var(--space-1); }
+.route-a { min-width: 48px; text-align: center; padding: 2px var(--space-3); border-radius: var(--radius-pill); font-family: var(--font-game); font-weight: 800; font-size: var(--fs-14); color: var(--color-muted); border: 1.5px solid var(--color-tile-border); }
+.route-a.is-lit { color: var(--color-accent-text); background: var(--color-accent); border-color: var(--color-accent); }
