@@ -1,15 +1,9 @@
-// Optional host hook (SPEC.md 10): window.Sortify.onEvent({ type, ... }).
-// Events: level_start, item_result, level_end. Never include personal data.
-import { hostSetting } from './host.js';
+// Events for the host (SPEC.md 10, 16.5): window.Sortify.onEvent({ type, ... }), or in embed mode a postMessage to
+// the host page (js/embed.js). Events: level_start, item_result, level_end, and in embed mode ready, resize, close,
+// open-full, daily_answer. Never include personal data.
+import { embedOptions, sendToHost } from './embed.js';
 
 export function emit(type, payload = {}, host = globalThis.window) {
-  const handler = hostSetting('onEvent', host);
-  if (typeof handler !== 'function') return false;
-  try {
-    handler({ type, ...payload });
-    return true;
-  } catch (e) {
-    console.warn('Sortify: onEvent handler threw an error.', e);
-    return false;
-  }
+  const { embed } = embedOptions(host?.location?.search ?? '');
+  return sendToHost({ type, ...payload }, { win: host, embed }) !== null;
 }

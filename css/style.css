@@ -1861,3 +1861,30 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   font-size: var(--fs-13-6);
   color: var(--color-try); background: var(--color-try-soft);
 }
+
+/* Embed mode (SPEC 16.5, E1): ✕ close at the right end of every band. The ✕ sits on the gutter, --space-2 after the
+   pills (the cross is inset 16 px in its 44 px box, as the back chevron is). */
+.band .iconbtn.band-close { flex: none; margin: 0 calc(-1 * var(--space-4)) 0 calc(var(--space-2) - var(--space-4)); }
+
+/* The Item of the Day card (SPEC 16.6, E1): ?embed=1&entry=daily, no band, fits 320 × 200 (a long reason scrolls). */
+html:has(.app.is-daily-card), html:has(.app.is-daily-card) body { background: var(--color-surface); }
+.app.is-daily-card { min-height: 0; max-width: none; padding: var(--space-3); }
+.daily-card { display: flex; flex-direction: column; gap: var(--space-2); }
+.dc-top { display: flex; align-items: center; gap: var(--space-3); }
+.dc-art { width: 56px; height: 56px; flex: none; }
+.dc-art svg { width: 100%; height: 100%; display: block; }
+.dc-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dc-kicker { font-size: var(--fs-12); font-weight: 600; color: var(--color-muted); }
+.dc-name { font-size: var(--fs-18-4); line-height: 1.15; }
+.dc-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font-size: var(--fs-14-4); color: var(--color-muted); }
+.dc-result { font-family: var(--font-game); font-weight: 800; }
+.daily-card.is-good .dc-result { color: var(--color-good); }
+.daily-card.is-try .dc-result { color: var(--color-try); }
+.daily-card .binchip { margin-left: 0; font-size: var(--fs-14-4); }
+.daily-card .bins { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 5px; }
+.daily-card .bins > .bin { grid-column: auto; min-height: 72px; }
+/* Three bins share one row here, so a long name ("Return for Deposit") may take two lines. */
+.daily-card .bin-label { white-space: normal; overflow-wrap: normal; font-size: var(--fs-12-5); }
+.dc-reason { font-size: var(--fs-14-4); line-height: 1.35; }
+.dc-action { width: 100%; }
+.daily-card.is-done { gap: var(--space-3); }

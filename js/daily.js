@@ -113,6 +113,19 @@ export function isDailyDone(now = new Date(), store = defaultStore()) {
 
 // ---- The item of the day from the embed card (16.6, E1) ----
 
+export const DAILY_CHOICES = 3;
+
+/**
+ * The card's three bins (16.6): the item's bin and two others, picked from the day so a reload shows the same
+ * three, in the same shuffled order. `bins` is data.bins.
+ */
+export function dailyChoices(bins, item, day) {
+  const rng = generator(seedOf(`${day}:choices`));
+  const right = bins.find((b) => b.id === item.bin);
+  const others = shuffled(bins.filter((b) => b.id !== item.bin), rng).slice(0, DAILY_CHOICES - 1);
+  return shuffled([right, ...others].filter(Boolean), rng);
+}
+
 /**
  * Start today's saved run with item 1 already answered, so the card's answer counts
  * when the player finishes Today's sort in the full game. Returns false (and changes
