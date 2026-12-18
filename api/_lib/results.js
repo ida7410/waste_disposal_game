@@ -3,14 +3,15 @@
 import { randomUUID } from 'node:crypto';
 import { ApiError } from './http.js';
 import { hourKey, usedCount, countEvent } from './limits.js';
-import { gameData, levelItems, levelNumbers, dailyItemsFor, MODES, DATA_VERSION } from './game-data.js';
+import { gameData, levelItems, levelNumbers, dailyItemsFor, MODES, DATA_VERSION, LAYOUT } from './game-data.js';
 import { layoutOf, learnGroups } from '../../js/levels.js';
 import { rankFor } from './leaderboard.js';
 import { awardRun, pointsSummary } from './points.js';
 import { createItemState, applyAction } from '../../js/state.js';
 import { scoreSort, scorePrep, scoreQuestions, accuracy, totalScore } from '../../js/scoring.js';
 import { startWalk, answerWalk, currentPrompt } from '../../js/flow.js';
-import { recordPlayDay, torontoDay, isoWeek, emptyStreak } from '../../js/streak.js';
+import { recordPlayDay, torontoDay, isoWeek } from '../../js/streak.js';
+import { streakOf } from './players.js';
 
 export const RUNS_PER_PLAYER_PER_HOUR = 30;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -173,7 +174,7 @@ export async function submitRun(db, player, body, now) {
   // Today's sort counts the streak for its own day; a level run leaves the streak alone (14.3).
   const day = daily ? body.day : torontoDay(now);
   const week = isoWeek(day);
-  const streak = daily ? recordPlayDay(player.streak ?? emptyStreak(), body.day) : (player.streak ?? emptyStreak());
+  const streak = daily ? recordPlayDay(streakOf(player), body.day) : streakOf(player);
 
   // One Today's sort a day is enforced by the _id itself: a second run for the same
   // player and day is a duplicate key, whatever the timing (SPEC.md 17.1).
@@ -196,7 +197,7 @@ export async function submitRun(db, player, body, now) {
     throw e;
   }
 
-  await db.collection('players').updateOne({ _id: player._id }, { $set: daily ? { streak, lastSeenAt: now } : { lastSeenAt: now } });
+  await db.collection('players').updateOne({ _id: player._id }, { $set: daily ? { streak, streakLayout: LAYOUT, lastSeenAt: now } : { lastSeenAt: now } });
   // Today's sort is one run a day, so it has no best of its own; the boards sum the days (17.3).
   const best = daily ? null : await updateBest(db, player, body, run, now);
   await countEvent(db, limitId, now);

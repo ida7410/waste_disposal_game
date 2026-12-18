@@ -47,3 +47,5 @@ The game works fully without a connection. Online, every device gets an anonymou
 **Against the real database locally:** put `MONGODB_URI` in a `.env` file (git ignores it), run `npm install`, then `node --env-file=.env scripts/dev-api.mjs`.
 
 **A new database:** create its indexes once with `node --env-file=.env scripts/setup-db.mjs` (the server no longer creates them on every cold start; running it again is harmless).
+
+**Demo data for the leaderboards:** `node --env-file=.env scripts/demo-data.mjs add --yes` adds 15 made-up players with three weeks of Today's sort runs and streaks on the current data version (running it again replaces them). `node --env-file=.env scripts/demo-data.mjs remove --yes` deletes every demo document (they all have `demo: true`); real players are never touched. Without `--yes` it only says what it would do.

@@ -106,6 +106,7 @@ vercel.json             # ships data/items.json and js/ with the API functions
 scripts/validate.mjs    # data validator (Node, no deps) - also run by CI
 scripts/dev-api.mjs     # game + API on localhost:8787, like Vercel; --memory needs no database
 scripts/setup-db.mjs    # creates the database indexes once (node --env-file=.env scripts/setup-db.mjs); not run on every cold start
+scripts/demo-data.mjs   # demo players and Today's sort runs for showing the leaderboards (add|remove --yes); every doc has demo: true
 .github/workflows/validate.yml
 .github/pull_request_template.md
 tests/

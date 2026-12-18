@@ -2,7 +2,7 @@
 // the files in /api only wire HTTP to these (see vercel.js).
 import { ApiError, json } from './http.js';
 import { hashIp, requirePlayer } from './auth.js';
-import { createAnonymousPlayer, deletePlayer } from './players.js';
+import { createAnonymousPlayer, deletePlayer, streakOf } from './players.js';
 import { checkNickname } from './nickname.js';
 import { streakForDisplay, torontoDay } from '../../js/streak.js';
 import { DATA_VERSION } from './game-data.js';
@@ -61,14 +61,15 @@ export async function meRoute(req, deps) {
     player.nickname = nickname;
   }
 
-  const shown = streakForDisplay(player.streak, torontoDay(now));
+  const streak = streakOf(player);
+  const shown = streakForDisplay(streak, torontoDay(now));
   const bests = await db.collection('bests').find({ playerId: player._id }).toArray();
   return json(200, {
     playerId: player._id,
     kind: player.kind,
     group: player.group ?? null,
     nickname: player.nickname ?? null,
-    streak: { current: shown.current, best: shown.best, lastDay: player.streak?.lastDay ?? null },
+    streak: { current: shown.current, best: shown.best, lastDay: streak.lastDay ?? null },
     bests: bests.map((b) => ({ mode: b.mode, level: b.level, score: b.score, accuracy: b.accuracy })),
     points: await pointsSummary(db, player._id, torontoDay(now)),
   });
