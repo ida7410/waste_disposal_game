@@ -1,7 +1,7 @@
 // Sort My Item (SPEC.md 17.7b), opened from Home: one question at a time, Back One Step and Start Over, then the bin,
 // its note and a few game items that go there too. No points, nothing saved. DOM. The question card is Learn's own
 // (js/learn-cards.js), so it looks the same; the screen carries `learn` for that card's CSS.
-import { el, mount } from './dom.js';
+import { el, fill, mount } from './dom.js';
 import { band, pageLede } from './band.js';
 import { questionCard, fillQuestionCard } from './learn-cards.js';
 import { binChip } from './book-screen.js';
@@ -24,7 +24,7 @@ export function renderSortMyItem(root, { data, flow, onBack }) {
 
   function draw() {
     const result = sortResult(data, flow, s);
-    body.replaceChildren(
+    fill(body,
       s.tip ? el('p', { class: 'sort-tip', role: 'note' }, tipText(data, flow)) : null,
       result ? resultCard(result) : askCard(flow, s, (answer) => go(sortAnswer(flow, s, answer))));
     const first = answeredCount(s) === 0;
