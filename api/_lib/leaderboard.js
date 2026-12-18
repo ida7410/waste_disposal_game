@@ -3,17 +3,13 @@
 // HTTP-free; the route is in routes.js. Only named players are listed. A player
 // without a nickname still gets a rank ("me"), where they would sit.
 import { ApiError } from './http.js';
-import { LAYOUT } from './game-data.js';
 import { isoWeek, torontoDay, streakForDisplay } from '../../js/streak.js';
-import { layoutOf } from '../../js/levels.js';
 
 const DEFAULT_LIMIT = 20;
 export const MAX_LIMIT = 50;
 const BOARDS = ['score', 'streaks'];
 const PERIODS = ['week', 'all'];
 
-// Counted by the stored dataVersion, so records saved before any other field existed still count.
-const inLayout = (doc) => layoutOf(doc.dataVersion) === LAYOUT;
 const ms = (t) => new Date(t).getTime();
 // Unnamed players come after named ones on a tie: a name always sorts ahead of no name.
 const byName = (a, b) => {
@@ -51,15 +47,16 @@ export function parseQuery(query = {}) {
   return { board, period: board === 'score' ? period : 'now', limit };
 }
 
-// Points, all time: the sum of every Today's sort score (SPEC.md 17.3).
+// Points, all time: the sum of every Today's sort score (SPEC.md 17.3), whatever data version it was
+// played on, so it counts the same days as the streak board.
 async function pointsAll(db) {
-  const runs = (await db.collection('results').find({ mode: 'daily' }).toArray()).filter(inLayout);
+  const runs = (await db.collection('results').find({ mode: 'daily' }).toArray());
   return withNicknames(db, sumByPlayer(runs));
 }
 
 // Points, this week: the sum of this week's Today's sort scores (SPEC.md 17.3).
 async function pointsWeek(db, week) {
-  const runs = (await db.collection('results').find({ mode: 'daily', week }).toArray()).filter(inLayout);
+  const runs = (await db.collection('results').find({ mode: 'daily', week }).toArray());
   return withNicknames(db, sumByPlayer(runs));
 }
 

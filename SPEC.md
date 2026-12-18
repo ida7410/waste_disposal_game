@@ -179,7 +179,7 @@ Key fields (see file for full schema):
   - `leaf`: `bin`, optional `note`, optional `partial: true` (the player-choice "can't empty it now" outcome, worth +10 and counted as right; no item may end there).
   The tree must be a real tree: every node reachable from `flowStart`, reached from exactly one place, no loops.
 - `actions[]`: allowed action ids (remove-lid action has been added).
-- `version`: `major.minor.patch`. Bump **minor** when items, levels, chapters, routes or scoring change (resets device progress and leaderboards, sections 7.3 and 14.7). Bump **patch** for wording-only fixes.
+- `version`: `major.minor.patch`. Bump **minor** when items, levels, chapters, routes or scoring change (resets device progress, section 7.3; the leaderboards keep every day, 14.7). Bump **patch** for wording-only fixes.
 - `binDayLevels[]` (0.5.0): `{ level, name }`, Bin Day's own levels (7.1a).
 - `items[]`: `id`, `name`, `level` (Which Bin?), optional `binDayLevel` (Bin Day; required when `steps` isn't empty), `bin`, `exitNode` (the leaf its correct route ends at), `reason`, `start` (state flags), `steps` (ordered action ids), optional `note`, `exception`, `verified`.
 
@@ -343,7 +343,7 @@ See 14.3: the streak lives only on the server.
 - **Streaks** (`board=streaks`): each player's current daily streak as it shows today (14.3), then their best. `period` does not apply.
 - **Only** players with a nickname are listed, and only players with a place: a score above 0, or a streak above 0. A zero has no rank.
 - Ties on score go to whoever got there first (the earlier latest run). Ties on streak go to the longer best, then by name.
-- Only runs whose `dataVersion` has the current `major.minor` count, so a level redesign starts the boards fresh.
+- Every Today's sort counts, whatever data version it was played on, so the score boards count the same days as the streak board (a version change used to restart the score boards but not the streaks, so the two didn't match).
 - Response: `{ board, period, entries, me }`. Score entries are `{ rank, nickname, score }`; streak entries are `{ rank, nickname, current, best }`. `me` is `{ rank, score }` or `{ rank, current, best }`, or `null` without a valid token. It is filled for a player without a nickname too: where they would sit.
 - `limit`: default 20, max 50. Not cached: a run that was just saved, or a nickname that was just added, shows on the board straight away.
 - **Summaries** get the player's own places: `rank: { score: { week, all }, streak }`, each `null` when there is no place (14.5, 17.1).
